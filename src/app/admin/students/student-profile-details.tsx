@@ -130,7 +130,7 @@ export function StudentProfileDetails({
     if (!printing) return;
     const resetPrinting = () => setPrinting(false);
     window.addEventListener("afterprint", resetPrinting);
-    const timer = window.setTimeout(() => printCurrentPage({ targetId: `student-profile-print-${studentPublicId}`, title: `${studentName} · Student profile`, pageMargin: "8mm" }), 0);
+    const timer = window.setTimeout(() => printCurrentPage({ targetId: `student-profile-print-document-${studentPublicId}`, title: `${studentName} · Student profile`, pageMargin: "8mm" }), 0);
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener("afterprint", resetPrinting);
@@ -218,7 +218,7 @@ export function StudentProfileDetails({
         )}
       </div>
       <div className="student-profile-print-only">
-        <StudentProfilePrintout schoolName={schoolName} schoolLogoUrl={schoolLogoUrl} schoolAddress={schoolAddress} schoolPhone={schoolPhone} schoolEmail={schoolEmail} studentName={studentName} admissionNumber={admissionNumber} photoUrl={photoUrl} sections={printSections} />
+        <StudentProfilePrintout id={`student-profile-print-document-${studentPublicId}`} schoolName={schoolName} schoolLogoUrl={schoolLogoUrl} schoolAddress={schoolAddress} schoolPhone={schoolPhone} schoolEmail={schoolEmail} studentName={studentName} admissionNumber={admissionNumber} photoUrl={photoUrl} sections={printSections} />
       </div>
       <div
         role="tablist"

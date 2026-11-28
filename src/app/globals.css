@@ -1,12 +1,18 @@
 @import "tailwindcss";
 
-/* Keep screen and printed headings in sentence case throughout SchoolOS. */
-:is(h1, h2, h3, h4, h5, h6) {
+/* Keep semantic headings in sentence case, including headings with styled children. */
+:is(h1, h2, h3, h4, h5, h6, [role="heading"]) {
   text-transform: lowercase !important;
 }
 
-:is(h1, h2, h3, h4, h5, h6)::first-letter {
+:is(h1, h2, h3, h4, h5, h6, [role="heading"])::first-letter {
   text-transform: uppercase !important;
+}
+
+:is(h1, h2, h3, h4, h5, h6, [role="heading"]).uppercase,
+:is(h1, h2, h3, h4, h5, h6, [role="heading"]).capitalize,
+:is(h1, h2, h3, h4, h5, h6, [role="heading"]) :is(.uppercase, .capitalize) {
+  text-transform: lowercase !important;
 }
 
 :root {
@@ -3313,11 +3319,6 @@ h6 {
     padding: 1mm 0 !important;
   }
 
-  .exam-report-document .academic-progress-school p {
-    letter-spacing: normal !important;
-    text-transform: none !important;
-  }
-
   .exam-report-document .academic-progress-card {
     box-shadow: none !important;
   }
@@ -3331,7 +3332,6 @@ h6 {
     font-size: 9pt !important;
     font-weight: 700 !important;
     letter-spacing: normal !important;
-    text-transform: none !important;
   }
 
   .student-profile-print-section h4 {
