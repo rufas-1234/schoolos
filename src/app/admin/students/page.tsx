@@ -624,7 +624,7 @@ export default async function StudentsPage({
                   title={`${record.firstName} ${record.lastName}`}
                   mode="view"
                   wide
-                  initialOpen={record.publicId === profilePublicId}
+                  openWhenSearchParam={{ name: "profile", value: record.publicId }}
                 >
                   <StudentProfileDetails
                     studentName={`${record.firstName} ${record.lastName}`}

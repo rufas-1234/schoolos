@@ -5,7 +5,7 @@ import { SearchableSelect } from "@/components/searchable-select";
 import { printCurrentPage } from "@/components/print-button";
 import { PAGE_SIZE_OPTIONS } from "@/components/pagination-utils";
 import { getDefaultBranchFilterValue } from "@/lib/branch-selection-policy";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ChevronLeft,
   ChevronRight,
@@ -203,6 +203,7 @@ export function AdminRecordDialog({
   showLabel = false,
   triggerLabel,
   initialOpen = false,
+  openWhenSearchParam,
   children,
 }: {
   title: string;
@@ -211,22 +212,36 @@ export function AdminRecordDialog({
   showLabel?: boolean;
   triggerLabel?: string;
   initialOpen?: boolean;
+  openWhenSearchParam?: { name: string; value: string };
   children: ReactNode;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const previousPathname = useRef(pathname);
   const { openDialog } = useDialogFeedback(dialogRef);
   const Icon = mode === "view" ? Eye : Pencil;
   const actionLabel = mode === "view" ? "View" : "Edit";
+  const shouldOpen = openWhenSearchParam
+    ? searchParams.get(openWhenSearchParam.name) === openWhenSearchParam.value
+    : initialOpen;
+
+  function handleDialogClosed() {
+    if (!openWhenSearchParam || searchParams.get(openWhenSearchParam.name) !== openWhenSearchParam.value) return;
+    const nextParams = new URLSearchParams(searchParams.toString());
+    nextParams.delete(openWhenSearchParam.name);
+    const query = nextParams.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  }
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    if (initialOpen) openDialog();
+    if (shouldOpen) openDialog();
     else if (dialog.open) dialog.close();
-  }, [initialOpen, openDialog]);
+  }, [shouldOpen, openDialog]);
 
   useEffect(() => {
     if (previousPathname.current === pathname) return;
@@ -254,6 +269,8 @@ export function AdminRecordDialog({
       </button>
       <dialog
         ref={dialogRef}
+        onClose={handleDialogClosed}
+        onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}
         aria-labelledby={titleId}
         className={`admin-record-dialog admin-resizable-dialog m-auto flex max-h-[90dvh] flex-col overflow-hidden ${
           wide ? "w-[min(96vw,72rem)]" : "w-[min(94vw,48rem)]"

@@ -6,7 +6,7 @@ import { Printer } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { printCurrentPage } from "@/components/print-button";
 import { LibraryLoanHistory, type LibraryLoanHistoryItem } from "@/components/library-loan-history";
-import { StudentProfilePrintout } from "@/components/student-profile-printout";
+import { StudentProfilePrintout, type StudentProfilePrintSection } from "@/components/student-profile-printout";
 
 type ProfileTab = "personal" | "parents" | "documents" | "previous" | "other" | "custom" | "exams" | "library" | "behaviour" | "dormitory";
 type ProfileField = {
@@ -80,6 +80,43 @@ export function StudentProfileDetails({
   const fieldValue = (label: string) => fields.find((field) => field.label === label)?.value;
   const dormitoryName = dormitoryAssignment?.dormitoryName ?? fieldValue("Dormitory");
   const dormitoryRoom = dormitoryAssignment?.roomNumber ?? fieldValue("Room number");
+  const printSections: StudentProfilePrintSection[] = [
+    {
+      title: "Personal Information",
+      includeEmptyFields: true,
+      fields: fields.filter((field) => field.tab === "personal").map(({ label, value }) => ({ label, value })),
+    },
+    ...tabs.filter((tab) => ["parents", "documents", "previous", "other", "custom"].includes(tab.id)).map((tab) => ({
+      title: tab.label,
+      fields: fields.filter((field) => field.tab === tab.id).map(({ label, value }) => ({
+        label,
+        value: label === "Dormitory" ? dormitoryName : label === "Room number" ? dormitoryRoom : value,
+      })),
+    })),
+    {
+      title: "Published Exam Results",
+      fields: examHistory.map((exam) => ({ label: `${exam.examName} · ${exam.termName ?? exam.yearName}`, value: "Published" })),
+    },
+    {
+      title: "Library Borrowing History",
+      fields: libraryHistory.map((loan) => ({ label: loan.bookTitle, value: `${loan.status === "active" ? "Borrowed" : "Returned"} · Due ${loan.dueDate}` })),
+    },
+    {
+      title: "Student Behaviour History",
+      fields: behaviourHistory.map((record) => ({
+        label: `${record.incidentDate} · ${record.category.replaceAll("_", " ")} · ${record.severity.replaceAll("_", " ")}`,
+        value: `${record.details}${record.actionTaken ? ` · Action: ${record.actionTaken.replaceAll("_", " ")}` : ""}${record.followUpDate ? ` · Follow-up: ${record.followUpDate}` : ""}`,
+      })),
+    },
+    {
+      title: "Dormitory Assignment",
+      fields: [
+        { label: "Dormitory", value: dormitoryAssignment?.dormitoryName ?? dormitoryName },
+        { label: "Room number", value: dormitoryAssignment?.roomNumber ?? dormitoryRoom },
+        { label: "Assigned date", value: dormitoryAssignment?.assignedAt ?? null },
+      ],
+    },
+  ];
 
   useEffect(() => {
     if (!printing) return;
@@ -173,41 +210,7 @@ export function StudentProfileDetails({
         )}
       </div>
       <div className="student-profile-print-only">
-        <StudentProfilePrintout schoolName={schoolName} studentName={studentName} admissionNumber={admissionNumber} photoUrl={photoUrl} sections={[
-          { title: "1. Personal Information", fields: [
-            { label: "Full name", value: studentName }, { label: "Date of birth", value: fieldValue("Date of birth") },
-            { label: "Gender", value: fieldValue("Gender") }, { label: "Nationality", value: "Not recorded" },
-            { label: "Current address", value: fieldValue("Current address") }, { label: "Permanent address", value: fieldValue("Permanent address") },
-            { label: "Phone number", value: fieldValue("Phone") }, { label: "Email address", value: fieldValue("Email") },
-          ] },
-          { title: "2. Academic Information", fields: [
-            { label: "Admission number", value: admissionNumber }, { label: "Grade / Class", value: fieldValue("Class") },
-            { label: "Section", value: fieldValue("Section") }, { label: "Academic year", value: fieldValue("Academic year") },
-            { label: "Student category", value: fieldValue("Category") }, { label: "Admission date", value: fieldValue("Admission date") },
-            { label: "Previous school", value: fieldValue("Previous school details") }, { label: "Roll number", value: fieldValue("Roll number") },
-          ] },
-          { title: "3. Parent / Guardian Information", fields: [
-            { label: "Father / guardian", value: fieldValue("Father / guardian 1") }, { label: "Occupation", value: fieldValue("Father occupation") },
-            { label: "Contact number", value: fieldValue("Father phone") }, { label: "Mother / guardian", value: fieldValue("Mother / guardian 2") },
-            { label: "Occupation", value: fieldValue("Mother occupation") }, { label: "Contact number", value: fieldValue("Mother phone") },
-            { label: "Guardian", value: fieldValue("Guardian") }, { label: "Relationship", value: fieldValue("Guardian relationship") },
-            { label: "Contact number", value: fieldValue("Guardian phone") }, { label: "Email", value: fieldValue("Guardian email") },
-          ] },
-          { title: "4. Emergency Contact", fields: [
-            { label: "Name", value: fieldValue("Guardian") || fieldValue("Father / guardian 1") },
-            { label: "Relationship", value: fieldValue("Guardian relationship") || "Parent / guardian" },
-            { label: "Contact number", value: fieldValue("Guardian phone") || fieldValue("Father phone") },
-          ] },
-          { title: "5. Medical Information", fields: [
-            { label: "Blood group", value: fieldValue("Blood group") }, { label: "Medical conditions", value: "Not recorded" },
-            { label: "Allergies", value: "Not recorded" },
-          ] },
-          { title: "6. Additional Information", fields: [
-            { label: "Religion", value: fieldValue("Religion") }, { label: "Transport route", value: fieldValue("Transport route") },
-            { label: "Dormitory", value: dormitoryName }, { label: "Room number", value: dormitoryRoom },
-          ] },
-          { title: "Declaration", fields: [] },
-        ]} />
+        <StudentProfilePrintout schoolName={schoolName} studentName={studentName} admissionNumber={admissionNumber} photoUrl={photoUrl} sections={printSections} />
       </div>
       <div
         role="tablist"

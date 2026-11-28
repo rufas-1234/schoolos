@@ -1977,16 +1977,6 @@ h6 {
     -webkit-print-color-adjust: exact;
   }
 
-  .student-admission-printout::after {
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: 9mm;
-    height: 100%;
-    background: #a9bdd7;
-    content: "";
-  }
-
   .student-admission-printout-header {
     display: flex;
     align-items: flex-start;
