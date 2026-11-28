@@ -154,6 +154,37 @@
 .dark .platform-shell-root a:hover,
 .dark .platform-shell-root button:hover { filter: brightness(1.15); }
 
+/* Keep every platform label readable in black mode; use X blue for primary actions. */
+.dark .platform-shell-root,
+.dark .platform-shell-root * {
+  color: #e7e9ea !important;
+}
+.dark .platform-shell-root [class~="bg-violet-700"],
+.dark .platform-shell-root [class~="bg-violet-800"],
+.dark .platform-shell-root [class~="bg-slate-900"] {
+  background-color: #1d9bf0 !important;
+}
+.dark .platform-shell-root [class~="bg-violet-50"],
+.dark .platform-shell-root [class~="bg-violet-100"] {
+  background-color: #17202a !important;
+}
+.dark .platform-shell-root [class~="bg-emerald-50"],
+.dark .platform-shell-root [class~="bg-emerald-100"],
+.dark .platform-shell-root [class~="bg-amber-50"],
+.dark .platform-shell-root [class~="bg-amber-100"],
+.dark .platform-shell-root [class~="bg-rose-50"],
+.dark .platform-shell-root [class~="bg-rose-100"],
+.dark .platform-shell-root [class~="bg-sky-50"],
+.dark .platform-shell-root [class~="bg-blue-50"] {
+  color: #e7e9ea !important;
+}
+.dark .platform-shell-root input:focus,
+.dark .platform-shell-root select:focus,
+.dark .platform-shell-root textarea:focus {
+  border-color: #1d9bf0 !important;
+  outline-color: #1d9bf0 !important;
+}
+
 .dark .portal-shell-content > header {
   border-color: #334155;
   background-color: #111827;

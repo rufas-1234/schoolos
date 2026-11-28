@@ -8,6 +8,7 @@ import { AccountRecoveryForm } from "./account-recovery-form";
 import { PlatformAutoFilters } from "../platform-auto-filters";
 import { TablePagination } from "@/components/table-pagination";
 import { parsePageSize } from "@/components/pagination-utils";
+import { AdminActionDialog } from "@/components/admin-data-table";
 
 export const dynamic = "force-dynamic";
 type SearchParams = { search?: string | string[]; status?: string | string[]; workspace?: string | string[]; page?: string | string[]; pageSize?: string | string[] };
@@ -102,7 +103,7 @@ export default async function PlatformAccountsPage({ searchParams }: { searchPar
             <td className="max-w-[16rem] px-4 py-3"><Link href={workspaceHref} title={account.schoolName} className="font-medium text-violet-700 underline decoration-violet-200 underline-offset-4 hover:text-violet-900">{account.schoolName}</Link><p className="mt-1 break-all text-xs text-slate-500">{account.schoolPublicId}</p></td>
             <td className="px-4 py-3">{identifiers.length ? <div className="max-w-[20rem] overflow-x-auto whitespace-nowrap" aria-label="Scrollable login identifiers">{identifiers.map((identifier) => <span key={`${identifier.kind}-${identifier.identifier}`} title={identifier.identifier} className="mr-2 inline-flex rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-700"><span className="mr-1 text-xs text-slate-500">{identifier.kind === "student_admission" ? "Admission" : "Staff"}:</span>{identifier.identifier}</span>)}</div> : <span className="text-sm text-slate-500">No number</span>}</td>
             <td className="px-4 py-3"><span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${statusTone}`}>{account.membershipStatus.replaceAll("_", " ")}</span></td>
-            <td className="px-4 py-3 text-right"><details className="inline-block text-left"><summary className="cursor-pointer whitespace-nowrap rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-violet-700 hover:bg-violet-50">Manage</summary><div className="absolute right-4 z-10 mt-2 w-[min(24rem,90vw)] rounded-xl border border-slate-200 bg-white p-3 text-left shadow-xl"><AccountRecoveryForm userId={account.userId} name={account.name} email={account.email} standardIdentifiers={identifiers}/></div></details></td>
+            <td className="px-4 py-3 text-right"><AdminActionDialog label="Manage" title={`Account recovery: ${account.name}`}><AccountRecoveryForm userId={account.userId} name={account.name} email={account.email} standardIdentifiers={identifiers}/></AdminActionDialog></td>
           </tr>;
         })}</tbody>
         </table><TablePagination ariaLabel="Account recovery members" currentPage={currentPage} pageSize={pageSize} totalRows={visibleAccounts.length} hrefForPage={hrefForPage}/></div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center"><Users className="mx-auto text-slate-400"/><h3 className="mt-3 font-semibold">No accounts match these filters</h3><p className="mt-1 text-sm text-slate-500">Try another search or workspace.</p><Link href="/platform/accounts" className="mt-4 inline-flex rounded-lg px-3 py-2 text-sm font-semibold text-violet-700 hover:bg-violet-50">Clear filters</Link></div>}
