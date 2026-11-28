@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight, CreditCard, KeyRound, Menu, Search, School, Wallet, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, CreditCard, KeyRound, Menu, Search, School, Settings2, Wallet, X } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
 import { PlatformSignOutButton } from "./schools/sign-out-button";
 
 const links = [
   { href: "/platform/schools", label: "School workspaces", icon: School, group: "Workspaces" },
+  { href: "/platform/configure", label: "Configure", icon: Settings2, group: "Workspaces" },
   { href: "/platform/plans", label: "Subscription plans", icon: CreditCard, group: "Billing" },
   { href: "/platform/subscriptions", label: "Subscriptions & billing", icon: Wallet, group: "Billing" },
   { href: "/platform/payroll", label: "Staff payroll", icon: Wallet, group: "Operations" },
