@@ -3127,13 +3127,17 @@ h6 {
     }
 
     .exam-report-document .academic-progress-header {
-      grid-template-columns: minmax(0, 1fr) auto !important;
+      position: relative;
+      grid-template-columns: minmax(0, 1fr) !important;
       gap: 2mm !important;
       border-bottom: 0.6mm solid var(--report-brand) !important;
-      padding-bottom: 2mm !important;
+      padding: 0 20mm 2mm !important;
     }
 
     .exam-report-document .academic-progress-brand {
+      grid-column: 1;
+      grid-row: 1;
+      width: 100%;
       flex-direction: column;
       align-items: center;
       gap: 1mm;
@@ -3145,14 +3149,17 @@ h6 {
     }
 
     .exam-report-document .academic-progress-title {
-      grid-column: 1 / -1;
+      grid-column: 1;
       grid-row: 2;
+      width: 100%;
     }
 
     .exam-report-document .academic-progress-photo,
     .exam-report-document .academic-progress-photo-placeholder {
-      grid-column: 2;
-      grid-row: 1;
+      position: absolute;
+      top: 0;
+      right: 0;
+      z-index: 1;
     }
 
     .exam-report-document .academic-progress-logo {
