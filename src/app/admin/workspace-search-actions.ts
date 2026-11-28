@@ -47,6 +47,7 @@ import {
   transportPickupPoints,
   transportFeeMasters,
   transportAssignments,
+  schoolCommunications,
   user,
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
@@ -81,6 +82,7 @@ const workspacePermissions = [
   "transport.manage",
   "dashboard.view",
   "roles.manage",
+  "communications.manage",
 ] as const;
 
 export type WorkspaceSearchResult = {
@@ -88,7 +90,7 @@ export type WorkspaceSearchResult = {
   title: string;
   description: string;
   href: string;
-  category: "Pages" | "Users" | "Students" | "Staff" | "Academics" | "Examinations" | "Inventory" | "Library" | "Dormitories" | "Transport" | "Fees" | "Accounts";
+  category: "Pages" | "Users" | "Students" | "Staff" | "Academics" | "Examinations" | "Inventory" | "Library" | "Dormitories" | "Transport" | "Fees" | "Accounts" | "Communications";
   searchTerms?: string[];
 };
 
@@ -128,6 +130,7 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
   const canManageLibrary = permissions.has("library.manage");
   const canManageDormitories = permissions.has("dormitories.manage");
   const canManageTransport = permissions.has("transport.manage") || permissions.has("school.settings.manage");
+  const canManageCommunications = permissions.has("communications.manage") || permissions.has("school.settings.manage") || permissions.has("roles.manage");
   const canManageStudents = permissions.has("students.view");
   const canManageStudentSettings = permissions.has("school.settings.manage") || permissions.has("students.update");
   const results: WorkspaceSearchResult[] = [];
@@ -1421,6 +1424,36 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
       href: "/admin/dormitories",
       category: "Dormitories",
     });
+  }
+
+  if (canManageCommunications) {
+    addPage("school-communications", "Letters and notices", "Create and manage school letters, announcements, meeting notices, circulars, and invitations", "/admin/communications", ["communications", "letters", "announcements", "meeting notices", "circulars", "memos"]);
+    const communicationTokens = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+    const communicationRows = await db.select({
+      publicId: schoolCommunications.publicId,
+      referenceNumber: schoolCommunications.referenceNumber,
+      title: schoolCommunications.title,
+      subject: schoolCommunications.subject,
+      category: schoolCommunications.category,
+      status: schoolCommunications.status,
+      issueDate: schoolCommunications.issueDate,
+    }).from(schoolCommunications)
+      .where(and(
+        eq(schoolCommunications.schoolId, context.schoolId),
+        fuzzyTextMatch(communicationTokens, schoolCommunications.referenceNumber, schoolCommunications.title, schoolCommunications.subject, schoolCommunications.body),
+      ))
+      .orderBy(desc(schoolCommunications.issueDate))
+      .limit(20);
+    for (const record of communicationRows) {
+      results.push({
+        id: `school-communication-${record.publicId}`,
+        title: record.title,
+        description: `${record.referenceNumber} · ${record.category.replaceAll("_", " ")} · ${record.status} · ${record.issueDate}`,
+        href: `/admin/communications?q=${encodeURIComponent(record.referenceNumber)}`,
+        category: "Communications",
+        searchTerms: [record.referenceNumber, record.subject, record.category, record.status],
+      });
+    }
   }
 
   return rankWorkspaceSearchResults(query, results, 20);

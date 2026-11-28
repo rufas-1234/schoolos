@@ -463,6 +463,20 @@
       "when": 1795840000000,
       "tag": "0065_workspace_soft_delete",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "5",
+      "when": 1795899905460,
+      "tag": "0066_school_communications",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "5",
+      "when": 1795901284950,
+      "tag": "0067_super_admin_communications_permission",
+      "breakpoints": true
     }
   ]
 }

@@ -22,13 +22,16 @@ import {
   CreateRoleForm,
   DeleteRoleForm,
   EditRoleForm,
+  UpdateSystemRoleTemplatesForm,
 } from "../../settings/role-forms";
 import { AccountProvisionForm } from "./account-provision-form";
 import { RoleManagementSections } from "./role-management-sections";
 
 const permissionCategoryLabels: Record<string, string> = {
   accounts: "Accounts",
+  communications: "Communications",
   academics: "Academics",
+  attendance: "Attendance",
   dashboard: "Dashboard",
   examinations: "Examinations",
   fees: "Fees",
@@ -41,6 +44,7 @@ const permissionCategoryLabels: Record<string, string> = {
   school: "School settings",
   staff: "Human resources",
   students: "Students",
+  transport: "Transport",
 };
 
 function getRoleCategories(permissionKeys: string[]) {
@@ -248,8 +252,10 @@ export default async function UserRolesPage({
           label: `Roles at ${context.schoolName}`,
           description: "Review and manage this school's roles, permissions, and account assignments.",
           content: (
-            <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-              <ul className="divide-y divide-slate-100">
+            <div>
+              <UpdateSystemRoleTemplatesForm />
+              <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <ul className="divide-y divide-slate-100">
                 {schoolRoles.map((role) => (
                   <li key={role.id} className="flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0">
@@ -324,8 +330,9 @@ export default async function UserRolesPage({
                 {schoolRoles.length === 0 && (
                   <li className="p-7 text-center text-sm text-slate-500">No roles have been created for this school yet.</li>
                 )}
-              </ul>
-            </section>
+                </ul>
+              </section>
+            </div>
           ),
         },
         {

@@ -29,6 +29,7 @@ import {
   normalizePhoneIdentifier,
   shouldSkipConflictingLoginIdentifier,
 } from "@/lib/login-identifier-policy";
+import { defaultRolePermissionKeys, initialSchoolRoles, schoolPermissionCatalog } from "@/lib/school-defaults";
 
 export type RoleActionState = { error?: string; success?: boolean; message?: string; setupUrl?: string; temporaryPassword?: string; temporaryUsername?: string };
 
@@ -444,6 +445,77 @@ export async function createSchoolRole(
   revalidatePath("/admin/users");
   revalidatePath("/admin/users/roles");
   return { success: true };
+}
+
+export async function updateSystemRoleTemplates(
+  _previousState: RoleActionState,
+  _formData: FormData,
+): Promise<RoleActionState> {
+  void _previousState;
+  void _formData;
+  const context = await requireSchoolPermission("roles.manage");
+  const result = await db.transaction(async (tx) => {
+    for (const [key, description] of schoolPermissionCatalog) {
+      await tx.insert(permissions).values({ key, description })
+        .onDuplicateKeyUpdate({ set: { description } });
+    }
+    const permissionKeys = [...new Set(Object.values(defaultRolePermissionKeys).flat())];
+    const permissionRows = await tx.select({ id: permissions.id, key: permissions.key })
+      .from(permissions).where(inArray(permissions.key, permissionKeys));
+    const permissionIdsByKey = new Map(permissionRows.map((permission) => [permission.key, permission.id]));
+    const created: string[] = [];
+    let addedGrants = 0;
+    let skippedNameConflicts = 0;
+
+    for (const name of initialSchoolRoles) {
+      let [role] = await tx.select({ id: roles.id, isSystem: roles.isSystem })
+        .from(roles).where(and(eq(roles.schoolId, context.schoolId), eq(roles.name, name)))
+        .limit(1);
+      if (!role) {
+        await tx.insert(roles).values({ schoolId: context.schoolId, name, isSystem: true });
+        [role] = await tx.select({ id: roles.id, isSystem: roles.isSystem })
+          .from(roles).where(and(eq(roles.schoolId, context.schoolId), eq(roles.name, name)))
+          .limit(1);
+        if (!role) throw new Error(`Could not create the ${name} system role.`);
+        created.push(name);
+      } else if (!role.isSystem) {
+        skippedNameConflicts += 1;
+        continue;
+      }
+
+      const desiredIds = (defaultRolePermissionKeys[name] ?? [])
+        .map((key) => permissionIdsByKey.get(key))
+        .filter((id): id is number => id !== undefined);
+      const existing = await tx.select({ permissionId: rolePermissions.permissionId })
+        .from(rolePermissions).where(eq(rolePermissions.roleId, role.id));
+      const existingIds = new Set(existing.map((grant) => grant.permissionId));
+      const missing = desiredIds.filter((id) => !existingIds.has(id));
+      if (missing.length) {
+        await tx.insert(rolePermissions).values(missing.map((permissionId) => ({
+          roleId: role.id,
+          permissionId,
+        })));
+        addedGrants += missing.length;
+      }
+    }
+
+    await tx.insert(auditLogs).values({
+      schoolId: context.schoolId,
+      actorUserId: context.user.id,
+      action: "roles.system_templates.updated",
+      resourceType: "school",
+      resourcePublicId: String(context.schoolId),
+      changedFields: ["systemRoles", "systemRolePermissions"],
+    });
+    return { created, addedGrants, skippedNameConflicts };
+  });
+
+  revalidatePath("/admin/users");
+  revalidatePath("/admin/users/roles");
+  return {
+    success: true,
+    message: `Updated system roles: ${result.created.length} role${result.created.length === 1 ? "" : "s"} created, ${result.addedGrants} permission grant${result.addedGrants === 1 ? "" : "s"} added${result.skippedNameConflicts ? `, ${result.skippedNameConflicts} custom role name conflict${result.skippedNameConflicts === 1 ? "" : "s"} skipped` : ""}. Existing role permissions and custom roles were preserved.`,
+  };
 }
 
 export async function createCaretakerRoles(

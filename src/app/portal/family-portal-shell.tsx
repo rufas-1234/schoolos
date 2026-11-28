@@ -7,12 +7,14 @@ import {
   GraduationCap,
   IdCard,
   LayoutDashboard,
+  Megaphone,
   ReceiptText,
   UsersRound,
 } from "lucide-react";
 import { PortalShell } from "@/components/portal-shell";
 
 const studentNavigation = [
+  { href: "/portal/communications", label: "School notices", icon: Megaphone },
   { href: "/portal/student?section=overview", label: "Overview", icon: LayoutDashboard },
   { href: "/portal/student?section=learning", label: "My learning", icon: GraduationCap },
   { href: "/portal/student?section=timetable", label: "Class timetable", icon: CalendarDays },
@@ -26,6 +28,7 @@ const studentNavigation = [
 ];
 
 const parentNavigation = [
+  { href: "/portal/communications", label: "School notices", icon: Megaphone },
   { href: "/portal/parent", label: "Overview", icon: LayoutDashboard },
   { href: "#children", label: "My children", icon: UsersRound },
   { href: "#progress", label: "Academic progress", icon: BookOpenCheck },

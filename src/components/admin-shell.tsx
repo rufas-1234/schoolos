@@ -26,6 +26,7 @@ import {
   LogOut,
   Menu,
   MoreHorizontal,
+  MessageSquareText,
   PackageOpen,
   Search,
   School,
@@ -307,6 +308,13 @@ const navigation: NavigationItem[] = [
     ],
   },
   {
+    href: "/admin/communications",
+    label: "Letters & notices",
+    icon: MessageSquareText,
+    permission: "communications.manage",
+    permissionAlternatives: ["school.settings.manage", "roles.manage"],
+  },
+  {
     href: "/admin/system/settings",
     label: "System",
     icon: Settings,
@@ -328,7 +336,7 @@ const navigationGroups = [
   { label: "Home", labels: ["Overview"] },
   { label: "Teaching & learning", labels: ["Calendar", "Academics", "Student Info", "Examinations"] },
   { label: "People", labels: ["Human resources", "Users", "Certificates", "My leave", "Behavior"] },
-  { label: "School operations", labels: ["Finance overview", "Accounts", "Fees", "Inventory", "Library", "Dormitories", "Transport"] },
+  { label: "School operations", labels: ["Finance overview", "Accounts", "Fees", "Inventory", "Library", "Dormitories", "Transport", "Letters & notices"] },
   { label: "Configuration", labels: ["System", "School profile"] },
 ];
 
@@ -438,10 +446,15 @@ export function AdminShell({
     document.addEventListener("keydown", focusSidebarSearch);
     return () => document.removeEventListener("keydown", focusSidebarSearch);
   }, [desktopSidebarExpanded, open]);
+  const hasSuperAdminRole = roleNames.some((roleName) =>
+    ["superadmin", "superadministrator", "systemadmin", "systemadministrator"]
+      .includes(roleName.toLocaleLowerCase().replace(/[^a-z]/g, "")),
+  );
   const visibleNavigation = navigation
     .filter((item) =>
       permissions.includes(item.permission) ||
-      (item.permissionAlternatives?.some((permission) => permissions.includes(permission)) ?? false)
+      (item.permissionAlternatives?.some((permission) => permissions.includes(permission)) ?? false) ||
+      (hasSuperAdminRole && item.href === "/admin/communications")
     );
   if (linkedStaffMember) {
     visibleNavigation.push({

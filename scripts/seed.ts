@@ -192,6 +192,27 @@ async function seed() {
       }
     }
 
+    const [superAdminRole] = await tx
+      .select({ id: roles.id })
+      .from(roles)
+      .where(and(eq(roles.schoolId, school.id), eq(roles.name, "Super Admin")))
+      .limit(1);
+    if (superAdminRole) {
+      const superAdminRolePermissionIds = new Set(
+        (await tx.select({ permissionId: rolePermissions.permissionId })
+          .from(rolePermissions)
+          .where(eq(rolePermissions.roleId, superAdminRole.id)))
+          .map(({ permissionId }) => permissionId),
+      );
+      for (const permissionKey of schoolAdminPermissionKeys) {
+        const [permission] = await tx.select({ id: permissions.id })
+          .from(permissions).where(eq(permissions.key, permissionKey)).limit(1);
+        if (permission && !superAdminRolePermissionIds.has(permission.id)) {
+          await tx.insert(rolePermissions).values({ roleId: superAdminRole.id, permissionId: permission.id });
+        }
+      }
+    }
+
     const [hrRole] = await tx
       .select({ id: roles.id })
       .from(roles)

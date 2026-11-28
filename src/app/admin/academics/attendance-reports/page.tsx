@@ -183,7 +183,7 @@ export default async function StudentAttendanceReportsPage({
             Review attendance marks by the date they were recorded. Only saved marks are included.
           </p>
         </div>
-        <PrintReportButton title="Student attendance report" />
+        <PrintReportButton title="Student attendance report" targetId="student-attendance-print-report" />
       </header>
 
       <SmartFilterForm method="get" className="print:hidden flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -235,7 +235,7 @@ export default async function StudentAttendanceReportsPage({
         )}
       </SmartFilterForm>
 
-      <section className="print-report-content space-y-5">
+      <section id="student-attendance-print-report" className="print-report-content space-y-5">
         <header className="print-report-heading">
           <p className="print-report-kicker">Academics · Attendance</p>
           <h2>Student attendance by day</h2>
@@ -247,7 +247,7 @@ export default async function StudentAttendanceReportsPage({
           </p>
         </header>
 
-        <section aria-label="Attendance totals" className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        <section aria-label="Attendance totals" className="print:hidden grid grid-cols-2 gap-3 sm:grid-cols-5">
           {attendanceStatuses.map((status) => (
             <SummaryCard key={status} label={status} value={overall[status]} />
           ))}

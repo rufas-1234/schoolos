@@ -9,6 +9,7 @@ import {
   json,
   mysqlTable,
   timestamp,
+  text,
   uniqueIndex,
   varchar,
 } from "drizzle-orm/mysql-core";
@@ -117,6 +118,49 @@ export const schools = mysqlTable("schools", {
   }),
   index("schools_practice_parent_idx").on(table.practiceParentSchoolId),
 ]);
+
+export const schoolCommunications = mysqlTable(
+  "school_communications",
+  {
+    id: id(),
+    publicId: varchar("publicId", { length: 36 }).notNull().unique(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true })
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    referenceNumber: varchar("referenceNumber", { length: 32 }).notNull(),
+    category: varchar("category", { length: 32 }).notNull(),
+    status: varchar("status", { length: 16 }).notNull().default("draft"),
+    title: varchar("title", { length: 255 }).notNull(),
+    subject: varchar("subject", { length: 255 }).notNull(),
+    recipientName: varchar("recipientName", { length: 255 }),
+    recipientDetails: varchar("recipientDetails", { length: 1000 }),
+    audience: varchar("audience", { length: 24 }).notNull().default("all"),
+    issueDate: date("issueDate", { mode: "string" }).notNull(),
+    eventDate: date("eventDate", { mode: "string" }),
+    eventTime: varchar("eventTime", { length: 40 }),
+    eventLocation: varchar("eventLocation", { length: 255 }),
+    body: text("body").notNull(),
+    footerNote: varchar("footerNote", { length: 500 }),
+    signerOneName: varchar("signerOneName", { length: 255 }),
+    signerOneTitle: varchar("signerOneTitle", { length: 160 }),
+    signerTwoName: varchar("signerTwoName", { length: 255 }),
+    signerTwoTitle: varchar("signerTwoTitle", { length: 160 }),
+    signerThreeName: varchar("signerThreeName", { length: 255 }),
+    signerThreeTitle: varchar("signerThreeTitle", { length: 160 }),
+    createdBy: varchar("createdBy", { length: 36 }).references(() => user.id, { onDelete: "set null" }),
+    updatedBy: varchar("updatedBy", { length: 36 }).references(() => user.id, { onDelete: "set null" }),
+    publishedBy: varchar("publishedBy", { length: 36 }).references(() => user.id, { onDelete: "set null" }),
+    publishedAt: timestamp("publishedAt"),
+    archivedAt: timestamp("archivedAt"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    uniqueIndex("school_communications_school_reference_uq").on(table.schoolId, table.referenceNumber),
+    index("school_communications_school_status_idx").on(table.schoolId, table.status, table.issueDate),
+    index("school_communications_school_category_idx").on(table.schoolId, table.category, table.issueDate),
+  ],
+);
 
 export const subscriptionPlans = mysqlTable(
   "subscription_plans",

@@ -9,6 +9,7 @@ import {
   deleteSchoolRole,
   setSchoolAccountAccess,
   updateSchoolRole,
+  updateSystemRoleTemplates,
   type RoleActionState,
 } from "./role-actions";
 
@@ -33,7 +34,9 @@ type EditableRole = {
 const fieldClass = "w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-violet-400 focus:bg-white";
 const permissionCategoryLabels: Record<string, string> = {
   accounts: "Accounts",
+  communications: "Communications",
   academics: "Academics",
+  attendance: "Attendance",
   dashboard: "Dashboard",
   dormitories: "Dormitories",
   examinations: "Examinations",
@@ -46,6 +49,7 @@ const permissionCategoryLabels: Record<string, string> = {
   school: "School settings",
   staff: "Human resources",
   students: "Students",
+  transport: "Transport",
 };
 
 function groupPermissions(permissions: PermissionOption[]) {
@@ -55,6 +59,23 @@ function groupPermissions(permissions: PermissionOption[]) {
     grouped.set(category, [...(grouped.get(category) ?? []), permission]);
   }
   return [...grouped].sort(([first], [second]) => first.localeCompare(second));
+}
+
+export function UpdateSystemRoleTemplatesForm() {
+  const [state, action, pending] = useActionState(updateSystemRoleTemplates, {});
+  return (
+    <form action={action} className="mb-4 flex flex-col gap-3 rounded-xl border border-violet-100 bg-violet-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <p className="text-sm font-semibold text-violet-950">Refresh system role templates</p>
+        <p className="mt-1 text-sm text-violet-800">Adds missing system roles and recommended permissions. Existing grants and custom roles are preserved.</p>
+        {state.error && <p role="alert" className="mt-2 text-sm text-rose-700">{state.error}</p>}
+        {state.success && <p role="status" className="mt-2 text-sm text-emerald-800">{state.message}</p>}
+      </div>
+      <button disabled={pending} className="shrink-0 rounded-lg bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
+        {pending ? "Updating roles..." : "Update system roles"}
+      </button>
+    </form>
+  );
 }
 
 export function CreateRoleForm({ permissions }: { permissions: PermissionOption[] }) {

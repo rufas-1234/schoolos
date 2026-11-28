@@ -27,9 +27,11 @@ export const schoolPermissionCatalog = [
   ["payments.record", "Record school payments"],
   ["reports.export", "Export school reports"],
   ["staff.manage", "Manage staff records"],
+  ["communications.manage", "Create, publish, edit, and archive school letters and notices"],
 ] as const;
 
 export const initialSchoolRoles = [
+  "Super Admin",
   "School administrator",
   "Principal",
   "Deputy principal",
@@ -42,6 +44,13 @@ export const initialSchoolRoles = [
   "Transport manager",
   "Hostel administrator",
   "Human resources officer",
+  "Admissions officer",
+  "Attendance officer",
+  "Examinations coordinator",
+  "Fee cashier",
+  "Inventory manager",
+  "Payroll officer",
+  "Communications officer",
 ] as const;
 
 export const defaultChartAccounts = [
@@ -70,6 +79,9 @@ export const schoolAdminPermissionKeys = [
   "students.create",
   "students.update",
   "students.delete",
+  "students.promote",
+  "attendance.mark",
+  "attendance.approve",
   "staff.manage",
   "fees.manage",
   "fees.balance.view",
@@ -81,6 +93,7 @@ export const schoolAdminPermissionKeys = [
   "dormitories.manage",
   "transport.manage",
   "reports.export",
+  "communications.manage",
   "examinations.create",
   "examinations.delete",
   "results.enter",
@@ -88,13 +101,22 @@ export const schoolAdminPermissionKeys = [
 ] as const;
 
 export const defaultRolePermissionKeys: Readonly<Record<string, readonly string[]>> = {
+  "Super Admin": schoolAdminPermissionKeys,
   "School administrator": schoolAdminPermissionKeys,
-  Principal: ["results.enter", "results.publish"],
-  "Deputy principal": ["results.enter", "results.publish"],
-  Accountant: ["fees.manage", "payments.record", "reports.export", "accounts.manage", "staff.payroll.pay", "inventory.manage"],
-  Teacher: ["results.enter"],
-  Librarian: ["library.manage"],
-  "Hostel administrator": ["dormitories.manage"],
-  "Transport manager": ["transport.manage"],
-  "Human resources officer": ["staff.manage"],
+  Principal: ["dashboard.view", "students.view", "students.update", "staff.manage", "academics.manage", "attendance.mark", "attendance.approve", "examinations.create", "results.enter", "results.publish", "reports.export", "communications.manage"],
+  "Deputy principal": ["dashboard.view", "students.view", "students.update", "academics.manage", "attendance.mark", "attendance.approve", "examinations.create", "results.enter", "results.publish", "reports.export", "communications.manage"],
+  Registrar: ["dashboard.view", "students.view", "students.create", "students.update", "students.promote", "academics.manage", "reports.export"],
+  Accountant: ["dashboard.view", "fees.manage", "fees.balance.view", "payments.record", "reports.export", "accounts.manage", "staff.payroll.pay"],
+  Teacher: ["dashboard.view", "students.view", "students.update", "attendance.mark", "results.enter"],
+  Librarian: ["dashboard.view", "students.view", "library.manage"],
+  "Hostel administrator": ["dashboard.view", "students.view", "dormitories.manage"],
+  "Transport manager": ["dashboard.view", "students.view", "transport.manage"],
+  "Human resources officer": ["dashboard.view", "staff.manage"],
+  "Admissions officer": ["dashboard.view", "students.view", "students.create", "students.update", "students.promote"],
+  "Attendance officer": ["dashboard.view", "students.view", "students.update", "attendance.mark", "attendance.approve"],
+  "Examinations coordinator": ["dashboard.view", "students.view", "examinations.create", "results.enter"],
+  "Fee cashier": ["dashboard.view", "students.view", "fees.manage", "fees.balance.view", "payments.record"],
+  "Inventory manager": ["dashboard.view", "inventory.manage"],
+  "Payroll officer": ["dashboard.view", "staff.manage", "staff.payroll.pay"],
+  "Communications officer": ["dashboard.view", "communications.manage", "reports.export"],
 };

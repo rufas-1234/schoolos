@@ -1,9 +1,10 @@
 "use client";
 
-import { CalendarDays, ClipboardCheck, ClipboardList, LayoutDashboard, UsersRound } from "lucide-react";
+import { CalendarDays, ClipboardCheck, ClipboardList, LayoutDashboard, Megaphone, UsersRound } from "lucide-react";
 import { PortalShell } from "@/components/portal-shell";
 
 const teacherNavigation = [
+  { href: "/portal/communications", label: "School notices", icon: Megaphone },
   { href: "/portal/teacher", label: "Dashboard", icon: LayoutDashboard },
   { href: "/portal/teacher?section=classes", label: "My classes", icon: UsersRound },
   { href: "/portal/teacher?section=register", label: "Class register & attendance", icon: ClipboardList },
