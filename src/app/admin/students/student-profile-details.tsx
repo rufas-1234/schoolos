@@ -39,6 +39,10 @@ export function StudentProfileDetails({
   admissionNumber,
   photoUrl,
   schoolName,
+  schoolLogoUrl,
+  schoolAddress,
+  schoolPhone,
+  schoolEmail,
   dormitoryAssignment,
   studentPublicId,
   examHistory = [],
@@ -50,6 +54,10 @@ export function StudentProfileDetails({
   admissionNumber: string | null;
   photoUrl: string | null;
   schoolName: string;
+  schoolLogoUrl?: string | null;
+  schoolAddress?: string | null;
+  schoolPhone?: string | null;
+  schoolEmail?: string | null;
   studentPublicId: string;
   dormitoryAssignment?: { dormitoryName: string; roomNumber: string; assignedAt: string } | null;
   examHistory?: Array<{
@@ -210,7 +218,7 @@ export function StudentProfileDetails({
         )}
       </div>
       <div className="student-profile-print-only">
-        <StudentProfilePrintout schoolName={schoolName} studentName={studentName} admissionNumber={admissionNumber} photoUrl={photoUrl} sections={printSections} />
+        <StudentProfilePrintout schoolName={schoolName} schoolLogoUrl={schoolLogoUrl} schoolAddress={schoolAddress} schoolPhone={schoolPhone} schoolEmail={schoolEmail} studentName={studentName} admissionNumber={admissionNumber} photoUrl={photoUrl} sections={printSections} />
       </div>
       <div
         role="tablist"

@@ -630,6 +630,10 @@ export default async function StudentsPage({
                     studentName={`${record.firstName} ${record.lastName}`}
                     admissionNumber={record.admissionNumber}
                     schoolName={context.schoolName}
+                    schoolLogoUrl={context.schoolLogoUrl}
+                    schoolAddress={context.schoolAddress}
+                    schoolPhone={context.schoolPhone}
+                    schoolEmail={context.schoolEmail}
                     studentPublicId={record.publicId}
                     dormitoryAssignment={dormitoryByStudent.get(record.id) ?? null}
                     photoUrl={record.additionalDetails?.profilePhoto?.objectKey

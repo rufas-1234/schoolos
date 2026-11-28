@@ -1468,6 +1468,10 @@ export default async function StudentPortalPage({
                     </dl>
                     <StudentProfilePrintout
                       schoolName={context.schoolName}
+                      schoolLogoUrl={context.schoolLogoUrl}
+                      schoolAddress={context.schoolAddress}
+                      schoolPhone={context.schoolPhone}
+                      schoolEmail={context.schoolEmail}
                       studentName={`${student.firstName} ${student.lastName}`}
                       admissionNumber={student.admissionNumber}
                       sections={[

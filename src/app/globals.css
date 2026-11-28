@@ -1965,10 +1965,9 @@ h6 {
 
   .student-admission-printout {
     position: relative;
-    overflow: hidden;
-    min-height: 260mm;
-    padding: 9mm 11mm;
-    border: 0.45mm solid #334155;
+    min-height: 0;
+    padding: 0;
+    border: 0;
     color: #1f2937;
     background: #fff;
     font-family: Arial, sans-serif;
@@ -1979,34 +1978,66 @@ h6 {
 
   .student-admission-printout-header {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
-    gap: 6mm;
-    border-bottom: 0.35mm solid #cbd5e1;
-    padding-bottom: 5mm;
+    gap: 5mm;
+    border-bottom: 0.6mm solid #1f2937;
+    padding: 0 0 4mm;
+  }
+
+  .student-admission-letterhead {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 5mm;
+    text-align: center;
+  }
+
+  .student-admission-school-logo {
+    width: 21mm;
+    height: 21mm;
+    flex: 0 0 auto;
+    object-fit: contain;
+  }
+
+  .student-admission-school-details {
+    min-width: 0;
   }
 
   .student-admission-school-name {
-    margin: 0 0 3mm;
-    color: #5b6470;
-    font-size: 10pt;
-    font-weight: 700;
+    margin: 0 0 1.5mm !important;
+    color: #111827 !important;
+    font-size: 17pt !important;
+    font-weight: 800 !important;
     text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .student-admission-school-details p {
+    margin: 0.7mm 0 0;
+    color: #4b5563;
+    font-size: 8pt;
+  }
+
+  .student-admission-document-title {
+    margin: 5mm 0 2mm;
+    text-align: center;
+  }
+
+  .student-admission-document-title h2 {
+    margin: 0;
+    color: #111827;
+    font-size: 13pt;
+    font-weight: 800;
     letter-spacing: 0.08em;
   }
 
-  .student-admission-printout-header h1 {
-    margin: 0;
+  .student-admission-document-title p {
+    margin: 1mm 0 0;
     color: #374151;
-    font-size: 25pt;
-    font-weight: 800;
-    line-height: 1.05;
-  }
-
-  .student-admission-printout-header p:not(.student-admission-school-name):not(.student-admission-number) {
-    margin: 1.5mm 0 0;
-    color: #64748b;
-    font-size: 8pt;
+    font-size: 8.5pt;
   }
 
   .student-admission-number {
@@ -2018,7 +2049,7 @@ h6 {
   .student-admission-photo {
     width: 23mm;
     height: 28mm;
-    border: 0.3mm solid #cbd5e1;
+    border: 0.25mm solid #9ca3af;
     object-fit: cover;
   }
 
@@ -2032,7 +2063,7 @@ h6 {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 5mm 9mm;
-    padding-right: 7mm;
+    padding-right: 0;
   }
 
   .student-admission-section {

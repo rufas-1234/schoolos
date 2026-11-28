@@ -8,6 +8,10 @@ export type StudentProfilePrintSection = {
 
 export function StudentProfilePrintout({
   schoolName,
+  schoolLogoUrl,
+  schoolAddress,
+  schoolPhone,
+  schoolEmail,
   studentName,
   admissionNumber,
   photoUrl,
@@ -15,6 +19,10 @@ export function StudentProfilePrintout({
   sections,
 }: {
   schoolName: string;
+  schoolLogoUrl?: string | null;
+  schoolAddress?: string | null;
+  schoolPhone?: string | null;
+  schoolEmail?: string | null;
   studentName: string;
   admissionNumber: string | null;
   photoUrl?: string | null;
@@ -24,14 +32,16 @@ export function StudentProfilePrintout({
   return (
     <section id={id} className="student-profile-print-only student-admission-printout" aria-label={`${studentName} student profile printout`}>
       <header className="student-admission-printout-header">
-        <div>
-          <p className="student-admission-school-name">{schoolName}</p>
-          <h1>STUDENT PROFILE</h1>
-          <p>Please review the student information below.</p>
-          <p className="student-admission-number">Admission number: {admissionNumber ?? ""}</p>
+        <div className="student-admission-letterhead">
+          {schoolLogoUrl ? <Image src={schoolLogoUrl} alt={`${schoolName} logo`} width={82} height={82} unoptimized className="student-admission-school-logo" /> : null}
+          <div className="student-admission-school-details">
+            <h1 className="student-admission-school-name">{schoolName}</h1>
+            {[schoolAddress, [schoolPhone, schoolEmail].filter(Boolean).join(" · ")].filter(Boolean).map((line) => <p key={line}>{line}</p>)}
+          </div>
         </div>
         {photoUrl ? <Image src={photoUrl} alt={`${studentName} profile photo`} width={88} height={104} unoptimized className="student-admission-photo" /> : null}
       </header>
+      <div className="student-admission-document-title"><h2>STUDENT PROFILE</h2><p>Admission number: {admissionNumber ?? ""}</p></div>
       <h2 className="student-admission-student-name">{studentName}</h2>
       <div className="student-admission-columns">
         {sections.filter((section) => section.includeEmptyFields || section.fields.some((field) => Boolean(field.value?.trim()))).map((section) => (
