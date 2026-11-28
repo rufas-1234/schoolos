@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { and, asc, count, desc, eq, gte, isNotNull, lte, sql } from "drizzle-orm";
 import type { ReactNode } from "react";
+import { PrintButton } from "@/components/print-button";
 import { db } from "@/db";
 import {
   libraryBooks,
@@ -167,7 +168,7 @@ export async function LibraryOverview({ schoolId }: { schoolId: number }) {
   const overdueLoans = Number(overdueCount?.value ?? 0);
 
   return (
-    <main className="min-w-0 space-y-6 p-4 sm:p-6">
+    <main id="library-overview-print" className="min-w-0 space-y-6 p-4 sm:p-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-sm font-semibold text-violet-700">Library operations</p>
@@ -177,6 +178,7 @@ export async function LibraryOverview({ schoolId }: { schoolId: number }) {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <PrintButton label="Print overview" targetId="library-overview-print" pageOrientation="landscape" />
           <Link href="/admin/library?section=issue" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-violet-700 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-800">
             Issue / return books <ArrowUpRight size={16} />
           </Link>

@@ -15,6 +15,7 @@ import { requireSchoolPermission } from "@/lib/access-control";
 import { resolveBranchFilterId } from "@/lib/branch-selection-policy";
 import { getDefaultLoanDueDate } from "@/lib/library-policy";
 import { SmartFilterForm } from "@/components/smart-filter-form";
+import { PrintButton } from "@/components/print-button";
 import {
   CheckoutDialog,
   LibraryIssueForm,
@@ -470,6 +471,7 @@ export default async function LibraryPage({
           className={`min-w-0 rounded-lg px-3 py-2 text-center text-sm font-medium sm:text-left ${section === item ? "bg-violet-100 text-violet-800" : "border border-slate-200 text-slate-600 hover:bg-slate-50"}`}>
           {sectionTitle(item)}
         </Link>)}
+        <Link href="/admin/library/reports" className="min-w-0 rounded-lg border border-slate-200 px-3 py-2 text-center text-sm font-medium text-slate-600 hover:bg-slate-50 sm:text-left">Reports</Link>
       </nav>
 
       {section === "books" && <>
@@ -479,21 +481,21 @@ export default async function LibraryPage({
           <SummaryCard label="Books on loan" value={String(loanCount?.value ?? 0)} />
           <SummaryCard label="Overdue loans" value={String(overdueCount?.value ?? 0)} alert={Number(overdueCount?.value ?? 0) > 0} />
         </section>
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        <section id="library-books-print" className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
           <div className="flex flex-col gap-3 border-b border-slate-100 p-4">
-            <div><h2 className="font-semibold text-slate-950">Book catalog</h2><p className="mt-1 text-sm text-slate-500">{totalRows} matching titles</p></div>
-            <BookSearchForm
+            <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-slate-950">Book catalog</h2><p className="mt-1 text-sm text-slate-500">{totalRows} matching titles</p></div><PrintButton label="Print this page" targetId="library-books-print" /></div>
+            <div className="print:hidden"><BookSearchForm
               query={query}
               subjectId={subjectId}
               subjects={subjects}
               sortBy={sortBy}
               sortDirection={sortDirection}
-            />
+            /></div>
           </div>
-          <div className="hidden overflow-x-auto sm:block">
-            <table className="w-full min-w-[900px] text-left text-sm">
+          <div className="hidden overflow-x-auto sm:block print:block print:overflow-visible">
+            <table className="w-full min-w-[900px] text-left text-sm print:min-w-0 print:table-fixed">
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-                <tr><th className="px-4 py-3">Book</th><th className="px-4 py-3">Category / subject</th><th className="px-4 py-3">Branch / shelf</th><th className="px-4 py-3">Availability</th><th className="px-4 py-3">Actions</th></tr>
+                <tr><th className="px-4 py-3">Book</th><th className="px-4 py-3">Category / subject</th><th className="px-4 py-3">Branch / shelf</th><th className="px-4 py-3">Availability</th><th className="px-4 py-3 print:hidden">Actions</th></tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {books.map((book) => {
@@ -503,7 +505,7 @@ export default async function LibraryPage({
                     <td className="px-4 py-4 text-slate-600">{book.categoryId ? categoryNames.get(book.categoryId) : book.category || "Uncategorized"}<span className="block text-xs text-slate-400">{book.subjectId ? subjectNames.get(book.subjectId) ?? "Unassigned subject" : "No subject"}</span></td>
                     <td className="px-4 py-4 text-slate-600">{book.branchId ? branchNames.get(book.branchId) ?? "Branch" : "All branches"}<span className="block text-xs text-slate-400">{book.shelfLocation || "No shelf assigned"}</span></td>
                     <td className="px-4 py-4 font-medium text-slate-700">{book.availableCopies} / {book.totalCopies} available<span className="block text-xs text-slate-400">{book.status}</span></td>
-                    <td className="px-4 py-4"><div className="flex flex-wrap gap-2">
+                    <td className="px-4 py-4 print:hidden"><div className="flex flex-wrap gap-2">
                       <LibraryBookDialog book={book} categories={categories} subjects={subjects} branches={branches} />
                       {book.status === "active" && book.availableCopies > 0 && <CheckoutDialog book={bookOption} members={activeMembers} dueDate={dueDate} minDate={today} />}
                     </div></td>
@@ -513,7 +515,7 @@ export default async function LibraryPage({
               </tbody>
             </table>
           </div>
-          <div className="space-y-3 p-3 sm:hidden">
+          <div className="space-y-3 p-3 sm:hidden print:hidden">
             {books.map((book) => (
               <article key={book.id} className="min-w-0 rounded-xl border border-slate-200 p-3">
                 <h3 className="break-words font-semibold text-slate-900">{book.title}</h3>
@@ -543,15 +545,15 @@ export default async function LibraryPage({
       {(section === "categories" || section === "subjects") && (() => {
         const isCategory = section === "categories";
         const rows = isCategory ? categoryRows : subjectRows;
-        return         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-          <div className="border-b border-slate-100 p-4"><h2 className="font-semibold text-slate-950">{sectionTitle(section)}</h2><p className="mt-1 text-sm text-slate-500">Organize titles by {isCategory ? "category" : "subject"} across school branches.</p></div>
-          <div className="hidden overflow-x-auto sm:block"><table className="w-full min-w-[520px] text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-3">Name</th><th className="px-4 py-3">Branch</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Actions</th></tr></thead>
-            <tbody className="divide-y divide-slate-100">{rows.map((row) => <tr key={row.id}><td className="px-4 py-4 font-medium text-slate-900">{row.name}</td><td className="px-4 py-4 text-slate-600">{row.branchId ? branchNames.get(row.branchId) ?? "Branch" : "All branches"}</td><td className="px-4 py-4"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">{row.status}</span></td><td className="px-4 py-4"><LibraryTermDialog type={isCategory ? "category" : "subject"} branches={branches} term={row} /></td></tr>)}
+        return         <section id="library-terms-print" className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4"><div><h2 className="font-semibold text-slate-950">{sectionTitle(section)}</h2><p className="mt-1 text-sm text-slate-500">Organize titles by {isCategory ? "category" : "subject"} across school branches.</p></div><PrintButton label="Print this page" targetId="library-terms-print" /></div>
+          <div className="hidden overflow-x-auto sm:block print:block print:overflow-visible"><table className="w-full min-w-[520px] text-left text-sm print:min-w-0 print:table-fixed">
+            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-3">Name</th><th className="px-4 py-3">Branch</th><th className="px-4 py-3">Status</th><th className="px-4 py-3 print:hidden">Actions</th></tr></thead>
+            <tbody className="divide-y divide-slate-100">{rows.map((row) => <tr key={row.id}><td className="px-4 py-4 font-medium text-slate-900">{row.name}</td><td className="px-4 py-4 text-slate-600">{row.branchId ? branchNames.get(row.branchId) ?? "Branch" : "All branches"}</td><td className="px-4 py-4"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">{row.status}</span></td><td className="px-4 py-4 print:hidden"><LibraryTermDialog type={isCategory ? "category" : "subject"} branches={branches} term={row} /></td></tr>)}
               {rows.length === 0 && <tr><td colSpan={4} className="px-4 py-12 text-center text-slate-500">No {isCategory ? "categories" : "subjects"} have been added.</td></tr>}
             </tbody>
           </table></div>
-          <div className="space-y-3 p-3 sm:hidden">
+          <div className="space-y-3 p-3 sm:hidden print:hidden">
             {rows.map((row) => <article key={row.id} className="flex min-w-0 items-start justify-between gap-3 rounded-xl border border-slate-200 p-3">
               <div className="min-w-0">
                 <h3 className="break-words font-semibold text-slate-900">{row.name}</h3>
@@ -562,28 +564,28 @@ export default async function LibraryPage({
             </article>)}
             {rows.length === 0 && <p className="py-8 text-center text-sm text-slate-500">No {isCategory ? "categories" : "subjects"} have been added.</p>}
           </div>
-          <PaginationControls page={page} totalPages={totalPages} totalRows={totalRows} pageSize={PAGE_SIZE} hrefForPage={pageHref} />
+          <div className="print:hidden"><PaginationControls page={page} totalPages={totalPages} totalRows={totalRows} pageSize={PAGE_SIZE} hrefForPage={pageHref} /></div>
         </section>;
       })()}
 
-      {section === "members" && <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      {section === "members" && <section id="library-members-print" className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
         <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div><h2 className="font-semibold text-slate-950">Library members</h2><p className="mt-1 text-sm text-slate-500">{totalRows} members registered</p></div>
-          <SearchForm section={section} query={query} placeholder="Search name, member ID, or contact..." />
+          <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-slate-950">Library members</h2><p className="mt-1 text-sm text-slate-500">{totalRows} members registered</p></div><PrintButton label="Print this page" targetId="library-members-print" /></div>
+          <div className="print:hidden"><SearchForm section={section} query={query} placeholder="Search name, member ID, or contact..." /></div>
         </div>
-        <div className="hidden overflow-x-auto sm:block"><table className="w-full min-w-[760px] text-left text-sm">
-          <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-3">Member</th><th className="px-4 py-3">Member ID</th><th className="px-4 py-3">Type</th><th className="px-4 py-3">Branch</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Action</th></tr></thead>
+        <div className="hidden overflow-x-auto sm:block print:block print:overflow-visible"><table className="w-full min-w-[760px] text-left text-sm print:min-w-0 print:table-fixed">
+          <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-3">Member</th><th className="px-4 py-3">Member ID</th><th className="px-4 py-3">Type</th><th className="px-4 py-3">Branch</th><th className="px-4 py-3">Status</th><th className="px-4 py-3 print:hidden">Action</th></tr></thead>
           <tbody className="divide-y divide-slate-100">{memberRows.filter((member) => !query || `${member.firstName} ${member.lastName} ${member.memberNumber} ${member.admissionNumber ?? ""} ${member.employeeCode ?? ""} ${member.memberPhone ?? ""} ${member.memberEmail ?? ""}`.toLowerCase().includes(query.toLowerCase())).map((member) => <tr key={member.id}>
             <td className="px-4 py-4 font-medium text-slate-900">{member.firstName} {member.lastName}<span className="block text-xs font-normal text-slate-400">{member.memberType === "staff" ? member.employeeCode ? `Employee ${member.employeeCode}` : "Staff member" : member.memberType === "other" ? [member.memberPhone, member.memberEmail].filter(Boolean).join(" · ") || "Community member" : member.admissionNumber ?? "Student"}</span></td>
             <td className="px-4 py-4 text-slate-700">{member.memberNumber}</td><td className="px-4 py-4 text-slate-600">{member.memberType === "staff" ? "Staff" : member.memberType === "other" ? "Other" : "Student"}</td>
             <td className="px-4 py-4 text-slate-600">{member.branchId ? branchNames.get(member.branchId) ?? "Branch" : "—"}</td>
             <td className="px-4 py-4"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${member.status === "active" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{member.status}</span></td>
-            <td className="px-4 py-4"><LibraryMemberStatusButton memberId={member.id} active={member.status === "active"} /></td>
+            <td className="px-4 py-4 print:hidden"><LibraryMemberStatusButton memberId={member.id} active={member.status === "active"} /></td>
           </tr>)}
             {memberRows.length === 0 && <tr><td colSpan={6} className="px-4 py-12 text-center text-slate-500">Register a student, staff member, or another person to enable book lending.</td></tr>}
           </tbody>
         </table></div>
-        <div className="space-y-3 p-3 sm:hidden">
+        <div className="space-y-3 p-3 sm:hidden print:hidden">
           {memberRows.filter((member) => !query || `${member.firstName} ${member.lastName} ${member.memberNumber} ${member.admissionNumber ?? ""} ${member.employeeCode ?? ""} ${member.memberPhone ?? ""} ${member.memberEmail ?? ""}`.toLowerCase().includes(query.toLowerCase())).map((member) => (
             <article key={member.id} className="flex min-w-0 items-start justify-between gap-3 rounded-xl border border-slate-200 p-3">
               <div className="min-w-0">
@@ -597,7 +599,7 @@ export default async function LibraryPage({
           ))}
           {memberRows.length === 0 && <p className="py-8 text-center text-sm text-slate-500">Register a student, staff member, or another person to enable book lending.</p>}
         </div>
-        <PaginationControls page={page} totalPages={totalPages} totalRows={totalRows} pageSize={PAGE_SIZE} hrefForPage={pageHref} />
+        <div className="print:hidden"><PaginationControls page={page} totalPages={totalPages} totalRows={totalRows} pageSize={PAGE_SIZE} hrefForPage={pageHref} /></div>
       </section>}
 
       {section === "issue" && <section className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
@@ -609,10 +611,10 @@ export default async function LibraryPage({
         <div className="lg:col-span-2"><PaginationControls page={page} totalPages={totalPages} totalRows={totalRows} pageSize={PAGE_SIZE} hrefForPage={pageHref} /></div>
       </section>}
 
-      {section === "issued" && <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      {section === "issued" && <section id="library-issued-print" className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
         <div className="space-y-4 border-b border-slate-100 p-4">
-          <div><h2 className="font-semibold text-slate-950">Issued book register</h2><p className="mt-1 text-sm text-slate-500">Search and filter current and returned loans.</p></div>
-          <SmartFilterForm action="/admin/library" method="get" className="grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-5">
+          <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-slate-950">Issued book register</h2><p className="mt-1 text-sm text-slate-500">Search and filter current and returned loans.</p></div><PrintButton label="Print this page" targetId="library-issued-print" pageOrientation="landscape" /></div>
+          <SmartFilterForm action="/admin/library" method="get" className="print:hidden grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-5">
             <input type="hidden" name="section" value="issued" />
             <input name="q" defaultValue={query} placeholder="Member, book, or ID" className="h-11 min-w-0 rounded-lg border border-slate-200 px-3 text-sm" />
             <select name="branchId" defaultValue={branchId ?? ""} className="h-11 min-w-0 rounded-lg border border-slate-200 bg-white px-3 text-sm"><option value="">All branches</option>{branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.label}</option>)}</select>
@@ -622,7 +624,7 @@ export default async function LibraryPage({
           </SmartFilterForm>
         </div>
         <LoanHistoryTable loans={activeLoans} today={today} dueDate={dueDate} />
-        <PaginationControls page={page} totalPages={totalPages} totalRows={totalRows} pageSize={PAGE_SIZE} hrefForPage={pageHref} />
+        <div className="print:hidden"><PaginationControls page={page} totalPages={totalPages} totalRows={totalRows} pageSize={PAGE_SIZE} hrefForPage={pageHref} /></div>
       </section>}
     </main>
   );
@@ -743,10 +745,10 @@ function LoanHistoryTable({
   activeOnly?: boolean;
 }) {
   return <>
-    <div className="hidden overflow-x-auto sm:block">
-    <table className="w-full min-w-[900px] text-left text-sm">
+    <div className="hidden overflow-x-auto sm:block print:block print:overflow-visible">
+    <table className="w-full min-w-[900px] text-left text-sm print:min-w-0 print:table-fixed">
       <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-        <tr><th className="px-4 py-3">Book</th><th className="px-4 py-3">Member</th><th className="px-4 py-3">Issued</th><th className="px-4 py-3">Due / returned</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Actions</th></tr>
+        <tr><th className="px-4 py-3">Book</th><th className="px-4 py-3">Member</th><th className="px-4 py-3">Issued</th><th className="px-4 py-3">Due / returned</th><th className="px-4 py-3">Status</th><th className="px-4 py-3 print:hidden">Actions</th></tr>
       </thead>
       <tbody className="divide-y divide-slate-100">
         {loans.map((loan) => {
@@ -757,14 +759,14 @@ function LoanHistoryTable({
             <td className="px-4 py-4 text-slate-600">{loan.issuedAt}</td>
             <td className={`px-4 py-4 font-medium ${overdue ? "text-rose-700" : "text-slate-600"}`}>{loan.dueDate}{overdue && <span className="ml-2 text-xs font-semibold">Overdue</span>}{loan.returnedAt && <span className="block text-xs text-slate-400">Returned {loan.returnedAt}</span>}</td>
             <td className="px-4 py-4 text-slate-600">{loan.status}</td>
-            <td className="px-4 py-4">{loan.status === "active" && <LoanActions loanId={loan.id} currentDueDate={loan.dueDate} dueDate={getDefaultLoanDueDate(loan.dueDate) ?? dueDate} />}</td>
+            <td className="px-4 py-4 print:hidden">{loan.status === "active" && <LoanActions loanId={loan.id} currentDueDate={loan.dueDate} dueDate={getDefaultLoanDueDate(loan.dueDate) ?? dueDate} />}</td>
           </tr>;
         })}
         {loans.length === 0 && <tr><td colSpan={6} className="px-4 py-12 text-center text-slate-500">{activeOnly ? "There are no active loans." : "No loans match these filters."}</td></tr>}
       </tbody>
     </table>
     </div>
-    <div className="space-y-3 p-3 sm:hidden">
+    <div className="space-y-3 p-3 sm:hidden print:hidden">
       {loans.map((loan) => {
         const overdue = loan.status === "active" && loan.dueDate < today;
         return <article key={loan.id} className="min-w-0 rounded-xl border border-slate-200 p-3">
