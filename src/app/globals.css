@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+/* Keep screen and printed headings in sentence case throughout SchoolOS. */
+:is(h1, h2, h3, h4, h5, h6) {
+  text-transform: lowercase !important;
+}
+
+:is(h1, h2, h3, h4, h5, h6)::first-letter {
+  text-transform: uppercase !important;
+}
+
 :root {
   --background: #f7f7fa;
   --foreground: #20202a;
@@ -12,15 +21,6 @@
   --report-border: #cbd5e1;
   --report-soft: #eef2ff;
   color-scheme: light;
-}
-
-/* Keep screen and printed headings in sentence case throughout SchoolOS. */
-:is(h1, h2, h3, h4, h5, h6) {
-  text-transform: lowercase !important;
-}
-
-:is(h1, h2, h3, h4, h5, h6)::first-letter {
-  text-transform: uppercase !important;
 }
 
 .dark {
@@ -1996,17 +1996,18 @@ h6 {
 
   .student-admission-letterhead {
     display: flex;
+    flex-direction: column;
     min-width: 0;
     flex: 1;
     align-items: center;
     justify-content: center;
-    gap: 5mm;
+    gap: 2mm;
     text-align: center;
   }
 
   .student-admission-school-logo {
-    width: 21mm;
-    height: 21mm;
+    width: 18mm;
+    height: 18mm;
     flex: 0 0 auto;
     object-fit: contain;
   }
@@ -2277,31 +2278,36 @@ h6 {
   .exam-report-document .print-report-heading {
     position: relative;
     display: flex;
-    flex-direction: row;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    min-height: 18mm;
+    min-height: 30mm;
     border-bottom: 0.35mm solid var(--report-border) !important;
-    padding: 2mm 18mm 3mm !important;
+    padding: 15mm 4mm 3mm !important;
     text-align: center;
   }
 
   .exam-report-document .exam-report-school-logo {
     position: absolute;
-    top: 50%;
-    left: 2mm;
-    max-width: 14mm;
-    max-height: 14mm;
-    transform: translateY(-50%);
+    top: 1mm;
+    left: 50%;
+    max-width: 12mm;
+    max-height: 12mm;
+    transform: translateX(-50%);
   }
 
   .exam-report-document .exam-report-student-photo {
     position: absolute;
-    top: 50%;
+    top: 1mm;
     right: 2mm;
-    max-width: 14mm;
-    max-height: 14mm;
-    transform: translateY(-50%);
+    max-width: 12mm;
+    max-height: 12mm;
+  }
+
+  .exam-report-document .exam-report-heading > div,
+  .exam-report-document .print-report-heading > div {
+    width: 100%;
+    flex: none;
   }
 
   .exam-report-document .exam-report-heading h2,
@@ -3111,10 +3117,32 @@ h6 {
     }
 
     .exam-report-document .academic-progress-header {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto !important;
+      grid-template-columns: minmax(0, 1fr) auto !important;
       gap: 2mm !important;
       border-bottom: 0.6mm solid var(--report-brand) !important;
       padding-bottom: 2mm !important;
+    }
+
+    .exam-report-document .academic-progress-brand {
+      flex-direction: column;
+      align-items: center;
+      gap: 1mm;
+      text-align: center;
+    }
+
+    .exam-report-document .academic-progress-school {
+      text-align: center;
+    }
+
+    .exam-report-document .academic-progress-title {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+
+    .exam-report-document .academic-progress-photo,
+    .exam-report-document .academic-progress-photo-placeholder {
+      grid-column: 2;
+      grid-row: 1;
     }
 
     .exam-report-document .academic-progress-logo {
@@ -3405,16 +3433,28 @@ h6 {
   }
 
   .exam-analytics-page [data-print-target] .print-report-heading {
+    position: relative;
+    flex-direction: column;
+    gap: 0;
     min-height: 19mm;
     margin-bottom: 4mm;
     border-bottom: 0.7mm solid #6d28d9 !important;
-    padding: 2mm 20mm 3mm !important;
+    padding: 16mm 4mm 3mm !important;
   }
 
   .exam-analytics-page [data-print-target] .print-report-heading img {
-    width: 16mm !important;
-    height: 16mm !important;
+    position: absolute;
+    top: 1mm;
+    left: 50%;
+    width: 13mm !important;
+    height: 13mm !important;
     object-fit: contain;
+    transform: translateX(-50%);
+  }
+
+  .exam-analytics-page [data-print-target] .print-report-heading > div {
+    width: 100%;
+    flex: none;
   }
 
   .exam-analytics-page [data-print-target] .print-report-kicker {
