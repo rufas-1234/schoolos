@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* Use title case for headings while preserving configured and user-entered casing. */
+:is(h1, h2, h3, h4, h5, h6, [role="heading"]) {
+  text-transform: capitalize !important;
+}
+
 /* Preserve configured school names and the capitalization entered by users. */
 .admin-print-identity h1,
 .student-admission-school-name {

@@ -6,10 +6,10 @@ import { db } from "@/db";
 import { schoolCommunications, schools } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { schoolLogoSource } from "@/lib/school-logo";
-import { sentenceCase } from "@/lib/sentence-case";
+import { capitalizeWords } from "@/lib/capitalize-words";
 
 const categoryLabels: Record<string, string> = {
-  letter: "Formal letter",
+  letter: "FORMAL LETTER",
   announcement: "Announcement",
   meeting_notice: "Meeting notice",
   circular: "Circular",
@@ -68,7 +68,7 @@ export default async function CommunicationPrintPage({
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <div>
           <p className="text-sm font-semibold text-violet-700">{document.referenceNumber}</p>
-          <h1 className="text-xl font-bold text-slate-900">{sentenceCase(document.title)}</h1>
+          <h1 className="text-xl font-bold text-slate-900">{capitalizeWords(document.title)}</h1>
         </div>
         <PrintButton label="Print / Save PDF" targetId="school-communication-print" pageSize="A4" pageOrientation="portrait" pageMargin="14mm" />
       </div>
@@ -87,7 +87,7 @@ export default async function CommunicationPrintPage({
         </div>
         <div className="mt-6 text-center">
           <p className="text-xs font-semibold tracking-wide text-slate-600">{categoryLabels[document.category] ?? "School communication"}</p>
-          <h1 className="mt-2 text-xl font-bold sm:text-2xl">{sentenceCase(document.title)}</h1>
+          <h1 className="mt-2 text-xl font-bold sm:text-2xl">{capitalizeWords(document.title)}</h1>
         </div>
 
         {(document.recipientName || document.recipientDetails) && <section className="mt-6 text-sm leading-6">
@@ -95,7 +95,7 @@ export default async function CommunicationPrintPage({
           {document.recipientDetails && <p className="whitespace-pre-line">{document.recipientDetails}</p>}
         </section>}
 
-        <p className="mt-6 text-sm"><span className="font-semibold">Subject:</span> {sentenceCase(document.subject)}</p>
+        <p className="mt-6 text-sm"><span className="font-semibold">Subject:</span> {capitalizeWords(document.subject)}</p>
         <p className="mt-1 text-sm"><span className="font-semibold">Audience:</span> {audienceLabels[document.audience] ?? "Whole school"}</p>
         {document.category === "meeting_notice" && <section className="mt-4 rounded-lg border border-slate-300 p-3 text-sm leading-6">
           <p><span className="font-semibold">Meeting date:</span> {document.eventDate ? formatDate(document.eventDate, context.schoolTimezone) : "To be confirmed"}</p>

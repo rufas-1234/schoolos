@@ -4,7 +4,7 @@ import { useActionState, useRef } from "react";
 import { AdminConfirmSubmitButton } from "@/components/admin-data-table";
 import { archiveCommunication, saveCommunication, type CommunicationActionState } from "./actions";
 import { communicationTemplates } from "./communication-templates";
-import { sentenceCase } from "@/lib/sentence-case";
+import { capitalizeWords } from "@/lib/capitalize-words";
 
 export type CommunicationEditorValues = {
   publicId?: string;
@@ -30,7 +30,7 @@ export type CommunicationEditorValues = {
 
 const fieldClass = "w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-violet-400";
 const categories = [
-  ["letter", "Formal letter"],
+  ["letter", "FORMAL LETTER"],
   ["announcement", "Announcement"],
   ["meeting_notice", "Meeting notice"],
   ["circular", "Circular"],
@@ -39,16 +39,19 @@ const categories = [
   ["other", "Other document"],
 ];
 
-function Field({ label, name, defaultValue = "", type = "text", required = false }: {
+function Field({ label, name, defaultValue = "", type = "text", required = false, formatCapitalizedWords = false }: {
   label: string;
   name: string;
   defaultValue?: string | null;
   type?: string;
   required?: boolean;
+  formatCapitalizedWords?: boolean;
 }) {
   return <label className="block min-w-0 space-y-1.5 text-sm font-medium text-slate-700">
     {label}
-    <input name={name} type={type} required={required} defaultValue={defaultValue ?? ""} className={fieldClass} />
+    <input name={name} type={type} required={required} defaultValue={defaultValue ?? ""}
+      onBlur={formatCapitalizedWords ? (event) => { event.currentTarget.value = capitalizeWords(event.currentTarget.value); } : undefined}
+      className={fieldClass} />
   </label>;
 }
 
@@ -98,8 +101,8 @@ export function CommunicationEditorForm({
           </select>
         </label>
         <Field label="Issue date" name="issueDate" type="date" required defaultValue={initial?.issueDate ?? defaultIssueDate} />
-        <Field label="Document title" name="title" required defaultValue={initial ? sentenceCase(initial.title) : initialTemplate.title} />
-        <Field label="Subject" name="subject" required defaultValue={initial ? sentenceCase(initial.subject) : initialTemplate.subject} />
+        <Field label="Document title" name="title" required defaultValue={capitalizeWords(initial?.title ?? initialTemplate.title)} formatCapitalizedWords />
+        <Field label="Subject" name="subject" required defaultValue={capitalizeWords(initial?.subject ?? initialTemplate.subject)} formatCapitalizedWords />
         <Field label="Recipient name (optional)" name="recipientName" defaultValue={initial?.recipientName} />
         <Field label="Recipient address / role (optional)" name="recipientDetails" defaultValue={initial?.recipientDetails} />
         <label className="block space-y-1.5 text-sm font-medium text-slate-700">Audience

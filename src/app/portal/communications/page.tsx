@@ -7,10 +7,10 @@ import { schoolCommunications, staffMembers, userStudentLinks } from "@/db/schem
 import { requireSchoolMember } from "@/lib/access-control";
 import { schoolLogoSource } from "@/lib/school-logo";
 import { PortalShell } from "@/components/portal-shell";
-import { sentenceCase } from "@/lib/sentence-case";
+import { capitalizeWords } from "@/lib/capitalize-words";
 
 const categoryLabels: Record<string, string> = {
-  letter: "Letter",
+  letter: "FORMAL LETTER",
   announcement: "Announcement",
   meeting_notice: "Meeting notice",
   circular: "Circular",
@@ -85,7 +85,7 @@ export default async function PortalCommunicationsPage() {
             <div className="mb-3 flex flex-wrap items-start justify-between gap-3 print:hidden">
               <div>
                 <p className="text-xs font-semibold tracking-wide text-violet-700">{categoryLabels[document.category] ?? "School communication"} · {displayDate(document.issueDate, context.schoolTimezone)}</p>
-                <h2 className="mt-1 text-lg font-semibold text-slate-900">{sentenceCase(document.title)}</h2>
+                <h2 className="mt-1 text-lg font-semibold text-slate-900">{capitalizeWords(document.title)}</h2>
               </div>
               <PrintButton label="Print / Save PDF" targetId={`portal-communication-${document.publicId}`} />
             </div>
@@ -99,8 +99,8 @@ export default async function PortalCommunicationsPage() {
               <div className="mt-4 flex flex-wrap justify-between gap-2 text-xs">
                 <span>{document.referenceNumber}</span><span>{displayDate(document.issueDate, context.schoolTimezone)}</span>
               </div>
-              <h2 className="mt-4 text-center text-xl font-bold">{sentenceCase(document.title)}</h2>
-              <p className="mt-2 text-sm"><strong>Subject:</strong> {sentenceCase(document.subject)}</p>
+              <h2 className="mt-4 text-center text-xl font-bold">{capitalizeWords(document.title)}</h2>
+              <p className="mt-2 text-sm"><strong>Subject:</strong> {capitalizeWords(document.subject)}</p>
               {document.recipientName && <p className="mt-2 text-sm"><strong>To:</strong> {document.recipientName}</p>}
               {document.category === "meeting_notice" && <div className="mt-3 rounded border border-slate-300 p-3 text-sm leading-6">
                 {document.eventDate && <p><strong>Meeting date:</strong> {displayDate(document.eventDate, context.schoolTimezone)}</p>}

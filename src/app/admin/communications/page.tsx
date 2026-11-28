@@ -4,11 +4,11 @@ import { AdminActionDialog, AdminDataTable, AdminRecordDialog, type AdminTableCo
 import { db } from "@/db";
 import { schoolCommunications } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
-import { sentenceCase } from "@/lib/sentence-case";
+import { capitalizeWords } from "@/lib/capitalize-words";
 import { CommunicationEditorForm, ArchiveCommunicationForm, type CommunicationEditorValues } from "./communication-forms";
 
 const categoryLabels: Record<string, string> = {
-  letter: "Formal letter",
+  letter: "FORMAL LETTER",
   announcement: "Announcement",
   meeting_notice: "Meeting notice",
   circular: "Circular",
@@ -62,8 +62,8 @@ export default async function CommunicationsPage({
     id: record.publicId,
     values: {
       reference: record.referenceNumber,
-      title: sentenceCase(record.title),
-      subject: sentenceCase(record.subject),
+      title: capitalizeWords(record.title),
+      subject: capitalizeWords(record.subject),
       type: categoryLabels[record.category] ?? "Other document",
       audience: audienceLabels[record.audience] ?? "Whole school",
       issueDate: record.issueDate,
