@@ -4,6 +4,7 @@ import { AdminActionDialog, AdminDataTable, AdminRecordDialog, type AdminTableCo
 import { db } from "@/db";
 import { schoolCommunications } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
+import { sentenceCase } from "@/lib/sentence-case";
 import { CommunicationEditorForm, ArchiveCommunicationForm, type CommunicationEditorValues } from "./communication-forms";
 
 const categoryLabels: Record<string, string> = {
@@ -61,8 +62,8 @@ export default async function CommunicationsPage({
     id: record.publicId,
     values: {
       reference: record.referenceNumber,
-      title: record.title,
-      subject: record.subject,
+      title: sentenceCase(record.title),
+      subject: sentenceCase(record.subject),
       type: categoryLabels[record.category] ?? "Other document",
       audience: audienceLabels[record.audience] ?? "Whole school",
       issueDate: record.issueDate,

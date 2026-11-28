@@ -7,6 +7,7 @@ import { schoolCommunications, staffMembers, userStudentLinks } from "@/db/schem
 import { requireSchoolMember } from "@/lib/access-control";
 import { schoolLogoSource } from "@/lib/school-logo";
 import { PortalShell } from "@/components/portal-shell";
+import { sentenceCase } from "@/lib/sentence-case";
 
 const categoryLabels: Record<string, string> = {
   letter: "Letter",
@@ -83,23 +84,23 @@ export default async function PortalCommunicationsPage() {
           {documents.map((document) => <article key={document.publicId} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
             <div className="mb-3 flex flex-wrap items-start justify-between gap-3 print:hidden">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-violet-700">{categoryLabels[document.category] ?? "School communication"} · {displayDate(document.issueDate, context.schoolTimezone)}</p>
-                <h2 className="mt-1 text-lg font-semibold text-slate-900">{document.title}</h2>
+                <p className="text-xs font-semibold tracking-wide text-violet-700">{categoryLabels[document.category] ?? "School communication"} · {displayDate(document.issueDate, context.schoolTimezone)}</p>
+                <h2 className="mt-1 text-lg font-semibold text-slate-900">{sentenceCase(document.title)}</h2>
               </div>
               <PrintButton label="Print / Save PDF" targetId={`portal-communication-${document.publicId}`} />
             </div>
-            <div id={`portal-communication-${document.publicId}`} className="mx-auto max-w-3xl bg-white text-slate-900 print:p-0">
+            <div id={`portal-communication-${document.publicId}`} data-print-self-contained-letterhead="true" className="mx-auto max-w-3xl bg-white text-slate-900 print:p-0">
               <header className="border-b-2 border-slate-800 pb-3 text-center">
                 {logo && <Image src={logo} alt={`${context.schoolName} logo`} width={72} height={72} unoptimized className="mx-auto mb-1 h-16 w-16 object-contain" />}
-                <h3 className="text-lg font-bold uppercase tracking-wide">{context.schoolName}</h3>
+                <h3 className="text-lg font-bold">{context.schoolName}</h3>
                 {[context.schoolAddress, [context.schoolPhone, context.schoolEmail].filter(Boolean).join(" · ")].filter(Boolean)
                   .map((line, index) => <p key={index} className="text-xs">{line}</p>)}
               </header>
               <div className="mt-4 flex flex-wrap justify-between gap-2 text-xs">
                 <span>{document.referenceNumber}</span><span>{displayDate(document.issueDate, context.schoolTimezone)}</span>
               </div>
-              <h2 className="mt-4 text-center text-xl font-bold">{document.title}</h2>
-              <p className="mt-2 text-sm"><strong>Subject:</strong> {document.subject}</p>
+              <h2 className="mt-4 text-center text-xl font-bold">{sentenceCase(document.title)}</h2>
+              <p className="mt-2 text-sm"><strong>Subject:</strong> {sentenceCase(document.subject)}</p>
               {document.recipientName && <p className="mt-2 text-sm"><strong>To:</strong> {document.recipientName}</p>}
               {document.category === "meeting_notice" && <div className="mt-3 rounded border border-slate-300 p-3 text-sm leading-6">
                 {document.eventDate && <p><strong>Meeting date:</strong> {displayDate(document.eventDate, context.schoolTimezone)}</p>}

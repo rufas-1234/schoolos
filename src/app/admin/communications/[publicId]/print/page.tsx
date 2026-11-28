@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { schoolCommunications, schools } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { schoolLogoSource } from "@/lib/school-logo";
+import { sentenceCase } from "@/lib/sentence-case";
 
 const categoryLabels: Record<string, string> = {
   letter: "Formal letter",
@@ -67,15 +68,15 @@ export default async function CommunicationPrintPage({
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <div>
           <p className="text-sm font-semibold text-violet-700">{document.referenceNumber}</p>
-          <h1 className="text-xl font-bold text-slate-900">{document.title}</h1>
+          <h1 className="text-xl font-bold text-slate-900">{sentenceCase(document.title)}</h1>
         </div>
         <PrintButton label="Print / Save PDF" targetId="school-communication-print" pageSize="A4" pageOrientation="portrait" pageMargin="14mm" />
       </div>
 
-      <article id="school-communication-print" className="mx-auto min-h-[10in] bg-white px-8 py-8 text-slate-900 shadow-sm sm:px-12 sm:py-10 print:min-h-0 print:w-full print:p-0 print:shadow-none">
+      <article id="school-communication-print" data-print-self-contained-letterhead="true" className="mx-auto min-h-[10in] bg-white px-8 py-8 text-slate-900 shadow-sm sm:px-12 sm:py-10 print:min-h-0 print:w-full print:p-0 print:shadow-none">
         <header className="border-b-2 border-slate-800 pb-4 text-center">
           {logo && <Image src={logo} alt={`${record.school.name} logo`} width={92} height={92} unoptimized className="mx-auto mb-2 h-20 w-20 object-contain" />}
-          <h2 className="text-xl font-bold uppercase tracking-wide sm:text-2xl">{record.school.name}</h2>
+          <h2 className="text-xl font-bold sm:text-2xl">{record.school.name}</h2>
           {[record.school.address, [record.school.phone, record.school.email].filter(Boolean).join(" · ")]
             .filter(Boolean).map((line, index) => <p key={index} className="mt-1 text-sm">{line}</p>)}
         </header>
@@ -85,8 +86,8 @@ export default async function CommunicationPrintPage({
           <p><span className="font-semibold">Date:</span> {formatDate(document.issueDate, context.schoolTimezone)}</p>
         </div>
         <div className="mt-6 text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-600">{categoryLabels[document.category] ?? "School communication"}</p>
-          <h1 className="mt-2 text-xl font-bold uppercase tracking-wide sm:text-2xl">{document.title}</h1>
+          <p className="text-xs font-semibold tracking-wide text-slate-600">{categoryLabels[document.category] ?? "School communication"}</p>
+          <h1 className="mt-2 text-xl font-bold sm:text-2xl">{sentenceCase(document.title)}</h1>
         </div>
 
         {(document.recipientName || document.recipientDetails) && <section className="mt-6 text-sm leading-6">
@@ -94,7 +95,7 @@ export default async function CommunicationPrintPage({
           {document.recipientDetails && <p className="whitespace-pre-line">{document.recipientDetails}</p>}
         </section>}
 
-        <p className="mt-6 text-sm"><span className="font-semibold">Subject:</span> {document.subject}</p>
+        <p className="mt-6 text-sm"><span className="font-semibold">Subject:</span> {sentenceCase(document.subject)}</p>
         <p className="mt-1 text-sm"><span className="font-semibold">Audience:</span> {audienceLabels[document.audience] ?? "Whole school"}</p>
         {document.category === "meeting_notice" && <section className="mt-4 rounded-lg border border-slate-300 p-3 text-sm leading-6">
           <p><span className="font-semibold">Meeting date:</span> {document.eventDate ? formatDate(document.eventDate, context.schoolTimezone) : "To be confirmed"}</p>

@@ -7,6 +7,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { auditLogs, schoolCommunications } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
+import { sentenceCase } from "@/lib/sentence-case";
 
 export type CommunicationActionState = { error?: string; success?: boolean; message?: string };
 
@@ -79,8 +80,8 @@ export async function saveCommunication(
   const content = {
     category: value.category,
     status: publish ? "published" : "draft",
-    title: value.title,
-    subject: value.subject,
+    title: sentenceCase(value.title),
+    subject: sentenceCase(value.subject),
     recipientName: value.recipientName || null,
     recipientDetails: value.recipientDetails || null,
     audience: value.audience,

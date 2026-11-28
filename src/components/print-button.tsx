@@ -84,9 +84,10 @@ export async function printCurrentPage({
   const printHeader = document.querySelector<HTMLElement>(".admin-print-header");
   const printFooter = document.querySelector<HTMLElement>(".admin-print-footer");
   const isExamReport = Boolean(target.closest(".exam-report-document"));
+  const targetHasLetterhead = target.hasAttribute("data-print-self-contained-letterhead");
   const retainedRoots = [
     target,
-    ...(isExamReport ? [] : [printHeader, printFooter]),
+    ...(isExamReport || targetHasLetterhead ? [] : [printHeader, printFooter]),
   ].filter((element): element is HTMLElement => element !== null);
   const changedAttributes: Array<{
     element: HTMLElement;

@@ -1,21 +1,6 @@
 @import "tailwindcss";
 
-/* Keep semantic headings in sentence case, including headings with styled children. */
-:is(h1, h2, h3, h4, h5, h6, [role="heading"]) {
-  text-transform: lowercase !important;
-}
-
-:is(h1, h2, h3, h4, h5, h6, [role="heading"])::first-letter {
-  text-transform: uppercase !important;
-}
-
-:is(h1, h2, h3, h4, h5, h6, [role="heading"]).uppercase,
-:is(h1, h2, h3, h4, h5, h6, [role="heading"]).capitalize,
-:is(h1, h2, h3, h4, h5, h6, [role="heading"]) :is(.uppercase, .capitalize) {
-  text-transform: lowercase !important;
-}
-
-/* Preserve configured school names and casing for the SchoolOS brand. */
+/* Preserve configured school names and the capitalization entered by users. */
 .admin-print-identity h1,
 .student-admission-school-name {
   text-transform: none !important;

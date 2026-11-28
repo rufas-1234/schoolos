@@ -1,8 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef } from "react";
 import { AdminConfirmSubmitButton } from "@/components/admin-data-table";
 import { archiveCommunication, saveCommunication, type CommunicationActionState } from "./actions";
+import { communicationTemplates } from "./communication-templates";
+import { sentenceCase } from "@/lib/sentence-case";
 
 export type CommunicationEditorValues = {
   publicId?: string;
@@ -66,8 +68,28 @@ export function CommunicationEditorForm({
   defaultIssueDate: string;
 }) {
   const [state, action, pending] = useActionState(saveCommunication, {});
+  const formRef = useRef<HTMLFormElement>(null);
+  const initialTemplate = communicationTemplates[initial?.category ?? "letter"] ?? communicationTemplates.letter;
+
+  function loadStarterText() {
+    const form = formRef.current;
+    if (!form) return;
+    const category = (form.elements.namedItem("category") as HTMLSelectElement | null)?.value ?? "letter";
+    const template = communicationTemplates[category] ?? communicationTemplates.other;
+    const title = form.elements.namedItem("title") as HTMLInputElement | null;
+    const subject = form.elements.namedItem("subject") as HTMLInputElement | null;
+    const body = form.elements.namedItem("body") as HTMLTextAreaElement | null;
+    const footerNote = form.elements.namedItem("footerNote") as HTMLInputElement | null;
+    const hasContent = [title?.value, subject?.value, body?.value, footerNote?.value].some((value) => value?.trim());
+    if (hasContent && !window.confirm("Replace the current title, subject, body, and footer with the selected starter text?")) return;
+    if (title) title.value = template.title;
+    if (subject) subject.value = template.subject;
+    if (body) body.value = template.body;
+    if (footerNote) footerNote.value = template.footerNote;
+  }
+
   return (
-    <form action={action} className="space-y-5">
+    <form ref={formRef} action={action} className="space-y-5">
       {initial?.publicId && <input type="hidden" name="publicId" value={initial.publicId} />}
       <section className="grid gap-4 sm:grid-cols-2">
         <label className="block space-y-1.5 text-sm font-medium text-slate-700">Document type
@@ -76,8 +98,8 @@ export function CommunicationEditorForm({
           </select>
         </label>
         <Field label="Issue date" name="issueDate" type="date" required defaultValue={initial?.issueDate ?? defaultIssueDate} />
-        <Field label="Document title" name="title" required defaultValue={initial?.title ?? ""} />
-        <Field label="Subject" name="subject" required defaultValue={initial?.subject ?? ""} />
+        <Field label="Document title" name="title" required defaultValue={initial ? sentenceCase(initial.title) : initialTemplate.title} />
+        <Field label="Subject" name="subject" required defaultValue={initial ? sentenceCase(initial.subject) : initialTemplate.subject} />
         <Field label="Recipient name (optional)" name="recipientName" defaultValue={initial?.recipientName} />
         <Field label="Recipient address / role (optional)" name="recipientDetails" defaultValue={initial?.recipientDetails} />
         <label className="block space-y-1.5 text-sm font-medium text-slate-700">Audience
@@ -93,11 +115,11 @@ export function CommunicationEditorForm({
 
       <label className="block space-y-1.5 text-sm font-medium text-slate-700">
         Letter or notice body
-        <textarea name="body" required minLength={10} maxLength={12000} rows={12} defaultValue={initial?.body ?? ""}
+        <textarea name="body" required minLength={10} maxLength={12000} rows={12} defaultValue={initial?.body ?? initialTemplate.body}
           placeholder="Write the message in plain text. Paragraph breaks are preserved in print."
           className={`${fieldClass} resize-y leading-6`} />
       </label>
-      <Field label="Footer note (optional)" name="footerNote" defaultValue={initial?.footerNote} />
+      <Field label="Footer note (optional)" name="footerNote" defaultValue={initial?.footerNote ?? initialTemplate.footerNote} />
 
       <fieldset className="space-y-3 rounded-xl border border-slate-200 p-4">
         <legend className="px-1 text-sm font-semibold text-slate-800">Signature blocks</legend>
@@ -113,13 +135,18 @@ export function CommunicationEditorForm({
       </fieldset>
 
       <Feedback state={state} />
-      <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
+        <button type="button" onClick={loadStarterText} className="rounded-xl border border-violet-200 px-4 py-2.5 text-sm font-semibold text-violet-800 hover:bg-violet-50">
+          Load starter text for selected type
+        </button>
+        <div className="flex flex-wrap justify-end gap-2">
         <button name="intent" value="draft" disabled={pending} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 disabled:opacity-50">
           {pending ? "Saving..." : "Save draft"}
         </button>
         <button name="intent" value="publish" disabled={pending} className="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
           {pending ? "Publishing..." : "Publish document"}
         </button>
+        </div>
       </div>
     </form>
   );
