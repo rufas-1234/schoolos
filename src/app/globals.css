@@ -3096,6 +3096,10 @@ h6 {
     display: none !important;
   }
 
+  .student-profile-printing > :not(.student-profile-print-only) {
+    display: none !important;
+  }
+
   .student-profile-printing .student-profile-print-only {
     display: block !important;
   }
