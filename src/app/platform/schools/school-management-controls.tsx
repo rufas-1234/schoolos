@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { AdminActionDialog } from "@/components/admin-data-table";
 import {
   archiveSchool,
   reviewSchool,
@@ -149,12 +150,20 @@ export function SchoolManagementControls({
         {!archived && <span className="text-xs text-slate-500">Preserves data; access is disabled.</span>}
         <ActionMessage state={archiveState} />
       </form>
-      {!deleted && <form action={archiveAction} onSubmit={(event) => { if (!window.confirm(`Move ${name} to Deleted? Access will be disabled and its data preserved. You can restore it later.`)) event.preventDefault(); }} className="flex flex-wrap items-center gap-2">
-        <input type="hidden" name="schoolPublicId" value={schoolPublicId} />
-        <input type="hidden" name="decision" value="delete" />
-        <button type="submit" disabled={archivePending} className="rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-60">{archivePending ? "Saving…" : "Delete workspace"}</button>
-        <span className="text-xs text-slate-500">Recoverable; school records are kept.</span>
-      </form>}
+      {!deleted && <AdminActionDialog label="Delete workspace" title={`Delete ${name}?`} className="w-[min(94vw,34rem)]">
+        <div className="space-y-5">
+          <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm leading-6 text-rose-950">
+            <p className="font-semibold">This disables access and moves the workspace to Deleted.</p>
+            <p className="mt-1">School records are preserved. You can restore this workspace later from the Deleted filter.</p>
+          </div>
+          <form action={archiveAction} className="flex flex-wrap items-center justify-end gap-3">
+            <input type="hidden" name="schoolPublicId" value={schoolPublicId} />
+            <input type="hidden" name="decision" value="delete" />
+            <button type="submit" disabled={archivePending} className="rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-800 disabled:opacity-60">{archivePending ? "Moving to Deleted…" : "Confirm delete"}</button>
+          </form>
+          <ActionMessage state={archiveState} />
+        </div>
+      </AdminActionDialog>}
     </div>
   );
 }
