@@ -14,6 +14,15 @@
   color-scheme: light;
 }
 
+/* Keep screen and printed headings in sentence case throughout SchoolOS. */
+:is(h1, h2, h3, h4, h5, h6) {
+  text-transform: lowercase !important;
+}
+
+:is(h1, h2, h3, h4, h5, h6)::first-letter {
+  text-transform: uppercase !important;
+}
+
 .dark {
   --background: #0b1120;
   --foreground: #e2e8f0;
