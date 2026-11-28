@@ -47,15 +47,7 @@ export default async function StudentCardsPage() {
       firstName: students.firstName,
       lastName: students.lastName,
       admissionNumber: students.admissionNumber,
-      dateOfBirth: students.dateOfBirth,
-      currentAddress: students.currentAddress,
-      fatherName: students.fatherName,
-      fatherPhone: students.fatherPhone,
-      motherName: students.motherName,
-      guardianName: students.guardianName,
-      guardianPhone: students.guardianPhone,
-      phone: students.phone,
-      additionalDetails: students.additionalDetails,
+      photoObjectKey: sql<string | null>`JSON_UNQUOTE(JSON_EXTRACT(${students.additionalDetails}, '$.profilePhoto.objectKey'))`,
     }).from(students).where(and(
       eq(students.schoolId, context.schoolId),
       inArray(students.status, ["active", "admitted"]),
@@ -111,7 +103,7 @@ export default async function StudentCardsPage() {
         rollNumber: studentEnrollments.rollNumber,
         className: classLevels.name,
         sectionName: classSections.name,
-        additionalDetails: students.additionalDetails,
+      photoObjectKey: sql<string | null>`JSON_UNQUOTE(JSON_EXTRACT(${students.additionalDetails}, '$.profilePhoto.objectKey'))`,
       }).from(studentEnrollments)
         .innerJoin(classSections, and(
           eq(classSections.id, studentEnrollments.classSectionId),
@@ -162,16 +154,9 @@ export default async function StudentCardsPage() {
       publicId: student.publicId,
       name: `${student.firstName} ${student.lastName}`.trim(),
       admissionNumber: student.admissionNumber,
-      dateOfBirth: student.dateOfBirth,
       className: enrollment?.className ?? null,
-      sectionName: enrollment?.sectionName ?? null,
-      rollNumber: enrollment?.rollNumber ?? null,
       yearName: enrollment?.yearName ?? null,
-      fatherName: student.fatherName ?? student.guardianName,
-      motherName: student.motherName,
-      phone: student.phone ?? student.guardianPhone ?? student.fatherPhone,
-      address: student.currentAddress,
-      photoUrl: student.additionalDetails?.profilePhoto?.objectKey
+      photoUrl: student.photoObjectKey
         ? `/api/portal/student/${student.publicId}/photo`
         : null,
     };
@@ -272,7 +257,7 @@ export default async function StudentCardsPage() {
       rollNumber: row.rollNumber,
       className: row.className,
       sectionName: row.sectionName,
-      photoUrl: row.additionalDetails?.profilePhoto?.objectKey
+      photoUrl: row.photoObjectKey
         ? `/api/portal/student/${row.publicId}/photo`
         : null,
       eligibility: getExamCardEligibility(balance.balanceMinor, clearanceReason),
@@ -330,6 +315,7 @@ export default async function StudentCardsPage() {
                   label="Print student ID cards"
                   pageOrientation="landscape"
                   pageSize="ID-1"
+                  includeQrCode={false}
                   disabled={!idCards.length}
                 />
               </div>
@@ -345,7 +331,6 @@ export default async function StudentCardsPage() {
                       <StudentIdCard
                         record={record}
                         schoolName={context.schoolName}
-                        schoolEmail={context.schoolEmail}
                         schoolLogo={schoolLogo}
                         schoolPhone={context.schoolPhone}
                         schoolAddress={context.schoolAddress}

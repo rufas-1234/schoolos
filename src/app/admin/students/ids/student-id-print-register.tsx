@@ -11,13 +11,12 @@ export type { StudentIdCardRecord } from "@/components/student-id-card";
 type Props = {
   records: StudentIdCardRecord[];
   schoolName: string;
-  schoolEmail: string | null;
   schoolLogo: string | null;
   schoolPhone: string | null;
   schoolAddress: string | null;
 };
 
-export function StudentIdPrintRegister({ records, schoolName, schoolEmail, schoolLogo, schoolPhone, schoolAddress }: Props) {
+export function StudentIdPrintRegister({ records, schoolName, schoolLogo, schoolPhone, schoolAddress }: Props) {
   const [selectedIds, setSelectedIds] = useState<number[]>(() => records.map((record) => record.id));
   const selected = useMemo(() => new Set(selectedIds), [selectedIds]);
   const allSelected = records.length > 0 && records.every((record) => selected.has(record.id));
@@ -48,6 +47,7 @@ export function StudentIdPrintRegister({ records, schoolName, schoolEmail, schoo
               title: "Student ID cards",
               pageOrientation: "landscape",
               pageSize: "ID-1",
+              includeQrCode: false,
             })}
             disabled={!selectedIds.length}
           >
@@ -71,7 +71,7 @@ export function StudentIdPrintRegister({ records, schoolName, schoolEmail, schoo
                   <input type="checkbox" checked={isSelected} onChange={() => toggle(record.id)} />
                   <span>{isSelected ? "Selected" : "Select card"}</span>
                 </label>
-                <StudentIdCard record={record} schoolName={schoolName} schoolEmail={schoolEmail} schoolLogo={schoolLogo} schoolPhone={schoolPhone} schoolAddress={schoolAddress} />
+                <StudentIdCard record={record} schoolName={schoolName} schoolLogo={schoolLogo} schoolPhone={schoolPhone} schoolAddress={schoolAddress} />
               </article>
             );
           })}

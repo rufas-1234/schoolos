@@ -28,7 +28,6 @@ export default async function StudentIdsPage({ searchParams }: { searchParams: S
   const context = await requireSchoolPermission("students.view");
   const [school] = await db.select({
     name: schools.name,
-    email: schools.email,
     phone: schools.phone,
     address: schools.address,
     logoUrl: schools.logoUrl,
@@ -72,18 +71,8 @@ export default async function StudentIdsPage({ searchParams }: { searchParams: S
     firstName: students.firstName,
     lastName: students.lastName,
     admissionNumber: students.admissionNumber,
-    dateOfBirth: students.dateOfBirth,
-    currentAddress: students.currentAddress,
-    fatherName: students.fatherName,
-    fatherPhone: students.fatherPhone,
-    motherName: students.motherName,
-    guardianName: students.guardianName,
-    guardianPhone: students.guardianPhone,
-    phone: students.phone,
-    additionalDetails: students.additionalDetails,
+    photoObjectKey: sql<string | null>`JSON_UNQUOTE(JSON_EXTRACT(${students.additionalDetails}, '$.profilePhoto.objectKey'))`,
     className: classLevels.name,
-    sectionName: classSections.name,
-    rollNumber: studentEnrollments.rollNumber,
     yearName: academicYears.name,
   }).from(students)
     .leftJoin(studentEnrollments, and(eq(studentEnrollments.studentId, students.id), eq(studentEnrollments.schoolId, context.schoolId), eq(studentEnrollments.status, "enrolled")))
@@ -99,22 +88,14 @@ export default async function StudentIdsPage({ searchParams }: { searchParams: S
   for (const row of rows) {
     if (seen.has(row.id)) continue;
     seen.add(row.id);
-    const photo = row.additionalDetails?.profilePhoto;
     records.push({
       id: row.id,
       publicId: row.publicId,
       name: `${row.firstName} ${row.lastName}`.trim(),
       admissionNumber: row.admissionNumber,
-      dateOfBirth: row.dateOfBirth,
       className: row.className,
-      sectionName: row.sectionName,
-      rollNumber: row.rollNumber,
       yearName: row.yearName,
-      fatherName: row.fatherName ?? row.guardianName,
-      motherName: row.motherName,
-      phone: row.phone ?? row.guardianPhone ?? row.fatherPhone,
-      address: row.currentAddress,
-      photoUrl: photo?.objectKey ? `/api/admin/students/${row.publicId}/photo` : null,
+      photoUrl: row.photoObjectKey ? `/api/admin/students/${row.publicId}/photo` : null,
     });
   }
   const selectionKey = [
@@ -148,7 +129,6 @@ export default async function StudentIdsPage({ searchParams }: { searchParams: S
         key={selectionKey}
         records={records}
         schoolName={school?.name ?? context.schoolName}
-        schoolEmail={school?.email ?? null}
         schoolLogo={schoolLogoSource(school?.logoUrl ?? null)}
         schoolPhone={school?.phone ?? null}
         schoolAddress={school?.address ?? null}
