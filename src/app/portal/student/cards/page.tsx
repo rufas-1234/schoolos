@@ -315,7 +315,6 @@ export default async function StudentCardsPage() {
                   label="Print student ID cards"
                   pageOrientation="landscape"
                   pageSize="ID-1"
-                  includeQrCode={false}
                   disabled={!idCards.length}
                 />
               </div>

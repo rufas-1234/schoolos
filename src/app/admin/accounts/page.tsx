@@ -710,7 +710,6 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
                                     <PrintButton
                                       label="Print receipt"
                                       targetId={`payroll-payment-receipt-${record.paymentPublicId}`}
-                                      includeQrCode={false}
                                     />
                                   </div>
                                 ) : <span className="text-sm text-slate-500">Previously marked paid; no linked Finance receipt.</span>
@@ -1015,7 +1014,7 @@ function TransactionTable({
             <td className="px-4 py-3 font-semibold">{displayAmount(transaction.amount, transaction.currency)}</td>
             <td className="px-4 py-3 capitalize">{transaction.status}<span className="block text-xs text-slate-500">{transaction.approverName ? `By ${transaction.approverName} · ${displayTimestamp(transaction.approvedAt)}` : `Submitted by ${transaction.submitterName}`}</span></td>
             <td className="print:hidden px-4 py-3">{transaction.transactionType === "income" && transaction.status === "approved"
-              ? <PrintButton label="Print receipt" targetId={`income-receipt-${transaction.publicId}`} includeQrCode={false} />
+              ? <PrintButton label="Print receipt" targetId={`income-receipt-${transaction.publicId}`} />
               : "—"}</td>
             <td className="print:hidden px-4 py-3">{reviewIds.has(transaction.id) ? <ReviewTransactionForm transactionId={transaction.id} /> : "—"}</td>
           </tr>

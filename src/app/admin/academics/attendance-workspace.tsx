@@ -142,7 +142,7 @@ export function AttendanceWorkspace({
               ))}
             </div>
             <div className="flex flex-wrap gap-2">
-              <PrintButton label="Print blank register" targetId="student-attendance-report-output" pageOrientation="landscape" pageMargin="8mm" includeQrCode={false} />
+              <PrintButton label="Print blank register" targetId="student-attendance-report-output" pageOrientation="landscape" pageMargin="8mm" />
               <DownloadCsv
                 fileName={`student-attendance-${attendanceDate}.csv`}
                 headers={["studentId", "admissionNumber", "studentName", "attendanceDate", "status", "note"]}

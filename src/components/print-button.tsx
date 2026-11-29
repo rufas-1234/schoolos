@@ -21,7 +21,7 @@ export async function printCurrentPage({
   pageOrientation = "portrait",
   pageSize = "A4",
   pageMargin,
-  includeQrCode = false,
+  includeQrCode = true,
 }: PrintOptions = {}) {
   const target = targetId
     ? document.getElementById(targetId)
@@ -291,7 +291,7 @@ export function PrintButton({
   pageOrientation,
   pageSize,
   pageMargin,
-  includeQrCode = false,
+  includeQrCode = true,
   disabled = false,
 }: {
   label?: string;

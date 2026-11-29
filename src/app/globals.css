@@ -2043,11 +2043,6 @@ h6 {
     max-width: 85.6mm !important;
   }
 
-  body.print-target-active[data-print-page-size="ID-1"]::before {
-    display: none !important;
-    content: none !important;
-  }
-
   body.print-target-active [data-print-target] .student-profile-print-only {
     display: block !important;
   }
@@ -2230,8 +2225,25 @@ h6 {
   }
 
   body.print-target-active::before {
-    display: none !important;
-    content: none !important;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    z-index: 20;
+    color: #111;
+    content: "SYSTEM GENERATED  •  SCHOOLOS";
+    font-family: var(--font-body), Arial, sans-serif;
+    font-size: 28pt;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    opacity: 0.075;
+    pointer-events: none;
+    white-space: nowrap;
+    transform: translate(-50%, -50%) rotate(-32deg);
+  }
+
+  body.print-target-active[data-print-page-size="ID-1"]::before {
+    font-size: 6pt;
+    letter-spacing: 0.06em;
   }
 
   body.print-target-active .admin-print-header,
@@ -2245,11 +2257,6 @@ h6 {
   body.print-target-active:has(.exam-report-document) .admin-print-footer {
     display: none !important;
     visibility: hidden !important;
-  }
-
-  body.print-target-active:has(.exam-report-document)::before {
-    display: none !important;
-    content: none !important;
   }
 
   .admin-shell-content {
@@ -3679,16 +3686,16 @@ h6 {
 
   body.print-target-active .print-qr-stamp img {
     display: block !important;
-    width: 16mm;
-    height: 16mm;
-    flex: 0 0 16mm;
+    width: 18mm;
+    height: 18mm;
+    flex: 0 0 18mm;
     object-fit: contain;
   }
 
   body.print-target-active [data-print-qr-header] > .print-qr-stamp {
     position: static !important;
     width: fit-content;
-    max-width: 32mm;
+    max-width: 36mm;
     margin: 0 !important;
     border: 0 !important;
     background: transparent !important;
@@ -3697,13 +3704,13 @@ h6 {
   }
 
   body.print-target-active [data-print-qr-header] > .print-qr-stamp img {
-    width: 12mm;
-    height: 12mm;
-    flex-basis: 12mm;
+    width: 14mm;
+    height: 14mm;
+    flex-basis: 14mm;
   }
 
   body.print-target-active [data-print-qr-header] > .print-qr-stamp span {
-    max-width: 18mm;
+    max-width: 20mm;
     font-size: 6pt;
   }
 
@@ -3713,8 +3720,8 @@ h6 {
     right: 2mm;
     bottom: 1.5mm;
     display: grid !important;
-    width: 15mm;
-    height: 15mm;
+    width: 17mm;
+    height: 17mm;
     place-items: center;
     margin: 0;
     border: 0;
@@ -3724,9 +3731,9 @@ h6 {
   }
 
   body.print-target-active[data-print-page-size="ID-1"] [data-print-qr-host] > .print-qr-stamp img {
-    width: 14mm;
-    height: 14mm;
-    flex-basis: 14mm;
+    width: 16mm;
+    height: 16mm;
+    flex-basis: 16mm;
   }
 
   body.print-target-active[data-print-page-size="ID-1"] [data-print-qr-host] > .print-qr-stamp span {
@@ -3735,7 +3742,7 @@ h6 {
 
   body.print-target-active[data-print-page-size="ID-1"] [data-print-qr-card="student-id"] [data-print-qr-footer],
   body.print-target-active[data-print-page-size="ID-1"] [data-print-qr-card="exam-access"] [data-print-qr-footer] {
-    right: 18mm !important;
+    right: 20mm !important;
   }
 
   .fee-invoice-card[data-print-item-count="1"],
