@@ -87,6 +87,41 @@ export async function printCurrentPage({
   const injectedHeader = !isExamReport && !targetHasLetterhead && printHeader
     ? printHeader.cloneNode(true) as HTMLElement
     : null;
+  const existingSystemFooter = target.querySelector<HTMLElement>(".admin-print-footer, .print-injected-system-footer, .platform-finance-print-footer");
+  const sourceFooter = document.querySelector<HTMLElement>(".admin-print-footer");
+  const injectedFooter = pageSize !== "ID-1" && !existingSystemFooter
+    ? sourceFooter
+      ? sourceFooter.cloneNode(true) as HTMLElement
+      : document.createElement("footer")
+    : null;
+  if (injectedFooter) {
+    injectedFooter.classList.remove("admin-print-footer", "platform-finance-print-footer", "hidden");
+    injectedFooter.classList.add("print-injected-system-footer");
+    if (!sourceFooter) {
+      const identity = document.createElement("span");
+      identity.className = "admin-print-footer-contact";
+      const brand = document.createElement("strong");
+      brand.textContent = "SchoolOS Platform";
+      const detail = document.createElement("span");
+      detail.textContent = "Platform report · System generated";
+      identity.append(brand, detail);
+      const note = document.createElement("span");
+      note.className = "admin-print-footer-note";
+      note.textContent = "Confidential platform record";
+      injectedFooter.append(identity, note);
+    }
+    const footerNote = injectedFooter.querySelector<HTMLElement>(".admin-print-footer-note");
+    if (footerNote && sourceFooter) {
+      footerNote.replaceChildren("System generated · Official record", document.createElement("br"), "Handle confidentially");
+    }
+    const generated = document.createElement("span");
+    generated.className = "print-footer-generated-at";
+    generated.textContent = `Generated ${new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date())}`;
+    const contact = injectedFooter.querySelector<HTMLElement>(".admin-print-footer-contact");
+    (contact ?? injectedFooter).append(generated);
+    target.append(injectedFooter);
+    await Promise.all(Array.from(injectedFooter.querySelectorAll("img"), (image) => image.decode().catch(() => undefined)));
+  }
   const hiddenLetterheadDuplicates: Array<{ element: HTMLElement; previousValue: string | null }> = [];
   if (injectedHeader) {
     injectedHeader.classList.add("print-injected-school-letterhead");
@@ -185,6 +220,7 @@ export async function printCurrentPage({
     window.removeEventListener("afterprint", restore);
     for (const stamp of qrStamps) stamp.remove();
     injectedHeader?.remove();
+    injectedFooter?.remove();
     for (const { element, previousValue } of hiddenLetterheadDuplicates) {
       if (previousValue === null) element.removeAttribute("data-print-duplicate-letterhead");
       else element.setAttribute("data-print-duplicate-letterhead", previousValue);
