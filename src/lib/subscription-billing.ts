@@ -1,4 +1,4 @@
-import { and, countDistinct, desc, eq, gt } from "drizzle-orm";
+import { and, countDistinct, desc, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { auditLogs, schoolSubscriptions, studentEnrollments, subscriptionInvoices, subscriptionPlans } from "@/db/schema";
@@ -21,17 +21,24 @@ export async function refreshOpenPerStudentSubscriptionInvoice(schoolId: number,
     if (!subscription || subscription.pricingModel !== "per_student" ||
       !["pending_payment", "active"].includes(subscription.status)) return false;
 
-    const now = new Date();
-    const [invoice] = await tx.select({
+    const invoiceSelection = {
       id: subscriptionInvoices.id,
       publicId: subscriptionInvoices.publicId,
       amount: subscriptionInvoices.amount,
-    }).from(subscriptionInvoices)
+    };
+    const [linkedInvoice] = await tx.select(invoiceSelection).from(subscriptionInvoices)
       .where(and(
         eq(subscriptionInvoices.schoolId, schoolId),
         eq(subscriptionInvoices.subscriptionId, subscription.id),
         eq(subscriptionInvoices.status, "open"),
-        gt(subscriptionInvoices.dueAt, now),
+      ))
+      .orderBy(desc(subscriptionInvoices.createdAt), desc(subscriptionInvoices.id))
+      .for("update")
+      .limit(1);
+    const [invoice] = linkedInvoice ? [linkedInvoice] : await tx.select(invoiceSelection).from(subscriptionInvoices)
+      .where(and(
+        eq(subscriptionInvoices.schoolId, schoolId),
+        eq(subscriptionInvoices.status, "open"),
       ))
       .orderBy(desc(subscriptionInvoices.createdAt), desc(subscriptionInvoices.id))
       .for("update")
@@ -57,7 +64,6 @@ export async function refreshOpenPerStudentSubscriptionInvoice(schoolId: number,
         eq(subscriptionInvoices.id, invoice.id),
         eq(subscriptionInvoices.schoolId, schoolId),
         eq(subscriptionInvoices.status, "open"),
-        gt(subscriptionInvoices.dueAt, now),
       ));
     await tx.insert(auditLogs).values({
       schoolId,
