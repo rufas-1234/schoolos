@@ -216,11 +216,11 @@ export default async function StaffPayrollPage({
           </div>
           <PrintButton label="Print payroll report" targetId="payroll-report-to-print" />
         </header>
-        <section className="grid gap-3 sm:grid-cols-4">
+        <section className="print:hidden grid gap-3 sm:grid-cols-4">
           <SummaryCard label="Staff on report" value={String(records.length)} />
           <SummaryCard label="Paid records" value={`${paidCount} of ${records.length}`} />
         </section>
-        <section className="grid gap-3 sm:grid-cols-3">
+        <section className="print:hidden grid gap-3 sm:grid-cols-3">
           {[...totalsByCurrency].map(([amountCurrency, totals]) => (
             <div key={amountCurrency} className="contents">
               <SummaryCard label={`Gross payroll · ${amountCurrency}`} value={formatter(totals.gross, amountCurrency)} />

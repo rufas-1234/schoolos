@@ -13,7 +13,6 @@ import {
   ReceiptText,
 } from "lucide-react";
 import { ManagementPortalShell } from "@/app/portal/management-portal-shell";
-import { PrintButton } from "@/components/print-button";
 import { db } from "@/db";
 import {
   accountTransactions,
@@ -581,7 +580,6 @@ export async function FinanceOverviewPage({
                 Register asset <ArrowUpRight size={15} aria-hidden="true" />
               </Link>
             )}
-            <PrintButton targetId="finance-overview-report" label={mode === "fees" ? "Print fee summary" : "Print finance summary"} />
           </div>
         </header>
 

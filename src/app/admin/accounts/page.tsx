@@ -594,7 +594,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
                 <h3 className="text-sm font-bold uppercase tracking-wide text-slate-700">
                   {summary.code} · {currencyNames.get(summary.code) ?? summary.code}
                 </h3>
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div className="print:hidden grid gap-3 sm:grid-cols-3">
                   <SummaryCard label="Total income (incl. net fee receipts)" value={displayCurrency(summary.incomeTotal, summary.code)} />
                   <SummaryCard label="Operating expenses" value={displayCurrency(summary.expensesTotal, summary.code)} />
                   <SummaryCard label="Net surplus / (deficit)" value={displayCurrency(summary.netProfit, summary.code)} tone={summary.netProfit < BigInt(0) ? "rose" : "emerald"} />
@@ -655,7 +655,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
             <p className="print:hidden rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
               After paying staff externally, confirm the payment here.
             </p>
-            <section className="grid gap-3 sm:grid-cols-3">
+            <section className="print:hidden grid gap-3 sm:grid-cols-3">
               <SummaryCard label={`Payroll records · ${payrollPeriod}`} value={String(payrollRecords.length)} />
               <SummaryCard label="Awaiting payment" value={String(payrollRecords.filter((record) => record.status === "recorded").length)} />
               <SummaryCard label="Paid" value={String(payrollRecords.filter((record) => record.status === "paid").length)} />

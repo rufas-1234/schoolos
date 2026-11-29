@@ -776,7 +776,9 @@ export async function recordStaffPayroll(
         ["staffId", "payPeriod", "baseSalary", "allowances", "deductions", "amount", "currency", "notes"]);
     });
   } catch (error) {
-    if (isDuplicateError(error)) return { error: "A payroll record already exists for this staff member and period." };
+    if (isDuplicateError(error)) {
+      return { error: "A payroll record already exists for this staff member and period. Open the existing record to edit it, or choose a different period." };
+    }
     throw error;
   }
   revalidateHr();
@@ -865,7 +867,9 @@ export async function updateStaffPayroll(
     if (outcome === "not-found") return { error: "Payroll record was not found in this school." };
     if (outcome === "already-paid") return { error: "Paid payroll records cannot be edited in Human resources." };
   } catch (error) {
-    if (isDuplicateError(error)) return { error: "A payroll record already exists for this staff member and period." };
+    if (isDuplicateError(error)) {
+      return { error: "A payroll record already exists for this staff member and period. Open the existing record to edit it, or choose a different period." };
+    }
     throw error;
   }
   revalidateHr();
