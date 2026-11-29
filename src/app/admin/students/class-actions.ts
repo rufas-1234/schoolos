@@ -2,7 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { and, count, eq, inArray, ne } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
 import {
@@ -14,10 +14,11 @@ import {
   students,
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
+import { createEnrollmentFeeInvoices } from "@/lib/automatic-fee-invoicing";
 import { isDuplicateEntryError } from "@/lib/db-errors";
 import { getStudentCapacityError } from "@/lib/subscription-entitlements";
 
-export type StudentClassActionState = { error?: string; success?: boolean };
+export type StudentClassActionState = { error?: string; success?: boolean; message?: string };
 
 const idField = z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().positive().safe());
 const publicIdField = z.string().uuid();
@@ -60,6 +61,8 @@ export async function addStudentClass(
   const values = parsed.data;
   const capacityError = await getStudentCapacityError(context.schoolId, values.academicYearId, values.studentPublicId);
   if (capacityError) return { error: capacityError };
+  let automaticInvoiceCount = 0;
+  let billingWarning: string | undefined;
   const outcome = await db.transaction(async (tx) => {
     const [student] = await tx
       .select({
@@ -188,6 +191,26 @@ export async function addStudentClass(
       });
     }
 
+    if (enrollmentStatus === "enrolled") {
+      const [activeEnrollment] = await tx.select({ id: studentEnrollments.id })
+        .from(studentEnrollments)
+        .where(and(
+          eq(studentEnrollments.schoolId, context.schoolId),
+          eq(studentEnrollments.publicId, enrollmentPublicId),
+          eq(studentEnrollments.status, "enrolled"),
+        ))
+        .limit(1);
+      if (activeEnrollment) {
+        const billing = await createEnrollmentFeeInvoices(tx, {
+          schoolId: context.schoolId,
+          actorUserId: context.user.id,
+          enrollmentId: activeEnrollment.id,
+        });
+        automaticInvoiceCount += billing.created;
+        billingWarning ??= billing.skippedReason;
+      }
+    }
+
     await tx.insert(auditLogs).values({
       schoolId: context.schoolId,
       actorUserId: context.user.id,
@@ -215,7 +238,17 @@ export async function addStudentClass(
   if (outcome !== "created") return { error: errors[outcome] ?? "The class assignment could not be completed." };
 
   revalidateStudentPages();
-  return { success: true };
+  if (automaticInvoiceCount > 0) {
+    updateTag(`fees-overview-${context.schoolId}`);
+    revalidatePath("/admin/fees");
+    revalidatePath("/admin/fees/collection");
+  }
+  return {
+    success: true,
+    ...(automaticInvoiceCount > 0
+      ? { message: `${automaticInvoiceCount} fee invoice${automaticInvoiceCount === 1 ? " was" : "s were"} generated automatically.` }
+      : billingWarning ? { message: `Class assignment saved, but automatic billing was skipped. ${billingWarning}` } : {}),
+  };
 }
 
 export async function updateStudentClass(
@@ -235,6 +268,8 @@ export async function updateStudentClass(
   if (!parsed.success) return { error: "Select a valid class section." };
 
   const values = parsed.data;
+  let automaticInvoiceCount = 0;
+  let billingWarning: string | undefined;
   const outcome = await db.transaction(async (tx) => {
     const [enrollment] = await tx
       .select({
@@ -331,6 +366,15 @@ export async function updateStudentClass(
       .update(studentEnrollments)
       .set({ classSectionId: targetSection.id, rollNumber: values.rollNumber || null })
       .where(and(eq(studentEnrollments.id, enrollment.id), eq(studentEnrollments.schoolId, context.schoolId)));
+    if (enrollment.status === "enrolled") {
+      const billing = await createEnrollmentFeeInvoices(tx, {
+        schoolId: context.schoolId,
+        actorUserId: context.user.id,
+        enrollmentId: enrollment.id,
+      });
+      automaticInvoiceCount += billing.created;
+      billingWarning = billing.skippedReason;
+    }
     await tx.insert(auditLogs).values({
       schoolId: context.schoolId,
       actorUserId: context.user.id,
@@ -356,7 +400,17 @@ export async function updateStudentClass(
   if (outcome !== "updated") return { error: errors[outcome] ?? "The class assignment could not be updated." };
 
   revalidateStudentPages();
-  return { success: true };
+  if (automaticInvoiceCount > 0) {
+    updateTag(`fees-overview-${context.schoolId}`);
+    revalidatePath("/admin/fees");
+    revalidatePath("/admin/fees/collection");
+  }
+  return {
+    success: true,
+    ...(automaticInvoiceCount > 0
+      ? { message: `${automaticInvoiceCount} fee invoice${automaticInvoiceCount === 1 ? " was" : "s were"} generated automatically.` }
+      : billingWarning ? { message: `Class assignment saved, but automatic billing was skipped. ${billingWarning}` } : {}),
+  };
 }
 
 export async function removeStudentClass(formData: FormData): Promise<void> {

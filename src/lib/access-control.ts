@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, min } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
@@ -24,6 +24,7 @@ import {
   userStudentLinks,
   userRoles,
   subscriptionPlans,
+  subscriptionInvoices,
 } from "@/db/schema";
 
 async function syncPracticeAccessForUser(userId: string) {
@@ -344,7 +345,9 @@ export async function requireSchoolPermission(
   let accessibleKeys = grantedKeys;
   if (!context.schoolIsPractice) {
     const [subscription] = await db.select({
+      id: schoolSubscriptions.id,
       status: schoolSubscriptions.status,
+      currentPeriodStart: schoolSubscriptions.currentPeriodStart,
       currentPeriodEnd: schoolSubscriptions.currentPeriodEnd,
       trialEndsAt: schoolSubscriptions.trialEndsAt,
       graceUntil: schoolSubscriptions.graceUntil,
@@ -352,11 +355,23 @@ export async function requireSchoolPermission(
     }).from(schoolSubscriptions).innerJoin(subscriptionPlans, eq(subscriptionPlans.id, schoolSubscriptions.planId))
       .where(eq(schoolSubscriptions.schoolId, context.schoolId)).limit(1);
     if (subscription) {
-      if (!isSubscriptionCurrent(subscription) && !options.allowExpiredSubscription) redirect("/subscription?reason=expired");
-      if (!isSubscriptionCurrent(subscription) && options.allowExpiredSubscription) {
+      let pendingPaymentDueAt: Date | null = null;
+      if (subscription.status === "pending_payment") {
+        const [openInvoice] = await db.select({ dueAt: min(subscriptionInvoices.dueAt) })
+          .from(subscriptionInvoices)
+          .where(and(
+            eq(subscriptionInvoices.schoolId, context.schoolId),
+            eq(subscriptionInvoices.subscriptionId, subscription.id),
+            eq(subscriptionInvoices.status, "open"),
+          ));
+        pendingPaymentDueAt = openInvoice?.dueAt ?? null;
+      }
+      const subscriptionCurrent = isSubscriptionCurrent({ ...subscription, pendingPaymentDueAt });
+      if (!subscriptionCurrent && !options.allowExpiredSubscription) redirect("/subscription?reason=expired");
+      if (!subscriptionCurrent && options.allowExpiredSubscription) {
         accessibleKeys = grantedKeys.filter((key) => key === "school.settings.manage");
       }
-      if (isSubscriptionCurrent(subscription)) {
+      if (subscriptionCurrent) {
       const included = new Set(subscription.includedModules);
       accessibleKeys = grantedKeys.filter((key) => {
         const module = getPermissionSubscriptionModule(key);

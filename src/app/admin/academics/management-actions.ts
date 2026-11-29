@@ -2,7 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { and, count, eq, inArray, isNotNull, ne, or } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
 import {
@@ -27,6 +27,7 @@ import {
   teachers,
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
+import { createEnrollmentFeeInvoices } from "@/lib/automatic-fee-invoicing";
 import { getBranchCapacityError } from "@/lib/subscription-entitlements";
 import { isDuplicateEntryError } from "@/lib/db-errors";
 import { getSectionSubjectTeacherScopeError } from "@/lib/subject-teacher-policy";
@@ -1810,6 +1811,8 @@ async function processEnrollmentOperation(
 
   const eventPublicId = randomUUID();
   const nextEnrollmentPublicId = randomUUID();
+  let automaticInvoiceCount = 0;
+  let billingWarning: string | undefined;
   const outcome = await db.transaction(async (tx) => {
     const [sourceReference] = await tx
       .select({ studentId: studentEnrollments.studentId })
@@ -2046,6 +2049,13 @@ async function processEnrollmentOperation(
           ),
         );
       nextEnrollmentId = source.id;
+      const billing = await createEnrollmentFeeInvoices(tx, {
+        schoolId: context.schoolId,
+        actorUserId: context.user.id,
+        enrollmentId: source.id,
+      });
+      automaticInvoiceCount += billing.created;
+      billingWarning ??= billing.skippedReason;
       if (student.status === "admitted") {
         await tx.update(students)
           .set({ status: "active" })
@@ -2085,6 +2095,13 @@ async function processEnrollmentOperation(
           .limit(1);
         if (!nextEnrollment) throw new Error("The next enrollment could not be read after insertion.");
         nextEnrollmentId = nextEnrollment.id;
+        const billing = await createEnrollmentFeeInvoices(tx, {
+          schoolId: context.schoolId,
+          actorUserId: context.user.id,
+          enrollmentId: nextEnrollment.id,
+        });
+        automaticInvoiceCount += billing.created;
+        billingWarning ??= billing.skippedReason;
       }
       if (result.data.operation === "transfer_out" || result.data.operation === "graduate") {
         await tx
@@ -2169,7 +2186,18 @@ async function processEnrollmentOperation(
     return { error: operationErrors[outcome] ?? "The academic operation could not be completed." };
   }
 
-  return { success: true };
+  if (automaticInvoiceCount > 0) {
+    updateTag(`fees-overview-${context.schoolId}`);
+    revalidatePath("/admin/fees");
+    revalidatePath("/admin/fees/collection");
+  }
+  return {
+    success: true,
+    invoicesCreated: automaticInvoiceCount,
+    ...(automaticInvoiceCount > 0
+      ? { message: `${automaticInvoiceCount} fee invoice${automaticInvoiceCount === 1 ? " was" : "s were"} generated automatically.` }
+      : billingWarning ? { message: `Enrollment updated, but automatic billing was skipped. ${billingWarning}` } : {}),
+  };
 }
 
 export async function recordEnrollmentOperationsBulk(
@@ -2224,6 +2252,10 @@ export async function recordEnrollmentOperationsBulk(
   ));
 
   const completed = results.filter((result) => result?.success).length;
+  const invoicesCreated = results.reduce((total, result) => total + (result?.invoicesCreated ?? 0), 0);
+  const billingWarnings = [...new Set(results.flatMap((result) =>
+    result?.message?.includes("automatic billing was skipped") ? [result.message] : [],
+  ))];
   const failed = results.flatMap((result, index) => result?.success
     ? []
     : [{
@@ -2236,8 +2268,8 @@ export async function recordEnrollmentOperationsBulk(
   }
 
   revalidateEnrollmentPages();
-  const message = failed.length
+  const message = `${failed.length
     ? `Processed ${completed} of ${enrollmentIds.data.length} students. Not processed: ${failed.slice(0, 5).map((item) => `${item.name} (${item.reason})`).join("; ")}${failed.length > 5 ? `; and ${failed.length - 5} more.` : "."}`
-    : `Successfully processed all ${completed} selected students.`;
-  return { success: true, message };
+    : `Successfully processed all ${completed} selected students.`}${invoicesCreated ? ` Generated ${invoicesCreated} fee invoice${invoicesCreated === 1 ? "" : "s"} automatically.` : ""}${billingWarnings.length ? ` Billing notice: ${billingWarnings.slice(0, 3).join(" ")}` : ""}`;
+  return { success: true, message, invoicesCreated };
 }

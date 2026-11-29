@@ -75,7 +75,7 @@ export function StudentClassForm({
         />
       </label>
       {state.error && <p role="alert" className="text-sm text-rose-700">{state.error}</p>}
-      {state.success && <p role="status" className="text-sm text-emerald-700">Class assignment saved.</p>}
+      {state.success && <p role="status" className="text-sm text-emerald-700">{state.message ?? "Class assignment saved."}</p>}
       <div className="flex justify-end">
         {record
           ? <button type="submit" disabled={pending} className="inline-flex items-center justify-center rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-60">{pending ? "Saving..." : "Save changes"}</button>

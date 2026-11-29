@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
 import { and, eq, inArray, isNull, ne } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { db } from "@/db";
@@ -30,6 +30,7 @@ import {
   type StudentAdditionalDetails,
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
+import { createEnrollmentFeeInvoices } from "@/lib/automatic-fee-invoicing";
 import { getStudentCapacityError } from "@/lib/subscription-entitlements";
 import { isCalendarDate } from "@/lib/academic-policy";
 import { isDuplicateEntryError } from "@/lib/db-errors";
@@ -147,6 +148,7 @@ export type StudentActionState = {
   setupUrls?: string[];
   temporaryCredentials?: { admissionNumber: string; password: string }[];
   message?: string;
+  invoicesCreated?: number;
   completed?: number;
   failures?: string[];
 }
@@ -918,6 +920,8 @@ export async function transitionStudentStatus(formData: FormData): Promise<Stude
   if (!result.success) throw new Error("Invalid admission status request.");
 
   let temporaryCredential: { admissionNumber: string; password: string } | undefined;
+  let automaticInvoiceCount = 0;
+  let billingWarning: string | undefined;
   const outcome = await db.transaction(async (tx) => {
     const [student] = await tx
       .select({
@@ -1085,6 +1089,24 @@ export async function transitionStudentStatus(formData: FormData): Promise<Stude
         ...(temporaryCredential ? ["credential.password", "user.mustChangePassword"] : []),
       ],
     });
+    if (result.data.nextStatus === "admitted") {
+      const activeEnrollments = await tx.select({ id: studentEnrollments.id })
+        .from(studentEnrollments)
+        .where(and(
+          eq(studentEnrollments.schoolId, context.schoolId),
+          eq(studentEnrollments.studentId, student.id),
+          eq(studentEnrollments.status, "enrolled"),
+        ));
+      for (const enrollment of activeEnrollments) {
+        const billing = await createEnrollmentFeeInvoices(tx, {
+          schoolId: context.schoolId,
+          actorUserId: context.user.id,
+          enrollmentId: enrollment.id,
+        });
+        automaticInvoiceCount += billing.created;
+        billingWarning ??= billing.skippedReason;
+      }
+    }
     return "updated";
   });
 
@@ -1102,8 +1124,17 @@ export async function transitionStudentStatus(formData: FormData): Promise<Stude
   revalidateStudentPages();
   revalidatePath("/admin/admissions");
   revalidatePath("/admin/dashboard");
+  if (automaticInvoiceCount > 0) {
+    updateTag(`fees-overview-${context.schoolId}`);
+    revalidatePath("/admin/fees");
+    revalidatePath("/admin/fees/collection");
+  }
   return {
     success: true,
+    ...(automaticInvoiceCount > 0
+      ? { message: `Admission approved and ${automaticInvoiceCount} fee invoice${automaticInvoiceCount === 1 ? "" : "s"} generated automatically.` }
+      : billingWarning ? { message: `Admission approved, but automatic billing was skipped. ${billingWarning}` } : {}),
+    invoicesCreated: automaticInvoiceCount,
     ...(temporaryCredential ? { temporaryCredentials: [temporaryCredential] } : {}),
   };
 }
@@ -1140,6 +1171,7 @@ export async function approveAllPendingAdmissions(
   }
 
   let completed = 0;
+  let invoicesCreated = 0;
   const failures: string[] = [];
   const temporaryCredentials: { admissionNumber: string; password: string }[] = [];
   for (const student of pendingStudents) {
@@ -1154,6 +1186,7 @@ export async function approveAllPendingAdmissions(
         continue;
       }
       completed += 1;
+      invoicesCreated += result.invoicesCreated ?? 0;
       temporaryCredentials.push(...(result.temporaryCredentials ?? []));
     } catch (error) {
       failures.push(`${name}: ${error instanceof Error ? error.message : "Could not approve this application."}`);
@@ -1165,7 +1198,7 @@ export async function approveAllPendingAdmissions(
     completed,
     failures: failures.slice(0, 20),
     temporaryCredentials,
-    message: `Approved ${completed} of ${pendingStudents.length} pending student applications.${failures.length > 20 ? ` ${failures.length - 20} more errors were not listed.` : ""}`,
+    message: `Approved ${completed} of ${pendingStudents.length} pending student applications.${invoicesCreated ? ` Generated ${invoicesCreated} fee invoice${invoicesCreated === 1 ? "" : "s"} automatically.` : ""}${failures.length > 20 ? ` ${failures.length - 20} more errors were not listed.` : ""}`,
   };
 }
 

@@ -53,6 +53,7 @@ export function StudentStatusForm({
         disabled={pending}
       />
       {state.error && <p role="alert" className="text-xs text-rose-700">{state.error}</p>}
+      {state.message && <p role="status" className="text-xs text-emerald-700">{state.message}</p>}
       {state.temporaryCredentials?.map((credential) => (
         <AccountTemporaryPassword key={credential.admissionNumber} username={credential.admissionNumber} password={credential.password} />
       ))}

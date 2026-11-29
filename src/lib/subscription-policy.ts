@@ -19,13 +19,19 @@ export function getPermissionSubscriptionModule(permissionKey: string): Subscrip
 
 export function isSubscriptionCurrent(input: {
   status: string;
+  currentPeriodStart?: Date | null;
   currentPeriodEnd: Date | null;
   trialEndsAt: Date | null;
   graceUntil: Date | null;
+  pendingPaymentDueAt?: Date | null;
   now?: Date;
 }) {
   const now = input.now ?? new Date();
+  if (input.currentPeriodStart && input.currentPeriodStart > now) return false;
   if (input.status === "trialing") return Boolean(input.trialEndsAt && input.trialEndsAt > now);
+  if (input.status === "pending_payment") {
+    return Boolean(input.pendingPaymentDueAt && input.pendingPaymentDueAt > now);
+  }
   if (input.status === "active") {
     if (!input.currentPeriodEnd) return true;
     const graceEnd = new Date(input.currentPeriodEnd.getTime() + 7 * 86_400_000);
