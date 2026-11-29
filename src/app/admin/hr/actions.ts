@@ -904,8 +904,20 @@ export async function deleteStaffPayrollRecord(
 }
 
 function isDuplicateError(error: unknown) {
-  return typeof error === "object" && error !== null && "code" in error &&
-    (error.code === "ER_DUP_ENTRY" || error.code === "1062");
+  const seen = new Set<object>();
+  let current = error;
+
+  // Drizzle wraps driver errors in a query error, so the MySQL duplicate code
+  // is often available only through one or more `cause` properties.
+  while (typeof current === "object" && current !== null && !seen.has(current)) {
+    seen.add(current);
+    if ("code" in current && (current.code === "ER_DUP_ENTRY" || current.code === "1062")) {
+      return true;
+    }
+    current = "cause" in current ? current.cause : undefined;
+  }
+
+  return false;
 }
 
 function todayInTimezone(timezone: string): string {
