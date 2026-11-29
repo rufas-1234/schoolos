@@ -3800,6 +3800,23 @@ h6 {
     margin-left: auto !important;
   }
 
+  body.print-target-active .platform-finance-print-footer {
+    display: flex !important;
+    justify-content: space-between;
+    gap: 8mm;
+    margin-top: 8mm;
+    border-top: 0.3mm solid #333;
+    padding-top: 2mm;
+    color: #000;
+    font-size: 7pt;
+    line-height: 1.35;
+    break-inside: avoid;
+  }
+
+  .platform-finance-print-footer-note {
+    text-align: right;
+  }
+
   body.print-target-active [data-print-target] :is(.exam-report-school-logo, .academic-progress-logo, .student-admission-school-logo, .school-print-letterhead img) {
     filter: grayscale(1) contrast(1.1) !important;
   }
