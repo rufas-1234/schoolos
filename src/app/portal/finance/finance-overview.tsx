@@ -82,6 +82,12 @@ function currencyAmount(minor: bigint, currency: string): string {
     .format(Number(minor) / 100);
 }
 
+function formatOverviewDate(value: Date | string | null | undefined): string {
+  if (!value) return "—";
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString();
+}
+
 export async function FinanceOverviewPage({
   adminView = false,
   mode = "finance",
@@ -707,7 +713,7 @@ export async function FinanceOverviewPage({
               <article key={payment.id} className="flex min-w-0 items-start justify-between gap-3 rounded-xl border border-slate-100 p-3">
                 <div className="min-w-0">
                   <h3 className="break-words text-sm font-semibold text-slate-900">{payment.receiptNumber}</h3>
-                  <p className="mt-1 text-xs text-slate-500">{payment.paidAt.toLocaleDateString()}</p>
+                  <p className="mt-1 text-xs text-slate-500">{formatOverviewDate(payment.paidAt)}</p>
                 </div>
                 <span className="shrink-0 text-sm font-semibold text-slate-800">
                   {currencyAmount(minorUnits(payment.amount) + minorUnits(payment.fineAmount), payment.currency)}
@@ -746,7 +752,7 @@ export async function FinanceOverviewPage({
                 <div className="min-w-0">
                   <h3 className="break-words text-sm font-semibold text-slate-900">{movement.name} <span className="font-normal text-slate-500">· {movement.sku}</span></h3>
                   <p className="mt-1 break-words text-xs capitalize text-slate-500">
-                    {movement.movementType.replaceAll("_", " ")} · {movement.createdAt.toLocaleDateString()}{movement.reference ? ` · Ref: ${movement.reference}` : ""}
+                    {movement.movementType.replaceAll("_", " ")} · {formatOverviewDate(movement.createdAt)}{movement.reference ? ` · Ref: ${movement.reference}` : ""}
                   </p>
                 </div>
                 <span className="shrink-0 text-sm font-semibold text-slate-800">{movement.quantity}</span>
