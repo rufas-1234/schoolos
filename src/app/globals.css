@@ -1520,6 +1520,36 @@ h6 {
   display: none;
 }
 
+.student-profile-photo {
+  width: 56px;
+  height: 68px;
+  flex: none;
+  overflow: hidden;
+  border: 2px solid #fff;
+  border-radius: 42% 42% 5px 5px;
+  object-fit: cover;
+  object-position: center 28%;
+  box-shadow: 0 0 0 1px #cbd5e1;
+}
+
+.liquid-surface {
+  border: 1px solid rgb(203 213 225 / 65%);
+  background: rgb(255 255 255 / 76%);
+  box-shadow: 0 8px 24px rgb(15 23 42 / 5%);
+  -webkit-backdrop-filter: blur(16px) saturate(115%);
+  backdrop-filter: blur(16px) saturate(115%);
+}
+
+.school-print-letterhead {
+  display: none;
+}
+
+.dark .liquid-surface {
+  border-color: rgb(71 85 105 / 65%);
+  background: rgb(15 23 42 / 72%);
+  box-shadow: 0 8px 24px rgb(2 6 23 / 20%);
+}
+
 .student-profile-legacy-print-only {
   display: none;
 }
@@ -1727,7 +1757,7 @@ h6 {
 @media print {
   @page {
     size: A4 portrait;
-    margin: 27mm 14mm 20mm;
+    margin: 12mm;
   }
 
   html,
@@ -1870,6 +1900,64 @@ h6 {
     font-size: 11pt;
     font-weight: 700;
     line-height: 1.05;
+    text-transform: uppercase;
+  }
+
+  .school-print-letterhead {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1mm;
+    border-bottom: 0.45mm solid #111;
+    padding: 0 0 2mm;
+    color: #000;
+    text-align: center;
+    break-inside: avoid;
+  }
+
+  .school-print-letterhead img {
+    width: 17mm;
+    height: 17mm;
+    object-fit: contain;
+  }
+
+  .school-print-letterhead h1 {
+    margin: 0;
+    color: #000;
+    font-size: 13pt;
+    font-weight: 800;
+    line-height: 1.15;
+    text-transform: uppercase;
+  }
+
+  .school-print-letterhead p {
+    margin: 0;
+    color: #222;
+    font-size: 7.5pt;
+    line-height: 1.2;
+  }
+
+  .student-admission-printout-header {
+    position: relative;
+    display: block;
+  }
+
+  .student-admission-letterhead {
+    width: 100%;
+  }
+
+  .student-admission-photo {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+
+  .communication-document > header h2,
+  .exam-report-document .exam-report-school-name,
+  .exam-report-document .academic-progress-school p {
+    text-transform: uppercase !important;
   }
 
   .admin-print-contact {
@@ -1978,10 +2066,8 @@ h6 {
   }
 
   .student-admission-printout-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 5mm;
+    position: relative;
+    display: block;
     border-bottom: 0.6mm solid #1f2937;
     padding: 0 0 4mm;
   }
@@ -1990,7 +2076,8 @@ h6 {
     display: flex;
     flex-direction: column;
     min-width: 0;
-    flex: 1;
+    width: 100%;
+    margin: 0 auto;
     align-items: center;
     justify-content: center;
     gap: 2mm;
@@ -2049,10 +2136,15 @@ h6 {
   }
 
   .student-admission-photo {
-    width: 23mm;
-    height: 28mm;
+    width: 17mm;
+    height: 21mm;
+    position: absolute;
+    top: 0;
+    right: 0;
     border: 0.25mm solid #9ca3af;
+    border-radius: 42% 42% 1mm 1mm;
     object-fit: cover;
+    object-position: center 28%;
   }
 
   .student-admission-student-name {
@@ -3657,5 +3749,51 @@ h6 {
   .fee-invoice-card[data-print-item-count="9"] {
     break-inside: avoid-page;
     page-break-inside: avoid;
+  }
+
+  body.print-target-active [data-print-target],
+  body.print-target-active .admin-print-header {
+    filter: grayscale(1) !important;
+  }
+
+  body.print-target-active [data-print-target] {
+    background-color: #fff !important;
+    color: #000 !important;
+  }
+
+  body.print-target-active [data-print-target] *,
+  body.print-target-active .admin-print-header * {
+    border-color: #333 !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  body.print-target-active [data-print-target] [data-print-duplicate-letterhead] {
+    display: none !important;
+  }
+
+  body.print-target-active [data-print-target] :is(h1, h2, h3, h4, p, span, strong, em, b, i, label, dt, dd, th, td, li, a, small),
+  body.print-target-active .admin-print-header :is(h1, h2, h3, h4, p, span, strong) {
+    color: #000 !important;
+  }
+
+  body.print-target-active .admin-print-header .admin-print-identity h1,
+  body.print-target-active [data-print-target] .school-print-letterhead h1,
+  body.print-target-active [data-print-target] .student-admission-school-name,
+  body.print-target-active [data-print-target] .communication-document > header h2,
+  body.print-target-active [data-print-target] .exam-report-school-name,
+  body.print-target-active [data-print-target] .academic-progress-school p {
+    text-transform: uppercase !important;
+  }
+
+  body.print-target-active [data-print-target] .communication-document > header img {
+    display: block;
+    margin-right: auto !important;
+    margin-left: auto !important;
+  }
+
+  body.print-target-active [data-print-target] :is(.exam-report-school-logo, .academic-progress-logo, .student-admission-school-logo, .school-print-letterhead img) {
+    filter: grayscale(1) contrast(1.1) !important;
   }
 }

@@ -19,6 +19,7 @@ import {
 import { requireSchoolPermission } from "@/lib/access-control";
 import { ReceiptActions } from "../../receipt-actions";
 import { FeePaymentReversalForm } from "../../fee-forms";
+import { SchoolPrintLetterhead } from "@/components/school-print-letterhead";
 import { feeDisplayName, parseMoneyToMinorUnits } from "@/lib/fees-policy";
 
 export default async function FeeReceiptPage({
@@ -52,6 +53,10 @@ export default async function FeeReceiptPage({
     feeTypeName: feeTypes.name,
     currency: studentFeeInvoices.currency,
     schoolName: schools.name,
+    schoolLogoUrl: schools.logoUrl,
+    schoolAddress: schools.address,
+    schoolPhone: schools.phone,
+    schoolEmail: schools.email,
   })
     .from(feePayments)
     .innerJoin(studentFeeInvoices, and(
@@ -119,12 +124,13 @@ export default async function FeeReceiptPage({
       className="fee-receipt-page mx-auto max-w-2xl space-y-6 rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 print:border-0 print:p-0"
       data-print-qr-document
       data-print-item-count={reversals.length}
+      data-print-self-contained-letterhead="true"
     >
+      <SchoolPrintLetterhead schoolName={receipt.schoolName} logoUrl={receipt.schoolLogoUrl} address={receipt.schoolAddress} phone={receipt.schoolPhone} email={receipt.schoolEmail} />
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-5" data-print-qr-header>
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Official payment receipt</p>
-          <h1 className="mt-1 text-2xl font-bold">{receipt.schoolName}</h1>
-          <p className="mt-1 text-sm font-medium text-slate-600">Receipt no. {receipt.receiptNumber}</p>
+          <h2 className="mt-1 text-xl font-bold">Receipt no. {receipt.receiptNumber}</h2>
         </div>
         <ReceiptActions />
       </header>

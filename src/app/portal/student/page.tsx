@@ -1601,8 +1601,8 @@ function SummaryCard({
   value: number;
 }) {
   return (
-    <article className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-      <span className="rounded-xl bg-violet-50 p-3 text-violet-700"><Icon size={20} aria-hidden="true" /></span>
+    <article className="liquid-surface flex items-center gap-4 rounded-2xl p-4 sm:p-5">
+      <span className="rounded-xl p-3 text-violet-700"><Icon size={20} aria-hidden="true" /></span>
       <span>
         <span className="block text-2xl font-bold text-slate-950">{value}</span>
         <span className="block text-sm text-slate-500">{label}</span>

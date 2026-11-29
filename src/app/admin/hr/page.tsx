@@ -128,22 +128,18 @@ export default async function HumanResourcesPage({
 
   return (
     <div className="space-y-6">
-      <header className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-violet-950 via-violet-900 to-orange-800 p-6 text-white shadow-sm sm:p-8">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full border-[28px] border-white/5"
-        />
+      <header className="liquid-surface relative overflow-hidden rounded-3xl p-6 text-slate-900 sm:p-8">
         <div className="relative z-10 flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
           <div>
-            <p className="text-sm font-semibold text-violet-200">People and culture</p>
+            <p className="text-sm font-semibold text-violet-700">People and culture</p>
             <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
               Human resources
             </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-violet-100/80">
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
               Staff overview for {context.schoolName}, based on records in this school.
             </p>
             {selectedBranch && (
-              <p className="mt-4 inline-flex rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white">
+              <p className="mt-4 inline-flex rounded-full border border-slate-200 bg-white/70 px-3 py-1 text-xs font-semibold text-slate-700">
                 {selectedBranch.name}
               </p>
             )}
@@ -158,7 +154,7 @@ export default async function HumanResourcesPage({
             </Link>
             <Link
               href={staffHref({ showAll: true })}
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 text-sm font-semibold text-white transition hover:bg-white/15"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white/70 px-4 text-sm font-semibold text-slate-700 transition hover:bg-white"
             >
               Staff directory
               <ArrowUpRight size={16} />

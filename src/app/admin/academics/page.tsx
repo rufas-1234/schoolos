@@ -1487,6 +1487,7 @@ export default async function AcademicStructurePage({
               <AttendanceWorkspace
                 sections={activeSectionOptions}
                 schoolName={context.schoolName}
+                schoolLogoUrl={context.schoolLogoUrl}
                 selectedSectionId={activeAttendanceSection ? String(activeAttendanceSection.id) : ""}
                 attendanceDate={attendanceDate}
                 roster={attendanceRoster.map((student) => ({

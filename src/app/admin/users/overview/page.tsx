@@ -14,7 +14,7 @@ export default async function UsersOverviewPage() {
 
   return (
     <div className="space-y-6">
-      <header className="rounded-3xl border border-violet-100 bg-gradient-to-br from-white to-violet-50/80 p-6 shadow-sm sm:p-8">
+      <header className="liquid-surface rounded-3xl p-6 sm:p-8">
         <p className="text-sm font-semibold text-violet-700">Administration</p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900">Users overview</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Manage accounts, school access, and roles for {context.schoolName}.</p>

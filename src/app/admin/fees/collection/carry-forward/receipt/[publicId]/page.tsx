@@ -6,6 +6,7 @@ import { feeAdvanceTransactions, schools, students } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { parseMoneyToMinorUnits } from "@/lib/fees-policy";
 import { ReceiptActions } from "../../../../receipt-actions";
+import { SchoolPrintLetterhead } from "@/components/school-print-letterhead";
 
 export default async function FeeAdvanceReceiptPage({
   params,
@@ -26,6 +27,10 @@ export default async function FeeAdvanceReceiptPage({
     admissionNumber: students.admissionNumber,
     currency: feeAdvanceTransactions.currency,
     schoolName: schools.name,
+    schoolLogoUrl: schools.logoUrl,
+    schoolAddress: schools.address,
+    schoolPhone: schools.phone,
+    schoolEmail: schools.email,
   }).from(feeAdvanceTransactions)
     .innerJoin(students, and(
       eq(students.id, feeAdvanceTransactions.studentId),
@@ -47,11 +52,12 @@ export default async function FeeAdvanceReceiptPage({
       className="fee-receipt-page mx-auto w-full max-w-2xl space-y-6 rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 sm:p-6 print:border-0 print:p-0"
       data-print-qr-document
       data-print-item-count="1"
+      data-print-self-contained-letterhead="true"
     >
+      <SchoolPrintLetterhead schoolName={receipt.schoolName} logoUrl={receipt.schoolLogoUrl} address={receipt.schoolAddress} phone={receipt.schoolPhone} email={receipt.schoolEmail} />
       <header className="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-start sm:justify-between" data-print-qr-header>
         <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Advance fee receipt</p>
-          <h1 className="mt-1 break-words text-2xl font-bold">{receipt.schoolName}</h1>
           <p className="mt-1 break-all text-sm font-medium text-slate-600">Receipt no. {receipt.receiptNumber}</p>
         </div>
         <ReceiptActions />

@@ -149,7 +149,7 @@ export default async function StudentOverviewPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col justify-between gap-4 rounded-3xl border border-violet-100 bg-gradient-to-br from-white via-white to-violet-50/80 p-6 shadow-sm sm:flex-row sm:items-end sm:p-8">
+      <header className="liquid-surface flex flex-col justify-between gap-4 rounded-3xl p-6 sm:flex-row sm:items-end sm:p-8">
         <div>
           <p className="text-sm font-semibold text-violet-700">Student Info</p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
@@ -227,7 +227,7 @@ function MetricCard({
   return (
     <Link
       href={href}
-      className={`group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 ${toneStyles[tone].hover}`}
+      className={`liquid-surface group rounded-2xl p-4 transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 ${toneStyles[tone].hover}`}
     >
       <span className="flex items-center justify-between gap-4">
         <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${toneStyles[tone].icon}`}>
@@ -260,7 +260,7 @@ function ShortcutCard({
   return (
     <Link
       href={href}
-      className={`group flex min-h-28 items-start gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 ${toneStyles[tone].hover}`}
+      className={`liquid-surface group flex min-h-28 items-start gap-4 rounded-2xl p-4 transition hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 ${toneStyles[tone].hover}`}
     >
       <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${toneStyles[tone].icon}`}>
         <Icon size={20} />

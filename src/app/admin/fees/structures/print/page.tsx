@@ -2,6 +2,7 @@ import Link from "next/link";
 import { and, asc, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { PrintButton } from "@/components/print-button";
+import { SchoolPrintLetterhead } from "@/components/school-print-letterhead";
 import { SmartFilterForm } from "@/components/smart-filter-form";
 import { db } from "@/db";
 import {
@@ -88,7 +89,7 @@ export default async function FeeStructurePrintPage({
       (params.classLevelId !== undefined && params.classLevelId !== "" && classLevelId === null)) notFound();
 
   const [school, branches, terms, classes] = await Promise.all([
-    db.select({ name: schools.name, address: schools.address, email: schools.email, phone: schools.phone })
+    db.select({ name: schools.name, logoUrl: schools.logoUrl, address: schools.address, email: schools.email, phone: schools.phone })
       .from(schools).where(eq(schools.id, context.schoolId)).limit(1).then((rows) => rows[0]),
     db.select({ id: schoolBranches.id, name: schoolBranches.name }).from(schoolBranches)
       .where(eq(schoolBranches.schoolId, context.schoolId)).orderBy(asc(schoolBranches.name)),
@@ -214,7 +215,7 @@ export default async function FeeStructurePrintPage({
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Link href="/admin/fees?section=structure" className="text-sm font-semibold text-violet-700">Back to fee setup</Link>
-          <PrintButton label="Print fee structures" disabled={tooMany || printableRows.length === 0} pageOrientation="landscape" pageMargin="12mm" />
+          <PrintButton label="Print fee structures" targetId="fee-structure-print-document" disabled={tooMany || printableRows.length === 0} pageOrientation="landscape" pageMargin="12mm" />
         </div>
       </header>
 
@@ -256,11 +257,10 @@ export default async function FeeStructurePrintPage({
       ) : printableRows.length === 0 ? (
         <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600 print:hidden">No fee structures match these filters.</p>
       ) : (
-        <section className="fee-structure-print-document space-y-5 rounded-2xl border border-slate-200 bg-white p-5 print:border-0 print:p-0">
+        <section id="fee-structure-print-document" data-print-self-contained-letterhead="true" className="fee-structure-print-document space-y-5 rounded-2xl border border-slate-200 bg-white p-5 print:border-0 print:p-0">
+          <SchoolPrintLetterhead schoolName={school.name} logoUrl={school.logoUrl} address={school.address} phone={school.phone} email={school.email} />
           <header className="fee-structure-school-heading border-b-2 border-violet-800 pb-4 text-center">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-700">Official school fee schedule</p>
-            <h2 className="mt-1 text-2xl font-bold text-slate-950">{school.name}</h2>
-            <p className="mt-1 text-sm text-slate-600">{[school.address, school.email, school.phone].filter(Boolean).join(" · ")}</p>
             <p className="mt-2 text-sm font-semibold text-slate-800">Fee structures · Sorted by {sortBy}</p>
           </header>
           <p className="text-xs text-slate-500">Class-wide amounts apply to each student in that class. Individual amounts apply only to the named student. This report lists configured charges and does not include payments.</p>

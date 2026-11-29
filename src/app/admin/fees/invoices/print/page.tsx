@@ -2,6 +2,7 @@ import Link from "next/link";
 import { and, asc, desc, eq, inArray, like, lt, or, sql, sum } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { PrintButton } from "@/components/print-button";
+import { SchoolPrintLetterhead } from "@/components/school-print-letterhead";
 import { db } from "@/db";
 import {
   academicTerms,
@@ -100,6 +101,7 @@ export default async function FeeInvoicePrintPage({
 
   const [school] = await db.select({
     name: schools.name,
+    logoUrl: schools.logoUrl,
     email: schools.email,
     phone: schools.phone,
     address: schools.address,
@@ -284,7 +286,7 @@ export default async function FeeInvoicePrintPage({
     .join(" · ") || `${requestedCurrency || school.currency} 0.00`;
 
   return (
-    <main className="fee-invoice-page mx-auto max-w-2xl space-y-6 p-6 text-slate-900 print:max-w-none print:p-0">
+    <main data-print-self-contained-letterhead="true" className="fee-invoice-page mx-auto max-w-2xl space-y-6 p-6 text-slate-900 print:max-w-none print:p-0">
       <header className="fee-invoice-overview flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 print:hidden">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-violet-700">Finances</p>
@@ -324,13 +326,10 @@ export default async function FeeInvoicePrintPage({
             data-print-item-count={1 + Number(discount > 0) + Number(fine > 0)}
             className="fee-invoice-card space-y-5 rounded-2xl border border-slate-200 bg-white p-6"
           >
+            <SchoolPrintLetterhead schoolName={school.name} logoUrl={school.logoUrl} address={school.address} phone={school.phone} email={school.email} />
             <header className="fee-invoice-title-row flex flex-wrap items-start justify-between gap-5" data-print-qr-header>
               <div>
                 <h2 className="fee-invoice-title">INVOICE</h2>
-                <p className="mt-2 text-base font-bold text-slate-900">{school.name}</p>
-                {[school.address, school.email, school.phone].filter(Boolean).map((detail, index) => (
-                  <p key={`${index}-${detail}`} className="mt-1 text-sm text-slate-600">{detail}</p>
-                ))}
               </div>
               <div className="fee-invoice-number-block">
                 <span>Invoice #</span>

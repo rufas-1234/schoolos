@@ -2,6 +2,7 @@ import Link from "next/link";
 import { and, asc, eq, inArray, sql, sum } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { PrintButton } from "@/components/print-button";
+import { SchoolPrintLetterhead } from "@/components/school-print-letterhead";
 import { db } from "@/db";
 import {
   academicTerms,
@@ -57,7 +58,7 @@ export default async function StudentFeeStatementPage({
   if (!studentId || typeof params.studentId !== "string") notFound();
 
   const [school, student] = await Promise.all([
-    db.select({ name: schools.name, email: schools.email, phone: schools.phone, address: schools.address, timezone: schools.timezone })
+    db.select({ name: schools.name, logoUrl: schools.logoUrl, email: schools.email, phone: schools.phone, address: schools.address, timezone: schools.timezone })
       .from(schools).where(eq(schools.id, context.schoolId)).limit(1).then((rows) => rows[0]),
     db.select({
       id: students.id,
@@ -171,7 +172,7 @@ export default async function StudentFeeStatementPage({
   });
 
   return (
-    <main className="fee-invoice-page mx-auto max-w-5xl space-y-5 p-6 text-slate-900 print:max-w-none print:p-0">
+    <main data-print-self-contained-letterhead="true" className="fee-invoice-page mx-auto max-w-5xl space-y-5 p-6 text-slate-900 print:max-w-none print:p-0">
       <header className="fee-invoice-overview flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 print:hidden">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-violet-700">Finance · Student account</p>
@@ -188,11 +189,11 @@ export default async function StudentFeeStatementPage({
         <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600 print:hidden">This student has no generated fee invoices to include in a statement.</p>
       ) : (
         <article className="fee-statement-card space-y-5 rounded-2xl border border-slate-200 bg-white p-6">
+          <SchoolPrintLetterhead schoolName={school.name} logoUrl={school.logoUrl} address={school.address} phone={school.phone} email={school.email} />
           <header className="flex flex-wrap items-start justify-between gap-5 border-b-2 border-violet-800 pb-4">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-violet-700">Student fee statement</p>
-              <h2 className="mt-1 text-2xl font-bold text-slate-950">{school.name}</h2>
-              <p className="mt-1 text-sm text-slate-600">{[school.address, school.email, school.phone].filter(Boolean).join(" · ")}</p>
+              <h2 className="mt-1 text-xl font-bold text-slate-950">Consolidated fee statement</h2>
             </div>
             <div className="text-right text-sm text-slate-600">
               <p><span className="font-semibold text-slate-900">Statement date</span> · {today}</p>

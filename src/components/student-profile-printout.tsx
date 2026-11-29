@@ -41,7 +41,7 @@ export function StudentProfilePrintout({
             {[schoolAddress, [schoolPhone, schoolEmail].filter(Boolean).join(" · ")].filter(Boolean).map((line) => <p key={line}>{line}</p>)}
           </div>
         </div>
-        {photoUrl ? <Image src={photoUrl} alt={`${studentName} profile photo`} width={88} height={104} unoptimized className="student-admission-photo" /> : null}
+        {photoUrl ? <Image src={photoUrl} alt={`${studentName} profile photo`} width={64} height={78} unoptimized loading="eager" className="student-admission-photo" /> : null}
       </header>
       <div className="student-admission-document-title"><h2>STUDENT PROFILE</h2><p>Admission number: {admissionNumber ?? ""}</p></div>
       <h2 className="student-admission-student-name">{studentName}</h2>

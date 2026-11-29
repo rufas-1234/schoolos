@@ -302,22 +302,18 @@ export default async function AcademicOverviewPage() {
 
   return (
     <div className="space-y-6">
-      <header className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-violet-950 via-violet-900 to-orange-800 p-6 text-white shadow-sm sm:p-8">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full border-[28px] border-white/5"
-        />
+      <header className="liquid-surface relative overflow-hidden rounded-3xl p-6 text-slate-900 sm:p-8">
         <div className="relative z-10 flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
           <div>
-            <p className="text-sm font-semibold text-violet-200">Academics</p>
+            <p className="text-sm font-semibold text-violet-700">Academics</p>
             <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
               Academic overview
             </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-violet-100/80">
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
               Monitor the school year, enrollment, class structure, and subjects for {context.schoolName}.
             </p>
             {activeYear && (
-              <p className="mt-4 inline-flex rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white">
+              <p className="mt-4 inline-flex rounded-full border border-slate-200 bg-white/70 px-3 py-1 text-xs font-semibold text-slate-700">
                 Selected year · {activeYear.name}
               </p>
             )}
@@ -350,7 +346,7 @@ export default async function AcademicOverviewPage() {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+      <section className="liquid-surface rounded-2xl p-5 sm:p-6">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
             <h2 className="font-semibold text-slate-900">Term and examination calendar</h2>
@@ -373,7 +369,7 @@ export default async function AcademicOverviewPage() {
         ) : (
           <ul className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {terms.map((term) => (
-              <li key={term.id} className="rounded-xl border border-violet-100 bg-violet-50/50 p-4">
+              <li key={term.id} className="rounded-xl border border-slate-200 bg-white/55 p-4">
                 <h3 className="font-semibold text-slate-900">{term.name}</h3>
                 <p className="mt-1 text-sm text-slate-600">
                   {formatDate(term.startDate)} – {formatDate(term.endDate)}
@@ -410,7 +406,7 @@ function MetricCard({
   return (
     <Link
       href={href}
-      className={`group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 ${toneStyles[tone].hover}`}
+      className={`liquid-surface group rounded-2xl p-4 transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 ${toneStyles[tone].hover}`}
     >
       <span className="flex items-center justify-between gap-4">
         <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${toneStyles[tone].icon}`}>
@@ -443,7 +439,7 @@ function ShortcutCard({
   return (
     <Link
       href={href}
-      className={`group flex min-h-28 items-start gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 ${toneStyles[tone].hover}`}
+      className={`liquid-surface group flex min-h-28 items-start gap-4 rounded-2xl p-4 transition hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 ${toneStyles[tone].hover}`}
     >
       <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${toneStyles[tone].icon}`}>
         <Icon size={20} />

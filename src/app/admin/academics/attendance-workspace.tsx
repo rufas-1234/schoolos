@@ -3,6 +3,7 @@
 import { useActionState, useMemo, useState } from "react";
 import { CheckCheck, Save } from "lucide-react";
 import { PrintButton } from "@/components/print-button";
+import { SchoolPrintLetterhead } from "@/components/school-print-letterhead";
 import { DownloadCsv } from "@/components/download-csv";
 import { attendanceStatuses, type AttendanceStatus } from "@/lib/attendance-policy";
 import { SearchableSelect } from "@/components/searchable-select";
@@ -29,6 +30,7 @@ const statusLabels: Record<AttendanceStatus, string> = {
 export function AttendanceWorkspace({
   sections,
   schoolName,
+  schoolLogoUrl,
   selectedSectionId,
   attendanceDate,
   roster,
@@ -36,6 +38,7 @@ export function AttendanceWorkspace({
 }: {
   sections: AttendanceOption[];
   schoolName: string;
+  schoolLogoUrl: string | null;
   selectedSectionId: string;
   attendanceDate: string;
   roster: AttendanceRecord[];
@@ -277,9 +280,10 @@ export function AttendanceWorkspace({
           <section
             id="student-attendance-report-output"
             className="hidden student-report-document p-6 print:block print-report-content"
+            data-print-self-contained-letterhead="true"
           >
+            <SchoolPrintLetterhead schoolName={schoolName} logoUrl={schoolLogoUrl} />
             <header className="mb-5 border-b-2 border-black pb-4 text-center">
-              <h1 className="text-2xl font-bold">{schoolName}</h1>
               <h2 className="mt-1 text-xl font-bold">Student Attendance Register</h2>
               <p className="mt-2 text-sm">
                 {sections.find((section) => String(section.id) === selectedSectionId)?.label ?? "Class section"} · {attendanceDate}

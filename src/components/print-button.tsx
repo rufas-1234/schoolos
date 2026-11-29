@@ -83,11 +83,38 @@ export async function printCurrentPage({
 
   const printHeader = document.querySelector<HTMLElement>(".admin-print-header");
   const isExamReport = Boolean(target.closest(".exam-report-document"));
-  const targetHasLetterhead = target.hasAttribute("data-print-self-contained-letterhead");
-  const retainedRoots = [
-    target,
-    ...(isExamReport || targetHasLetterhead ? [] : [printHeader]),
-  ].filter((element): element is HTMLElement => element !== null);
+  const targetHasLetterhead = Boolean(target.closest("[data-print-self-contained-letterhead]"));
+  const injectedHeader = !isExamReport && !targetHasLetterhead && printHeader
+    ? printHeader.cloneNode(true) as HTMLElement
+    : null;
+  const hiddenLetterheadDuplicates: Array<{ element: HTMLElement; previousValue: string | null }> = [];
+  if (injectedHeader) {
+    injectedHeader.classList.add("print-injected-school-letterhead");
+    injectedHeader.querySelectorAll("img").forEach((image) => { image.loading = "eager"; });
+    const letterheadHost = target.matches(".print-report-content")
+      ? target
+      : target.querySelector<HTMLElement>(".print-report-content") ?? target;
+    letterheadHost.prepend(injectedHeader);
+    const schoolName = printHeader?.querySelector(".admin-print-identity h1")?.textContent?.trim().toLocaleLowerCase();
+    const contactLines = Array.from(printHeader?.querySelectorAll(".admin-print-contact > div") ?? [])
+      .map((element) => element.textContent?.replace(/\s+/g, " ").trim().toLocaleLowerCase())
+      .filter((value): value is string => Boolean(value));
+    const duplicateValues = new Set([schoolName, ...contactLines].filter((value): value is string => Boolean(value)));
+    for (const element of target.querySelectorAll<HTMLElement>("h1, h2, h3, p, span, strong, small, dt, dd")) {
+      if (injectedHeader.contains(element)) continue;
+      const text = element.textContent?.replace(/\s+/g, " ").trim().toLocaleLowerCase();
+      if (!text || !duplicateValues.has(text)) continue;
+      hiddenLetterheadDuplicates.push({ element, previousValue: element.getAttribute("data-print-duplicate-letterhead") });
+      element.setAttribute("data-print-duplicate-letterhead", "true");
+    }
+    for (const image of target.querySelectorAll<HTMLElement>('img[alt*="logo" i]')) {
+      if (injectedHeader.contains(image)) continue;
+      hiddenLetterheadDuplicates.push({ element: image, previousValue: image.getAttribute("data-print-duplicate-letterhead") });
+      image.setAttribute("data-print-duplicate-letterhead", "true");
+    }
+    await Promise.all(Array.from(injectedHeader.querySelectorAll("img"), (image) => image.decode().catch(() => undefined)));
+  }
+  const retainedRoots = [target];
   const changedAttributes: Array<{
     element: HTMLElement;
     hidden: string | null;
@@ -157,6 +184,11 @@ export async function printCurrentPage({
   const restore = () => {
     window.removeEventListener("afterprint", restore);
     for (const stamp of qrStamps) stamp.remove();
+    injectedHeader?.remove();
+    for (const { element, previousValue } of hiddenLetterheadDuplicates) {
+      if (previousValue === null) element.removeAttribute("data-print-duplicate-letterhead");
+      else element.setAttribute("data-print-duplicate-letterhead", previousValue);
+    }
     for (const cell of printRowNumberCells) cell.remove();
     for (const change of changedAttributes) {
       if (change.hidden === null) change.element.removeAttribute(printHiddenAttribute);

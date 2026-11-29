@@ -228,7 +228,7 @@ export async function LibraryOverview({ schoolId }: { schoolId: number }) {
       </section>
 
       <section className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.85fr)]">
-        <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+        <article className="liquid-surface min-w-0 rounded-2xl p-4 sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="font-semibold text-slate-950">Circulation activity</h2>
@@ -264,7 +264,7 @@ export async function LibraryOverview({ schoolId }: { schoolId: number }) {
           </div>
         </article>
 
-        <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+        <article className="liquid-surface min-w-0 rounded-2xl p-4 sm:p-5">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="font-semibold text-slate-950">Most borrowed</h2>
@@ -302,7 +302,7 @@ export async function LibraryOverview({ schoolId }: { schoolId: number }) {
       </section>
 
       <section className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.85fr)]">
-        <article className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        <article className="liquid-surface min-w-0 overflow-hidden rounded-2xl">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 p-4 sm:p-5">
             <div>
               <h2 className="font-semibold text-slate-950">Due soon and overdue</h2>
@@ -332,7 +332,7 @@ export async function LibraryOverview({ schoolId }: { schoolId: number }) {
           )}
         </article>
 
-        <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+        <article className="liquid-surface min-w-0 rounded-2xl p-4 sm:p-5">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="font-semibold text-slate-950">Catalog attention</h2>
@@ -363,7 +363,7 @@ export async function LibraryOverview({ schoolId }: { schoolId: number }) {
           { href: "/admin/library?section=members", title: "Manage members", description: "Review student, staff, and community borrowers." },
           { href: "/admin/library?section=categories", title: "Catalog setup", description: "Organize book categories and subjects." },
         ].map((item) => (
-          <Link key={item.href} href={item.href} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-violet-300 hover:bg-violet-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-700">
+          <Link key={item.href} href={item.href} className="liquid-surface min-w-0 rounded-2xl p-4 transition hover:border-violet-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-700">
             <h2 className="break-words font-semibold text-slate-950">{item.title}</h2>
             <p className="mt-1 break-words text-sm text-slate-600">{item.description}</p>
           </Link>
@@ -389,7 +389,7 @@ function MetricCard({
   alert?: boolean;
 }) {
   return (
-    <Link href={href} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-violet-300 hover:shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-700">
+    <Link href={href} className="liquid-surface min-w-0 rounded-2xl p-4 transition hover:border-violet-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-700">
       <div className="flex items-center justify-between gap-2 text-sm font-medium text-slate-600">
         <span>{label}</span>
         <span className={alert ? "text-rose-600" : "text-violet-700"}>{icon}</span>

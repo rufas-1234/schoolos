@@ -139,20 +139,20 @@ export function StudentProfileDetails({
 
   return (
     <div id={`student-profile-print-${studentPublicId}`} className={`student-profile-printable space-y-5${printing ? " student-profile-printing" : ""}`}>
-      <header className="flex items-center gap-4">
+      <header className="flex items-center gap-3">
         {photoUrl ? (
           <Image
             src={photoUrl}
             alt={`${studentName} profile photo`}
-            width={80}
-            height={80}
+            width={56}
+            height={68}
             unoptimized
-            className="h-20 w-20 rounded-xl border border-slate-200 object-cover"
+            className="student-profile-photo"
           />
         ) : (
           <div
             aria-label="No profile photo"
-            className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-2xl font-semibold text-slate-400"
+            className="student-profile-photo flex shrink-0 items-center justify-center bg-slate-50 text-xl font-semibold text-slate-400"
           >
             {studentName.slice(0, 1).toUpperCase()}
           </div>
