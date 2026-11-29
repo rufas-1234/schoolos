@@ -28,6 +28,7 @@ import {
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { createEnrollmentFeeInvoices } from "@/lib/automatic-fee-invoicing";
+import { refreshOpenPerStudentSubscriptionInvoice } from "@/lib/subscription-billing";
 import { getBranchCapacityError } from "@/lib/subscription-entitlements";
 import { isDuplicateEntryError } from "@/lib/db-errors";
 import { getSectionSubjectTeacherScopeError } from "@/lib/subject-teacher-policy";
@@ -2186,6 +2187,7 @@ async function processEnrollmentOperation(
     return { error: operationErrors[outcome] ?? "The academic operation could not be completed." };
   }
 
+  await refreshOpenPerStudentSubscriptionInvoice(context.schoolId, context.user.id);
   if (automaticInvoiceCount > 0) {
     updateTag(`fees-overview-${context.schoolId}`);
     revalidatePath("/admin/fees");

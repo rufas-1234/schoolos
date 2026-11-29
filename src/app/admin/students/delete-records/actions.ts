@@ -13,6 +13,7 @@ import {
   students,
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
+import { refreshOpenPerStudentSubscriptionInvoice } from "@/lib/subscription-billing";
 
 const deleteStudentSchema = z.string().uuid();
 
@@ -99,6 +100,7 @@ export async function deleteStudentRecord(formData: FormData): Promise<void> {
     throw new Error("That student record could not be found in this school.");
   }
 
+  await refreshOpenPerStudentSubscriptionInvoice(context.schoolId, context.user.id);
   revalidatePath("/admin/students");
   revalidatePath("/admin/students/delete-records");
   revalidatePath("/admin/students/groups");

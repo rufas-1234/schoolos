@@ -15,6 +15,7 @@ import {
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { createEnrollmentFeeInvoices } from "@/lib/automatic-fee-invoicing";
+import { refreshOpenPerStudentSubscriptionInvoice } from "@/lib/subscription-billing";
 import { isDuplicateEntryError } from "@/lib/db-errors";
 import { getStudentCapacityError } from "@/lib/subscription-entitlements";
 
@@ -237,6 +238,7 @@ export async function addStudentClass(
   };
   if (outcome !== "created") return { error: errors[outcome] ?? "The class assignment could not be completed." };
 
+  await refreshOpenPerStudentSubscriptionInvoice(context.schoolId, context.user.id);
   revalidateStudentPages();
   if (automaticInvoiceCount > 0) {
     updateTag(`fees-overview-${context.schoolId}`);
@@ -399,6 +401,7 @@ export async function updateStudentClass(
   };
   if (outcome !== "updated") return { error: errors[outcome] ?? "The class assignment could not be updated." };
 
+  await refreshOpenPerStudentSubscriptionInvoice(context.schoolId, context.user.id);
   revalidateStudentPages();
   if (automaticInvoiceCount > 0) {
     updateTag(`fees-overview-${context.schoolId}`);
@@ -453,5 +456,6 @@ export async function removeStudentClass(formData: FormData): Promise<void> {
   });
 
   if (outcome === "not-found") throw new Error("The active class assignment was not found.");
+  await refreshOpenPerStudentSubscriptionInvoice(context.schoolId, context.user.id);
   revalidateStudentPages();
 }

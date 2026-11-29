@@ -31,6 +31,7 @@ import {
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { createEnrollmentFeeInvoices } from "@/lib/automatic-fee-invoicing";
+import { refreshOpenPerStudentSubscriptionInvoice } from "@/lib/subscription-billing";
 import { getStudentCapacityError } from "@/lib/subscription-entitlements";
 import { isCalendarDate } from "@/lib/academic-policy";
 import { isDuplicateEntryError } from "@/lib/db-errors";
@@ -1121,6 +1122,7 @@ export async function transitionStudentStatus(formData: FormData): Promise<Stude
     throw new Error("A login account or admission number is already linked to another profile. Resolve the conflict before approving this student.");
   }
 
+  await refreshOpenPerStudentSubscriptionInvoice(context.schoolId, context.user.id);
   revalidateStudentPages();
   revalidatePath("/admin/admissions");
   revalidatePath("/admin/dashboard");
