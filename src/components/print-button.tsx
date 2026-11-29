@@ -21,7 +21,7 @@ export async function printCurrentPage({
   pageOrientation = "portrait",
   pageSize = "A4",
   pageMargin,
-  includeQrCode = true,
+  includeQrCode = false,
 }: PrintOptions = {}) {
   const target = targetId
     ? document.getElementById(targetId)
@@ -82,12 +82,11 @@ export async function printCurrentPage({
   }
 
   const printHeader = document.querySelector<HTMLElement>(".admin-print-header");
-  const printFooter = document.querySelector<HTMLElement>(".admin-print-footer");
   const isExamReport = Boolean(target.closest(".exam-report-document"));
   const targetHasLetterhead = target.hasAttribute("data-print-self-contained-letterhead");
   const retainedRoots = [
     target,
-    ...(isExamReport || targetHasLetterhead ? [] : [printHeader, printFooter]),
+    ...(isExamReport || targetHasLetterhead ? [] : [printHeader]),
   ].filter((element): element is HTMLElement => element !== null);
   const changedAttributes: Array<{
     element: HTMLElement;
@@ -104,7 +103,7 @@ export async function printCurrentPage({
   const pageStyle = document.createElement("style");
   pageStyle.dataset.adminPrintPage = "true";
   const pageSizeRule = pageSize === "ID-1" ? "85.6mm 53.98mm" : `${pageSize} ${pageOrientation}`;
-  const pageMargins = pageSize === "ID-1" ? "0" : isExamReport ? "5mm" : pageMargin ?? "27mm 14mm 20mm";
+  const pageMargins = pageSize === "ID-1" ? "0" : isExamReport ? "5mm" : pageMargin ?? "12mm";
   pageStyle.textContent = `@page { size: ${pageSizeRule}; margin: ${pageMargins}; }`;
   document.head.append(pageStyle);
   document.documentElement.classList.remove("dark");
@@ -260,7 +259,7 @@ export function PrintButton({
   pageOrientation,
   pageSize,
   pageMargin,
-  includeQrCode = true,
+  includeQrCode = false,
   disabled = false,
 }: {
   label?: string;

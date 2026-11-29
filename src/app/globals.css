@@ -1795,19 +1795,15 @@ h6 {
   }
 
   .admin-print-header {
-    position: fixed;
-    top: -25mm;
-    right: 0;
-    left: 0;
-    z-index: 1;
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 0.6mm;
-    min-height: 23mm;
-    margin: 0;
-    padding: 0 2mm 1.5mm;
+    min-height: 0;
+    margin: 0 0 5mm;
+    padding: 0 2mm 2mm;
     border-bottom: 0.45mm solid #334155;
     background: white;
     text-align: center;
@@ -1827,15 +1823,23 @@ h6 {
 
   .admin-print-crest {
     display: flex;
-    width: 9mm;
-    height: 9mm;
+    width: 16mm;
+    height: 16mm;
     flex: none;
     align-items: center;
     justify-content: center;
-    border: 0.35mm solid #334155;
-    border-radius: 50%;
-    background: #fff;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
     color: #334155;
+  }
+
+  .admin-print-crest img {
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    object-fit: contain !important;
   }
 
   .admin-print-crest span {
@@ -1889,20 +1893,7 @@ h6 {
   }
 
   .admin-print-footer {
-    position: fixed;
-    right: 0;
-    bottom: -16mm;
-    left: 0;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    gap: 2mm;
-    margin: 0;
-    border-top: 0.35mm solid #334155;
-    padding-top: 1.2mm;
-    color: #596579;
-    font-size: 6pt;
-    break-inside: avoid;
+    display: none !important;
   }
 
   .admin-print-footer-crest {
@@ -2147,20 +2138,8 @@ h6 {
   }
 
   body.print-target-active::before {
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    z-index: 20;
-    color: var(--report-brand);
-    content: "SYSTEM GENERATED  •  SCHOOLOS";
-    font-family: var(--font-body), Arial, sans-serif;
-    font-size: 24pt;
-    font-weight: 800;
-    letter-spacing: 0.12em;
-    opacity: 0.075;
-    pointer-events: none;
-    white-space: nowrap;
-    transform: translate(-50%, -50%) rotate(-32deg);
+    display: none !important;
+    content: none !important;
   }
 
   body.print-target-active .admin-print-header,

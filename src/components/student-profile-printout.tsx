@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { schoolLogoSource } from "@/lib/school-logo";
 
 export type StudentProfilePrintSection = {
   title: string;
@@ -29,11 +30,12 @@ export function StudentProfilePrintout({
   id?: string;
   sections: StudentProfilePrintSection[];
 }) {
+  const logoSource = schoolLogoSource(schoolLogoUrl ?? null);
   return (
-    <section id={id} className="student-profile-print-only student-admission-printout" aria-label={`${studentName} student profile printout`}>
+    <section id={id} data-print-self-contained-letterhead="true" className="student-profile-print-only student-admission-printout" aria-label={`${studentName} student profile printout`}>
       <header className="student-admission-printout-header">
         <div className="student-admission-letterhead">
-          {schoolLogoUrl ? <Image src={schoolLogoUrl} alt={`${schoolName} logo`} width={82} height={82} unoptimized className="student-admission-school-logo" /> : null}
+          {logoSource ? <Image src={logoSource} alt={`${schoolName} logo`} width={82} height={82} unoptimized loading="eager" className="student-admission-school-logo" /> : null}
           <div className="student-admission-school-details">
             <h1 className="student-admission-school-name">{schoolName}</h1>
             {[schoolAddress, [schoolPhone, schoolEmail].filter(Boolean).join(" · ")].filter(Boolean).map((line) => <p key={line}>{line}</p>)}
