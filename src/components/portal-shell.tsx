@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { CalendarDays, CircleHelp, GraduationCap, KeyRound, LogOut, Menu, X, type LucideIcon } from "lucide-react";
+import { CalendarDays, CircleHelp, GraduationCap, KeyRound, LayoutDashboard, LogOut, Megaphone, Menu, UsersRound, X, type LucideIcon } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { setSelectedAcademicYear } from "@/app/admin/academic-year-actions";
 import { selectSchool } from "@/app/select-school/actions";
@@ -16,8 +16,16 @@ import { cn } from "@/lib/utils";
 export type PortalNavigationItem = {
   href: string;
   label: string;
-  icon: LucideIcon;
+  icon: LucideIcon | "calendar" | "dashboard" | "key" | "megaphone" | "users";
 };
+
+const portalNavigationIcons = {
+  calendar: CalendarDays,
+  dashboard: LayoutDashboard,
+  key: KeyRound,
+  megaphone: Megaphone,
+  users: UsersRound,
+} satisfies Record<Exclude<PortalNavigationItem["icon"], LucideIcon>, LucideIcon>;
 
 export function PortalShell({
   children,
@@ -80,7 +88,8 @@ export function PortalShell({
 
   function renderNavigation(mobile = false) {
     return <>
-      {navigation.map(({ href, label, icon: Icon }) => {
+      {navigation.map(({ href, label, icon }) => {
+      const Icon = typeof icon === "string" ? portalNavigationIcons[icon] : icon;
       const target = navHref(href);
       const [targetPath, targetQuery] = href.split("?");
       const targetSection = new URLSearchParams(targetQuery ?? "").get("section");

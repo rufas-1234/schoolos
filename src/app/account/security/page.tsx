@@ -1,6 +1,5 @@
 import { and, eq, inArray } from "drizzle-orm";
-import { KeyRound, LayoutDashboard } from "lucide-react";
-import { PortalShell } from "@/components/portal-shell";
+import { PortalShell, type PortalNavigationItem } from "@/components/portal-shell";
 import { AccountSecurityContent } from "@/components/account-security-content";
 import { db } from "@/db";
 import { permissions, rolePermissions, roles, staffMembers, students, userRoles, userStudentLinks } from "@/db/schema";
@@ -38,9 +37,9 @@ export default async function AccountSecurityPage() {
     staff: staffRecords.length > 0,
     teacher: staffRecords.some((record) => record.personnelRole === "teacher"),
   });
-  const navigation = workspacePath === "/account/security"
-    ? [{ href: "/account/security", label: "Account security", icon: KeyRound }]
-    : [{ href: workspacePath, label: "My workspace", icon: LayoutDashboard }];
+  const navigation: PortalNavigationItem[] = workspacePath === "/account/security"
+    ? [{ href: "/account/security", label: "Account security", icon: "key" }]
+    : [{ href: workspacePath, label: "My workspace", icon: "dashboard" }];
 
   return (
     <PortalShell

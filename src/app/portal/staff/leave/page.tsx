@@ -110,7 +110,7 @@ export default async function MyStaffLeavePage() {
       schoolEmail={context.schoolEmail}
       userName={`${staff.firstName} ${staff.lastName}`}
       portalLabel="Staff workspace"
-      navigation={[{ href: "/portal/staff/leave", label: "My leave", icon: CalendarDays }]}
+      navigation={[{ href: "/portal/staff/leave", label: "My leave", icon: "calendar" }]}
       schoolChoices={context.schoolChoices}
       currentSchoolPublicId={context.schoolPublicId}
     >

@@ -1,10 +1,10 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
-import { CalendarDays, LayoutDashboard, Megaphone, UsersRound } from "lucide-react";
+import { Megaphone } from "lucide-react";
 import { PrintButton } from "@/components/print-button";
 import { db } from "@/db";
 import { schoolCommunications, staffMembers, userStudentLinks } from "@/db/schema";
 import { requireSchoolMember } from "@/lib/access-control";
-import { PortalShell } from "@/components/portal-shell";
+import { PortalShell, type PortalNavigationItem } from "@/components/portal-shell";
 import { capitalizeWords } from "@/lib/capitalize-words";
 import { CommunicationDocumentPrint } from "@/components/communication-document-print";
 
@@ -41,16 +41,16 @@ export default async function PortalCommunicationsPage() {
     ...(links.some((link) => link.accessType === "student") ? ["students"] : []),
     ...(links.some((link) => link.accessType === "parent") ? ["parents"] : []),
   ];
-  const navigation = [
-    { href: "/portal/communications", label: "School notices", icon: Megaphone },
+  const navigation: PortalNavigationItem[] = [
+    { href: "/portal/communications", label: "School notices", icon: "megaphone" },
     ...(links.some((link) => link.accessType === "student")
-      ? [{ href: "/portal/student", label: "Student portal", icon: LayoutDashboard }]
+      ? [{ href: "/portal/student", label: "Student portal", icon: "dashboard" as const }]
       : []),
     ...(links.some((link) => link.accessType === "parent")
-      ? [{ href: "/portal/parent", label: "Parent portal", icon: UsersRound }]
+      ? [{ href: "/portal/parent", label: "Parent portal", icon: "users" as const }]
       : []),
     ...(staff.length
-      ? [{ href: "/portal/teacher", label: "Staff portal", icon: CalendarDays }]
+      ? [{ href: "/portal/teacher", label: "Staff portal", icon: "calendar" as const }]
       : []),
   ];
   const documents = await db.select().from(schoolCommunications).where(and(
