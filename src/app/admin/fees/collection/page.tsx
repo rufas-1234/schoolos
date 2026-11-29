@@ -388,7 +388,7 @@ export default async function FeeCollectionPage({
           selectedCurrency={selectedCurrency}
           selectedSort={sort}
         />
-        <AdminActionDialog label="Quick add payment" title="Quick add payment">
+        <AdminActionDialog label="Quick add payment" title="Quick add payment" openWhenSearchParam={{ name: "action", value: "add-payment" }}>
           <RecordFeePaymentForm
             currency={selectedCurrency}
             idempotencyKey={randomUUID()}

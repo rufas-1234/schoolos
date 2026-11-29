@@ -2,7 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, isNull, like, lt, ne, or, sql, sum } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
 import {
@@ -158,11 +158,15 @@ async function writeAudit(
   await tx.insert(auditLogs).values({ schoolId, actorUserId, action, resourceType, resourcePublicId, changedFields });
 }
 
-function revalidateFees() {
+function revalidateFees(schoolId: number) {
+  updateTag(`fees-overview-${schoolId}`);
   revalidatePath("/admin/fees");
+  revalidatePath("/admin/fees/overview");
   revalidatePath("/admin/fees/collection");
   revalidatePath("/admin/fees/collection/carry-forward");
   revalidatePath("/admin/fees/reports");
+  revalidatePath("/admin/finance");
+  revalidatePath("/portal/finance");
 }
 
 function duplicateError(label: string): FeeActionState {
@@ -261,7 +265,7 @@ async function deleteFeeRecord(
   });
   if (outcome === "not-found") return { error: "Fee record not found for this school." };
   if (outcome === "in-use") return { error: "This fee record is referenced by other setup or financial records and cannot be deleted. Edit it instead so financial history stays intact." };
-  revalidateFees();
+  revalidateFees(context.schoolId);
   return { success: true, message: "Fee record deleted." };
 }
 
@@ -323,7 +327,7 @@ export async function createFeeGroup(
     if (isDuplicateEntryError(error)) return duplicateError("fee group");
     throw error;
   }
-  revalidateFees();
+  revalidateFees(context.schoolId);
   return { success: true };
 }
 
@@ -373,7 +377,7 @@ export async function createFeeType(
     if (isDuplicateEntryError(error)) return duplicateError("fee type");
     throw error;
   }
-  revalidateFees();
+  revalidateFees(context.schoolId);
   return { success: true };
 }
 
@@ -436,7 +440,7 @@ export async function createFeeDiscount(
     if (isDuplicateEntryError(error)) return duplicateError("discount");
     throw error;
   }
-  revalidateFees();
+  revalidateFees(context.schoolId);
   return { success: true };
 }
 
@@ -489,7 +493,7 @@ export async function assignStudentFeeDiscount(
     return "saved";
   });
   if (outcome === "not-found") return { error: "Student or discount was not found for this school." };
-  revalidateFees();
+  revalidateFees(context.schoolId);
   return { success: true };
 }
 
@@ -674,7 +678,7 @@ export async function createFeeStructure(
     if (isDuplicateEntryError(error)) return duplicateError("fee structure");
     throw error;
   }
-  revalidateFees();
+  revalidateFees(context.schoolId);
   return { success: true };
 }
 
@@ -885,7 +889,7 @@ export async function generateStudentFeeInvoices(
     return { created: createdCount };
   });
   if ("error" in result) return { error: result.error };
-  revalidateFees();
+  revalidateFees(context.schoolId);
   return {
     success: true,
     message: result.created
@@ -997,7 +1001,7 @@ export async function updateFeeInvoice(
   if (outcome === "has-payments") return { error: "Amounts and fine rules cannot be changed after a payment has been recorded. Update the due date only, or use a payment reversal/refund first." };
   if (outcome === "school-not-found") return { error: "School settings were not found." };
   if (outcome === "paid-exceeds-total") return { error: "The edited invoice total would be lower than the amount already paid. Record an authorized refund instead." };
-  revalidateFees();
+  revalidateFees(context.schoolId);
   return { success: true, message: "Invoice updated." };
 }
 
@@ -1106,7 +1110,7 @@ export async function recordFeeAdvanceCredit(
   if (outcome.state === "conflict") return { error: "This advance receipt request was already used with different details. Refresh and try again." };
   if (outcome.state === "student-not-found") return { error: "Choose an active student in this school." };
   if (outcome.state === "no-active-enrollment") return { error: "This student needs an active enrollment before an advance can be recorded." };
-  revalidateFees();
+  revalidateFees(context.schoolId);
   return {
     success: true,
     message: `Advance payment recorded. Receipt ${outcome.receiptNumber}.`,
@@ -1264,7 +1268,7 @@ export async function applyFeeAdvanceCredit(
   if (outcome.state === "no-credit") return { error: "This student has no available carry-forward credit." };
   if (outcome.state === "invoice-paid") return { error: "This invoice has no remaining balance." };
   if (outcome.state === "school-not-found") return { error: "School settings were not found." };
-  revalidateFees();
+  revalidateFees(context.schoolId);
   const suffix = outcome.amountMinor > 0
     ? ` ${(outcome.amountMinor / 100).toFixed(2)} was applied.`
     : " This request had already been applied.";
@@ -1378,7 +1382,7 @@ export async function recordFeePayment(
   if (outcome === "already-paid") return { error: "This invoice has no remaining balance." };
   if (outcome === "overpayment") return { error: "Payment exceeds the invoice's remaining balance." };
   if (outcome === "idempotency-conflict") return { error: "This payment request key was already used with different payment details. Refresh and try again." };
-  revalidateFees();
+  revalidateFees(context.schoolId);
   return {
     success: true,
     message: outcome.state === "saved" ? `Payment recorded. Receipt ${outcome.receiptNumber}.` : "Payment recorded.",
@@ -1564,7 +1568,7 @@ export async function recordBulkFeePayments(
   if (outcome === "too-many") return { error: "This filter matches more than 500 invoices. Narrow the search filters before recording bulk payments." };
   if (outcome === "no-matches") return { error: "No invoices match the selected filters." };
   if (outcome === "no-payable-invoices") return { error: "No matching invoices have an outstanding balance. Refresh the list and try again." };
-  revalidateFees();
+  revalidateFees(context.schoolId);
   return {
     success: true,
     message: `Recorded ${outcome.paymentsRecorded} payment${outcome.paymentsRecorded === 1 ? "" : "s"} totaling ${(outcome.totalCollected / 100).toFixed(2)}.`,
@@ -1743,7 +1747,7 @@ export async function reverseFeePayment(
   if (outcome.state === "not-found") return { error: "Payment not found for this school." };
   if (outcome.state === "exceeds") return { error: "The reversal amount exceeds the unreversed payment amount." };
   if (outcome.state === "conflict") return { error: "This reversal request key was already used with different details. Refresh and try again." };
-  revalidateFees();
+  revalidateFees(context.schoolId);
   return {
     success: true,
     message: outcome.state === "duplicate" ? "This reversal was already recorded." : "Reversal or refund recorded.",

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Children } from "react";
 import { and, count, desc, eq, gt, gte, lte, sql } from "drizzle-orm";
+import { unstable_cache } from "next/cache";
 import {
   ArrowUpRight,
   Banknote,
@@ -39,6 +40,19 @@ import { parseCostMinorUnits } from "@/lib/inventory-policy";
 import { FinanceOverviewNavigation } from "./finance-overview-navigation";
 
 export const dynamic = "force-dynamic";
+
+async function cachedFeeOverviewQuery<T>(
+  schoolId: number,
+  today: string,
+  queryName: string,
+  query: () => Promise<T>,
+): Promise<T> {
+  const load = unstable_cache(query, ["fee-overview-v1", String(schoolId), today, queryName], {
+    revalidate: 30,
+    tags: [`fees-overview-${schoolId}`],
+  });
+  return load();
+}
 
 function dateInTimezone(timezone: string): string {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -247,10 +261,10 @@ export async function FinanceOverviewPage({
     transferCredits,
   ] =
     await Promise.all([
-      canManageFees ? paymentIncomeQuery : Promise.resolve([] as Array<{ currency: string; total: string }>),
-      canManageFees ? reversalIncomeQuery : Promise.resolve([] as Array<{ currency: string; total: string }>),
+      canManageFees ? cachedFeeOverviewQuery(schoolId, today, "payment-income", () => paymentIncomeQuery) : Promise.resolve([] as Array<{ currency: string; total: string }>),
+      canManageFees ? cachedFeeOverviewQuery(schoolId, today, "reversal-income", () => reversalIncomeQuery) : Promise.resolve([] as Array<{ currency: string; total: string }>),
       canManageFees
-        ? db.select({
+        ? cachedFeeOverviewQuery(schoolId, today, "invoice-summary", () => db.select({
           currency: studentFeeInvoices.currency,
           count: count(),
           balanceMinor: sql<string>`COALESCE(SUM(${balanceMinor}), 0)`,
@@ -261,7 +275,7 @@ export async function FinanceOverviewPage({
           .where(and(
             eq(studentFeeInvoices.schoolId, schoolId),
             gt(totalDue, paid),
-          )).groupBy(studentFeeInvoices.currency)
+          )).groupBy(studentFeeInvoices.currency))
         : Promise.resolve([]),
       canManageAccounts
         ? db.select({
@@ -298,7 +312,7 @@ export async function FinanceOverviewPage({
         )).groupBy(accountTransactions.currency)
         : Promise.resolve([]),
       canManageFees
-        ? db.select({
+        ? cachedFeeOverviewQuery(schoolId, today, "recent-payments", () => db.select({
           id: feePayments.id,
           receiptNumber: feePayments.receiptNumber,
           amount: feePayments.amount,
@@ -315,7 +329,7 @@ export async function FinanceOverviewPage({
             sql`(${feePayments.notes} IS NULL OR ${feePayments.notes} NOT LIKE 'TEST DATA ONLY -%')`,
           ))
           .orderBy(desc(feePayments.paidAt), desc(feePayments.id))
-          .limit(5)
+          .limit(5))
         : Promise.resolve([]),
       canManageAccounts
         ? db.select({
@@ -376,8 +390,8 @@ export async function FinanceOverviewPage({
           .orderBy(desc(inventoryMovements.createdAt), desc(inventoryMovements.id))
           .limit(5)
         : Promise.resolve([]),
-      canManageFees ? paymentTrendQuery : Promise.resolve([]),
-      canManageFees ? reversalTrendQuery : Promise.resolve([]),
+      canManageFees ? cachedFeeOverviewQuery(schoolId, today, "payment-trend", () => paymentTrendQuery) : Promise.resolve([]),
+      canManageFees ? cachedFeeOverviewQuery(schoolId, today, "reversal-trend", () => reversalTrendQuery) : Promise.resolve([]),
       canManageAccounts ? accountTrendQuery : Promise.resolve([]),
       canManageAccounts
         ? db.select({
@@ -529,6 +543,22 @@ export async function FinanceOverviewPage({
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            {mode === "fees" && canManageFees && (
+              <Link href="/admin/fees/collection?action=add-payment" className="inline-flex items-center gap-1 rounded-xl bg-violet-700 px-3 py-2 text-sm font-semibold text-white hover:bg-violet-800">
+                Add payment <ArrowUpRight size={15} aria-hidden="true" />
+              </Link>
+            )}
+            {mode === "fees" && permissions.has("fees.manage") && <>
+              <Link href="/admin/fees?section=invoices" className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                Generate invoices <ArrowUpRight size={15} aria-hidden="true" />
+              </Link>
+              <Link href="/admin/fees?section=structure" className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                Add fee structure <ArrowUpRight size={15} aria-hidden="true" />
+              </Link>
+              <Link href="/admin/fees?section=discounts" className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                Manage discounts <ArrowUpRight size={15} aria-hidden="true" />
+              </Link>
+            </>}
             {canManageAccounts && <>
               <Link href="/admin/accounts?section=income" className="inline-flex items-center gap-1 rounded-xl bg-violet-700 px-3 py-2 text-sm font-semibold text-white hover:bg-violet-800">
                 Add income <ArrowUpRight size={15} aria-hidden="true" />
