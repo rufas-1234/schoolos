@@ -108,6 +108,8 @@ export default async function DashboardPage() {
   const pendingStaffCount = Number(pendingStaffResult[0]?.value ?? 0);
   const canManageFees = context.grantedPermissions.includes("fees.manage");
   const canRecordPayments = context.grantedPermissions.includes("payments.record");
+  const canAddStudents = context.grantedPermissions.includes("students.view") && context.grantedPermissions.includes("students.create");
+  const canAddStaff = context.grantedPermissions.includes("staff.manage") || context.grantedPermissions.includes("school.settings.manage");
   const schoolLogo = schoolLogoSource(context.schoolLogoUrl);
   const schoolMonogram = context.schoolName
     .split(/\s+/)
@@ -157,6 +159,10 @@ export default async function DashboardPage() {
             Your school, at a glance.
           </p>
         </div>
+        {(canAddStudents || canAddStaff) && <div className="mt-4 grid grid-cols-2 gap-2">
+          {canAddStudents && <Link href="/admin/students?action=add" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-violet-700 px-3 py-2.5 text-sm font-semibold text-white hover:bg-violet-800"><GraduationCap size={17}/>Add student</Link>}
+          {canAddStaff && <Link href="/admin/staff?action=add" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 hover:border-violet-200 hover:bg-violet-50"><BriefcaseBusiness size={17}/>Add staff</Link>}
+        </div>}
       </section>
 
       <div className="hidden flex-col justify-between gap-4 md:flex md:flex-row md:items-end">
@@ -171,13 +177,17 @@ export default async function DashboardPage() {
             Welcome back, {context.user.name.split(" ")[0]}. Here&apos;s your school at a glance.
           </p>
         </div>
-        <Link
-          href="/admin/settings"
-          className="inline-flex h-10 items-center justify-center gap-2 self-start rounded-xl bg-violet-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-violet-800 sm:self-auto"
-        >
-          Configure school
-          <ArrowUpRight size={16} />
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          {canAddStudents && <Link href="/admin/students?action=add" className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-violet-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-violet-800"><GraduationCap size={17}/>Add student</Link>}
+          {canAddStaff && <Link href="/admin/staff?action=add" className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm hover:border-violet-200 hover:bg-violet-50"><BriefcaseBusiness size={17}/>Add staff</Link>}
+          <Link
+            href="/admin/settings"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
+          >
+            Configure school
+            <ArrowUpRight size={16} />
+          </Link>
+        </div>
       </div>
 
       <div className="mx-auto w-full max-w-5xl">

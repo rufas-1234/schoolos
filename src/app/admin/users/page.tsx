@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { ArrowUpRight, ShieldCheck } from "lucide-react";
-import { AdminDataTable } from "@/components/admin-data-table";
+import { AdminActionDialog, AdminDataTable } from "@/components/admin-data-table";
 import { db } from "@/db";
 import { roles, schoolMemberships, user, userRoles } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
+import { QuickAddUserForm } from "./quick-add-user-form";
 
 export default async function UsersPage({
   searchParams,
@@ -13,7 +14,7 @@ export default async function UsersPage({
 }) {
   const { search } = await searchParams;
   const context = await requireSchoolPermission("roles.manage");
-  const memberships = await db.select({
+  const [memberships, schoolRoles] = await Promise.all([db.select({
     membershipId: schoolMemberships.id,
     name: user.name,
     email: user.email,
@@ -23,7 +24,11 @@ export default async function UsersPage({
   }).from(schoolMemberships)
     .innerJoin(user, eq(schoolMemberships.userId, user.id))
     .where(eq(schoolMemberships.schoolId, context.schoolId))
-    .orderBy(asc(user.name));
+    .orderBy(asc(user.name)),
+    db.select({ id: roles.id, name: roles.name }).from(roles)
+      .where(eq(roles.schoolId, context.schoolId))
+      .orderBy(asc(roles.name)),
+  ]);
   const assignments = memberships.length
     ? await db.select({
       membershipId: userRoles.membershipId,
@@ -62,14 +67,19 @@ export default async function UsersPage({
             Review accounts with access to {context.schoolName} and manage their school roles.
           </p>
         </div>
-        <Link
-          href="/admin/users/roles"
-          className="inline-flex items-center gap-2 self-start rounded-xl border border-violet-200 bg-white px-3 py-2 text-sm font-semibold text-violet-800 transition hover:bg-violet-50"
-        >
-          <ShieldCheck size={16} aria-hidden="true" />
-          Manage roles
-          <ArrowUpRight size={16} aria-hidden="true" />
-        </Link>
+        <div className="flex flex-wrap items-center gap-2 self-start">
+          <AdminActionDialog label="Quick add user" title="Quick add school user">
+            <QuickAddUserForm roles={schoolRoles}/>
+          </AdminActionDialog>
+          <Link
+            href="/admin/users/roles"
+            className="inline-flex items-center gap-2 rounded-xl border border-violet-200 bg-white px-3 py-2 text-sm font-semibold text-violet-800 transition hover:bg-violet-50"
+          >
+            <ShieldCheck size={16} aria-hidden="true" />
+            Manage roles
+            <ArrowUpRight size={16} aria-hidden="true" />
+          </Link>
+        </div>
       </header>
 
       <AdminDataTable

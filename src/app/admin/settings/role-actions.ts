@@ -383,6 +383,79 @@ export async function createSchoolAccount(
   };
 }
 
+export async function quickAddSchoolUser(
+  _previousState: RoleActionState,
+  formData: FormData,
+): Promise<RoleActionState> {
+  const context = await requireSchoolPermission("roles.manage");
+  const parsed = z.object({
+    name: z.string().trim().min(2).max(255),
+    email: z.string().trim().email().max(320).transform((email) => email.toLowerCase()),
+    roleId: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().positive().safe()),
+  }).safeParse({
+    name: value(formData, "name"),
+    email: value(formData, "email"),
+    roleId: value(formData, "roleId"),
+  });
+  if (!parsed.success) return { error: "Enter a name, a valid email address, and a school role." };
+
+  const [selectedRole] = await db.select({ id: roles.id })
+    .from(roles)
+    .where(and(eq(roles.schoolId, context.schoolId), eq(roles.id, parsed.data.roleId)))
+    .limit(1);
+  if (!selectedRole) return { error: "That role is not available for this school." };
+
+  const [existingUser] = await db.select({ id: user.id })
+    .from(user)
+    .where(eq(user.email, parsed.data.email))
+    .limit(1);
+  if (existingUser) return { error: "An account already uses this email. Manage its school access from User roles." };
+
+  const userId = randomUUID();
+  let setupUrl: string;
+  try {
+    setupUrl = await db.transaction(async (tx) => {
+      await tx.insert(user).values({
+        id: userId,
+        name: parsed.data.name,
+        email: parsed.data.email,
+        emailVerified: false,
+        isActive: false,
+        mustChangePassword: false,
+      });
+      await tx.insert(schoolMemberships).values({ schoolId: context.schoolId, userId, status: "active" });
+      const [membership] = await tx.select({ id: schoolMemberships.id })
+        .from(schoolMemberships)
+        .where(and(eq(schoolMemberships.schoolId, context.schoolId), eq(schoolMemberships.userId, userId)))
+        .limit(1);
+      if (!membership) throw new Error("The new school account membership could not be loaded.");
+      await tx.insert(userRoles).values({ membershipId: membership.id, roleId: selectedRole.id });
+      const link = await issuePasswordSetupLink(tx, userId);
+      await tx.insert(auditLogs).values({
+        schoolId: context.schoolId,
+        actorUserId: context.user.id,
+        action: "school_account.quick_added",
+        resourceType: "user",
+        resourcePublicId: userId,
+        changedFields: ["user", "schoolMembership", "role", "passwordSetupLink"],
+      });
+      return link;
+    });
+  } catch (error) {
+    if (isDuplicateEntryError(error)) return { error: "An account already uses this email. Refresh the page and check the user directory." };
+    throw error;
+  }
+
+  revalidatePath("/admin/users");
+  revalidatePath("/admin/users/overview");
+  revalidatePath("/admin/users/roles");
+  return {
+    success: true,
+    message: `User added with ${parsed.data.email} as the sign-in email. Share the one-time setup link privately. This account is not an HR staff record.`,
+    setupUrl,
+  };
+}
+
 export async function createSchoolRole(
   _previousState: RoleActionState,
   formData: FormData,
