@@ -168,6 +168,7 @@ export default async function ExaminationsPage({
     name: string;
     status: string;
     examSystem: string;
+    entryMode: string;
     startDate: string;
     endDate: string;
     yearName: string;
@@ -181,6 +182,7 @@ export default async function ExaminationsPage({
       id: examinations.id,
       name: examinations.name,
       examSystem: examinations.examSystem,
+      entryMode: examinations.entryMode,
       branchId: examinations.branchId,
       branchName: schoolBranches.name,
       status: examinations.status,
@@ -297,6 +299,7 @@ export default async function ExaminationsPage({
         id: examinations.id,
         name: examinations.name,
         examSystem: examinations.examSystem,
+        entryMode: examinations.entryMode,
         branchId: examinations.branchId,
         branchName: schoolBranches.name,
         status: examinations.status,
@@ -323,6 +326,7 @@ export default async function ExaminationsPage({
       id: examinations.id,
       name: examinations.name,
       branchId: examinations.branchId,
+      entryMode: examinations.entryMode,
       examSystem: examinations.examSystem,
       startDate: examinations.startDate,
       endDate: examinations.endDate,
@@ -742,7 +746,7 @@ export default async function ExaminationsPage({
                       <p className="font-semibold text-slate-900">{exam.name}</p>
                       <p className="mt-1 text-xs text-slate-500">{exam.examSystem === "multi" ? "Multi Exam" : "Single Exam"} · {exam.yearName} · {exam.startDate} – {exam.endDate} · {exam.status}</p>
                     </td>
-                    <td className="p-4">{sectionNames.length ? sectionNames.join(", ") : classNames.join(", ") || "—"}</td>
+                    <td className="p-4">{exam.entryMode === "exam_only" ? "Exam-only candidates" : sectionNames.length ? sectionNames.join(", ") : classNames.join(", ") || "—"}</td>
                     <td className="p-4">
                       {examAssessments.length
                         ? <ul className="space-y-1">{examAssessments.map((assessment) => <li key={assessment.id}>{assessment.subjectName}</li>)}</ul>
@@ -763,6 +767,7 @@ export default async function ExaminationsPage({
                     <td className="p-4">
                       <div className="flex flex-wrap items-center gap-2">
                         <Link className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50" href={`/admin/examinations/${exam.id}`}>View</Link>
+                        {exam.entryMode === "exam_only" && <Link className="rounded-lg border border-violet-200 px-3 py-2 text-xs font-semibold text-violet-800 hover:bg-violet-50" href={`/admin/examinations/${exam.id}/exam-only`}>Manage candidates</Link>}
                         {canConfigure && <>
                           {canEdit && <Link className="rounded-lg border border-violet-200 px-3 py-2 text-xs font-semibold text-violet-800 hover:bg-violet-50" href={`/admin/examinations?section=setup&editExam=${exam.id}`}>Edit</Link>}
                           {canDeleteExaminations && (

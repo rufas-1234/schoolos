@@ -1762,6 +1762,7 @@ export const examinations = mysqlTable(
     gradingScaleId: bigint("gradingScaleId", { mode: "number", unsigned: true })
       .notNull()
       .references(() => examGradingScales.id),
+    entryMode: varchar("entryMode", { length: 20 }).notNull().default("enrolled"),
     examSystem: varchar("examSystem", { length: 10 }).notNull().default("single"),
     name: varchar("name", { length: 120 }).notNull(),
     startDate: date("startDate", { mode: "string" }).notNull(),
@@ -1802,6 +1803,71 @@ export const examClasses = mysqlTable(
   (table) => [
     uniqueIndex("exam_classes_school_exam_class_uq").on(table.schoolId, table.examinationId, table.classLevelId),
     index("exam_classes_school_class_idx").on(table.schoolId, table.classLevelId),
+  ],
+);
+
+export const examOnlyCandidates = mysqlTable(
+  "exam_only_candidates",
+  {
+    id: id(),
+    publicId: varchar("publicId", { length: 36 }).notNull().unique(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true }).notNull().references(() => schools.id),
+    examinationId: bigint("examinationId", { mode: "number", unsigned: true }).notNull().references(() => examinations.id, { onDelete: "cascade" }),
+    groupName: varchar("groupName", { length: 120 }).notNull(),
+    candidateNumber: varchar("candidateNumber", { length: 60 }).notNull(),
+    firstName: varchar("firstName", { length: 120 }).notNull(),
+    lastName: varchar("lastName", { length: 120 }).notNull(),
+    gender: varchar("gender", { length: 30 }),
+    createdBy: varchar("createdBy", { length: 36 }).notNull().references(() => user.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    uniqueIndex("exam_only_candidates_exam_number_uq").on(table.schoolId, table.examinationId, table.candidateNumber),
+    index("exam_only_candidates_exam_group_idx").on(table.schoolId, table.examinationId, table.groupName),
+  ],
+);
+
+export const examOnlySubjects = mysqlTable(
+  "exam_only_subjects",
+  {
+    id: id(),
+    publicId: varchar("publicId", { length: 36 }).notNull().unique(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true }).notNull().references(() => schools.id),
+    examinationId: bigint("examinationId", { mode: "number", unsigned: true }).notNull().references(() => examinations.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 120 }).notNull(),
+    code: varchar("code", { length: 40 }),
+    maxMarks: decimal("maxMarks", { precision: 8, scale: 2 }).notNull().default("100"),
+    weight: decimal("weight", { precision: 6, scale: 2 }).notNull().default("1"),
+    sortOrder: int("sortOrder", { unsigned: true }).notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    uniqueIndex("exam_only_subjects_exam_name_uq").on(table.schoolId, table.examinationId, table.name),
+    uniqueIndex("exam_only_subjects_exam_order_uq").on(table.schoolId, table.examinationId, table.sortOrder),
+  ],
+);
+
+export const examOnlyMarks = mysqlTable(
+  "exam_only_marks",
+  {
+    id: id(),
+    publicId: varchar("publicId", { length: 36 }).notNull().unique(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true }).notNull().references(() => schools.id),
+    examinationId: bigint("examinationId", { mode: "number", unsigned: true }).notNull().references(() => examinations.id, { onDelete: "cascade" }),
+    candidateId: bigint("candidateId", { mode: "number", unsigned: true }).notNull().references(() => examOnlyCandidates.id, { onDelete: "cascade" }),
+    subjectId: bigint("subjectId", { mode: "number", unsigned: true }).notNull().references(() => examOnlySubjects.id, { onDelete: "cascade" }),
+    marks: decimal("marks", { precision: 8, scale: 2 }),
+    resultCode: varchar("resultCode", { length: 20 }),
+    remark: varchar("remark", { length: 1000 }),
+    updatedBy: varchar("updatedBy", { length: 36 }).notNull().references(() => user.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    uniqueIndex("exam_only_marks_candidate_subject_uq").on(table.schoolId, table.candidateId, table.subjectId),
+    index("exam_only_marks_exam_subject_idx").on(table.schoolId, table.examinationId, table.subjectId),
   ],
 );
 

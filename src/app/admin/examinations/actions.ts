@@ -317,10 +317,11 @@ export async function createExamination(
     examTypeId: z.union([z.literal(""), idField]),
     gradingScaleId: z.union([z.literal(""), idField]),
     examSystem: z.enum(["single", "multi"]),
+    entryMode: z.enum(["enrolled", "exam_only"]),
     components: z.string().trim().min(1).max(4000),
     startDate: z.string().refine(isCalendarDate),
     endDate: z.string().refine(isCalendarDate),
-    classLevelIds: z.array(idField).min(1),
+    classLevelIds: z.array(idField),
   }).safeParse({
     name: value(formData, "name"),
     branchId: value(formData, "branchId"),
@@ -329,13 +330,17 @@ export async function createExamination(
     examTypeId: value(formData, "examTypeId"),
     gradingScaleId: value(formData, "gradingScaleId"),
     examSystem: value(formData, "examSystem"),
+    entryMode: value(formData, "entryMode") || "enrolled",
     components: value(formData, "components"),
     startDate: value(formData, "startDate"),
     endDate: value(formData, "endDate"),
     classLevelIds: classValues,
   });
   if (!parsed.success || !isValidDateRange(value(formData, "startDate"), value(formData, "endDate"))) {
-    return { error: "Select a branch and academic year, enter valid exam dates and mark distributions, and choose at least one class." };
+    return { error: "Select a branch and academic year, enter valid exam dates and mark distributions, and check the exam setup." };
+  }
+  if (parsed.data.entryMode === "enrolled" && !parsed.data.classLevelIds.length) {
+    return { error: "Choose at least one class, or select exam-only candidates." };
   }
   const componentDefinitions = parseExamComponents(parsed.data.components, parsed.data.examSystem);
   if (!componentDefinitions) {
@@ -398,25 +403,28 @@ export async function createExamination(
       return { error: "Examination dates must fall within the selected term." };
     }
   }
-  const classes = await db.select({ id: classLevels.id, branchId: classLevels.branchId }).from(classLevels).where(and(
-    eq(classLevels.schoolId, context.schoolId),
-    inArray(classLevels.id, classIds),
-    eq(classLevels.status, "active"),
-  ));
-  if (classes.length !== classIds.length) return { error: "Choose active classes belonging to your school." };
-  if (branchId && classes.some((classLevel) => classLevel.branchId !== branchId)) {
-    return { error: "Every selected class must belong to the examination branch." };
-  }
+  let assignments: Array<{ classLevelId: number; classSubjectId: number }> = [];
+  if (parsed.data.entryMode === "enrolled") {
+    const classes = await db.select({ id: classLevels.id, branchId: classLevels.branchId }).from(classLevels).where(and(
+      eq(classLevels.schoolId, context.schoolId),
+      inArray(classLevels.id, classIds),
+      eq(classLevels.status, "active"),
+    ));
+    if (classes.length !== classIds.length) return { error: "Choose active classes belonging to your school." };
+    if (branchId && classes.some((classLevel) => classLevel.branchId !== branchId)) {
+      return { error: "Every selected class must belong to the examination branch." };
+    }
 
-  const assignments = await db.select({
-    classLevelId: classSubjects.classLevelId,
-    classSubjectId: classSubjects.id,
-  }).from(classSubjects).where(and(
-    eq(classSubjects.schoolId, context.schoolId),
-    inArray(classSubjects.classLevelId, classIds),
-  ));
-  if (assignments.length === 0 || classIds.some((id) => !assignments.some((subject) => subject.classLevelId === id))) {
-    return { error: "Every selected class must have at least one assigned subject." };
+    assignments = await db.select({
+      classLevelId: classSubjects.classLevelId,
+      classSubjectId: classSubjects.id,
+    }).from(classSubjects).where(and(
+      eq(classSubjects.schoolId, context.schoolId),
+      inArray(classSubjects.classLevelId, classIds),
+    ));
+    if (assignments.length === 0 || classIds.some((id) => !assignments.some((subject) => subject.classLevelId === id))) {
+      return { error: "Every selected class must have at least one assigned subject." };
+    }
   }
 
   const duplicate = await db.select({ id: examinations.id }).from(examinations).where(and(
@@ -506,13 +514,14 @@ export async function createExamination(
       examTypeId,
       gradingScaleId: scaleId,
       examSystem: parsed.data.examSystem,
+      entryMode: parsed.data.entryMode,
       name: parsed.data.name,
       startDate: parsed.data.startDate,
       endDate: parsed.data.endDate,
       status: "open",
       createdBy: context.user.id,
     }).$returningId();
-    for (const classLevelId of classIds) {
+    if (parsed.data.entryMode === "enrolled") for (const classLevelId of classIds) {
       const [classTeacher] = await tx.select({ id: classSections.classTeacherId }).from(classSections)
         .where(and(
           eq(classSections.schoolId, context.schoolId),
@@ -610,7 +619,7 @@ export async function createExamination(
       action: "examination.created",
       resourceType: "examination",
       resourcePublicId: examPublicId,
-      changedFields: ["name", "branchId", "examSystem", "components", "examTypeId", "academicYearId", "academicTermId", "classes", "subjects", "dates"],
+      changedFields: ["name", "branchId", "examSystem", "entryMode", "components", "examTypeId", "academicYearId", "academicTermId", "classes", "subjects", "dates"],
     });
     return exam.id;
   }).catch((error: unknown) => {
@@ -621,7 +630,9 @@ export async function createExamination(
     return { error: "An examination with that name already exists in this academic year." };
   }
   revalidatePath("/admin/examinations");
-  redirect(`/admin/examinations/${createOutcome}`);
+  redirect(parsed.data.entryMode === "exam_only"
+    ? `/admin/examinations/${createOutcome}/exam-only`
+    : `/admin/examinations/${createOutcome}`);
 }
 
 export async function updateExamination(

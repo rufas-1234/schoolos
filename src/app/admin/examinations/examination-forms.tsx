@@ -63,6 +63,7 @@ export function CreateExaminationForm({
     id: number;
     name: string;
     branchId: number | null;
+    entryMode: string;
     examSystem: string;
     startDate: string;
     endDate: string;
@@ -83,6 +84,7 @@ export function CreateExaminationForm({
   const [examStartDate, setExamStartDate] = useState(record?.startDate ?? initialTerm?.startDate ?? defaultYear?.startDate ?? "");
   const [examEndDate, setExamEndDate] = useState(record?.endDate ?? initialTerm?.endDate ?? defaultYear?.endDate ?? "");
   const [branchId, setBranchId] = useState(String(record?.branchId ?? ""));
+  const [entryMode, setEntryMode] = useState<"enrolled" | "exam_only">(record?.entryMode === "exam_only" ? "exam_only" : "enrolled");
   const [examSystem, setExamSystem] = useState<"single" | "multi">(record?.examSystem === "multi" ? "multi" : "single");
   const [components, setComponents] = useState<Array<{ title: string; maxMarks: string }>>(
     record?.components.map((component) => ({ title: component.title, maxMarks: String(component.maxMarks) })) ??
@@ -108,6 +110,7 @@ export function CreateExaminationForm({
         </p>
       </div>
       {record && <input type="hidden" name="examinationId" value={record.id} />}
+      {record && <input type="hidden" name="entryMode" value={entryMode} />}
       <label className="block max-w-2xl text-sm font-medium">Exam title *
         <input required name="name" maxLength={120} defaultValue={record?.name ?? ""} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100" placeholder="First Term" />
       </label>
@@ -129,6 +132,17 @@ export function CreateExaminationForm({
             <option value="multi">Multi Exam</option>
           </select>
         </label>
+        {!record ? (
+          <label className="text-sm font-medium">Student records
+            <select name="entryMode" value={entryMode} onChange={(event) => setEntryMode(event.target.value === "exam_only" ? "exam_only" : "enrolled")}
+              className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100">
+              <option value="enrolled">Use enrolled students</option>
+              <option value="exam_only">Use exam-only candidates</option>
+            </select>
+          </label>
+        ) : (
+          <div className="rounded-lg bg-slate-50 p-3 text-sm"><p className="font-medium">Roster type</p><p className="mt-1 text-slate-600">{entryMode === "exam_only" ? "Exam-only candidates" : "Enrolled students"}</p></div>
+        )}
         {record ? (
           <div className="rounded-lg bg-slate-50 p-3 text-sm">
             <p className="font-medium">Academic year and term</p>
@@ -201,7 +215,7 @@ export function CreateExaminationForm({
         )}
       </fieldset>
       <input type="hidden" name="components" value={componentPayload} />
-      {!record && <fieldset>
+      {!record && entryMode === "enrolled" && <fieldset>
         <legend className="mb-2 text-sm font-semibold">Classes (all assigned subjects will be included)</legend>
         <div className="grid max-h-40 grid-cols-2 gap-2 overflow-auto rounded-lg border p-3 sm:grid-cols-3">
           {visibleClasses.map((classLevel) => (
@@ -214,7 +228,9 @@ export function CreateExaminationForm({
         </div>
       </fieldset>}
       {record && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Classes and subjects stay fixed. Change mark distributions before entry; preserve the roster when changing branches.</p>}
-      {!record && <p className="text-xs text-slate-500">Choose the classes that will take this exam. Currently enrolled students and assigned subjects are added automatically.</p>}
+      {!record && <p className="text-xs text-slate-500">{entryMode === "exam_only"
+        ? "This mode stores exam candidates only. Add candidate names and subjects after creating the exam. It does not create student profiles, enrollments, or fee records."
+        : "Choose the classes that will take this exam. Currently enrolled students and assigned subjects are added automatically."}</p>}
       <SubmitButton pending={pending}>{record ? "Save changes" : "Save Exam"}</SubmitButton>
       <Feedback state={state} />
     </form>
