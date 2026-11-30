@@ -34,6 +34,9 @@ export async function GET(request: NextRequest) {
       await supabase.auth.signOut();
       return loginRedirect(request, "account-not-found");
     }
+    if (providerUser.email_confirmed_at) {
+      await db.update(user).set({ emailVerified: true }).where(eq(user.id, localUser.id));
+    }
     if (!localUser.isActive) {
       await supabase.auth.signOut();
       return loginRedirect(request, "account-disabled");

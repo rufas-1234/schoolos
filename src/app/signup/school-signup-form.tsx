@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { signupSchool, type SchoolSignupState } from "./actions";
 import { PhoneNumberInput } from "@/components/phone-number-input";
+import { ResendConfirmationEmailForm } from "@/components/resend-confirmation-email-form";
 
 const fieldClass = "h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100";
 
@@ -15,6 +16,7 @@ export function SchoolSignupForm() {
       <div role="status" className="mt-7 rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
         <h2 className="font-semibold text-emerald-950">School application submitted</h2>
         <p className="mt-2 text-sm leading-6 text-emerald-900">{state.success}</p>
+        {state.verificationEmail && <ResendConfirmationEmailForm defaultEmail={state.verificationEmail} className="mt-4" />}
         <Link
           href="/login"
           className="mt-4 inline-flex h-11 items-center justify-center rounded-xl bg-violet-700 px-5 text-sm font-semibold text-white transition hover:bg-violet-800"
@@ -72,6 +74,7 @@ export function SchoolSignupForm() {
       </section>
 
       {state.error && <p role="alert" className="rounded-xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm text-rose-700">{state.error}</p>}
+      {state.verificationEmail && <ResendConfirmationEmailForm defaultEmail={state.verificationEmail} />}
       <button
         type="submit"
         disabled={pending}

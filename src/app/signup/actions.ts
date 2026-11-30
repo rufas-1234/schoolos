@@ -14,8 +14,9 @@ import { isMultiSchoolEnabled } from "@/lib/school-context-policy";
 import { getNewSchoolAdminPasswordError, schoolSignupInputSchema } from "@/lib/school-signup-policy";
 import { provisionSchoolWorkspace, SchoolNameConflictError } from "@/lib/school-provisioning";
 import { schoolWorkspaceStatuses } from "@/lib/school-lifecycle-policy";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export type SchoolSignupState = { error?: string; success?: string };
+export type SchoolSignupState = { error?: string; success?: string; verificationEmail?: string };
 
 class SchoolSignupError extends Error {}
 
@@ -47,6 +48,7 @@ export async function signupSchool(
 
   const values = parsed.data;
   const email = values.adminEmail;
+  let newAdministratorUserId: string | null = null;
   try {
     await db.transaction(async (tx) => {
       const [existingUser] = await tx.select({
@@ -82,6 +84,7 @@ export async function signupSchool(
         if (passwordError) throw new SchoolSignupError(passwordError);
 
         administratorUserId = randomUUID();
+        newAdministratorUserId = administratorUserId;
         const passwordHash = await hashPassword(values.password);
         await tx.insert(user).values({
           id: administratorUserId,
@@ -120,8 +123,44 @@ export async function signupSchool(
     throw error;
   }
 
+  if (newAdministratorUserId) {
+    const siteUrl = process.env.BETTER_AUTH_URL?.trim() || requestHeaders.get("origin") || "http://localhost:3000";
+    const emailRedirectTo = new URL("/auth/callback?type=email-confirmation", siteUrl).toString();
+    try {
+      const supabase = await createSupabaseServerClient();
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password: values.password,
+        options: { emailRedirectTo, data: { name: values.adminName } },
+      });
+      if (error || !data.user) {
+        return {
+          error: "The school application is saved, but we could not start email verification. Try resending the confirmation email or contact support.",
+          verificationEmail: email,
+        };
+      }
+      await db.update(account).set({ password: null })
+        .where(and(eq(account.userId, newAdministratorUserId), eq(account.providerId, "credential")));
+      if (data.session) {
+        await supabase.auth.signOut();
+        return {
+          error: "Email confirmation is disabled in Supabase. Enable email confirmations before administrators can verify and activate school workspaces.",
+          verificationEmail: email,
+        };
+      }
+    } catch {
+      return {
+        error: "The school application is saved, but email verification could not be started. Configure Supabase email delivery, then resend the confirmation email.",
+        verificationEmail: email,
+      };
+    }
+  }
+
   revalidatePath("/login");
   return {
-    success: `${values.schoolName} was submitted for platform review. School access will be available after approval.`,
+    success: newAdministratorUserId
+      ? `We sent a verification link to ${email}. Verify that address before the school application can be approved.`
+      : `${values.schoolName} was submitted for platform review. School access will be available after approval.`,
+    verificationEmail: newAdministratorUserId ? email : undefined,
   };
 }

@@ -65,3 +65,21 @@ export async function consumePublicSchoolSignupRateLimit({
     windowMs,
   });
 }
+
+export async function consumeAuthEmailRateLimit({
+  clientAddress,
+  maxRequests,
+  windowMs,
+}: {
+  clientAddress: string;
+  maxRequests: number;
+  windowMs: number;
+}) {
+  if (!clientAddress) return false;
+  const addressHash = createHash("sha256").update(clientAddress).digest("hex");
+  return consumeRateLimit({
+    key: `auth-email:${addressHash}`,
+    maxRequests,
+    windowMs,
+  });
+}

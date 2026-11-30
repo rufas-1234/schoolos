@@ -4,7 +4,7 @@ import { and, eq, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
-import { auditLogs, schools } from "@/db/schema";
+import { auditLogs, roles, schoolMemberships, schools, user, userRoles } from "@/db/schema";
 import { isDuplicateEntryError } from "@/lib/db-errors";
 import {
   canApproveSchool,
@@ -82,6 +82,20 @@ export async function reviewSchool(
       if (decision === "approve") {
         if (!canApproveSchool(school.status)) {
           throw new SchoolManagementError("Only pending or rejected school applications can be approved.");
+        }
+        const [verifiedAdministrator] = await tx.select({ id: user.id })
+          .from(schoolMemberships)
+          .innerJoin(user, eq(user.id, schoolMemberships.userId))
+          .innerJoin(userRoles, eq(userRoles.membershipId, schoolMemberships.id))
+          .innerJoin(roles, eq(roles.id, userRoles.roleId))
+          .where(and(
+            eq(schoolMemberships.schoolId, school.id),
+            eq(schoolMemberships.status, "active"),
+            eq(roles.name, "School administrator"),
+            eq(user.emailVerified, true),
+          )).limit(1);
+        if (!verifiedAdministrator) {
+          throw new SchoolManagementError("Verify a school administrator email before approving this workspace.");
         }
         await tx.update(schools).set({
           status: schoolWorkspaceStatuses.active,
