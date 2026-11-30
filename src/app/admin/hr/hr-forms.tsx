@@ -11,6 +11,7 @@ import {
   createStaffLeaveType,
   deleteStaffPayrollRecord,
   recordStaffAttendanceBulk,
+  recordStaffPayrollBulk,
   recordStaffAttendance,
   importStaffAttendanceFromCsv,
   recordStaffPayroll,
@@ -320,6 +321,93 @@ export function PayrollForm({
         Gross pay = salary + allowances. Net pay = gross minus deductions; Finance records staff payments in Accounts.
       </p>
     </HrForm>
+  );
+}
+
+export function BulkPayrollForm({
+  branchId,
+  branchName,
+  staffOptions,
+  currencies,
+  defaultCurrency,
+  payPeriod,
+}: {
+  branchId: number;
+  branchName: string;
+  staffOptions: Option[];
+  currencies: Option[];
+  defaultCurrency: string;
+  payPeriod: string;
+}) {
+  const [state, action, pending] = useActionState(recordStaffPayrollBulk, {});
+  const [search, setSearch] = useState("");
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const filteredStaff = staffOptions.filter((option) =>
+    option.label.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
+  );
+  const allVisibleSelected = filteredStaff.length > 0 &&
+    filteredStaff.every((option) => selectedIds.includes(option.value));
+
+  function toggleStaff(staffId: string) {
+    setSelectedIds((current) => current.includes(staffId)
+      ? current.filter((id) => id !== staffId)
+      : current.length < 250 ? [...current, staffId] : current);
+  }
+
+  return (
+    <form action={action} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div>
+        <h2 className="font-semibold text-slate-900">Prepare payroll for multiple staff</h2>
+        <p className="mt-1 text-xs text-slate-500">Apply the same salary, allowances, deductions, currency, and pay period to selected staff. Existing records are skipped.</p>
+      </div>
+      <input type="hidden" name="branchId" value={branchId} />
+      <p className="text-xs text-slate-500">Branch: {branchName}</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Pay period" name="payPeriod" type="month" defaultValue={payPeriod} />
+        <SearchableSelect label="Currency" name="currency" options={currencies} required defaultValue={defaultCurrency}
+          placeholder={currencies.length ? "Search currencies..." : "Configure a currency first"} disabled={!currencies.length} />
+        <Field label="Base salary (selected currency)" name="baseSalary" type="number" min="0.01" step="0.01" />
+        <Field label="Allowances (selected currency)" name="allowances" type="number" min="0" step="0.01" defaultValue="0" />
+        <Field label="Deductions (selected currency)" name="deductions" type="number" min="0" step="0.01" defaultValue="0" />
+      </div>
+      <label className="block space-y-1.5 text-sm font-medium text-slate-700">
+        Notes (optional)
+        <textarea name="notes" maxLength={1000} rows={2} className="block w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm" />
+      </label>
+      <div className="space-y-2">
+        <label className="block space-y-1.5 text-sm font-medium text-slate-700">
+          Select staff members <RequiredMark />
+          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search staff by name or staff number" className={inputClass} />
+        </label>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+          <span>{selectedIds.length} selected · {staffOptions.length} active staff in this branch</span>
+          <button type="button" onClick={() => setSelectedIds((current) => allVisibleSelected
+            ? current.filter((id) => !filteredStaff.some((option) => option.value === id))
+            : [...new Set([...current, ...filteredStaff.map((option) => option.value)])].slice(0, 250))}
+            className="font-semibold text-violet-700 hover:underline">
+            {allVisibleSelected ? "Clear visible" : "Select visible"}
+          </button>
+        </div>
+        <div className="max-h-52 overflow-y-auto rounded-xl border border-slate-200 p-2">
+          {filteredStaff.length ? filteredStaff.map((option) => (
+            <label key={option.value} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50">
+              <input type="checkbox" checked={selectedIds.includes(option.value)} onChange={() => toggleStaff(option.value)}
+                disabled={!selectedIds.includes(option.value) && selectedIds.length >= 250}
+                className="size-4 rounded border-slate-300 text-violet-700 focus:ring-violet-600" />
+              <span>{option.label}</span>
+            </label>
+          )) : <p className="p-3 text-sm text-slate-500">No staff match that search.</p>}
+        </div>
+        {selectedIds.map((staffId) => <input key={staffId} type="hidden" name="staffIds" value={staffId} />)}
+      </div>
+      {state.error && <p role="alert" className="text-sm text-rose-600">{state.error}</p>}
+      {state.success && <p role="status" className="text-sm text-emerald-700">Created {state.created ?? 0} payroll record{state.created === 1 ? "" : "s"}; skipped {state.skipped ?? 0} already-existing record{state.skipped === 1 ? "" : "s"}.</p>}
+      <button type="submit" disabled={pending || !staffOptions.length || !currencies.length}
+        className="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-violet-800 disabled:opacity-50">
+        {pending ? "Preparing payroll..." : "Prepare selected payroll"}
+      </button>
+    </form>
   );
 }
 

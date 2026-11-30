@@ -11,6 +11,7 @@ import {
 } from "@/lib/hr-policy";
 import { PrintButton } from "@/components/print-button";
 import {
+  BulkPayrollForm,
   DeletePayrollForm,
   PayrollForm,
   PayrollRecordPrintButton,
@@ -69,6 +70,7 @@ export default async function StaffPayrollPage({
       id: staffMembers.id,
       firstName: staffMembers.firstName,
       lastName: staffMembers.lastName,
+      employeeCode: staffMembers.employeeCode,
     }).from(staffMembers)
       .where(and(
         eq(staffMembers.schoolId, context.schoolId),
@@ -129,10 +131,27 @@ export default async function StaffPayrollPage({
     totals.net += BigInt(minorUnits(record.amount, "net pay"));
     totalsByCurrency.set(record.currency, totals);
   }
+  const statusTotalsByCurrency = new Map<string, {
+    paid: { count: number; gross: bigint; deductions: bigint; net: bigint };
+    recorded: { count: number; gross: bigint; deductions: bigint; net: bigint };
+  }>();
+  for (const record of records) {
+    const totals = statusTotalsByCurrency.get(record.currency) ?? {
+      paid: { count: 0, gross: BigInt(0), deductions: BigInt(0), net: BigInt(0) },
+      recorded: { count: 0, gross: BigInt(0), deductions: BigInt(0), net: BigInt(0) },
+    };
+    const statusTotals = record.status === "paid" ? totals.paid : totals.recorded;
+    statusTotals.count += 1;
+    statusTotals.gross += BigInt(minorUnits(record.baseSalary, "base salary")) +
+      BigInt(minorUnits(record.allowances, "allowances"));
+    statusTotals.deductions += BigInt(minorUnits(record.deductions, "deductions"));
+    statusTotals.net += BigInt(minorUnits(record.amount, "net pay"));
+    statusTotalsByCurrency.set(record.currency, totals);
+  }
   const paidCount = records.filter((record) => record.status === "paid").length;
   const staffOptions = staff.map((member) => ({
     value: String(member.id),
-    label: `${member.firstName} ${member.lastName}`,
+    label: `${member.firstName} ${member.lastName}${member.employeeCode ? ` (${member.employeeCode})` : ""}`,
   }));
   const staffOptionsForEditing = [...staffOptions];
   for (const record of records) {
@@ -192,14 +211,24 @@ export default async function StaffPayrollPage({
 
       <div className="print:hidden">
         {branch ? (
-          <PayrollForm
-            branchId={branch.id}
-            branchName={branch.name}
-            staffOptions={staffOptions}
-            currencies={currencies}
-            defaultCurrency={defaultCurrency}
-            payPeriod={payPeriod}
-          />
+          <div className="grid gap-4 xl:grid-cols-2">
+            <PayrollForm
+              branchId={branch.id}
+              branchName={branch.name}
+              staffOptions={staffOptions}
+              currencies={currencies}
+              defaultCurrency={defaultCurrency}
+              payPeriod={payPeriod}
+            />
+            <BulkPayrollForm
+              branchId={branch.id}
+              branchName={branch.name}
+              staffOptions={staffOptions}
+              currencies={currencies}
+              defaultCurrency={defaultCurrency}
+              payPeriod={payPeriod}
+            />
+          </div>
         ) : (
           <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
             {branches.length ? "Select a branch before recording payroll." : "Create an active branch before recording payroll."}
@@ -323,6 +352,43 @@ export default async function StaffPayrollPage({
               </table>
             </div>
           )}
+        </section>
+        <section className="print-report-panel space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+          <div>
+            <h3 className="font-semibold text-slate-900">Totals by payment status</h3>
+            <p className="mt-1 text-sm text-slate-500">Totals include only rows shown in this filtered report.</p>
+          </div>
+          {[...statusTotalsByCurrency].sort(([a], [b]) => a.localeCompare(b)).map(([amountCurrency, totals]) => (
+            <div key={amountCurrency} className="overflow-x-auto">
+              <h4 className="mb-2 text-sm font-semibold text-slate-800">{amountCurrency}</h4>
+              <table className="print-report-table w-full min-w-[36rem] text-left text-sm">
+                <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                  <tr>
+                    <th className="px-3 py-2 font-semibold">Payment status</th>
+                    <th className="px-3 py-2 text-right font-semibold">Staff</th>
+                    <th className="px-3 py-2 text-right font-semibold">Gross pay</th>
+                    <th className="px-3 py-2 text-right font-semibold">Deductions</th>
+                    <th className="px-3 py-2 text-right font-semibold">Net pay total</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {(["paid", "recorded"] as const).map((status) => {
+                    const statusTotals = totals[status];
+                    if (statusTotals.count === 0) return null;
+                    return (
+                      <tr key={status}>
+                        <th scope="row" className="px-3 py-2 font-semibold text-slate-800">{status === "paid" ? "Paid" : "Unpaid / recorded"}</th>
+                        <td className="px-3 py-2 text-right">{statusTotals.count}</td>
+                        <td className="px-3 py-2 text-right">{formatter(statusTotals.gross, amountCurrency)}</td>
+                        <td className="px-3 py-2 text-right">{formatter(statusTotals.deductions, amountCurrency)}</td>
+                        <td className="px-3 py-2 text-right font-semibold">{formatter(statusTotals.net, amountCurrency)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ))}
         </section>
       </section>
     </div>

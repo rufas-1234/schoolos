@@ -30,7 +30,13 @@ import {
   staffAttendanceStatuses,
 } from "@/lib/hr-policy";
 
-export type HrActionState = { error?: string; success?: boolean; imported?: number };
+export type HrActionState = {
+  error?: string;
+  success?: boolean;
+  imported?: number;
+  created?: number;
+  skipped?: number;
+};
 
 const idField = z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().positive().safe());
 const dateField = z.string().refine(isCalendarDate);
@@ -783,6 +789,109 @@ export async function recordStaffPayroll(
   }
   revalidateHr();
   return { success: true };
+}
+
+export async function recordStaffPayrollBulk(
+  _previousState: HrActionState,
+  formData: FormData,
+): Promise<HrActionState> {
+  const context = await requireSchoolPermission(["school.settings.manage", "staff.manage"]);
+  const rawStaffIds = formData.getAll("staffIds");
+  const result = z.object({
+    staffIds: z.array(idField).min(1).max(250),
+    branchId: idField,
+    currency: z.string().regex(/^[A-Z]{3}$/),
+    payPeriod: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+    baseSalary: z.string().regex(/^\d{1,10}(\.\d{1,2})?$/),
+    allowances: z.string().regex(/^\d{1,10}(\.\d{1,2})?$/),
+    deductions: z.string().regex(/^\d{1,10}(\.\d{1,2})?$/),
+    notes: z.string().trim().max(1000),
+  }).safeParse({
+    staffIds: rawStaffIds.filter((item): item is string => typeof item === "string"),
+    branchId: value(formData, "branchId"),
+    currency: value(formData, "currency"),
+    payPeriod: value(formData, "payPeriod"),
+    baseSalary: value(formData, "baseSalary"),
+    allowances: value(formData, "allowances"),
+    deductions: value(formData, "deductions"),
+    notes: value(formData, "notes"),
+  });
+  if (!result.success) return { error: "Select 1–250 staff members and enter valid payroll details." };
+
+  const staffIds = [...new Set(result.data.staffIds)];
+  const baseSalary = parsePayrollMoneyToMinorUnits(result.data.baseSalary);
+  const allowances = parsePayrollMoneyToMinorUnits(result.data.allowances);
+  const deductions = parsePayrollMoneyToMinorUnits(result.data.deductions);
+  if (baseSalary === null || allowances === null || deductions === null) {
+    return { error: "Enter payroll amounts with no more than two decimal places." };
+  }
+  const payroll = calculatePayrollAmounts(baseSalary, allowances, deductions);
+  if (!payroll) return { error: "Base salary must be positive and deductions cannot exceed gross pay." };
+
+  const [configuredCurrency] = await db.select({ code: schoolCurrencies.code })
+    .from(schoolCurrencies).where(and(
+      eq(schoolCurrencies.schoolId, context.schoolId),
+      eq(schoolCurrencies.code, result.data.currency),
+    )).limit(1);
+  if (!configuredCurrency) return { error: "Choose a currency configured for this school." };
+
+  const selectedStaff = await db.select({ id: staffMembers.id })
+    .from(staffMembers).where(and(
+      eq(staffMembers.schoolId, context.schoolId),
+      eq(staffMembers.branchId, result.data.branchId),
+      eq(staffMembers.status, "active"),
+      inArray(staffMembers.id, staffIds),
+    ));
+  if (selectedStaff.length !== staffIds.length) {
+    return { error: "Every selected staff member must be active and belong to this school branch." };
+  }
+
+  try {
+    const outcome = await db.transaction(async (tx) => {
+      const existingRows = await tx.select({ staffId: staffPayrollRecords.staffId })
+        .from(staffPayrollRecords).where(and(
+          eq(staffPayrollRecords.schoolId, context.schoolId),
+          eq(staffPayrollRecords.payPeriod, result.data.payPeriod),
+          inArray(staffPayrollRecords.staffId, staffIds),
+        ));
+      const existingIds = new Set(existingRows.map((row) => row.staffId));
+      const staffToCreate = staffIds.filter((staffId) => !existingIds.has(staffId));
+      if (staffToCreate.length === 0) return { created: 0, skipped: staffIds.length };
+
+      const records = staffToCreate.map((staffId) => ({
+        publicId: randomUUID(),
+        schoolId: context.schoolId,
+        staffId,
+        payPeriod: result.data.payPeriod,
+        baseSalary: formatPayrollMinorUnits(baseSalary),
+        allowances: formatPayrollMinorUnits(allowances),
+        deductions: formatPayrollMinorUnits(deductions),
+        amount: formatPayrollMinorUnits(payroll.net),
+        currency: configuredCurrency.code,
+        paidDate: null,
+        status: "recorded" as const,
+        notes: result.data.notes || null,
+        recordedBy: context.user.id,
+      }));
+      await tx.insert(staffPayrollRecords).values(records);
+      await tx.insert(auditLogs).values(records.map((record) => ({
+        schoolId: context.schoolId,
+        actorUserId: context.user.id,
+        action: "staff.payroll.recorded",
+        resourceType: "staff_payroll_record",
+        resourcePublicId: record.publicId,
+        changedFields: ["staffId", "payPeriod", "baseSalary", "allowances", "deductions", "amount", "currency", "notes"],
+      })));
+      return { created: records.length, skipped: existingRows.length };
+    });
+    revalidateHr();
+    return { success: true, ...outcome };
+  } catch (error) {
+    if (isDuplicateError(error)) {
+      return { error: "A payroll record already exists for one or more selected staff members in this period. Review the existing records and retry the remaining staff." };
+    }
+    throw error;
+  }
 }
 
 export async function updateStaffPayroll(
