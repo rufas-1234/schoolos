@@ -257,7 +257,6 @@ export default async function StudentAttendanceReportsPage({
         <section className="print-report-panel overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="border-b border-slate-100 px-5 py-4">
             <h2 className="font-semibold text-slate-900">Daily attendance summary</h2>
-            <p className="mt-1 text-sm text-slate-500">Each date represents attendance records saved for that day.</p>
           </div>
           <div className="overflow-x-auto">
             <table className="print-report-table w-full min-w-[38rem] text-left text-sm">
@@ -285,7 +284,7 @@ export default async function StudentAttendanceReportsPage({
         <section className="print-report-panel overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="border-b border-slate-100 px-5 py-4">
             <h2 className="font-semibold text-slate-900">Attendance record details</h2>
-            <p className="mt-1 text-sm text-slate-500">{records.length} saved attendance marks, listed by date.</p>
+            <p className="mt-1 text-sm text-slate-500">{records.length} saved attendance marks.</p>
           </div>
           <div className="overflow-x-auto">
             <table className="print-report-table w-full min-w-[54rem] text-left text-sm">

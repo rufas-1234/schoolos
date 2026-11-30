@@ -356,7 +356,6 @@ export default async function StaffPayrollPage({
         <section className="print-report-panel space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
           <div>
             <h3 className="font-semibold text-slate-900">Totals by payment status</h3>
-            <p className="mt-1 text-sm text-slate-500">Totals include only rows shown in this filtered report.</p>
           </div>
           {[...statusTotalsByCurrency].sort(([a], [b]) => a.localeCompare(b)).map(([amountCurrency, totals]) => (
             <div key={amountCurrency} className="overflow-x-auto">

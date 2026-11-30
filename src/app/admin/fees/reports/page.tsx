@@ -646,7 +646,7 @@ export default async function FeeReportsPage({
             {requestedStatus ? ` · ${requestedStatus === "paid" ? "Fully paid" : requestedStatus === "partial" ? "Partially paid" : "Unpaid"} invoices` : ""}
             {` · ${currency}`}
           </p>
-          <p className="text-xs">Invoice reports use issue or due dates; payments and reversals use transaction dates.</p>
+          <p className="print:hidden text-xs">Invoice reports use issue or due dates; payments and reversals use transaction dates.</p>
         </header>
 
         <section className="grid gap-4 sm:grid-cols-3 print:grid-cols-3">
@@ -756,7 +756,7 @@ export default async function FeeReportsPage({
           <p className="print-report-kicker">Finances · Invoice report</p>
           <h2>Invoice payment status report</h2>
           <p>{selectedInvoiceFilters}</p>
-          <p className="text-xs">Invoices are included when their issue date or due date falls within this period.</p>
+          <p className="print:hidden text-xs">Invoices are included when their issue date or due date falls within this period.</p>
           <p className="text-xs">{filteredInvoices.length} matching invoice{filteredInvoices.length === 1 ? "" : "s"}</p>
         </header>
         <ReportTable
@@ -836,7 +836,7 @@ function ReportTable({
     <section className="print-report-panel overflow-hidden rounded-2xl border border-slate-200 bg-white print:overflow-visible print:break-inside-avoid">
       <div className="p-5">
         <h2 className="font-semibold text-slate-900">{title}</h2>
-        <p className="mt-1 text-sm text-slate-500">{description}</p>
+          <p className="print:hidden mt-1 text-sm text-slate-500">{description}</p>
       </div>
       {hasRows ? (
         <div className="overflow-x-auto print:overflow-visible">

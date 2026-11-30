@@ -313,7 +313,7 @@ export default async function StudentBehaviorReportsPage({
           <p className="print-report-kicker">Student behavior · {academicYearSelection.years.find((year) => year.id === yearId)?.name ?? "School year"}</p>
           <h2>{rankTitle}</h2>
           <p>{filterSummary}</p>
-          <p className="text-xs">Behavior score: +3 for each positive record, −1 for a low incident, −2 for a moderate incident, and −3 for a serious incident. Higher scores rank first; this is a conduct summary, not a disciplinary decision.</p>
+          <p className="print:hidden text-xs">Behavior score: +3 for each positive record, −1 for a low incident, −2 for a moderate incident, and −3 for a serious incident. Higher scores rank first; this is a conduct summary, not a disciplinary decision.</p>
         </header>
 
         {!yearId && <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Create or select an academic year to rank students by their current class and section.</p>}
@@ -348,7 +348,7 @@ export default async function StudentBehaviorReportsPage({
           empty="No incident records match these filters. Positive conduct entries are excluded from incident rankings."
           rows={incidentRanks.map((item, index) => [index + 1, item.name, item.incidents, item.studentsAffected, item.low, item.moderate, item.serious])}
         />}
-        <p className="text-xs text-slate-500">Students are grouped by their enrollment in the selected academic year. Class and section averages include students with at least one matching behavior record.</p>
+        <p className="print:hidden text-xs text-slate-500">Students are grouped by their enrollment in the selected academic year. Class and section averages include students with at least one matching behavior record.</p>
       </section>
     </main>
   );

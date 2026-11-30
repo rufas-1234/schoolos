@@ -197,7 +197,7 @@ export default async function FeeStructurePrintPage({
           : sortBy === "student"
             ? `Class-wide fees · ${row.className}`
             : `${row.branchName} · ${row.className}`,
-        subtitle: `${row.branchName} · ${row.className} · ${row.yearName} · ${termLabel}${sortBy === "student" && !studentSpecific ? " · Applies to all students in the class" : ""}`,
+        subtitle: `${row.branchName} · ${row.className} · ${row.yearName} · ${termLabel}`,
         rows: [],
       };
       groups.set(groupKey, group);
@@ -263,7 +263,6 @@ export default async function FeeStructurePrintPage({
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-700">Official school fee schedule</p>
             <p className="mt-2 text-sm font-semibold text-slate-800">Fee structures · Sorted by {sortBy}</p>
           </header>
-          <p className="text-xs text-slate-500">Class-wide amounts apply to each student in that class. Individual amounts apply only to the named student. This report lists configured charges and does not include payments.</p>
           {[...groups.values()].map((group) => (
             <section key={group.key} className="fee-structure-print-group overflow-hidden rounded-xl border border-slate-200">
               <header className="border-b border-slate-200 bg-slate-50 px-4 py-3">
