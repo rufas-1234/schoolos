@@ -876,10 +876,14 @@ export async function generateStudentFeeInvoices(
       for (let offset = 0; offset < newInvoices.length; offset += 250) {
         const batch = newInvoices.slice(offset, offset + 250);
         await tx.insert(studentFeeInvoices).values(batch);
-        for (const invoice of batch) {
-          await writeAudit(tx, context.schoolId, context.user.id, "fee_invoice.generated", "student_fee_invoice", invoice.publicId,
-            ["studentId", "feeStructureId", "amount", "discountAmount", "dueDate"]);
-        }
+        await tx.insert(auditLogs).values(batch.map((invoice) => ({
+          schoolId: context.schoolId,
+          actorUserId: context.user.id,
+          action: "fee_invoice.generated",
+          resourceType: "student_fee_invoice",
+          resourcePublicId: invoice.publicId,
+          changedFields: ["studentId", "feeStructureId", "amount", "discountAmount", "dueDate"],
+        })));
       }
       createdCount += newInvoices.length;
     }

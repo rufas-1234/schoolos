@@ -527,6 +527,15 @@ export default async function FeeReportsPage({
   const filteredInvoices = invoicesWithStatus.filter((invoice) =>
     !requestedStatus || invoice.status === requestedStatus
   );
+  const invoiceStatusTotals = new Map<string, { count: number; due: number; paid: number; balance: number }>();
+  for (const invoice of filteredInvoices) {
+    const totals = invoiceStatusTotals.get(invoice.status) ?? { count: 0, due: 0, paid: 0, balance: 0 };
+    totals.count += 1;
+    totals.due += invoice.amountDue;
+    totals.paid += invoice.paid;
+    totals.balance += invoice.balance;
+    invoiceStatusTotals.set(invoice.status, totals);
+  }
   const outstandingInvoices = invoicesWithStatus.filter((invoice) => invoice.balance > 0);
   const feeTypeRows = new Map(
     feeTypesList
@@ -769,6 +778,28 @@ export default async function FeeReportsPage({
               <td className="px-4 py-3 capitalize">{invoice.status}</td>
             </tr>
           ))}
+        </ReportTable>
+        <ReportTable
+          title="Invoice totals by payment status"
+          description="Totals are calculated from invoices matching the selected report filters."
+          empty="No invoices match the selected filters."
+          headings={["Payment status", "Invoices", "Amount due", "Amount paid", "Balance"]}
+          hasRows={invoiceStatusTotals.size > 0}
+        >
+          {["paid", "partial", "unpaid"].map((status) => {
+            const totals = invoiceStatusTotals.get(status);
+            if (!totals) return null;
+            const statusLabel = status === "partial" ? "Partially paid" : status === "paid" ? "Paid" : "Unpaid";
+            return (
+              <tr key={status} className="border-t border-slate-100">
+                <td className="px-4 py-3 font-medium">{statusLabel}</td>
+                <td className="px-4 py-3">{totals.count}</td>
+                <td className="px-4 py-3">{currency} {money(totals.due)}</td>
+                <td className="px-4 py-3">{currency} {money(totals.paid)}</td>
+                <td className="px-4 py-3 font-semibold">{currency} {money(totals.balance)}</td>
+              </tr>
+            );
+          })}
         </ReportTable>
       </section>
     </div>

@@ -434,6 +434,27 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
     !searchTerm || `${transaction.description} ${transaction.accountName} ${transaction.accountCode} ${transaction.payee ?? ""} ${transaction.reference ?? ""}`
       .toLocaleLowerCase().includes(searchTerm)
   );
+  const reportStatusTotals = new Map<string, {
+    status: string;
+    currency: string;
+    count: number;
+    income: bigint;
+    expenses: bigint;
+  }>();
+  for (const transaction of reportTransactions) {
+    const key = `${transaction.status}:${transaction.currency}`;
+    const totals = reportStatusTotals.get(key) ?? {
+      status: transaction.status,
+      currency: transaction.currency,
+      count: 0,
+      income: BigInt(0),
+      expenses: BigInt(0),
+    };
+    totals.count += 1;
+    if (transaction.transactionType === "income") totals.income += moneyMinor(transaction.amount);
+    else totals.expenses += moneyMinor(transaction.amount);
+    reportStatusTotals.set(key, totals);
+  }
   const incomeTransactions = transactions.filter((transaction) => transaction.transactionType === "income");
   const expenseTransactions = transactions.filter((transaction) => transaction.transactionType === "expense");
   const incomeTransactionPage = paginateRows(incomeTransactions, requestedPage(first(query.incomePage)), pageSize);
@@ -868,7 +889,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
 
             <section className="space-y-5">
               {pnlSummaries.map((summary) => (
-                <section key={summary.code} className="space-y-3">
+                <section key={summary.code} className="print:hidden space-y-3">
                   <h3 className="text-sm font-bold uppercase tracking-wide text-slate-700">
                     {summary.code} · {currencyNames.get(summary.code) ?? summary.code}
                   </h3>
@@ -880,16 +901,46 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
                   </div>
                 </section>
               ))}
-              <p className="text-xs text-slate-500">Selected-date totals use approved activity. Filters affect only the register and CSV; fees are separate.</p>
-              {hasDemoReportTransactions && <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">Demo test records appear in the register and totals as examples, not real transactions.</p>}
-              <TransactionTable
-                transactions={reportTransactionPage.rows}
-                reviewNeeded={reportTransactions.filter((row) => row.status === "pending")}
-                schoolName={context.schoolName}
-              />
-              <TablePagination ariaLabel="Accounts report transactions" currentPage={reportTransactionPage.page} pageSize={reportTransactionPage.pageSize} totalRows={reportTransactions.length}
-                hrefForPage={(page) => pageHref("reportTransactionsPage", page)} />
-              <div className="grid gap-4 xl:grid-cols-2">
+              <p className="print:hidden text-xs text-slate-500">Selected-date totals use approved activity. Filters affect only the register and CSV; fees are separate.</p>
+              {hasDemoReportTransactions && <p className="print:hidden rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">Demo test records appear in the register and totals as examples, not real transactions.</p>}
+              <div className="print:hidden">
+                <TransactionTable
+                  transactions={reportTransactionPage.rows}
+                  reviewNeeded={reportTransactions.filter((row) => row.status === "pending")}
+                  schoolName={context.schoolName}
+                />
+                <TablePagination ariaLabel="Accounts report transactions" currentPage={reportTransactionPage.page} pageSize={reportTransactionPage.pageSize} totalRows={reportTransactions.length}
+                  hrefForPage={(page) => pageHref("reportTransactionsPage", page)} />
+              </div>
+              <div className="hidden print:block">
+                <TransactionTable
+                  transactions={reportTransactions}
+                  reviewNeeded={reportTransactions.filter((row) => row.status === "pending")}
+                  schoolName={context.schoolName}
+                />
+              </div>
+              <section className="print-report-panel overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                <h3 className="border-b border-slate-100 p-4 font-bold text-slate-900">Totals by transaction status</h3>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[700px] text-left text-sm">
+                    <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-4 py-3">Status</th><th className="px-4 py-3">Currency</th><th className="px-4 py-3 text-right">Transactions</th><th className="px-4 py-3 text-right">Income</th><th className="px-4 py-3 text-right">Expenses</th><th className="px-4 py-3 text-right">Net</th></tr></thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {[...reportStatusTotals.values()].sort((a, b) => a.status.localeCompare(b.status) || a.currency.localeCompare(b.currency)).map((totals) => (
+                        <tr key={`${totals.status}:${totals.currency}`}>
+                          <td className="px-4 py-3 capitalize">{totals.status}</td>
+                          <td className="px-4 py-3">{totals.currency}</td>
+                          <td className="px-4 py-3 text-right">{totals.count}</td>
+                          <td className="px-4 py-3 text-right">{displayCurrency(totals.income, totals.currency)}</td>
+                          <td className="px-4 py-3 text-right">{displayCurrency(totals.expenses, totals.currency)}</td>
+                          <td className="px-4 py-3 text-right font-semibold">{displayCurrency(totals.income - totals.expenses, totals.currency)}</td>
+                        </tr>
+                      ))}
+                      {!reportStatusTotals.size && <EmptyRow columns={6} text="No transactions match the selected filters." />}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+              <div className="print:hidden grid gap-4 xl:grid-cols-2">
                 {pnlSummaries.map((summary) => (
                   <div key={summary.code} className="space-y-3">
                     <h3 className="text-sm font-bold uppercase tracking-wide text-slate-700">
@@ -905,7 +956,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
                   </div>
                 ))}
               </div>
-              <div className="grid gap-4 xl:grid-cols-2">
+              <div className="print:hidden grid gap-4 xl:grid-cols-2">
                 <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
                   <h3 className="border-b border-slate-100 p-4 font-bold text-slate-900">Bank and cash balances</h3>
                   <div className="overflow-x-auto">
