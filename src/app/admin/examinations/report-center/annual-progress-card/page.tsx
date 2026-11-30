@@ -34,7 +34,7 @@ import {
   hasCompleteExamResult,
   type GradeBand,
 } from "@/lib/examination-policy";
-import { getDeputyHeadteacherSignatures, getExamTeacherSignatures } from "@/lib/exam-report-signatures";
+import { getExamTeacherSignatures } from "@/lib/exam-report-signatures";
 import { schoolLogoSource } from "@/lib/school-logo";
 import { ReportSignatureStrip } from "@/app/admin/examinations/signatures/report-signature-strip";
 
@@ -458,7 +458,7 @@ function StudentProgressCard({
           <p className="mt-1 text-xs text-slate-600">From first to last published examination</p>
         </article>
       </section>
-      <ReportSignatureStrip signatures={signatures} teacherSignatures={teacherSignatures} />
+      <ReportSignatureStrip signatures={signatures} teacherSignatures={teacherSignatures} reportCard />
     </article>
   );
 }
@@ -509,7 +509,7 @@ export default async function AnnualProgressCardPage({
       .from(examReportSignatures)
       .where(and(
         eq(examReportSignatures.schoolId, context.schoolId),
-        eq(examReportSignatures.role, "headteacher"),
+        inArray(examReportSignatures.role, ["headteacher", "director_of_studies"]),
       )),
   ]);
   const requestedYearId = validId(first(query.academicYearId));
@@ -688,13 +688,10 @@ export default async function AnnualProgressCardPage({
   const classTeacherIds = [...new Set(rawRoster.flatMap((row) =>
     row.classTeacherId === null ? [] : [row.classTeacherId],
   ))];
-  const [classTeacherSignatures, deputyHeadteacherSignatures] = await Promise.all([
-    getExamTeacherSignatures(context.schoolId, classTeacherIds.map((teacherId) => ({
-      teacherId,
-      role: "Class teacher" as const,
-    }))),
-    getDeputyHeadteacherSignatures(context.schoolId),
-  ]);
+  const classTeacherSignatures = await getExamTeacherSignatures(context.schoolId, classTeacherIds.map((teacherId) => ({
+    teacherId,
+    role: "Class teacher" as const,
+  })));
   const [markRows, attendanceRows] = assessments.length && rawRoster.length
     ? await Promise.all([
       db.select({
@@ -799,10 +796,7 @@ export default async function AnnualProgressCardPage({
               yearName={selectedYear.name}
               className={selectedClass.label}
               signatures={signatures}
-              teacherSignatures={[
-                ...classTeacherSignatures.filter((signature) => signature.teacherId === student.classTeacherId),
-                ...deputyHeadteacherSignatures,
-              ]}
+              teacherSignatures={classTeacherSignatures.filter((signature) => signature.teacherId === student.classTeacherId)}
               last={index === visibleProgress.length - 1}
             />
           ))}

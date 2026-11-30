@@ -31,7 +31,7 @@ import { PrintButton } from "@/components/print-button";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { schoolLogoSource } from "@/lib/school-logo";
 import { ReportSignatureStrip } from "@/app/admin/examinations/signatures/report-signature-strip";
-import { getDeputyHeadteacherSignatures, getExamTeacherSignatures } from "@/lib/exam-report-signatures";
+import { getExamTeacherSignatures } from "@/lib/exam-report-signatures";
 import {
   calculateWeightedAverage,
   canPreviewDraftTestReport,
@@ -160,7 +160,7 @@ export default async function ReportCardPage({
     .from(examReportSignatures)
     .where(and(
       eq(examReportSignatures.schoolId, context.schoolId),
-      eq(examReportSignatures.role, "headteacher"),
+      inArray(examReportSignatures.role, ["headteacher", "director_of_studies"]),
     ));
   const canViewFeeBalance = context.grantedPermissions.includes("fees.balance.view") ||
     context.grantedPermissions.includes("payments.record") ||
@@ -252,14 +252,10 @@ export default async function ReportCardPage({
       draftPreview ? eq(examSubjects.status, "draft") : eq(examSubjects.status, "published"),
     ))
     .orderBy(asc(subjects.name));
-  const [classTeacherSignatures, deputyHeadteacherSignatures] = await Promise.all([
-    getExamTeacherSignatures(context.schoolId, [{
-      teacherId: record.classTeacherId,
-      role: "Class teacher",
-    }]),
-    getDeputyHeadteacherSignatures(context.schoolId),
-  ]);
-  const teacherSignatures = [...classTeacherSignatures, ...deputyHeadteacherSignatures];
+  const teacherSignatures = await getExamTeacherSignatures(context.schoolId, [{
+    teacherId: record.classTeacherId,
+    role: "Class teacher",
+  }]);
   const assessmentIds = assessments.map((assessment) => assessment.id);
   const [markRows, attendanceRows] = assessmentIds.length
     ? await Promise.all([
@@ -485,7 +481,7 @@ export default async function ReportCardPage({
             </article>
           )}
         </section>
-        <ReportSignatureStrip signatures={signatureRows} teacherSignatures={teacherSignatures} />
+        <ReportSignatureStrip signatures={signatureRows} teacherSignatures={teacherSignatures} reportCard />
         <footer className="flex flex-wrap justify-between gap-2 border-t pt-3 text-xs text-slate-500">
           <span>{record.schoolName}</span>
           <span>{record.examinationName} · {record.yearName}</span>

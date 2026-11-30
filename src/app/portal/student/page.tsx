@@ -65,7 +65,7 @@ import {
   examRemarkVariantIndex,
   resolveExamReportRemark,
 } from "@/lib/exam-report-remarks";
-import { getDeputyHeadteacherSignatures } from "@/lib/exam-report-signatures";
+import { getExamTeacherSignatures } from "@/lib/exam-report-signatures";
 import { schoolLogoSource } from "@/lib/school-logo";
 import { FamilyPortalShell } from "../family-portal-shell";
 
@@ -568,15 +568,17 @@ export default async function StudentPortalPage({
       }),
     };
   });
-  const [signatureRows, deputyHeadteacherSignatures] = await Promise.all([
+  const [signatureRows, classTeacherSignatures] = await Promise.all([
     db.select({
       role: examReportSignatures.role,
       updatedAt: examReportSignatures.updatedAt,
     }).from(examReportSignatures).where(and(
       eq(examReportSignatures.schoolId, context.schoolId),
-      eq(examReportSignatures.role, "headteacher"),
+      inArray(examReportSignatures.role, ["headteacher", "director_of_studies"]),
     )),
-    getDeputyHeadteacherSignatures(context.schoolId),
+    getExamTeacherSignatures(context.schoolId, [...new Set(reports.flatMap((report) =>
+      report.classTeacherId === null ? [] : [report.classTeacherId],
+    ))].map((teacherId) => ({ teacherId, role: "Class teacher" as const }))),
   ]);
   const annualProgressByStudentYear = new Map<string, {
     studentId: number;
@@ -1162,7 +1164,8 @@ export default async function StudentPortalPage({
                         </section>
                         <ReportSignatureStrip
                           signatures={signatureRows}
-                          teacherSignatures={deputyHeadteacherSignatures}
+                          teacherSignatures={classTeacherSignatures.filter((signature) => signature.teacherId === report.classTeacherId)}
+                          reportCard
                         />
                         <footer className="flex flex-wrap justify-between gap-2 border-t pt-3 text-xs text-slate-500">
                           <span>{context.schoolName}</span><span>{report.examName} · {report.yearName}</span>

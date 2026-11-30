@@ -52,7 +52,7 @@ import {
   examRemarkVariantIndex,
   resolveExamReportRemark,
 } from "@/lib/exam-report-remarks";
-import { getDeputyHeadteacherSignatures, getExamTeacherSignatures } from "@/lib/exam-report-signatures";
+import { getExamTeacherSignatures } from "@/lib/exam-report-signatures";
 import type { ExamTeacherSignature } from "@/lib/exam-report-signatures";
 
 export const dynamic = "force-dynamic";
@@ -383,7 +383,7 @@ function ProgressCard({
           </article>
         )}
       </section>
-      <ReportSignatureStrip signatures={signatures} teacherSignatures={teacherSignatures} />
+      <ReportSignatureStrip signatures={signatures} teacherSignatures={teacherSignatures} reportCard />
     </article>
   );
 }
@@ -415,7 +415,7 @@ export default async function ExaminationReportPage({
   }).from(examReportSignatures)
     .where(and(
       eq(examReportSignatures.schoolId, context.schoolId),
-      eq(examReportSignatures.role, "headteacher"),
+      inArray(examReportSignatures.role, ["headteacher", "director_of_studies"]),
     ));
   const definition = reportDefinitions[reportType];
   const canManage = context.grantedPermissions.includes("examinations.create") ||
@@ -662,9 +662,6 @@ export default async function ExaminationReportPage({
     ...resultRows.map((row) => ({ teacherId: row.classTeacherId, role: "Class teacher" as const })),
     ...assessments.map((assessment) => ({ teacherId: assessment.teacherId, role: "Subject teacher" as const })),
   ]);
-  const deputyHeadteacherSignatures = isProgressCard
-    ? await getDeputyHeadteacherSignatures(context.schoolId)
-    : [];
   const teacherSignaturesForStudent = (row: { classTeacherId: number | null }) =>
     reportTeacherSignatures.filter((signature) =>
      signature.role === "Subject teacher" ||
@@ -1148,10 +1145,7 @@ export default async function ExaminationReportPage({
                       schoolPhone={examDetails.schoolPhone}
                       schoolEmail={examDetails.schoolEmail}
                       signatures={configuredSignatures}
-                      teacherSignatures={[
-                        ...classTeacherSignatureForStudent(activeResult),
-                        ...deputyHeadteacherSignatures,
-                      ]}
+                      teacherSignatures={classTeacherSignatureForStudent(activeResult)}
                       currency={examDetails.schoolCurrency}
                       feeBalanceMinor={feeBalanceByStudent.get(activeResult.studentId) ?? 0}
                       showFeeBalance={showFeeBalance}
@@ -1176,10 +1170,7 @@ export default async function ExaminationReportPage({
                         schoolPhone={examDetails.schoolPhone}
                         schoolEmail={examDetails.schoolEmail}
                         signatures={configuredSignatures}
-                        teacherSignatures={[
-                          ...classTeacherSignatureForStudent(row),
-                          ...deputyHeadteacherSignatures,
-                        ]}
+                        teacherSignatures={classTeacherSignatureForStudent(row)}
                         currency={examDetails.schoolCurrency}
                         feeBalanceMinor={feeBalanceByStudent.get(row.studentId) ?? 0}
                         showFeeBalance={showFeeBalance}

@@ -10,7 +10,7 @@ export const runtime = "nodejs";
 
 const maxFileSize = 4 * 1024 * 1024;
 const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
-const allowedRoles = new Set(["headteacher"]);
+const allowedRoles = new Set(["headteacher", "director_of_studies"]);
 
 function signatureNotFound() {
   return Response.json({ error: "Signature not found." }, {
@@ -92,7 +92,7 @@ export async function POST(
   if (!context.grantedPermissions.some((permission) =>
     ["examinations.create", "results.publish", "school.settings.manage"].includes(permission),
   )) {
-    return Response.json({ error: "Only examination managers can update the headteacher signature." }, { status: 403 });
+    return Response.json({ error: "Only examination managers can update report signatures." }, { status: 403 });
   }
   const bounded = await getBoundedRequest(request, maxUploadRequestBodyBytes);
   if (!bounded.ok) return bounded.response;

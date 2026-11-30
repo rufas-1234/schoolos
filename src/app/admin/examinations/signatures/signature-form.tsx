@@ -4,10 +4,11 @@ import Image from "next/image";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-export type SignatureRole = "headteacher";
+export type SignatureRole = "headteacher" | "director_of_studies";
 
 const roleLabels: Record<SignatureRole, string> = {
   headteacher: "Headteacher",
+  director_of_studies: "Director of Studies (DOS)",
 };
 
 export function SignatureForm({

@@ -416,7 +416,7 @@ export function StudentForm({
               </label>
             </>
           )}
-          <Field label="Student phone" name="phone" required={fieldConfig("phone").required} visible={fieldConfig("phone").enabled} defaultValue={record?.phone ?? ""} />
+          <Field label="Student phone" name="phone" type="tel" required={fieldConfig("phone").required} visible={fieldConfig("phone").enabled} defaultValue={record?.phone ?? ""} />
           <Field
             label="Current address"
             name="currentAddress"
@@ -468,10 +468,10 @@ export function StudentForm({
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Father's name" name="fatherName" required={fieldConfig("fatherName").required} visible={fieldConfig("fatherName").enabled} defaultValue={record?.fatherName ?? ""} />
           <Field label="Father's occupation" name="fatherOccupation" required={fieldConfig("fatherOccupation").required} visible={fieldConfig("fatherOccupation").enabled} defaultValue={record?.fatherOccupation ?? ""} />
-          <Field label="Father's phone" name="fatherPhone" required={fieldConfig("fatherPhone").required} visible={fieldConfig("fatherPhone").enabled} defaultValue={record?.fatherPhone ?? ""} />
+          <Field label="Father's phone" name="fatherPhone" type="tel" required={fieldConfig("fatherPhone").required} visible={fieldConfig("fatherPhone").enabled} defaultValue={record?.fatherPhone ?? ""} />
           <Field label="Mother's name" name="motherName" required={fieldConfig("motherName").required} visible={fieldConfig("motherName").enabled} defaultValue={record?.motherName ?? ""} />
           <Field label="Mother's occupation" name="motherOccupation" required={fieldConfig("motherOccupation").required} visible={fieldConfig("motherOccupation").enabled} defaultValue={record?.motherOccupation ?? ""} />
-          <Field label="Mother's phone" name="motherPhone" required={fieldConfig("motherPhone").required} visible={fieldConfig("motherPhone").enabled} defaultValue={record?.motherPhone ?? ""} />
+          <Field label="Mother's phone" name="motherPhone" type="tel" required={fieldConfig("motherPhone").required} visible={fieldConfig("motherPhone").enabled} defaultValue={record?.motherPhone ?? ""} />
           <Field label="Guardian's name" name="guardianName" required={fieldConfig("guardianName").required} visible={fieldConfig("guardianName").enabled} defaultValue={record?.guardianName ?? ""} />
           <Field label="Relationship to student" name="guardianRelation" required={fieldConfig("guardianRelation").required} visible={fieldConfig("guardianRelation").enabled} defaultValue={record?.guardianRelation ?? ""} />
           <Field
@@ -482,7 +482,7 @@ export function StudentForm({
             visible={fieldConfig("guardianEmail").enabled}
             defaultValue={record?.guardianEmail ?? ""}
           />
-          <Field label="Guardian phone" name="guardianPhone" required={fieldConfig("guardianPhone").required} visible={fieldConfig("guardianPhone").enabled} defaultValue={record?.guardianPhone ?? ""} />
+          <Field label="Guardian phone" name="guardianPhone" type="tel" required={fieldConfig("guardianPhone").required} visible={fieldConfig("guardianPhone").enabled} defaultValue={record?.guardianPhone ?? ""} />
           <Field
             label="Guardian occupation"
             name="guardianOccupation"

@@ -17,16 +17,16 @@ export default async function ExamReportSignaturesPage() {
   const canManageAll = context.grantedPermissions.some((permission) =>
     ["examinations.create", "results.publish", "school.settings.manage"].includes(permission),
   );
-  const [headteacherSignature, teacherRows] = await Promise.all([
+  const [schoolSignatures, teacherRows] = await Promise.all([
     canManageAll
       ? db.select({
         role: examReportSignatures.role,
         updatedAt: examReportSignatures.updatedAt,
       }).from(examReportSignatures).where(and(
         eq(examReportSignatures.schoolId, context.schoolId),
-        eq(examReportSignatures.role, "headteacher"),
-      )).then((rows) => rows[0])
-      : Promise.resolve(undefined),
+        inArray(examReportSignatures.role, ["headteacher", "director_of_studies"]),
+      ))
+      : Promise.resolve([]),
     (canManageAll
       ? db.select({
         id: teachers.id,
@@ -60,6 +60,8 @@ export default async function ExamReportSignaturesPage() {
         )))
       .orderBy(asc(teachers.lastName), asc(teachers.firstName)),
   ]);
+  const headteacherSignature = schoolSignatures.find((signature) => signature.role === "headteacher");
+  const directorOfStudiesSignature = schoolSignatures.find((signature) => signature.role === "director_of_studies");
   const teacherSignatures = teacherRows.length
     ? await db.select({
       id: examTeacherSignatures.id,
@@ -80,10 +82,11 @@ export default async function ExamReportSignaturesPage() {
     <header>
       <p className="text-sm font-semibold text-violet-700">Examinations</p>
       <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950">Report signatures</h1>
-      <p className="mt-1 max-w-2xl text-sm text-slate-600">Report cards show the headteacher and active teacher profiles whose linked staff job title identifies them as a deputy headteacher. Subject-specific reports may show the assigned teachers. Upload a deputy&apos;s signature from their teacher row; replaced uploads remain available as prior versions.</p>
+      <p className="mt-1 max-w-2xl text-sm text-slate-600">Student report cards show the headteacher, the assigned class teacher, and the school&apos;s Director of Studies. Upload the two school-level signatures below and manage class teacher signatures in the teacher directory. Subject reports can still include their assigned teachers.</p>
     </header>
-    {canManageAll && <section className="max-w-xl">
+    {canManageAll && <section className="grid max-w-5xl gap-4 lg:grid-cols-2">
       <SignatureForm role={"headteacher" satisfies SignatureRole} version={headteacherSignature?.updatedAt.getTime()} />
+      <SignatureForm role={"director_of_studies" satisfies SignatureRole} version={directorOfStudiesSignature?.updatedAt.getTime()} />
     </section>}
     <section>
       {!canManageAll && <h2 className="mb-3 text-lg font-semibold text-slate-950">My report signature</h2>}

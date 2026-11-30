@@ -2514,10 +2514,33 @@ h6 {
   }
 
   .a4-report-card {
-    break-inside: avoid;
-    page-break-inside: avoid;
+    break-inside: auto;
+    page-break-inside: auto;
     break-after: page;
     page-break-after: always;
+  }
+
+  .a4-report-card table {
+    break-inside: auto;
+    page-break-inside: auto;
+  }
+
+  .a4-report-card thead {
+    display: table-header-group;
+  }
+
+  .a4-report-card tfoot {
+    display: table-footer-group;
+  }
+
+  .a4-report-card tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .a4-report-card .report-signature-strip {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 
   .a4-report-card-last {
