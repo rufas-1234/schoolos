@@ -442,10 +442,12 @@ export default async function ExaminationReportPage({
   const hasResults = definition.results && !isOnlineReport;
   const rawExamId = first(query.examId);
   const rawClassId = first(query.classId);
+  const rawSectionId = first(query.sectionId);
   const rawSubjectId = first(query.subjectId);
   const rawEnrollmentId = first(query.enrollmentId);
   const requestedExamId = validId(rawExamId);
   const requestedClassId = validId(rawClassId);
+  const requestedSectionId = validId(rawSectionId);
   const requestedSubjectId = validId(rawSubjectId);
   const requestedEnrollmentId = validId(rawEnrollmentId);
 
@@ -558,6 +560,15 @@ export default async function ExaminationReportPage({
     ))
     .orderBy(asc(classLevels.name)) : [];
   const examClass = classes.find((item) => item.id === requestedClassId) ?? classes[0] ?? null;
+  const sections = examDetails && examClass ? await db.select({
+    id: classSections.id,
+    name: classSections.name,
+  }).from(classSections).where(and(
+    eq(classSections.schoolId, context.schoolId),
+    eq(classSections.classLevelId, examClass.classLevelId),
+    eq(classSections.academicYearId, examDetails.academicYearId),
+  )).orderBy(asc(classSections.name)) : [];
+  const examSection = sections.find((item) => item.id === requestedSectionId) ?? null;
 
   const classSubjectStatuses = examDetails && examClass
     ? await db.select({ status: examSubjects.status }).from(examSubjects).where(and(
@@ -645,6 +656,7 @@ export default async function ExaminationReportPage({
         eq(classSections.schoolId, context.schoolId),
         eq(classSections.classLevelId, examClass.classLevelId),
         eq(classSections.academicYearId, examDetails.academicYearId),
+        examSection ? eq(classSections.id, examSection.id) : undefined,
       ))
       .innerJoin(students, and(
         eq(students.id, studentEnrollments.studentId),
@@ -954,7 +966,7 @@ export default async function ExaminationReportPage({
 
       <nav aria-label="Examination reports" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 print:hidden">
         {(Object.keys(reportDefinitions) as ReportType[]).map((type) => (
-          <Link key={type} href={reportUrl(type, { examId: exam?.id, classId: examClass?.id, enrollmentId: activeResult?.enrollmentId })} aria-current={type === reportType ? "page" : undefined} className={`rounded-xl border px-3 py-2 text-sm font-semibold ${type === reportType ? "border-violet-300 bg-violet-50 text-violet-900" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
+          <Link key={type} href={reportUrl(type, { examId: exam?.id, classId: examClass?.id, sectionId: examSection?.id, enrollmentId: activeResult?.enrollmentId })} aria-current={type === reportType ? "page" : undefined} className={`rounded-xl border px-3 py-2 text-sm font-semibold ${type === reportType ? "border-violet-300 bg-violet-50 text-violet-900" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
             {reportDefinitions[type].title}
           </Link>
         ))}
@@ -977,6 +989,9 @@ export default async function ExaminationReportPage({
             <SearchableSelect label="Class" name="classId" defaultValue={String(examClass?.id ?? "")} required
               options={[{ value: "", label: "Select a class" }, ...classes.map((item) => ({ value: String(item.id), label: item.className }))]}
               placeholder="Search classes..." />
+            <SearchableSelect label="Section" name="sectionId" defaultValue={String(examSection?.id ?? "")} disabled={!sections.length}
+              options={[{ value: "", label: "All sections" }, ...sections.map((item) => ({ value: String(item.id), label: item.name }))]}
+              placeholder={sections.length ? "Search sections..." : "Select an exam and class first"} />
             {reportType === "subject-wise-marksheet" && (
               <SearchableSelect label="Subject" name="subjectId" defaultValue={String(selectedSubject?.id ?? "")} required
                 options={[{ value: "", label: "Select a subject" }, ...assessments.map((item) => ({ value: String(item.id), label: item.name }))]}

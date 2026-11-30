@@ -12,8 +12,9 @@ export function ReportSignatureStrip({
 }) {
   const headteacher = signatures.find((signature) => signature.role === "headteacher");
   const directorOfStudies = signatures.find((signature) => signature.role === "director_of_studies");
+  const classTeacherSignatures = teacherSignatures.filter((signature) => signature.role === "Class teacher");
   if (reportCard) {
-    const classTeacher = teacherSignatures.find((signature) => signature.role === "Class teacher");
+    const classTeacher = classTeacherSignatures[0];
     const slots = [
       { key: "headteacher", label: "Headteacher", src: headteacher ? `/api/admin/examinations/signatures/headteacher?v=${headteacher.updatedAt.getTime()}` : null, alt: "Headteacher signature" },
       { key: "class-teacher", label: classTeacher ? `Class Teacher: ${classTeacher.teacherName}` : "Class Teacher", src: classTeacher?.signatureId !== null && classTeacher?.signatureId !== undefined ? `/api/admin/examinations/teacher-signatures/${classTeacher.teacherId}?signatureId=${classTeacher.signatureId}` : null, alt: classTeacher ? `Class teacher ${classTeacher.teacherName} signature` : "Class teacher signature" },
@@ -37,7 +38,7 @@ export function ReportSignatureStrip({
       </div>
       <div className="report-signature-strip__label h-12 overflow-hidden border-t border-slate-500 pt-1 leading-4">Headteacher</div>
     </div>
-    {teacherSignatures.map((signature) => (
+    {classTeacherSignatures.map((signature) => (
       <div key={`${signature.role}:${signature.teacherId}`} className="report-signature-strip__slot flex min-h-24 min-w-[9rem] flex-1 basis-0 flex-col justify-end pt-1 print:min-w-0">
         <div className="report-signature-strip__image mb-1 flex h-10 shrink-0 items-end justify-center">
           {signature.signatureId !== null && <Image

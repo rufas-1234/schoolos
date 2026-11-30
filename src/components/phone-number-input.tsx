@@ -46,7 +46,6 @@ export function PhoneNumberInput({
       return value.trim();
     }
   }, [country, value]);
-  const countrySelectClass = className.replace("w-full", "w-full sm:w-64");
   return (
     <>
       <input
@@ -54,13 +53,13 @@ export function PhoneNumberInput({
         name={name}
         value={submittedValue}
       />
-      <div className="grid gap-2 sm:grid-cols-[minmax(10rem,16rem)_1fr]">
+      <div className="grid gap-2 sm:grid-cols-[minmax(8rem,1fr)_minmax(0,2fr)]">
       <select
         aria-label="Phone country calling code"
         autoComplete="country-name"
         value={country}
         onChange={(event) => setCountry(event.target.value as CountryCode)}
-        className={countrySelectClass}
+        className={className}
       >
         {countryOptions.map((option) => (
           <option key={option.code} value={option.code}>
