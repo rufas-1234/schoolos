@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { PhoneNumberInput } from "@/components/phone-number-input";
 import { AdminRecordDialog } from "@/components/admin-data-table";
 import { SearchableSelect, type SearchableSelectOption } from "@/components/searchable-select";
 import { AccountSetupLink } from "@/components/account-setup-link";
@@ -284,14 +285,14 @@ export function StaffForm({
             </Field>
             <Field label="Date of birth"><input name="dateOfBirth" type="date" defaultValue={record?.dateOfBirth ?? ""} className={inputClass} /></Field>
             <Field label="Joining date"><input name="startDate" type="date" defaultValue={record?.startDate ?? ""} className={inputClass} /></Field>
-            <Field label="Mobile number"><input name="phone" type="tel" maxLength={40} defaultValue={record?.phone ?? ""} className={inputClass} /></Field>
+            <Field label="Mobile number"><PhoneNumberInput name="phone" defaultValue={record?.phone} className={inputClass} /></Field>
             <Field label="Marital status">
               <select name="maritalStatus" defaultValue={record?.maritalStatus ?? ""} className={inputClass}>
                 <option value="">Select marital status</option>
                 {staffMaritalStatuses.map((value) => <option key={value} value={value}>{titleCase(value)}</option>)}
               </select>
             </Field>
-            <Field label="Emergency mobile"><input name="emergencyContactPhone" type="tel" maxLength={40} defaultValue={record?.emergencyContactPhone ?? ""} className={inputClass} /></Field>
+            <Field label="Emergency mobile"><PhoneNumberInput name="emergencyContactPhone" defaultValue={record?.emergencyContactPhone} className={inputClass} /></Field>
             <Field label="Emergency contact name"><input name="emergencyContactName" maxLength={160} defaultValue={record?.emergencyContactName ?? ""} className={inputClass} /></Field>
             <Field label="Driving license"><input name="drivingLicense" maxLength={80} defaultValue={record?.drivingLicense ?? ""} className={inputClass} /></Field>
             <Field label="Profile photo" fieldName="profilePhotoFileName">

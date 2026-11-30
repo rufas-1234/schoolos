@@ -5,6 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
+import { requiredPhoneField } from "@/lib/phone-number-policy";
 import { academicTerms, schoolBranches, staffMembers, studentEnrollments, students, transportAssignments, transportDrivers, transportFeeMasters, transportPickupPoints, transportRoutes } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 
@@ -57,7 +58,7 @@ export async function createTransportRecord(_previous: TransportActionState, for
       }
       await db.insert(transportRoutes).values({ publicId, schoolId: context.schoolId, branchId: parsed.data.branchId || null, driverId: parsed.data.driverId || null, name: parsed.data.name, code: parsed.data.code, description: parsed.data.description || null });
     } else if (kind === "driver") {
-      const parsed = z.object({ name, phone: z.string().trim().min(5).max(40), licenseNumber: z.string().trim().min(2).max(80), staffId: z.union([z.literal(""), id]) }).safeParse(Object.fromEntries(["name", "phone", "licenseNumber", "staffId"].map((key) => [key, read(formData, key)])));
+      const parsed = z.object({ name, phone: requiredPhoneField, licenseNumber: z.string().trim().min(2).max(80), staffId: z.union([z.literal(""), id]) }).safeParse(Object.fromEntries(["name", "phone", "licenseNumber", "staffId"].map((key) => [key, read(formData, key)])));
       if (!parsed.success) return { error: "Enter the driver's name, phone number, and license number." };
       if (parsed.data.staffId) {
         const [staff] = await db.select({ id: staffMembers.id }).from(staffMembers).where(and(eq(staffMembers.id, parsed.data.staffId), eq(staffMembers.schoolId, context.schoolId))).limit(1);

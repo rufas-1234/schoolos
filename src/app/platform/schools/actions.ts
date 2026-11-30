@@ -10,13 +10,14 @@ import { account, user } from "@/db/schema";
 import { isDuplicateEntryError } from "@/lib/db-errors";
 import { requirePlatformAdmin } from "@/lib/platform-access";
 import { provisionSchoolWorkspace, SchoolNameConflictError } from "@/lib/school-provisioning";
+import { optionalPhoneField } from "@/lib/phone-number-policy";
 
 export type CreateSchoolState = { error?: string; success?: string };
 
 const createSchoolSchema = z.object({
   schoolName: z.string().trim().min(2).max(255),
   schoolEmail: z.union([z.literal(""), z.string().trim().email().max(320)]),
-  schoolPhone: z.string().trim().max(40),
+  schoolPhone: optionalPhoneField,
   schoolAddress: z.string().trim().max(1000),
   adminName: z.string().trim().max(255).optional().refine((name) => !name || name.length >= 2),
   adminEmail: z.string().trim().email().max(320).transform((email) => email.toLowerCase()),

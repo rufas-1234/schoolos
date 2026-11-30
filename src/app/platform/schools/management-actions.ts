@@ -14,6 +14,7 @@ import {
 } from "@/lib/school-lifecycle-policy";
 import { requirePlatformAdmin } from "@/lib/platform-access";
 import { createTrialSubscriptionForSchool } from "@/lib/school-provisioning";
+import { optionalPhoneField } from "@/lib/phone-number-policy";
 
 export type SchoolManagementState = { error?: string; success?: string };
 
@@ -30,7 +31,7 @@ const updateSchema = z.object({
   schoolPublicId: z.string().uuid(),
   schoolName: z.string().trim().min(2).max(255),
   schoolEmail: z.union([z.literal(""), z.string().trim().email().max(320)]),
-  schoolPhone: z.string().trim().max(40),
+  schoolPhone: optionalPhoneField,
   schoolAddress: z.string().trim().max(1000),
 });
 

@@ -5,6 +5,7 @@ import { and, count, eq, inArray, or } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
+import { optionalPhoneField } from "@/lib/phone-number-policy";
 import {
   auditLogs,
   libraryBooks,
@@ -279,7 +280,7 @@ export async function saveLibraryMember(
     memberNumber: z.string().trim().min(1).max(40),
     branchId: optionalId,
     memberName: z.string().trim().max(200).transform((entry) => entry || null),
-    memberPhone: z.string().trim().max(40).transform((entry) => entry || null),
+    memberPhone: optionalPhoneField.transform((entry) => entry || null),
     memberEmail: z.union([z.literal(""), z.string().trim().email().max(320)]).transform((entry) => entry || null),
   }).safeParse({
     memberType: value(formData, "memberType"),

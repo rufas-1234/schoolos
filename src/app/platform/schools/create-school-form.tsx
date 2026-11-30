@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { AdminActionDialog } from "@/components/admin-data-table";
 import { createSchool, type CreateSchoolState } from "./actions";
+import { PhoneNumberInput } from "@/components/phone-number-input";
 
 const fieldClass = "h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100";
 
@@ -19,7 +20,7 @@ export function CreateSchoolForm() {
         <label className="block space-y-1.5 text-sm font-semibold text-slate-700">School name<input name="schoolName" required minLength={2} maxLength={255} className={fieldClass}/></label>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block space-y-1.5 text-sm font-semibold text-slate-700">School email <span className="font-normal text-slate-500">(optional)</span><input name="schoolEmail" type="email" maxLength={320} className={fieldClass}/></label>
-          <label className="block space-y-1.5 text-sm font-semibold text-slate-700">School phone <span className="font-normal text-slate-500">(optional)</span><input name="schoolPhone" maxLength={40} className={fieldClass}/></label>
+        <label className="block space-y-1.5 text-sm font-semibold text-slate-700">School phone <span className="font-normal text-slate-500">(optional)</span><PhoneNumberInput name="schoolPhone" className={fieldClass}/></label>
         </div>
         <label className="block space-y-1.5 text-sm font-semibold text-slate-700">School address <span className="font-normal text-slate-500">(optional)</span><textarea name="schoolAddress" rows={3} maxLength={1000} className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100"/></label>
       </section>

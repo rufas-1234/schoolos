@@ -2,6 +2,7 @@
 
 import { useActionState, useMemo, useState } from "react";
 import { SearchableSelect } from "@/components/searchable-select";
+import { PhoneNumberInput } from "@/components/phone-number-input";
 import {
   createPublicStaffApplication,
   type StaffActionState,
@@ -203,7 +204,9 @@ export function PublicStaffRegistrationForm({
     return (
       <label key={field.name} className="block space-y-1.5 text-sm font-medium text-slate-700">
         <span>{field.label}{required && <span className="text-slate-900"> *</span>}</span>
-        {textAreaFields.has(field.name)
+        {type === "tel"
+          ? <PhoneNumberInput name={field.name} required={required} className={inputClass} />
+          : textAreaFields.has(field.name)
           ? <textarea {...props} rows={3} />
           : <input {...props} />}
       </label>

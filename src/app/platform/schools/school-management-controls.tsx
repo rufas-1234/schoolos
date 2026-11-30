@@ -9,6 +9,7 @@ import {
   type SchoolManagementState,
 } from "./management-actions";
 import { canReopenSchoolReview } from "@/lib/school-lifecycle-policy";
+import { PhoneNumberInput } from "@/components/phone-number-input";
 
 const fieldClass = "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100";
 
@@ -105,7 +106,7 @@ export function SchoolManagementControls({
           </label>
           <label className="block space-y-1 text-xs font-medium text-slate-600">
             Phone
-            <input name="schoolPhone" maxLength={40} defaultValue={phone ?? ""} className={fieldClass} />
+            <PhoneNumberInput name="schoolPhone" defaultValue={phone} className={fieldClass} />
           </label>
           <label className="block space-y-1 text-xs font-medium text-slate-600">
             Address

@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RequiredMark } from "@/components/required-mark";
+import { PhoneNumberInput } from "@/components/phone-number-input";
 import {
   createSchoolCurrency,
   setDefaultSchoolCurrency,
@@ -186,14 +187,14 @@ function Field({
       <span className="mb-2 block text-sm font-medium text-slate-700">
         {label} {required && <RequiredMark />}
       </span>
-      <input
+      {name === "phone" ? <PhoneNumberInput name={name} defaultValue={defaultValue} required={required} className="h-11 w-full rounded-xl border border-slate-200 px-3.5 text-sm outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100" /> : <input
         className="h-11 w-full rounded-xl border border-slate-200 px-3.5 text-sm outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100"
         defaultValue={defaultValue}
         maxLength={name === "phone" ? 40 : name === "logoUrl" ? 2048 : undefined}
         name={name}
         required={required}
         type={name === "logoUrl" ? "url" : type}
-      />
+      />}
     </label>
   );
 }

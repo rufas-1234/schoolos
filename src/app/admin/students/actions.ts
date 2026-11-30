@@ -40,6 +40,7 @@ import { schoolWorkspaceStatuses } from "@/lib/school-lifecycle-policy";
 import { normalizeAdmissionIdentifier } from "@/lib/login-identifier-policy";
 import { consumePublicAdmissionRateLimit } from "@/lib/public-admission-rate-limit";
 import { canTransitionStudentStatus, studentStatuses } from "@/lib/student-policy";
+import { optionalPhoneField } from "@/lib/phone-number-policy";
 import {
   defaultStudentFieldSettings,
   formatStudentIdentifier,
@@ -55,7 +56,7 @@ const emailField = z.union([z.literal(""), z.string().trim().email().max(320)]);
 const genderField = z.enum(["female", "male", "other", "non_binary", "prefer_not_to_say"]);
 const bloodGroupField = z.enum(["", "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]);
 const shortText = z.string().trim().max(160);
-const phoneField = z.string().trim().max(40);
+const phoneField = optionalPhoneField;
 const studentAdditionalDetailsSchema = z.object({
   caste: z.string().trim().max(120),
   heightInches: z.union([z.literal(""), z.string().regex(/^\d{1,3}(?:\.\d{1,2})?$/)]),

@@ -9,11 +9,12 @@ import { auditLogs, schoolCurrencies, schools } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { isDuplicateEntryError } from "@/lib/db-errors";
 import { isSupportedCurrencyCode } from "@/lib/currency-policy";
+import { optionalPhoneField } from "@/lib/phone-number-policy";
 
 const profileSchema = z.object({
   name: z.string().trim().min(2).max(255),
   email: z.union([z.literal(""), z.string().trim().email().max(320)]),
-  phone: z.string().trim().max(40),
+  phone: optionalPhoneField,
   address: z.string().trim().max(1000),
   currency: z.string().trim().regex(/^[A-Z]{3}$/),
   timezone: z

@@ -1,12 +1,13 @@
 import { z } from "zod";
 import { getPasswordStrengthError } from "./password-policy";
+import { optionalPhoneField } from "./phone-number-policy";
 
 const emptyToUndefined = z.preprocess((value) => value === "" ? undefined : value, z.string().trim().optional());
 
 export const schoolSignupInputSchema = z.object({
   schoolName: z.string().trim().min(2).max(255),
   schoolEmail: emptyToUndefined.pipe(z.string().email().max(320).optional()),
-  schoolPhone: z.string().trim().max(40),
+  schoolPhone: optionalPhoneField,
   schoolAddress: z.string().trim().max(1000),
   adminName: z.string().trim().min(2).max(255),
   adminEmail: z.string().trim().email().max(320).transform((email) => email.toLowerCase()),

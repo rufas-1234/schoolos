@@ -5,6 +5,7 @@ import { useActionState, useEffect, useId, useMemo, useRef, useState } from "rea
 import { AdminConfirmSubmitButton } from "@/components/admin-data-table";
 import { AccountSetupLink } from "@/components/account-setup-link";
 import { RequiredMark } from "@/components/required-mark";
+import { PhoneNumberInput } from "@/components/phone-number-input";
 import { SearchableSelect } from "@/components/searchable-select";
 import type { StudentAdditionalDetails, StudentFieldSettings } from "@/db/schema";
 import { createStudent, updateStudent } from "./actions";
@@ -678,7 +679,7 @@ function Field({
   return (
     <label hidden={!visible} className="space-y-1.5 text-sm font-medium text-slate-700">
       {label} {required && <RequiredMark />}
-      <input
+      {type === "tel" ? <PhoneNumberInput name={name} defaultValue={defaultValue} required={required} className={inputClass} /> : <input
         name={name}
         type={type}
         required={required}
@@ -690,7 +691,7 @@ function Field({
         autoComplete={autoComplete}
         maxLength={maxLength ?? (type === "date" || type === "number" ? undefined : 1000)}
         className={inputClass}
-      />
+      />}
     </label>
   );
 }

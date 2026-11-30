@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { signupSchool, type SchoolSignupState } from "./actions";
+import { PhoneNumberInput } from "@/components/phone-number-input";
 
 const fieldClass = "h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100";
 
@@ -39,7 +40,7 @@ export function SchoolSignupForm() {
           </label>
           <label className="block space-y-1.5 text-sm font-medium text-slate-700">
             School phone (optional)
-            <input name="schoolPhone" type="tel" maxLength={40} autoComplete="tel" className={fieldClass} />
+            <PhoneNumberInput name="schoolPhone" className={fieldClass} />
           </label>
         </div>
         <label className="block space-y-1.5 text-sm font-medium text-slate-700">

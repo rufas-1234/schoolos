@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { AdminActionDialog, AdminConfirmSubmitButton } from "@/components/admin-data-table";
+import { PhoneNumberInput } from "@/components/phone-number-input";
 import { SearchableSelect } from "@/components/searchable-select";
 import {
   checkoutLibraryBook,
@@ -246,7 +247,7 @@ export function LibraryMemberDialog({
       {memberType === "other"
         ? <>
           <label className="block text-sm">Full name<input name="memberName" required maxLength={200} className="mt-1 h-10 w-full rounded-lg border px-3" /></label>
-          <label className="block text-sm">Phone<input name="memberPhone" maxLength={40} className="mt-1 h-10 w-full rounded-lg border px-3" /></label>
+          <label className="block text-sm">Phone<PhoneNumberInput name="memberPhone" className="mt-1 h-10 w-full rounded-lg border px-3" /></label>
           <label className="block text-sm">Email<input name="memberEmail" type="email" maxLength={320} className="mt-1 h-10 w-full rounded-lg border px-3" /></label>
         </>
         : <SearchableSelect key={memberType} label={memberType === "student" ? "Student" : "Staff member"}

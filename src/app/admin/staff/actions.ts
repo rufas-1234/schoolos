@@ -37,6 +37,7 @@ import { issuePasswordSetupLink } from "@/lib/account-setup";
 import { schoolWorkspaceStatuses } from "@/lib/school-lifecycle-policy";
 import { normalizeAdmissionIdentifier, normalizePhoneIdentifier } from "@/lib/login-identifier-policy";
 import { consumePublicAdmissionRateLimit } from "@/lib/public-admission-rate-limit";
+import { optionalPhoneField } from "@/lib/phone-number-policy";
 import {
   defaultRequiredStaffFields,
   getStaffRequiredFieldError,
@@ -226,7 +227,7 @@ const staffSchema = z.object({
   ]),
   loginAccessEnabled: z.enum(["true", "false"]).transform((value) => value === "true"),
   issuePasswordSetup: z.string().transform((value) => value === "true"),
-  phone: z.string().trim().max(40),
+  phone: optionalPhoneField,
   dateOfBirth: optionalDate,
   fatherName: z.string().trim().max(160),
   motherName: z.string().trim().max(160),
@@ -235,7 +236,7 @@ const staffSchema = z.object({
   address: z.string().trim().max(1000),
   permanentAddress: z.string().trim().max(1000),
   emergencyContactName: z.string().trim().max(160),
-  emergencyContactPhone: z.string().trim().max(40),
+  emergencyContactPhone: optionalPhoneField,
   drivingLicense: z.string().trim().max(80),
   showAsExpert: z.enum(["yes", "no"]),
   qualification: z.string().trim().max(2000),

@@ -5,6 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
+import { optionalPhoneField } from "@/lib/phone-number-policy";
 import {
   assetMaintenance,
   auditLogs,
@@ -74,7 +75,7 @@ async function createLookupRecord(
   if (kind === "supplier") {
     const contactName = optionalText.safeParse(value(formData, "contactName"));
     const email = z.union([z.literal(""), z.string().trim().email().max(320)]).safeParse(value(formData, "email"));
-    const phone = z.string().trim().max(40).safeParse(value(formData, "phone"));
+    const phone = optionalPhoneField.safeParse(value(formData, "phone"));
     const address = optionalText.safeParse(value(formData, "address"));
     if (!contactName.success || !email.success || !phone.success || !address.success) {
       return { error: "Enter valid supplier contact details." };
@@ -132,7 +133,7 @@ async function updateLookupRecord(formData: FormData, kind: "category" | "suppli
   const supplierValues = kind === "supplier" ? {
     contactName: optionalText.safeParse(value(formData, "contactName")),
     email: z.union([z.literal(""), z.string().trim().email().max(320)]).safeParse(value(formData, "email")),
-    phone: z.string().trim().max(40).safeParse(value(formData, "phone")),
+    phone: optionalPhoneField.safeParse(value(formData, "phone")),
     address: optionalText.safeParse(value(formData, "address")),
   } : null;
   if (supplierValues && (!supplierValues.contactName.success || !supplierValues.email.success ||
