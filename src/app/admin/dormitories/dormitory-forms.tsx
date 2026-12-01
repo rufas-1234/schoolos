@@ -13,6 +13,8 @@ import { SearchableSelect } from "@/components/searchable-select";
 import { RequiredMark } from "@/components/required-mark";
 
 type Option = { id: number; label: string };
+const inputClass = "h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-100";
+const selectClass = `${inputClass} pr-10`;
 
 function Feedback({ state }: { state: DormitoryActionState }) {
   return <>
@@ -23,14 +25,13 @@ function Feedback({ state }: { state: DormitoryActionState }) {
 
 function SubmitButton({ pending, label, disabled = false }: { pending: boolean; label: string; disabled?: boolean }) {
   return <button type="submit" disabled={pending || disabled}
-    className="rounded-lg bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
+    className="inline-flex h-11 items-center justify-center rounded-xl bg-violet-700 px-4 text-sm font-semibold text-white transition hover:bg-violet-800 disabled:opacity-50">
     {pending ? "Saving..." : label}
   </button>;
 }
 
 export function DormitoryForm({ branches }: { branches: Option[] }) {
   const [state, action, pending] = useActionState<DormitoryActionState, FormData>(createDormitory, {});
-  const inputClass = "w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:ring-2 focus:ring-violet-100";
   return <form action={action} className="space-y-4">
     <label className="block space-y-1.5 text-sm font-medium text-slate-700">Dormitory name <RequiredMark />
       <input name="name" required maxLength={120} placeholder="e.g. North residence" className={inputClass} />
@@ -38,12 +39,10 @@ export function DormitoryForm({ branches }: { branches: Option[] }) {
     <div className="grid gap-4 sm:grid-cols-2">
       <SearchableSelect label="Branch" name="branchId"
         options={[{ value: "", label: "All branches" }, ...branches.map((branch) => ({ value: String(branch.id), label: branch.label }))]}
-        placeholder="Search branches..." inputClassName={`${inputClass} pr-10`} />
-      <label className="block space-y-1.5 text-sm font-medium text-slate-700">Residents <RequiredMark />
-        <select name="genderPolicy" defaultValue="mixed" className={inputClass}>
-          <option value="mixed">Mixed</option><option value="male">Male</option><option value="female">Female</option>
-        </select>
-      </label>
+        placeholder="Search branches..." inputClassName={selectClass} />
+      <SearchableSelect label="Residents" name="genderPolicy" defaultValue="mixed"
+        options={[{ value: "mixed", label: "Mixed" }, { value: "male", label: "Male" }, { value: "female", label: "Female" }]}
+        placeholder="Choose resident policy..." required inputClassName={selectClass} />
     </div>
     <label className="block space-y-1.5 text-sm font-medium text-slate-700">Description <span className="font-normal text-slate-500">(optional)</span>
       <textarea name="description" rows={3} maxLength={1000} placeholder="Add any useful details about this dormitory." className={`${inputClass} min-h-24 resize-y`} />
@@ -54,16 +53,16 @@ export function DormitoryForm({ branches }: { branches: Option[] }) {
 
 export function DormitoryRoomForm({ dormitories }: { dormitories: Option[] }) {
   const [state, action, pending] = useActionState<DormitoryActionState, FormData>(createDormitoryRoom, {});
-  return <form action={action} className="space-y-3">
-    <div className="max-w-md"><SearchableSelect label="Dormitory" name="dormitoryId" required
+  return <form action={action} className="space-y-4">
+    <div className="grid gap-4 sm:grid-cols-2">
+      <SearchableSelect label="Dormitory" name="dormitoryId" required
       options={dormitories.map((item) => ({ value: String(item.id), label: item.label }))}
-      placeholder="Search dormitories..." /></div>
-    <div className="grid gap-3 sm:grid-cols-2">
-      <label className="block text-sm font-medium">Room number
-        <input name="roomNumber" required maxLength={40} className="mt-1 h-10 w-full max-w-md rounded-lg border px-3" />
+      placeholder="Search dormitories..." inputClassName={selectClass} />
+      <label className="block space-y-1.5 text-sm font-medium text-slate-700">Room number <RequiredMark />
+        <input name="roomNumber" required maxLength={40} placeholder="e.g. Room 01" className={inputClass} />
       </label>
-      <label className="block text-sm font-medium">Bed capacity
-        <input name="capacity" type="number" min={1} max={1000} required defaultValue={1} className="mt-1 h-10 w-full max-w-md rounded-lg border px-3" />
+      <label className="block space-y-1.5 text-sm font-medium text-slate-700">Bed capacity <RequiredMark />
+        <input name="capacity" type="number" min={1} max={1000} required defaultValue={1} className={inputClass} />
       </label>
     </div>
     <Feedback state={state} /><SubmitButton pending={pending} label="Add room" />
@@ -80,15 +79,15 @@ export function StudentRoomAssignmentForm({
   today: string;
 }) {
   const [state, action, pending] = useActionState<DormitoryActionState, FormData>(assignStudentToRoom, {});
-  return <form action={action} className="grid gap-3 sm:grid-cols-2">
-    <div className="max-w-md"><SearchableSelect label="Student" name="studentId" required
+  return <form action={action} className="grid gap-4 sm:grid-cols-2">
+    <SearchableSelect label="Student" name="studentId" required
       options={students.map((student) => ({ value: String(student.id), label: student.label }))}
-      placeholder="Search students..." /></div>
-    <div className="max-w-md"><SearchableSelect label="Available room" name="roomId" required
+      placeholder="Search students..." inputClassName={selectClass} />
+    <SearchableSelect label="Available room" name="roomId" required
       options={rooms.map((room) => ({ value: String(room.id), label: room.label }))}
-      placeholder="Search available rooms..." /></div>
-    <label className="block text-sm font-medium">Move-in date
-      <input type="date" name="assignedAt" required defaultValue={today} max={today} className="mt-1 h-11 w-full max-w-xs rounded-lg border px-3" />
+      placeholder="Search available rooms..." inputClassName={selectClass} />
+    <label className="block space-y-1.5 text-sm font-medium text-slate-700">Move-in date <RequiredMark />
+      <input type="date" name="assignedAt" required defaultValue={today} max={today} className={inputClass} />
     </label>
     <div className="flex items-end"><SubmitButton pending={pending} label="Assign room" /></div>
     <div className="sm:col-span-2"><Feedback state={state} /></div>
@@ -126,18 +125,18 @@ export function BulkStudentRoomAssignmentForm({
     {selectedIds.filter((id) => !visibleStudentIds.has(id)).map((id) => (
       <input key={id} type="hidden" name="studentIds" value={id} />
     ))}
-    <div className="grid gap-3 sm:grid-cols-2">
-      <div className="max-w-md"><SearchableSelect label="Available room" name="roomId" required
+    <div className="grid gap-4 sm:grid-cols-2">
+      <SearchableSelect label="Available room" name="roomId" required
         options={rooms.map((room) => ({ value: String(room.id), label: room.label }))}
-        placeholder="Search available rooms..." /></div>
-      <label className="block max-w-xs text-sm font-medium">Move-in date
+        placeholder="Search available rooms..." inputClassName={selectClass} />
+      <label className="block space-y-1.5 text-sm font-medium text-slate-700">Move-in date <RequiredMark />
         <input type="date" name="assignedAt" required defaultValue={today} max={today}
-          className="mt-1 h-11 w-full rounded-lg border px-3" />
+          className={inputClass} />
       </label>
     </div>
-    <label className="block max-w-md text-sm font-medium">Find students
+    <label className="block max-w-xl space-y-1.5 text-sm font-medium text-slate-700">Find students
       <input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
-        placeholder="Name or admission number" className="mt-1 h-11 w-full rounded-lg border px-3" />
+        placeholder="Name or admission number" className={inputClass} />
     </label>
     <div className="max-w-3xl rounded-xl border border-slate-200">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-3 py-2">
@@ -174,7 +173,7 @@ export function EndRoomAssignmentButton({ assignmentId, today }: { assignmentId:
     <input type="hidden" name="assignmentId" value={assignmentId} />
     <input type="hidden" name="leftAt" value={today} />
     <button type="submit" disabled={pending}
-      className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">
+      className="inline-flex h-10 items-center justify-center rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50">
       {pending ? "Checking out..." : "Check out"}
     </button>
     <Feedback state={state} />

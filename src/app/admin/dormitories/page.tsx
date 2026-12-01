@@ -25,6 +25,8 @@ import {
 } from "./dormitory-forms";
 
 export const dynamic = "force-dynamic";
+const filterInputClass = "h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-100";
+const filterSelectClass = `${filterInputClass} pr-10`;
 
 type SearchParams = {
   section?: string | string[];
@@ -478,16 +480,16 @@ function FilterForm({
   return <SmartFilterForm method="get" className="grid min-w-0 gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 xl:grid-cols-4">
     <input type="hidden" name="section" value={section} />
     <input type="hidden" name="pageSize" value={pageSize} />
-    <label className="block min-w-0 text-sm font-medium text-slate-700">Search
+    <label className="block min-w-0 space-y-1.5 text-sm font-medium text-slate-700">Search
       <input type="search" name="search" defaultValue={search}
         placeholder={section === "residents" ? "Student, admission no., room..." : "Dormitory or room..."}
-        className="mt-1 h-11 w-full max-w-sm min-w-0 rounded-lg border border-slate-200 px-3 text-sm" />
+        className={filterInputClass} />
     </label>
     {section === "dormitories" && <>
       <div className="max-w-xs"><SearchableSelect label="Branch" name="branchId"
         defaultValue={branchId}
         options={[{ value: "", label: "All branches" }, ...branchRows.map((branch) => ({ value: String(branch.id), label: branch.name }))]}
-        placeholder="Search branches..." /></div>
+        placeholder="Search branches..." inputClassName={filterSelectClass} /></div>
       <div className="max-w-xs"><SearchableSelect label="Resident policy" name="genderPolicy"
         defaultValue={genderPolicy}
         options={[
@@ -495,12 +497,12 @@ function FilterForm({
           { value: "male", label: "Male" },
           { value: "female", label: "Female" },
           { value: "mixed", label: "Mixed" },
-        ]} placeholder="Search policies..." /></div>
+        ]} placeholder="Search policies..." inputClassName={filterSelectClass} /></div>
     </>}
     {(section === "rooms" || section === "residents") && <div className="max-w-xs">
       <SearchableSelect label="Dormitory" name="dormitoryId" defaultValue={dormitoryId}
         options={[{ value: "", label: "All dormitories" }, ...dormitoryOptions.map((item) => ({ value: String(item.id), label: item.label }))]}
-        placeholder="Search dormitories..." />
+        placeholder="Search dormitories..." inputClassName={filterSelectClass} />
     </div>}
     {section === "rooms" && <div className="max-w-xs">
       <SearchableSelect label="Bed availability" name="occupancy" defaultValue={occupancy}
@@ -508,10 +510,10 @@ function FilterForm({
           { value: "", label: "All rooms" },
           { value: "available", label: "Available beds" },
           { value: "full", label: "Full rooms" },
-        ]} placeholder="Search availability..." />
+        ]} placeholder="Search availability..." inputClassName={filterSelectClass} />
     </div>}
     <div className="flex items-end gap-3">
-      <button type="submit" className="h-11 rounded-lg bg-violet-700 px-4 text-sm font-semibold text-white">Apply filters</button>
+      <button type="submit" className="h-11 rounded-xl bg-violet-700 px-4 text-sm font-semibold text-white transition hover:bg-violet-800">Apply filters</button>
       <a href={`/admin/dormitories?section=${section}`} className="text-sm font-medium text-violet-700">Clear</a>
     </div>
   </SmartFilterForm>;

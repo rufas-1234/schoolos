@@ -20,6 +20,7 @@ import {
 } from "@/app/admin/dormitories/dormitory-forms";
 
 export const dynamic = "force-dynamic";
+const dormitorySearchInputClass = "h-11 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-100";
 
 type SearchParams = {
   section?: string;
@@ -229,7 +230,7 @@ export default async function DormitoryPortalPage({
             </p>
           </div>
           <Link href="/admin/dormitories?section=overview"
-            className="inline-flex min-h-10 items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+            className="inline-flex h-11 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
             Open full dormitory workspace
           </Link>
         </header>
@@ -269,8 +270,8 @@ export default async function DormitoryPortalPage({
               <input type="hidden" name="pageSize" value={pageSize} />
               <input type="search" name="search" defaultValue={search} maxLength={120}
                 placeholder="Search student, admission number, dormitory, or room"
-                className="h-11 min-w-0 flex-1 rounded-lg border border-slate-200 px-3 text-sm" />
-              <button type="submit" className="h-11 shrink-0 rounded-lg border border-slate-200 px-4 text-sm font-semibold text-slate-700">
+                className={dormitorySearchInputClass} />
+              <button type="submit" className="h-11 shrink-0 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
                 Search
               </button>
             </SmartFilterForm>

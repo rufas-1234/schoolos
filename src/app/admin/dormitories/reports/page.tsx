@@ -14,6 +14,9 @@ import {
 import { requireSchoolPermission } from "@/lib/access-control";
 import { isCalendarDate } from "@/lib/academic-policy";
 
+const filterInputClass = "h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-100";
+const filterSelectClass = `${filterInputClass} pr-10`;
+
 type ReportSearchParams = {
   report?: string | string[];
   dormitoryId?: string | string[];
@@ -162,42 +165,42 @@ export default async function DormitoryReportsPage({
         <p className="mt-1 text-sm text-slate-600">Review occupancy and student room assignment history.</p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Link href="/admin/dormitories?section=overview" className="rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700">Dormitory overview</Link>
+        <Link href="/admin/dormitories" className="inline-flex h-11 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">Back to dormitories</Link>
         <PrintButton targetId="dormitory-report" label="Print report" pageOrientation="landscape" />
       </div>
     </header>
 
     <SmartFilterForm method="get" className="print:hidden grid min-w-0 gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 xl:grid-cols-5">
-      <div className="max-w-xs"><SearchableSelect label="Report" name="report" defaultValue={report}
+      <SearchableSelect label="Report" name="report" defaultValue={report}
         options={[
           { value: "occupancy", label: "Occupancy" },
           { value: "history", label: "Assignment history" },
-        ]} placeholder="Search reports..." /></div>
-      <div className="max-w-xs"><SearchableSelect label="Dormitory" name="dormitoryId" defaultValue={dormitoryIdText}
+        ]} placeholder="Search reports..." inputClassName={filterSelectClass} />
+      <SearchableSelect label="Dormitory" name="dormitoryId" defaultValue={dormitoryIdText}
         options={[{ value: "", label: "All dormitories" }, ...dormitoryList.map((item) => ({ value: String(item.id), label: item.name }))]}
-        placeholder="Search dormitories..." /></div>
+        placeholder="Search dormitories..." inputClassName={filterSelectClass} />
       {report === "history" && <>
-        <div className="max-w-xs"><SearchableSelect label="Assignment status" name="status" defaultValue={status}
+        <SearchableSelect label="Assignment status" name="status" defaultValue={status}
           options={[
             { value: "all", label: "All statuses" },
             { value: "active", label: "Current residents" },
             { value: "completed", label: "Checked out" },
-          ]} placeholder="Search statuses..." /></div>
-        <label className="block text-sm font-medium text-slate-700">From
+          ]} placeholder="Search statuses..." inputClassName={filterSelectClass} />
+        <label className="block space-y-1.5 text-sm font-medium text-slate-700">From
           <input type="date" name="start" defaultValue={start ?? ""} max={end ?? undefined}
-            className="mt-1 h-11 w-full max-w-xs rounded-lg border border-slate-200 px-3" />
+            className={filterInputClass} />
         </label>
-        <label className="block text-sm font-medium text-slate-700">To
+        <label className="block space-y-1.5 text-sm font-medium text-slate-700">To
           <input type="date" name="end" defaultValue={end ?? ""} min={start ?? undefined}
-            className="mt-1 h-11 w-full max-w-xs rounded-lg border border-slate-200 px-3" />
+            className={filterInputClass} />
         </label>
       </>}
-      <label className="block min-w-0 text-sm font-medium text-slate-700">Search
+      <label className="block min-w-0 space-y-1.5 text-sm font-medium text-slate-700">Search
         <input type="search" name="search" defaultValue={search} placeholder="Student, dormitory, or room"
-          className="mt-1 h-11 w-full max-w-sm min-w-0 rounded-lg border border-slate-200 px-3 text-sm" />
+          className={filterInputClass} />
       </label>
       <div className="flex items-end gap-3">
-        <button className="h-11 rounded-lg bg-violet-700 px-4 text-sm font-semibold text-white">View report</button>
+        <button className="h-11 rounded-xl bg-violet-700 px-4 text-sm font-semibold text-white transition hover:bg-violet-800">View report</button>
         <Link href={`/admin/dormitories/reports?report=${report}`} className="text-sm font-medium text-violet-700">Clear</Link>
       </div>
     </SmartFilterForm>

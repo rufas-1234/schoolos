@@ -245,7 +245,6 @@ const navigation: NavigationItem[] = [
     icon: BedDouble,
     permission: "dormitories.manage",
     children: [
-      { id: "overview", label: "Dormitory overview", href: "/admin/dormitories?section=overview", matchQuery: { key: "section", value: "overview" } },
       { id: "dormitories", label: "Dormitories", href: "/admin/dormitories?section=dormitories", matchQuery: { key: "section", value: "dormitories" } },
       { id: "rooms", label: "Rooms & beds", href: "/admin/dormitories?section=rooms", matchQuery: { key: "section", value: "rooms" } },
       { id: "residents", label: "Room assignments", href: "/admin/dormitories?section=residents", matchQuery: { key: "section", value: "residents" } },
