@@ -578,11 +578,14 @@ export const schoolClubs = mysqlTable(
     name: varchar("name", { length: 120 }).notNull(),
     category: varchar("category", { length: 40 }).notNull().default("other"),
     description: varchar("description", { length: 1000 }),
+    logoUrl: varchar("logoUrl", { length: 2048 }),
     meetingDay: varchar("meetingDay", { length: 20 }),
     meetingTime: varchar("meetingTime", { length: 10 }),
     meetingLocation: varchar("meetingLocation", { length: 255 }),
     advisorStaffId: bigint("advisorStaffId", { mode: "number", unsigned: true }).references(() => staffMembers.id, { onDelete: "set null" }),
     maxMembers: int("maxMembers", { unsigned: true }),
+    registrationStartDate: date("registrationStartDate", { mode: "string" }),
+    registrationEndDate: date("registrationEndDate", { mode: "string" }),
     status: varchar("status", { length: 20 }).notNull().default("active"),
     createdBy: varchar("createdBy", { length: 36 }).notNull().references(() => user.id),
     updatedBy: varchar("updatedBy", { length: 36 }).notNull().references(() => user.id),
@@ -597,6 +600,24 @@ export const schoolClubs = mysqlTable(
   ],
 );
 
+export const schoolClubCategories = mysqlTable(
+  "school_club_categories",
+  {
+    id: id(),
+    publicId: varchar("publicId", { length: 36 }).notNull().unique(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true }).notNull().references(() => schools.id, { onDelete: "cascade" }),
+    code: varchar("code", { length: 40 }).notNull(),
+    name: varchar("name", { length: 80 }).notNull(),
+    createdBy: varchar("createdBy", { length: 36 }).notNull().references(() => user.id),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    uniqueIndex("school_club_categories_school_code_uq").on(table.schoolId, table.code),
+    uniqueIndex("school_club_categories_school_name_uq").on(table.schoolId, table.name),
+    index("school_club_categories_school_name_idx").on(table.schoolId, table.name),
+  ],
+);
+
 export const schoolClubMemberships = mysqlTable(
   "school_club_memberships",
   {
@@ -606,9 +627,14 @@ export const schoolClubMemberships = mysqlTable(
     clubId: bigint("clubId", { mode: "number", unsigned: true }).notNull().references(() => schoolClubs.id, { onDelete: "cascade" }),
     studentId: bigint("studentId", { mode: "number", unsigned: true }).notNull().references(() => students.id),
     leadershipTitle: varchar("leadershipTitle", { length: 80 }),
+    role: varchar("role", { length: 30 }).notNull().default("member"),
+    requestedAt: timestamp("requestedAt"),
     joinedAt: date("joinedAt", { mode: "string" }).notNull(),
     leftAt: date("leftAt", { mode: "string" }),
-    status: varchar("status", { length: 20 }).notNull().default("active"),
+    status: varchar("status", { length: 20 }).notNull().default("pending"),
+    reviewedBy: varchar("reviewedBy", { length: 36 }).references(() => user.id),
+    reviewedAt: timestamp("reviewedAt"),
+    reviewNote: varchar("reviewNote", { length: 500 }),
     createdBy: varchar("createdBy", { length: 36 }).notNull().references(() => user.id),
     updatedBy: varchar("updatedBy", { length: 36 }).notNull().references(() => user.id),
     createdAt: createdAt(),
@@ -619,6 +645,164 @@ export const schoolClubMemberships = mysqlTable(
     index("school_club_memberships_club_status_idx").on(table.schoolId, table.clubId, table.status),
     index("school_club_memberships_student_status_idx").on(table.schoolId, table.studentId, table.status),
     index("school_club_memberships_leadership_idx").on(table.schoolId, table.clubId, table.leadershipTitle),
+  ],
+);
+
+export const schoolClubRoleHistory = mysqlTable(
+  "school_club_role_history",
+  {
+    id: id(),
+    publicId: varchar("publicId", { length: 36 }).notNull().unique(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true }).notNull().references(() => schools.id, { onDelete: "cascade" }),
+    clubId: bigint("clubId", { mode: "number", unsigned: true }).notNull().references(() => schoolClubs.id, { onDelete: "cascade" }),
+    membershipId: bigint("membershipId", { mode: "number", unsigned: true }).notNull().references(() => schoolClubMemberships.id, { onDelete: "cascade" }),
+    studentId: bigint("studentId", { mode: "number", unsigned: true }).notNull().references(() => students.id),
+    role: varchar("role", { length: 30 }).notNull(),
+    title: varchar("title", { length: 80 }),
+    appointedAt: date("appointedAt", { mode: "string" }).notNull(),
+    endedAt: date("endedAt", { mode: "string" }),
+    reason: varchar("reason", { length: 500 }),
+    appointedBy: varchar("appointedBy", { length: 36 }).notNull().references(() => user.id),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("school_club_role_history_club_role_idx").on(table.schoolId, table.clubId, table.role),
+    index("school_club_role_history_student_idx").on(table.schoolId, table.studentId, table.appointedAt),
+  ],
+);
+
+export const schoolClubMeetings = mysqlTable(
+  "school_club_meetings",
+  {
+    id: id(),
+    publicId: varchar("publicId", { length: 36 }).notNull().unique(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true }).notNull().references(() => schools.id, { onDelete: "cascade" }),
+    clubId: bigint("clubId", { mode: "number", unsigned: true }).notNull().references(() => schoolClubs.id, { onDelete: "cascade" }),
+    meetingDate: date("meetingDate", { mode: "string" }).notNull(),
+    startTime: varchar("startTime", { length: 10 }).notNull(),
+    endTime: varchar("endTime", { length: 10 }),
+    venue: varchar("venue", { length: 255 }),
+    agenda: text("agenda"),
+    objectives: text("objectives"),
+    minutes: text("minutes"),
+    followUpActions: text("followUpActions"),
+    teacherComments: text("teacherComments"),
+    status: varchar("status", { length: 20 }).notNull().default("scheduled"),
+    createdBy: varchar("createdBy", { length: 36 }).notNull().references(() => user.id),
+    updatedBy: varchar("updatedBy", { length: 36 }).notNull().references(() => user.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    index("school_club_meetings_club_date_idx").on(table.schoolId, table.clubId, table.meetingDate),
+  ],
+);
+
+export const schoolClubMeetingAttendance = mysqlTable(
+  "school_club_meeting_attendance",
+  {
+    id: id(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true }).notNull().references(() => schools.id, { onDelete: "cascade" }),
+    meetingId: bigint("meetingId", { mode: "number", unsigned: true }).notNull().references(() => schoolClubMeetings.id, { onDelete: "cascade" }),
+    studentId: bigint("studentId", { mode: "number", unsigned: true }).notNull().references(() => students.id),
+    status: varchar("status", { length: 20 }).notNull().default("absent"),
+    absenceReason: varchar("absenceReason", { length: 500 }),
+    recordedBy: varchar("recordedBy", { length: 36 }).notNull().references(() => user.id),
+    recordedAt: timestamp("recordedAt").notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("school_club_attendance_meeting_student_uq").on(table.meetingId, table.studentId),
+    index("school_club_attendance_student_idx").on(table.schoolId, table.studentId),
+  ],
+);
+
+export const schoolClubActivities = mysqlTable(
+  "school_club_activities",
+  {
+    id: id(),
+    publicId: varchar("publicId", { length: 36 }).notNull().unique(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true }).notNull().references(() => schools.id, { onDelete: "cascade" }),
+    clubId: bigint("clubId", { mode: "number", unsigned: true }).notNull().references(() => schoolClubs.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 160 }).notNull(),
+    description: text("description"),
+    activityDate: date("activityDate", { mode: "string" }).notNull(),
+    activityTime: varchar("activityTime", { length: 10 }),
+    venue: varchar("venue", { length: 255 }),
+    estimatedBudget: decimal("estimatedBudget", { precision: 12, scale: 2 }).notNull().default("0.00"),
+    teacherInChargeId: bigint("teacherInChargeId", { mode: "number", unsigned: true }).references(() => staffMembers.id, { onDelete: "set null" }),
+    approvalStatus: varchar("approvalStatus", { length: 20 }).notNull().default("pending"),
+    report: text("report"),
+    outcomes: text("outcomes"),
+    status: varchar("status", { length: 20 }).notNull().default("planned"),
+    createdBy: varchar("createdBy", { length: 36 }).notNull().references(() => user.id),
+    updatedBy: varchar("updatedBy", { length: 36 }).notNull().references(() => user.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    index("school_club_activities_club_date_idx").on(table.schoolId, table.clubId, table.activityDate),
+  ],
+);
+
+export const schoolClubActivityParticipants = mysqlTable(
+  "school_club_activity_participants",
+  {
+    id: id(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true }).notNull().references(() => schools.id, { onDelete: "cascade" }),
+    activityId: bigint("activityId", { mode: "number", unsigned: true }).notNull().references(() => schoolClubActivities.id, { onDelete: "cascade" }),
+    studentId: bigint("studentId", { mode: "number", unsigned: true }).notNull().references(() => students.id),
+    consentStatus: varchar("consentStatus", { length: 20 }).notNull().default("not_required"),
+    consentedBy: varchar("consentedBy", { length: 36 }).references(() => user.id),
+    consentedAt: timestamp("consentedAt"),
+    consentNote: varchar("consentNote", { length: 500 }),
+  },
+  (table) => [
+    uniqueIndex("school_club_activity_student_uq").on(table.activityId, table.studentId),
+  ],
+);
+
+export const schoolClubFinanceTransactions = mysqlTable(
+  "school_club_finance_transactions",
+  {
+    id: id(),
+    publicId: varchar("publicId", { length: 36 }).notNull().unique(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true }).notNull().references(() => schools.id, { onDelete: "cascade" }),
+    clubId: bigint("clubId", { mode: "number", unsigned: true }).notNull().references(() => schoolClubs.id, { onDelete: "cascade" }),
+    transactionType: varchar("transactionType", { length: 20 }).notNull(),
+    amount: decimal("amount", { precision: 12, scale: 2 }).notNull(),
+    category: varchar("category", { length: 80 }).notNull(),
+    description: varchar("description", { length: 500 }).notNull(),
+    receiptNumber: varchar("receiptNumber", { length: 40 }),
+    transactionDate: date("transactionDate", { mode: "string" }).notNull(),
+    approvalStatus: varchar("approvalStatus", { length: 20 }).notNull().default("pending"),
+    approvedBy: varchar("approvedBy", { length: 36 }).references(() => user.id),
+    approvedAt: timestamp("approvedAt"),
+    recordedBy: varchar("recordedBy", { length: 36 }).notNull().references(() => user.id),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    uniqueIndex("school_club_finance_receipt_uq").on(table.schoolId, table.receiptNumber),
+    index("school_club_finance_club_date_idx").on(table.schoolId, table.clubId, table.transactionDate),
+  ],
+);
+
+export const schoolClubAnnouncements = mysqlTable(
+  "school_club_announcements",
+  {
+    id: id(),
+    publicId: varchar("publicId", { length: 36 }).notNull().unique(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true }).notNull().references(() => schools.id, { onDelete: "cascade" }),
+    clubId: bigint("clubId", { mode: "number", unsigned: true }).notNull().references(() => schoolClubs.id, { onDelete: "cascade" }),
+    title: varchar("title", { length: 160 }).notNull(),
+    message: text("message").notNull(),
+    notifyParents: boolean("notifyParents").notNull().default(false),
+    publishedAt: timestamp("publishedAt"),
+    status: varchar("status", { length: 20 }).notNull().default("draft"),
+    createdBy: varchar("createdBy", { length: 36 }).notNull().references(() => user.id),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("school_club_announcements_club_status_idx").on(table.schoolId, table.clubId, table.status),
   ],
 );
 
