@@ -3,6 +3,7 @@
 import { useActionState, useState, type ReactNode } from "react";
 import { AdminConfirmSubmitButton, AdminDeleteButton, AdminRecordDialog } from "@/components/admin-data-table";
 import { SearchableSelect, type SearchableSelectOption } from "@/components/searchable-select";
+import { PhoneNumberInput } from "@/components/phone-number-input";
 import {
   createInventoryAsset,
   createInventoryCategory,
@@ -241,7 +242,7 @@ export function InventoryForms({
             <TextField label="Supplier name" name="name" />
             <TextField label="Contact person" name="contactName" required={false} />
             <TextField label="Email" name="email" type="email" required={false} />
-            <TextField label="Phone" name="phone" required={false} />
+            <label className="block space-y-1.5 text-sm font-medium text-slate-700">Phone <PhoneNumberInput name="phone" required={false} className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100" /></label>
             <TextField label="Address" name="address" required={false} />
             <DescriptionField />
           </ActionForm>
@@ -389,7 +390,7 @@ function SupplierRecordEditor({ record }: { record: EditableSupplier }) {
             <TextField label="Supplier name" name="name" defaultValue={record.name} />
             <TextField label="Contact person" name="contactName" required={false} defaultValue={record.contactName} />
             <TextField label="Email" name="email" type="email" required={false} defaultValue={record.email} />
-            <TextField label="Phone" name="phone" required={false} defaultValue={record.phone} />
+            <label className="block space-y-1.5 text-sm font-medium text-slate-700">Phone <PhoneNumberInput name="phone" required={false} defaultValue={record.phone} className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100" /></label>
             <TextField label="Address" name="address" required={false} defaultValue={record.address} />
           </ActionForm>
         </AdminRecordDialog>

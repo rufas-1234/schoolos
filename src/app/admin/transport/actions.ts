@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
 import { requiredPhoneField } from "@/lib/phone-number-policy";
-import { academicTerms, schoolBranches, staffMembers, studentEnrollments, students, transportAssignments, transportDrivers, transportFeeMasters, transportPickupPoints, transportRoutes } from "@/db/schema";
+import { academicTerms, schoolBranches, schoolCurrencies, staffMembers, studentEnrollments, students, transportAssignments, transportDrivers, transportFeeMasters, transportPickupPoints, transportRoutes } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 
 export type TransportActionState = { error?: string; success?: string };
@@ -60,11 +60,13 @@ export async function createTransportRecord(_previous: TransportActionState, for
     } else if (kind === "driver") {
       const parsed = z.object({ name, phone: requiredPhoneField, licenseNumber: z.string().trim().min(2).max(80), staffId: z.union([z.literal(""), id]) }).safeParse(Object.fromEntries(["name", "phone", "licenseNumber", "staffId"].map((key) => [key, read(formData, key)])));
       if (!parsed.success) return { error: "Enter the driver's name, phone number, and license number." };
+      let staffName: string | null = null;
       if (parsed.data.staffId) {
-        const [staff] = await db.select({ id: staffMembers.id }).from(staffMembers).where(and(eq(staffMembers.id, parsed.data.staffId), eq(staffMembers.schoolId, context.schoolId))).limit(1);
-        if (!staff) return { error: "Choose a staff member belonging to this school." };
+        const [staff] = await db.select({ id: staffMembers.id, firstName: staffMembers.firstName, lastName: staffMembers.lastName }).from(staffMembers).where(and(eq(staffMembers.id, parsed.data.staffId), eq(staffMembers.schoolId, context.schoolId), eq(staffMembers.status, "active"))).limit(1);
+        if (!staff) return { error: "Choose an active staff member belonging to this school." };
+        staffName = `${staff.firstName} ${staff.lastName}`;
       }
-      await db.insert(transportDrivers).values({ publicId, schoolId: context.schoolId, staffId: parsed.data.staffId || null, name: parsed.data.name, phone: parsed.data.phone, licenseNumber: parsed.data.licenseNumber });
+      await db.insert(transportDrivers).values({ publicId, schoolId: context.schoolId, staffId: parsed.data.staffId || null, name: staffName ?? parsed.data.name, phone: parsed.data.phone, licenseNumber: parsed.data.licenseNumber });
     } else if (kind === "pickup-point") {
       const parsed = z.object({ routeId: id, name, sequence: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().positive().safe()), pickupTime: z.union([z.literal(""), z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)]), dropoffTime: z.union([z.literal(""), z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)]) }).safeParse(Object.fromEntries(["routeId", "name", "sequence", "pickupTime", "dropoffTime"].map((key) => [key, read(formData, key)])));
       if (!parsed.success) return { error: "Choose a route and enter a pickup point name and valid times." };
@@ -74,12 +76,17 @@ export async function createTransportRecord(_previous: TransportActionState, for
     } else if (kind === "fee-master") {
       const parsed = z.object({ routeId: id, academicTermId: id, amount: z.string().regex(/^\d{1,10}(\.\d{1,2})?$/), currency: z.string().trim().regex(/^[A-Za-z]{3}$/) }).safeParse(Object.fromEntries(["routeId", "academicTermId", "amount", "currency"].map((key) => [key, read(formData, key)])));
       if (!parsed.success || Number(parsed.data?.amount ?? 0) <= 0) return { error: "Choose a route and term, then enter a positive term fee and three-letter currency." };
+      const configuredCurrencies = await db.select({ code: schoolCurrencies.code }).from(schoolCurrencies).where(eq(schoolCurrencies.schoolId, context.schoolId));
+      const currencyCode = parsed.data.currency.toUpperCase();
+      if (configuredCurrencies.length ? !configuredCurrencies.some((currency) => currency.code === currencyCode) : currencyCode !== context.schoolCurrency) {
+        return { error: "Choose a currency configured for this school." };
+      }
       const [route, term] = await Promise.all([
         db.select({ id: transportRoutes.id }).from(transportRoutes).where(and(eq(transportRoutes.id, parsed.data.routeId), eq(transportRoutes.schoolId, context.schoolId))).limit(1),
         db.select({ id: academicTerms.id, yearId: academicTerms.academicYearId }).from(academicTerms).where(and(eq(academicTerms.id, parsed.data.academicTermId), eq(academicTerms.schoolId, context.schoolId))).limit(1),
       ]);
       if (!route.length || !term.length) return { error: "Choose a route and term belonging to this school." };
-      await db.insert(transportFeeMasters).values({ publicId, schoolId: context.schoolId, routeId: route[0].id, academicYearId: term[0].yearId, academicTermId: term[0].id, amount: parsed.data.amount, currency: parsed.data.currency.toUpperCase() });
+      await db.insert(transportFeeMasters).values({ publicId, schoolId: context.schoolId, routeId: route[0].id, academicYearId: term[0].yearId, academicTermId: term[0].id, amount: parsed.data.amount, currency: currencyCode });
     } else if (kind === "assignment") {
       const parsed = z.object({ enrollmentId: id, feeMasterId: id, pickupPointId: id }).safeParse(Object.fromEntries(["enrollmentId", "feeMasterId", "pickupPointId"].map((key) => [key, read(formData, key)])));
       if (!parsed.success) return { error: "Choose an enrolled student, a term fee, and a pickup point." };
