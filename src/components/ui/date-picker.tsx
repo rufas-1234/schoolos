@@ -1,0 +1,71 @@
+"use client";
+
+import { format } from "date-fns";
+import { useState } from "react";
+import { CalendarIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
+
+type DatePickerProps = {
+  name?: string;
+  value?: Date | null;
+  defaultValue?: Date;
+  onValueChange?: (date: Date | undefined) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  className?: string;
+};
+
+export function DatePicker({
+  name,
+  value,
+  defaultValue,
+  onValueChange,
+  placeholder = "Pick a date",
+  disabled = false,
+  className,
+}: DatePickerProps) {
+  const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue);
+  const [open, setOpen] = useState(false);
+  const selected = value === undefined ? uncontrolledValue : value ?? undefined;
+
+  function handleSelect(date: Date | undefined) {
+    if (value === undefined) setUncontrolledValue(date);
+    onValueChange?.(date);
+    if (date) setOpen(false);
+  }
+
+  return (
+    <>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={disabled}
+            className={cn(
+              "w-full justify-start text-left font-normal",
+              !selected && "text-muted-foreground",
+              className,
+            )}
+          >
+            <CalendarIcon aria-hidden="true" />
+            {selected ? format(selected, "PPP") : placeholder}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-auto p-0" align="start">
+          <Calendar mode="single" selected={selected} onSelect={handleSelect} autoFocus />
+        </PopoverContent>
+      </Popover>
+      {name && (
+        <input
+          type="hidden"
+          name={name}
+          value={selected ? format(selected, "yyyy-MM-dd") : ""}
+        />
+      )}
+    </>
+  );
+}
