@@ -47,6 +47,7 @@ export function StudentIdPrintRegister({ records, schoolName, schoolLogo, school
               title: "Student ID cards",
               pageOrientation: "landscape",
               pageSize: "ID-1",
+              includeQrCode: false,
             })}
             disabled={!selectedIds.length}
           >

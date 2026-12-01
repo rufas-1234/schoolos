@@ -751,7 +751,7 @@ export default async function AnnualProgressCardPage({
           <p className="mt-2 max-w-3xl text-sm text-slate-600">Compare published results across the year, with averages and progress from first to latest exam.</p>
         </div>
         {selectedYear && selectedClass && visibleProgress.length > 0 && (
-          <PrintButton label={selectedStudentId ? "Print progress card / Save PDF" : "Print class progress cards / Save PDF"} targetId="annual-progress-output" pageOrientation="portrait" pageSize="A4" />
+          <PrintButton label={selectedStudentId ? "Print progress card / Save PDF" : "Print class progress cards / Save PDF"} targetId="annual-progress-output" pageOrientation="landscape" orientationSelector pageSize="A4" />
         )}
       </header>
       <SmartFilterForm method="get" className="grid max-w-6xl gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4 print:hidden">

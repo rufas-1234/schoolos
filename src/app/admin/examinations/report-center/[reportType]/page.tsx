@@ -873,10 +873,6 @@ export default async function ExaminationReportPage({
   }
   const routineRows = reportType === "exam-routine" ? assessments : [];
   const needsStudent = reportType === "mark-sheet";
-  const printOrientation = reportType === "exam-routine" || reportType === "tabulation-sheet" ||
-    reportType === "merit-list" || reportType === "previous-result" || reportType === "subject-wise-marksheet"
-    ? "landscape" : "portrait";
-
   const previousExamRows = reportType === "previous-result" && examDetails && examClass
     ? await db.select({
       examId: examinations.id,
@@ -979,7 +975,8 @@ export default async function ExaminationReportPage({
           <PrintButton
             label={canPrintBulkCards && !requestedEnrollmentId ? "Print all progress cards / Save PDF" : "Print / Save PDF"}
             targetId="exam-report-output"
-            pageOrientation={printOrientation}
+            pageOrientation="landscape"
+            orientationSelector
             pageSize="A4"
           />
         )}

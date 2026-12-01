@@ -63,7 +63,7 @@ export default async function ExamOnlyPage({ params }: { params: Promise<{ examI
       <div><Link href="/admin/examinations?section=setup" className="text-sm text-violet-700 hover:underline">← Examinations</Link>
         <h1 className="mt-2 text-2xl font-bold">{exam.name}</h1>
         <p className="mt-1 text-sm text-slate-600">Exam-only candidates · {exam.yearName} · {exam.startDate} to {exam.endDate} · {exam.status}</p></div>
-      <PrintButton label="Print results / Save PDF" targetId="exam-only-report" pageOrientation="landscape" />
+      <PrintButton label="Print results / Save PDF" targetId="exam-only-report" pageOrientation="landscape" orientationSelector />
     </div>
 
     {(canEditSetup || canEnterMarks) && <div className="grid gap-6 xl:grid-cols-2">

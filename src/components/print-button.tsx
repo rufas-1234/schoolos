@@ -1,6 +1,7 @@
 "use client";
 
 import QRCode from "qrcode";
+import { useState } from "react";
 
 type PrintOptions = {
   title?: string;
@@ -156,6 +157,19 @@ export async function printCurrentPage({
     structure: string | null;
     target: string | null;
   }> = [];
+  const printImages = pageSize === "ID-1"
+    ? target.querySelectorAll<HTMLImageElement>('[data-selected="true"] img')
+    : target.querySelectorAll<HTMLImageElement>("img");
+  const changedImageLoading = Array.from(printImages, (image) => ({
+    image,
+    loading: image.getAttribute("loading"),
+    fetchPriority: image.getAttribute("fetchpriority"),
+  }));
+  for (const { image } of changedImageLoading) {
+    image.loading = "eager";
+    image.fetchPriority = "high";
+  }
+  await Promise.all(changedImageLoading.map(({ image }) => image.decode().catch(() => undefined)));
   const printRowNumberCells = addPrintRowNumbers(target);
   const previousTitle = document.title;
   const rootWasDark = document.documentElement.classList.contains("dark");
@@ -226,6 +240,12 @@ export async function printCurrentPage({
       else element.setAttribute("data-print-duplicate-letterhead", previousValue);
     }
     for (const cell of printRowNumberCells) cell.remove();
+    for (const { image, loading, fetchPriority } of changedImageLoading) {
+      if (loading === null) image.removeAttribute("loading");
+      else image.setAttribute("loading", loading);
+      if (fetchPriority === null) image.removeAttribute("fetchpriority");
+      else image.setAttribute("fetchpriority", fetchPriority);
+    }
     for (const change of changedAttributes) {
       if (change.hidden === null) change.element.removeAttribute(printHiddenAttribute);
       else change.element.setAttribute(printHiddenAttribute, change.hidden);
@@ -328,6 +348,7 @@ export function PrintButton({
   pageSize,
   pageMargin,
   includeQrCode = true,
+  orientationSelector = false,
   disabled = false,
 }: {
   label?: string;
@@ -336,16 +357,34 @@ export function PrintButton({
   pageSize?: "A4" | "ID-1";
   pageMargin?: string;
   includeQrCode?: boolean;
+  orientationSelector?: boolean;
   disabled?: boolean;
 }) {
+  const [selectedOrientation, setSelectedOrientation] = useState<"portrait" | "landscape">(pageOrientation ?? "landscape");
   return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={() => printCurrentPage({ targetId, title: label, pageOrientation, pageSize, pageMargin, includeQrCode })}
-      className="print:hidden rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50"
-    >
-      {label}
-    </button>
+    <span className="print:hidden inline-flex flex-wrap items-center gap-2">
+      {orientationSelector && (
+        <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-700">
+          <span>Orientation</span>
+          <select
+            aria-label="Print orientation"
+            value={selectedOrientation}
+            onChange={(event) => setSelectedOrientation(event.currentTarget.value as "portrait" | "landscape")}
+            className="h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-800"
+          >
+            <option value="landscape">Landscape</option>
+            <option value="portrait">Portrait</option>
+          </select>
+        </label>
+      )}
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => printCurrentPage({ targetId, title: label, pageOrientation: orientationSelector ? selectedOrientation : pageOrientation, pageSize, pageMargin, includeQrCode })}
+        className="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {label}
+      </button>
+    </span>
   );
 }

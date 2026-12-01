@@ -427,7 +427,7 @@ export default async function ReportCardPage({
           <Link href={`/admin/examinations/${examId}`} className="text-sm font-semibold text-violet-700">← Back to {record.examinationName}</Link>
           <h1 className="mt-3 text-2xl font-bold text-slate-950">Student report card</h1>
         </div>
-        <PrintButton label="Print / save A4 PDF" targetId="student-report-card" pageSize="A4" />
+        <PrintButton label="Print / save A4 PDF" targetId="student-report-card" pageOrientation="landscape" orientationSelector pageSize="A4" />
       </header>
       <article id="student-report-card" className="a4-report-card a4-report-card-last print-report-content space-y-5 rounded-2xl border border-slate-200 bg-white p-7 text-slate-900 print:rounded-none print:border-0 print:p-0">
         {draftPreview && <div className="rounded-lg border-2 border-amber-500 bg-amber-50 p-3 text-center text-sm font-bold uppercase tracking-wide text-amber-950 print:border-2">Draft test preview — not official; scores are synthetic</div>}
