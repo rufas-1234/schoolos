@@ -297,22 +297,42 @@ function ProgressCard({
             {!strongestSubjects.length && <p className="academic-progress-empty">No published subject scores.</p>}
           </div>
         </div>
-      </section>
-
-      {bands.length > 0 && (
-        <section className="academic-progress-grade-guide">
-          <h3>Grade guide</h3>
-          <div>
-            {bands.map((band) => (
-              <article key={`${band.grade}-${band.minPercent}`}>
-                <strong>{band.grade}</strong>
-                <span>{band.minPercent}–{band.maxPercent}%</span>
-                <small>{band.description}</small>
+        <div className="academic-progress-support">
+          {bands.length > 0 && (
+            <section className="academic-progress-grade-guide">
+              <h3>Grade guide</h3>
+              <div>
+                {bands.map((band) => (
+                  <article key={`${band.grade}-${band.minPercent}`}>
+                    <strong>{band.grade}</strong>
+                    <span>{band.minPercent}–{band.maxPercent}%</span>
+                    <small>{band.description}</small>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
+          <section className="exam-report-summary-grid grid gap-2 sm:grid-cols-2">
+            <article className="exam-report-summary-card rounded-lg border border-slate-200 bg-white p-3">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Overall performance</p>
+              <strong className="mt-1 block text-xl text-slate-950">
+                {row.overall ? `${row.overall.percentage.toFixed(1)}%` : "Incomplete"}
+              </strong>
+              <p className="mt-1 text-xs text-slate-600">
+                {row.overall
+                  ? `${row.overall.totalMarks.toFixed(1)} / ${row.overall.maxMarks.toFixed(1)} marks · Grade ${overallGrade?.grade ?? "—"}`
+                  : "Published marks are incomplete"}
+              </p>
+            </article>
+            {showFeeBalance && (
+              <article className="exam-report-summary-card rounded-lg border border-amber-200 bg-amber-50 p-3">
+                <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">Outstanding fee balance</p>
+                <strong className="mt-1 block text-lg text-slate-950">{currency} {(feeBalanceMinor / 100).toFixed(2)}</strong>
               </article>
-            ))}
-          </div>
-        </section>
-      )}
+            )}
+          </section>
+        </div>
+      </section>
 
       <section className="academic-progress-assessment">
         <h3>Detailed assessment</h3>
@@ -365,25 +385,6 @@ function ProgressCard({
           <h3>Headteacher&apos;s remarks</h3>
           <p>{headteacherFeedback || "No headteacher comment recorded."}</p>
         </article>
-      </section>
-      <section className="exam-report-summary-grid grid gap-2 sm:grid-cols-2">
-        <article className="exam-report-summary-card rounded-lg border border-slate-200 bg-white p-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Overall performance</p>
-          <strong className="mt-1 block text-xl text-slate-950">
-            {row.overall ? `${row.overall.percentage.toFixed(1)}%` : "Incomplete"}
-          </strong>
-          <p className="mt-1 text-xs text-slate-600">
-            {row.overall
-              ? `${row.overall.totalMarks.toFixed(1)} / ${row.overall.maxMarks.toFixed(1)} marks · Grade ${overallGrade?.grade ?? "—"}`
-              : "Published marks are incomplete"}
-          </p>
-        </article>
-        {showFeeBalance && (
-          <article className="exam-report-summary-card rounded-lg border border-amber-200 bg-amber-50 p-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">Outstanding fee balance</p>
-            <strong className="mt-1 block text-lg text-slate-950">{currency} {(feeBalanceMinor / 100).toFixed(2)}</strong>
-          </article>
-        )}
       </section>
       <ReportSignatureStrip signatures={signatures} teacherSignatures={teacherSignatures} reportCard />
     </article>
