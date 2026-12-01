@@ -655,7 +655,7 @@ export const schoolClubRoleHistory = mysqlTable(
     publicId: varchar("publicId", { length: 36 }).notNull().unique(),
     schoolId: bigint("schoolId", { mode: "number", unsigned: true }).notNull().references(() => schools.id, { onDelete: "cascade" }),
     clubId: bigint("clubId", { mode: "number", unsigned: true }).notNull().references(() => schoolClubs.id, { onDelete: "cascade" }),
-    membershipId: bigint("membershipId", { mode: "number", unsigned: true }).notNull().references(() => schoolClubMemberships.id, { onDelete: "cascade" }),
+    membershipId: bigint("membershipId", { mode: "number", unsigned: true }).notNull(),
     studentId: bigint("studentId", { mode: "number", unsigned: true }).notNull().references(() => students.id),
     role: varchar("role", { length: 30 }).notNull(),
     title: varchar("title", { length: 80 }),
@@ -666,6 +666,11 @@ export const schoolClubRoleHistory = mysqlTable(
     createdAt: createdAt(),
   },
   (table) => [
+    foreignKey({
+      name: "club_role_membership_fk",
+      columns: [table.membershipId],
+      foreignColumns: [schoolClubMemberships.id],
+    }).onDelete("cascade"),
     index("school_club_role_history_club_role_idx").on(table.schoolId, table.clubId, table.role),
     index("school_club_role_history_student_idx").on(table.schoolId, table.studentId, table.appointedAt),
   ],
@@ -703,7 +708,7 @@ export const schoolClubMeetingAttendance = mysqlTable(
   {
     id: id(),
     schoolId: bigint("schoolId", { mode: "number", unsigned: true }).notNull().references(() => schools.id, { onDelete: "cascade" }),
-    meetingId: bigint("meetingId", { mode: "number", unsigned: true }).notNull().references(() => schoolClubMeetings.id, { onDelete: "cascade" }),
+    meetingId: bigint("meetingId", { mode: "number", unsigned: true }).notNull(),
     studentId: bigint("studentId", { mode: "number", unsigned: true }).notNull().references(() => students.id),
     status: varchar("status", { length: 20 }).notNull().default("absent"),
     absenceReason: varchar("absenceReason", { length: 500 }),
@@ -711,6 +716,11 @@ export const schoolClubMeetingAttendance = mysqlTable(
     recordedAt: timestamp("recordedAt").notNull().defaultNow(),
   },
   (table) => [
+    foreignKey({
+      name: "club_attendance_meeting_fk",
+      columns: [table.meetingId],
+      foreignColumns: [schoolClubMeetings.id],
+    }).onDelete("cascade"),
     uniqueIndex("school_club_attendance_meeting_student_uq").on(table.meetingId, table.studentId),
     index("school_club_attendance_student_idx").on(table.schoolId, table.studentId),
   ],
@@ -749,7 +759,7 @@ export const schoolClubActivityParticipants = mysqlTable(
   {
     id: id(),
     schoolId: bigint("schoolId", { mode: "number", unsigned: true }).notNull().references(() => schools.id, { onDelete: "cascade" }),
-    activityId: bigint("activityId", { mode: "number", unsigned: true }).notNull().references(() => schoolClubActivities.id, { onDelete: "cascade" }),
+    activityId: bigint("activityId", { mode: "number", unsigned: true }).notNull(),
     studentId: bigint("studentId", { mode: "number", unsigned: true }).notNull().references(() => students.id),
     consentStatus: varchar("consentStatus", { length: 20 }).notNull().default("not_required"),
     consentedBy: varchar("consentedBy", { length: 36 }).references(() => user.id),
@@ -757,6 +767,11 @@ export const schoolClubActivityParticipants = mysqlTable(
     consentNote: varchar("consentNote", { length: 500 }),
   },
   (table) => [
+    foreignKey({
+      name: "club_activity_participants_activity_fk",
+      columns: [table.activityId],
+      foreignColumns: [schoolClubActivities.id],
+    }).onDelete("cascade"),
     uniqueIndex("school_club_activity_student_uq").on(table.activityId, table.studentId),
   ],
 );

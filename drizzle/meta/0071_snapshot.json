@@ -9781,8 +9781,8 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "school_club_activity_participants_activityId_school_club_activities_id_fk": {
-          "name": "school_club_activity_participants_activityId_school_club_activities_id_fk",
+        "club_activity_participants_activity_fk": {
+          "name": "club_activity_participants_activity_fk",
           "tableFrom": "school_club_activity_participants",
           "tableTo": "school_club_activities",
           "columnsFrom": [
@@ -10408,8 +10408,8 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "school_club_meeting_attendance_meetingId_school_club_meetings_id_fk": {
-          "name": "school_club_meeting_attendance_meetingId_school_club_meetings_id_fk",
+        "club_attendance_meeting_fk": {
+          "name": "club_attendance_meeting_fk",
           "tableFrom": "school_club_meeting_attendance",
           "tableTo": "school_club_meetings",
           "columnsFrom": [
@@ -11090,8 +11090,8 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "school_club_role_history_membershipId_school_club_memberships_id_fk": {
-          "name": "school_club_role_history_membershipId_school_club_memberships_id_fk",
+        "club_role_membership_fk": {
+          "name": "club_role_membership_fk",
           "tableFrom": "school_club_role_history",
           "tableTo": "school_club_memberships",
           "columnsFrom": [
