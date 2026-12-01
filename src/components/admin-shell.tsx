@@ -341,6 +341,49 @@ const navigationGroups = [
   { label: "Configuration", labels: ["System", "School profile"] },
 ];
 
+function isNavigationChildActive(
+  child: NavigationChild,
+  pathname: string,
+  searchParams: URLSearchParams,
+) {
+  if (!child.href) return false;
+  const childPath = child.matchPath ?? child.href.split("?")[0];
+  return (
+    (childPath === pathname && (!child.matchQuery || searchParams.get(child.matchQuery.key) === child.matchQuery.value)) ||
+    (child.id === "accounts-profit" && pathname === "/admin/accounts" && searchParams.get("section") === null) ||
+    (child.id === "stock-register" && pathname === "/admin/inventory" && searchParams.get("view") === null) ||
+    (child.id === "fee-structure-create" && pathname === "/admin/fees" && searchParams.get("section") === "structures")
+  );
+}
+
+function findNavigationModuleForRoute(
+  items: NavigationItem[],
+  pathname: string,
+  searchParams: URLSearchParams,
+) {
+  const ranked = items.flatMap((item) => {
+    if (!item.children?.length) return [];
+    const activeChild = item.children.find((child) => isNavigationChildActive(child, pathname, searchParams));
+    if (activeChild) {
+      const childPath = activeChild.matchPath ?? activeChild.href?.split("?")[0] ?? "";
+      return [{ item, score: 10_000 + childPath.length }];
+    }
+    const itemPath = item.href.split("?")[0];
+    if (pathname === itemPath) return [{ item, score: 1_000 + itemPath.length }];
+    if (pathname.startsWith(`${itemPath}/`)) return [{ item, score: 100 + itemPath.length }];
+    if (item.href === "/admin/users/overview" && pathname.startsWith("/admin/users")) return [{ item, score: 500 }];
+    if (item.href === "/admin/examinations" && pathname === "/admin/exam-analytics") return [{ item, score: 500 }];
+    if (item.label === "Inventory" && pathname.startsWith("/admin/inventory")) return [{ item, score: 500 }];
+    if (item.label === "Accounts" && pathname.startsWith("/admin/accounts")) return [{ item, score: 500 }];
+    if (item.href === "/admin/fees/overview" && pathname.startsWith("/admin/fees")) return [{ item, score: 500 }];
+    if (item.href === "/admin/certificates" && (pathname.startsWith("/admin/certificates") || pathname === "/admin/students/ids" || pathname === "/admin/academics/certificates")) return [{ item, score: 500 }];
+    if (item.href === "/admin/hr" && pathname === "/admin/settings/roles") return [{ item, score: 500 }];
+    if (item.label === "System" && pathname.startsWith("/admin/system")) return [{ item, score: 500 }];
+    return [];
+  });
+  return ranked.sort((a, b) => b.score - a.score)[0]?.item ?? null;
+}
+
 export function AdminShell({
   children,
   schoolName,
@@ -393,37 +436,8 @@ export function AdminShell({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const routeQuery = searchParams.toString();
-  const [academicsOpen, setAcademicsOpen] = useState(() =>
-    pathname.startsWith("/admin/academics"),
-  );
-  const [studentInfoOpen, setStudentInfoOpen] = useState(() =>
-    (pathname.startsWith("/admin/students") && !pathname.startsWith("/admin/students/behavior")) || pathname.startsWith("/admin/admissions"),
-  );
-  const [usersOpen, setUsersOpen] = useState(() =>
-    pathname.startsWith("/admin/users") || pathname === "/admin/settings/roles",
-  );
-  const [humanResourcesOpen, setHumanResourcesOpen] = useState(() =>
-    pathname.startsWith("/admin/hr") || pathname === "/admin/settings/roles",
-  );
-  const [inventoryOpen, setInventoryOpen] = useState(() =>
-    pathname.startsWith("/admin/inventory") || permissions.includes("inventory.manage"),
-  );
-  const [accountsOpen, setAccountsOpen] = useState(() =>
-    pathname.startsWith("/admin/accounts") || permissions.includes("accounts.manage"),
-  );
-  const [feesOpen, setFeesOpen] = useState(() =>
-    pathname.startsWith("/admin/fees") ||
-    permissions.some((permission) => ["fees.manage", "payments.record"].includes(permission)),
-  );
-  const [examinationsOpen, setExaminationsOpen] = useState(() =>
-    pathname.startsWith("/admin/examinations") || pathname === "/admin/exam-analytics",
-  );
-  const [behaviorOpen, setBehaviorOpen] = useState(() => pathname.startsWith("/admin/students/behavior"));
-  const [libraryOpen, setLibraryOpen] = useState(() => pathname.startsWith("/admin/library"));
-  const [dormitoriesOpen, setDormitoriesOpen] = useState(() => pathname.startsWith("/admin/dormitories"));
-  const [transportOpen, setTransportOpen] = useState(() => pathname.startsWith("/admin/transport"));
-  const [certificatesOpen, setCertificatesOpen] = useState(() => pathname.startsWith("/admin/certificates") || pathname === "/admin/students/ids" || pathname === "/admin/academics/certificates");
-  const [systemOpen, setSystemOpen] = useState(() => pathname.startsWith("/admin/system"));
+  const routeKey = `${pathname}${routeQuery ? `?${routeQuery}` : ""}`;
+  const [navigationView, setNavigationView] = useState<{ moduleHref: string | null; routeKey: string } | null>(null);
   const router = useRouter();
   const expandDesktopSidebar = () => {
     window.localStorage.setItem("schoolos-admin-sidebar", "expanded");
@@ -472,6 +486,37 @@ export function AdminShell({
         (child.permissionAlternatives?.some((permission) => permissions.includes(permission)) ?? false),
       ),
     }));
+  const routeModule = findNavigationModuleForRoute(rightSidebarItems, pathname, searchParams);
+  const visibleModuleHref = navigationView?.routeKey === routeKey
+    ? navigationView.moduleHref
+    : routeModule?.href ?? null;
+  const focusedModule = rightSidebarItems.find((item) => item.href === visibleModuleHref && item.children?.length) ?? null;
+  const showAllModules = () => {
+    setLeftSidebarQuery("");
+    setNavigationView({ moduleHref: null, routeKey });
+  };
+  const openModule = (moduleHref: string) => {
+    setLeftSidebarQuery("");
+    setNavigationView({ moduleHref, routeKey });
+  };
+  const visibleRightSidebarItems = focusedModule ? [focusedModule] : rightSidebarItems;
+  const focusedModuleSections = focusedModule
+    ? [
+        ...(focusedModule.children?.some((section) => section.href === focusedModule.href)
+          ? []
+          : [{ id: `${focusedModule.label}-home`, label: focusedModule.label === "Student Info" ? "Student register" : `${focusedModule.label} overview`, href: focusedModule.href }]),
+        ...(focusedModule.children ?? []),
+      ]
+    : [];
+  const visibleFocusedModuleSections = focusedModuleSections.filter((section) =>
+    !leftSidebarQuery.trim() || section.label.toLocaleLowerCase().includes(leftSidebarQuery.trim().toLocaleLowerCase()),
+  );
+  useEffect(() => {
+    if (focusedModule && !desktopSidebarExpanded) {
+      window.localStorage.setItem("schoolos-admin-sidebar", "expanded");
+      setDesktopSidebarExpanded(true);
+    }
+  }, [desktopSidebarExpanded, focusedModule?.href]);
   const mobilePrimaryNavigation = visibleNavigation.slice(0, 4);
   const mobileMoreNavigation = rightSidebarItems.slice(4);
   const mobileMoreActive = mobileMoreNavigation.some((item) => {
@@ -691,11 +736,12 @@ export function AdminShell({
           aria-label={desktopSidebarExpanded ? "Collapse left sidebar" : "Expand left sidebar"}
           aria-controls="admin-left-sidebar"
           aria-expanded={desktopSidebarExpanded}
-          onClick={() => setDesktopSidebarExpanded((expanded) => {
-            const nextExpanded = !expanded;
+          onClick={() => {
+            const nextExpanded = !desktopSidebarExpanded;
+            if (!nextExpanded && focusedModule) showAllModules();
             window.localStorage.setItem("schoolos-admin-sidebar", nextExpanded ? "expanded" : "collapsed");
-            return nextExpanded;
-          })}
+            setDesktopSidebarExpanded(nextExpanded);
+          }}
           className={cn(
             "mb-3 flex h-9 items-center rounded-md text-slate-500 transition hover:bg-slate-100",
             compact ? "w-9 justify-center" : "w-full justify-between px-3",
@@ -708,6 +754,25 @@ export function AdminShell({
           )}
           {desktopSidebarExpanded ? <ChevronLeft size={17} /> : <ChevronRight size={17} />}
         </button>
+      )}
+
+      {focusedModule && (
+        <div className={cn("mb-3", compact ? "w-full" : "") }>
+          <button
+            type="button"
+            title="Back to all modules"
+            aria-label="Back to all modules"
+            onClick={showAllModules}
+            className={cn("flex h-9 items-center gap-2 rounded-md text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-950", compact ? "w-9 justify-center" : "w-full px-2")}
+          >
+            <ChevronLeft size={17} aria-hidden="true" />
+            {!compact && <span>All modules</span>}
+          </button>
+          {!compact && <div className="mt-2 flex items-center gap-2.5 px-2 py-2">
+            <focusedModule.icon size={18} className="shrink-0 text-slate-500" aria-hidden="true" />
+            <span className="truncate text-sm font-semibold text-slate-900">{focusedModule.label}</span>
+          </div>}
+        </div>
       )}
 
       {compact ? (
@@ -731,229 +796,69 @@ export function AdminShell({
           type="search"
           value={leftSidebarQuery}
           onChange={(event) => setLeftSidebarQuery(event.target.value)}
-          placeholder="Quick search..."
+          placeholder={focusedModule ? `Search ${focusedModule.label.toLocaleLowerCase()}...` : "Quick search..."}
           className="cloudflare-search-input h-9 w-full rounded-md border border-slate-300 bg-white pl-9 pr-14 text-[13px] text-slate-800 outline-none placeholder:text-slate-500 focus:border-slate-400 focus:ring-2 focus:ring-slate-100"
         />
         <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">Ctrl K</kbd>
       </label>}
 
-      <nav aria-label="Main navigation" className="admin-sidebar-nav min-h-0 w-full flex-1 space-y-4 overflow-y-auto overscroll-contain pr-1">
-        {navigationGroups.map((group) => {
+      <nav aria-label={focusedModule ? `${focusedModule.label} navigation` : "Main navigation"} className="admin-sidebar-nav min-h-0 w-full flex-1 space-y-4 overflow-y-auto overscroll-contain pr-1">
+        {focusedModule ? (() => {
+          return visibleFocusedModuleSections.length ? <div className="space-y-0.5">
+            {visibleFocusedModuleSections.map((section) => {
+              if (!section.href) return <span key={section.id} aria-disabled="true" className="flex items-center justify-between rounded-md px-3 py-2 text-sm text-slate-400">{section.label}<span className="text-[10px] font-semibold uppercase tracking-wide">Soon</span></span>;
+              const sectionActive = section.id.endsWith("-home")
+                ? pathname === section.href.split("?")[0] && !searchParams.toString()
+                : isNavigationChildActive(section, pathname, searchParams);
+              return <Link
+                key={section.id}
+                href={section.href}
+                onClick={() => document.querySelectorAll<HTMLDialogElement>("dialog[open]").forEach((dialog) => dialog.close())}
+                aria-current={sectionActive ? "page" : undefined}
+                className={cn("flex items-center justify-between rounded-md px-3 py-2 text-sm transition", sectionActive ? "bg-blue-50 font-medium text-blue-700" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950")}
+              >
+                <span className="truncate">{section.label}</span>
+                {sectionActive && <span className="ml-2 h-1.5 w-1.5 shrink-0 rounded-full bg-blue-600" />}
+              </Link>;
+            })}
+          </div> : <p className="px-3 py-2 text-sm text-slate-500">No matching pages in this module.</p>;
+        })() : navigationGroups.map((group) => {
           const query = leftSidebarQuery.trim().toLocaleLowerCase();
-          const groupItems = visibleNavigation.filter((item) => group.labels.includes(item.label))
+          const groupItems = rightSidebarItems.filter((item) => group.labels.includes(item.label))
             .filter((item) => !query || item.label.toLocaleLowerCase().includes(query) ||
               item.children?.some((child) => child.label.toLocaleLowerCase().includes(query)));
           if (!groupItems.length) return null;
-          return (
-            <div key={group.label}>
-              {!compact && <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
-                {group.label}
-              </p>}
-              <div className="space-y-0.5">
-        {groupItems.map(({ href, label, icon: Icon, children }) => {
-          const nestedNavigationActive = visibleNavigation.some(
-            (item) =>
-              item.href.startsWith(`${href}/`) &&
-              (pathname === item.href || pathname.startsWith(`${item.href}/`)),
-          );
-          const active =
-            pathname === href ||
-            (pathname.startsWith(`${href}/`) && !nestedNavigationActive) ||
-            (href === "/admin/users/overview" && pathname.startsWith("/admin/users")) ||
-            (href === "/admin/examinations" && pathname === "/admin/exam-analytics") ||
-            (label === "Inventory" && pathname.startsWith("/admin/inventory")) ||
-            (label === "Accounts" && pathname.startsWith("/admin/accounts")) ||
-            (href === "/admin/fees/overview" && pathname.startsWith("/admin/fees")) ||
-            (href === "/admin/certificates" && (pathname.startsWith("/admin/certificates") || pathname === "/admin/students/ids" || pathname === "/admin/academics/certificates")) ||
-            (href === "/admin/hr" && pathname === "/admin/settings/roles") ||
-            (label === "System" && pathname.startsWith("/admin/system"));
-          if (children) {
-            const visibleSections = children.filter(
-              (section) =>
-                (!section.permission || permissions.includes(section.permission)) ||
-                (section.permissionAlternatives?.some((permission) => permissions.includes(permission)) ?? false),
-            );
-            const resolvedSections = visibleSections;
-            const isStudentInfo = href === "/admin/students";
-            const isUsers = href === "/admin/users/overview";
-            const isHumanResources = href === "/admin/hr";
-            const isInventory = label === "Inventory";
-            const isAccounts = label === "Accounts";
-            const isLibrary = label === "Library";
-            const isDormitories = label === "Dormitories";
-            const isTransport = href === "/admin/transport";
-            const isCertificates = href === "/admin/certificates";
-            const isFees = href === "/admin/fees/overview";
-            const isExaminations = href === "/admin/examinations";
-            const isBehavior = href === "/admin/students/behavior";
-            const isSystem = label === "System";
-            const sectionOpen = leftSidebarQuery.trim() ? true : isStudentInfo
-              ? studentInfoOpen
-              : isUsers
-                ? usersOpen
-              : isHumanResources
-                ? humanResourcesOpen
-                : isAccounts
-                  ? accountsOpen
-                : isInventory
-                  ? inventoryOpen
-                : isLibrary
-                  ? libraryOpen
-                : isDormitories
-                  ? dormitoriesOpen
-                : isTransport
-                  ? transportOpen
-                : isCertificates
-                  ? certificatesOpen
-                : isFees
-                  ? feesOpen
-                  : isExaminations
-                    ? examinationsOpen
-                  : isBehavior
-                    ? behaviorOpen
-                  : isSystem
-                    ? systemOpen
-                  : academicsOpen;
-            const setSectionOpen = isStudentInfo
-              ? setStudentInfoOpen
-              : isUsers
-                ? setUsersOpen
-              : isHumanResources
-                ? setHumanResourcesOpen
-                : isAccounts
-                  ? setAccountsOpen
-                : isInventory
-                  ? setInventoryOpen
-                : isLibrary
-                  ? setLibraryOpen
-                : isDormitories
-                  ? setDormitoriesOpen
-                : isTransport
-                  ? setTransportOpen
-                : isCertificates
-                  ? setCertificatesOpen
-                : isFees
-                  ? setFeesOpen
-                  : isExaminations
-                    ? setExaminationsOpen
-                  : isBehavior
-                    ? setBehaviorOpen
-                  : isSystem
-                    ? setSystemOpen
-                  : setAcademicsOpen;
-            const activeChild = resolvedSections.find((section) => {
-              if (!section.href) return false;
-              const sectionPath = section.matchPath ?? section.href.split("?")[0];
-              return (
-                (sectionPath === pathname &&
-                  (!section.matchQuery ||
-                    searchParams.get(section.matchQuery.key) === section.matchQuery.value)) ||
-                (section.id === "accounts-profit" && pathname === "/admin/accounts" &&
-                  searchParams.get("section") === null) ||
-                (section.id === "stock-register" && pathname === "/admin/inventory" &&
-                  searchParams.get("view") === null)
-              );
-            });
-            return (
-              <div key={href}>
-                <button
+          return <div key={group.label}>
+            {!compact && <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">{group.label}</p>}
+            <div className="space-y-0.5">
+              {groupItems.map((item) => {
+                const { href, label, icon: Icon } = item;
+                const active = routeModule?.href === href || pathname === href.split("?")[0];
+                if (item.children?.length) return <button
+                  key={href}
                   type="button"
-                  aria-expanded={compact ? undefined : sectionOpen}
                   title={compact ? label : undefined}
-                  onClick={() => {
-                    if (compact) {
-                      expandDesktopSidebar();
-                    } else if (active) {
-                      setSectionOpen((value) => !value);
-                    } else {
-                      setSectionOpen(true);
-                      router.push(href);
-                    }
-                  }}
-                  className={cn(
-                    "flex w-full items-center gap-3 rounded-lg py-2 text-left text-sm font-medium transition",
-                    compact ? "justify-center px-0" : "px-3",
-                    active
-                      ? "bg-blue-50 text-blue-700"
-                      : "text-slate-700 hover:bg-slate-100 hover:text-slate-950",
-                  )}
+                  aria-label={`Open ${label} module`}
+                  onClick={() => { openModule(href); if (compact) expandDesktopSidebar(); }}
+                  className={cn("flex w-full items-center gap-3 rounded-lg py-2 text-left text-sm font-medium transition", compact ? "justify-center px-0" : "px-3", active ? "bg-blue-50 text-blue-700" : "text-slate-700 hover:bg-slate-100 hover:text-slate-950")}
                 >
                   <Icon size={18} strokeWidth={active ? 2.2 : 1.8} />
                   {!compact && label}
-                  {!compact && <ChevronDown
-                    size={16}
-                    className={cn("ml-auto transition-transform", sectionOpen && "rotate-180")}
-                  />}
-                </button>
-                {!compact && sectionOpen && (
-                  <div className="ml-4 mt-1 space-y-0.5 border-l border-slate-200 pl-3">
-                    {resolvedSections.filter((section) => !query || label.toLocaleLowerCase().includes(query) || section.label.toLocaleLowerCase().includes(query)).map((section) => {
-                      if (!section.href) {
-                        return (
-                          <span
-                            key={section.id}
-                            aria-disabled="true"
-                            title={`${section.label} is not available yet`}
-                            className="flex items-center justify-between rounded-md px-3 py-1.5 text-sm text-slate-400"
-                          >
-                            {section.label}
-                            <span className="text-[10px] font-semibold uppercase tracking-wide">
-                              Soon
-                            </span>
-                          </span>
-                        );
-                      }
-                      const sectionActive = activeChild?.id === section.id ||
-                        (section.id === "fee-structure-create" &&
-                          pathname === "/admin/fees" &&
-                          searchParams.get("section") === "structures");
-                      return (
-                        <Link
-                          key={section.id}
-                          href={section.href}
-                          onClick={() => {
-                            document.querySelectorAll<HTMLDialogElement>("dialog[open]")
-                              .forEach((dialog) => dialog.close());
-                          }}
-                          aria-current={sectionActive ? "page" : undefined}
-                          className={cn(
-                            "block rounded-md px-3 py-1.5 text-sm transition",
-                            sectionActive
-                              ? "bg-blue-50 font-medium text-blue-700"
-                              : "text-slate-600 hover:bg-slate-100 hover:text-slate-950",
-                          )}
-                        >
-                          {section.label}
-                        </Link>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            );
-          }
-          return (
-            <Link
-              key={href}
-              href={href}
-              title={compact ? label : undefined}
-              className={cn(
-                "flex items-center gap-3 rounded-lg py-2 text-sm font-medium transition",
-                compact ? "justify-center px-0" : "px-3",
-                active
-                  ? "bg-violet-50 text-violet-800"
-                  : "text-slate-700 hover:bg-slate-100 hover:text-slate-950",
-              )}
-            >
-              <Icon size={18} strokeWidth={active ? 2.2 : 1.8} />
-              {!compact && label}
-              {active && !compact && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-violet-600" />}
-            </Link>
-          );
-        })}
-              </div>
+                  {!compact && <ChevronRight size={16} className="ml-auto text-slate-400" aria-hidden="true" />}
+                </button>;
+                return <Link
+                  key={href}
+                  href={href}
+                  title={compact ? label : undefined}
+                  className={cn("flex items-center gap-3 rounded-lg py-2 text-sm font-medium transition", compact ? "justify-center px-0" : "px-3", active ? "bg-violet-50 text-violet-800" : "text-slate-700 hover:bg-slate-100 hover:text-slate-950")}
+                >
+                  <Icon size={18} strokeWidth={active ? 2.2 : 1.8} />
+                  {!compact && label}
+                  {active && !compact && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-violet-600" />}
+                </Link>;
+              })}
             </div>
-          );
+          </div>;
         })}
       </nav>
 
@@ -1230,32 +1135,30 @@ export function AdminShell({
           {mobileMoreOpen && (
             <div className="admin-mobile-more-panel absolute bottom-[calc(100%+0.65rem)] right-1 max-h-[min(70dvh,34rem)] w-[min(23rem,calc(100vw-1rem))] overflow-y-auto rounded-2xl border p-3">
               <div className="sticky top-0 flex items-center justify-between border-b border-slate-100 bg-white pb-2">
-                <p className="text-sm font-semibold text-slate-900">More pages</p>
+                <p className="text-sm font-semibold text-slate-900">{focusedModule ? focusedModule.label : "More modules"}</p>
                 <button type="button" onClick={() => setMobileMoreOpen(false)} aria-label="Close more pages" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><X size={17} /></button>
               </div>
               <div className="space-y-3 pt-2">
-                {mobileMoreNavigation.map((item) => {
+                {focusedModule ? <>
+                  <button type="button" onClick={showAllModules} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"><ChevronLeft size={16}/>All modules</button>
+                  <div className="grid gap-0.5">
+                    {visibleFocusedModuleSections.map((section) => section.href
+                      ? <Link key={section.id} href={section.href} onClick={() => setMobileMoreOpen(false)} aria-current={(section.id.endsWith("-home") ? pathname === section.href.split("?")[0] && !searchParams.toString() : isNavigationChildActive(section, pathname, searchParams)) ? "page" : undefined} className={cn("rounded-md px-3 py-2 text-sm", (section.id.endsWith("-home") ? pathname === section.href.split("?")[0] && !searchParams.toString() : isNavigationChildActive(section, pathname, searchParams)) ? "bg-violet-50 font-semibold text-violet-800" : "text-slate-600 hover:bg-slate-50")}>{section.label}</Link>
+                      : <span key={section.id} aria-disabled="true" className="px-3 py-2 text-sm text-slate-400">{section.label} · Soon</span>)}
+                  </div>
+                </> : mobileMoreNavigation.map((item) => {
                   const itemPath = item.href.split("?")[0];
                   const active = pathname === itemPath || pathname.startsWith(`${itemPath}/`);
                   const Icon = item.icon;
                   return (
                     <section key={item.label}>
-                      <Link href={item.href} onClick={() => setMobileMoreOpen(false)} className={cn("flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-semibold", active ? "bg-violet-50 text-violet-800" : "text-slate-800 hover:bg-slate-50")}>
-                        <Icon size={17} aria-hidden="true" />{item.label}
-                      </Link>
-                      {item.children?.length ? (
-                        <div className="ml-7 mt-1 grid gap-0.5 border-l border-slate-200 pl-2">
-                          {item.children.filter((child) => child.href).map((child) => {
-                            const childPath = child.matchPath ?? child.href!.split("?")[0];
-                            const childActive = pathname === childPath && (!child.matchQuery || searchParams.get(child.matchQuery.key) === child.matchQuery.value);
-                            return <Link key={child.id} href={child.href!} onClick={() => setMobileMoreOpen(false)} aria-current={childActive ? "page" : undefined} className={cn("rounded-md px-2 py-1.5 text-xs", childActive ? "bg-violet-50 font-semibold text-violet-800" : "text-slate-600 hover:bg-slate-50")}>{child.label}</Link>;
-                          })}
-                        </div>
-                      ) : null}
+                      {item.children?.length
+                        ? <button type="button" onClick={() => openModule(item.href)} className={cn("flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm font-semibold", active ? "bg-violet-50 text-violet-800" : "text-slate-800 hover:bg-slate-50")}><Icon size={17} aria-hidden="true" />{item.label}<ChevronRight size={16} className="ml-auto"/></button>
+                        : <Link href={item.href} onClick={() => setMobileMoreOpen(false)} className={cn("flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-semibold", active ? "bg-violet-50 text-violet-800" : "text-slate-800 hover:bg-slate-50")}><Icon size={17} aria-hidden="true" />{item.label}</Link>}
                     </section>
                   );
                 })}
-                <Link href="/guide" onClick={() => setMobileMoreOpen(false)} className="block rounded-lg px-2 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">User guide</Link>
+                {!focusedModule && <Link href="/guide" onClick={() => setMobileMoreOpen(false)} className="block rounded-lg px-2 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">User guide</Link>}
               </div>
             </div>
           )}
@@ -1281,8 +1184,8 @@ export function AdminShell({
       {desktopRightSidebarExpanded ? <aside className="admin-shell-right-sidebar print:hidden flex h-full w-[260px] flex-col border-l border-slate-200 bg-white px-4 pb-5 pt-[calc(76px+1.25rem)]">
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold text-slate-900">Workspace pages</h2>
-            <p className="mt-1 text-xs text-slate-500">Search all available sections</p>
+            <h2 className="text-sm font-semibold text-slate-900">{focusedModule ? `${focusedModule.label} pages` : "Workspace pages"}</h2>
+            <p className="mt-1 text-xs text-slate-500">{focusedModule ? "Pages in this module" : "Search all available sections"}</p>
           </div>
           <button
             type="button"
@@ -1310,7 +1213,7 @@ export function AdminShell({
         <nav aria-label="Workspace page links" className="admin-sidebar-nav min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain pr-1">
           {navigationGroups.map((group) => {
             const query = rightSidebarQuery.trim().toLocaleLowerCase();
-            const items = rightSidebarItems
+            const items = visibleRightSidebarItems
               .filter((item) => group.labels.includes(item.label))
               .map((item) => {
                 const parentMatches = !query || item.label.toLocaleLowerCase().includes(query);
@@ -1356,7 +1259,7 @@ export function AdminShell({
               </section>
             );
           })}
-          {rightSidebarItems.every((item) => {
+          {visibleRightSidebarItems.every((item) => {
             const query = rightSidebarQuery.trim().toLocaleLowerCase();
             return !item.label.toLocaleLowerCase().includes(query) &&
               !(item.children ?? []).some((child) => child.label.toLocaleLowerCase().includes(query));
