@@ -23,6 +23,7 @@ import {
   students,
   subjects,
   classSubjects,
+  studentElectiveSelections,
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { schoolLogoSource } from "@/lib/school-logo";
@@ -124,6 +125,7 @@ export default async function ClassMarksheetReportPage({
     maxMarks: examSubjects.maxMarks,
     weight: examSubjects.weight,
     status: examSubjects.status,
+    classSubjectId: classSubjects.id,
     isCompulsory: classSubjects.isCompulsory,
     teacherId: classSubjects.teacherId,
   }).from(examSubjects)
@@ -173,6 +175,23 @@ export default async function ClassMarksheetReportPage({
     ))
     .orderBy(asc(classSections.name), asc(students.lastName), asc(students.firstName));
   if (!roster.length) notFound();
+  const optionalClassSubjectIds = assessmentRows.filter((assessment) => !assessment.isCompulsory).map((assessment) => assessment.classSubjectId);
+  const electiveSelections = optionalClassSubjectIds.length
+    ? await db.select({ enrollmentId: studentElectiveSelections.studentEnrollmentId, classSubjectId: studentElectiveSelections.classSubjectId, status: studentElectiveSelections.status })
+      .from(studentElectiveSelections)
+      .where(and(
+        eq(studentElectiveSelections.schoolId, context.schoolId),
+        inArray(studentElectiveSelections.studentEnrollmentId, roster.map((student) => student.id)),
+        inArray(studentElectiveSelections.classSubjectId, optionalClassSubjectIds),
+      ))
+    : [];
+  const selectedElectivesByStudent = new Map<number, Set<number>>();
+  for (const selection of electiveSelections) {
+    if (selection.status !== "selected") continue;
+    const selected = selectedElectivesByStudent.get(selection.enrollmentId) ?? new Set<number>();
+    selected.add(selection.classSubjectId);
+    selectedElectivesByStudent.set(selection.enrollmentId, selected);
+  }
   const sectionNames = [...new Set(roster.map((student) => student.sectionName))];
   const sectionSummary = sectionNames.join(", ");
 
@@ -236,7 +255,9 @@ export default async function ClassMarksheetReportPage({
     const studentAttendance = attendanceStatusByStudent.get(student.id) ?? new Map<number, string>();
     const assessmentStates = new Map(assessmentRows.map((assessment) => [
       assessment.id,
-      examAssessmentResultState({
+      !assessment.isCompulsory && !selectedElectivesByStudent.get(student.id)?.has(assessment.classSubjectId)
+        ? "not-applicable"
+        : examAssessmentResultState({
         attendanceStatus: studentAttendance.get(assessment.id) ?? null,
         isCompulsory: assessment.isCompulsory,
         hasMark: studentMarks.get(assessment.id) !== null && studentMarks.has(assessment.id),
@@ -330,7 +351,8 @@ export default async function ClassMarksheetReportPage({
                   const mark = result.marks.get(assessment.id);
                   const status = result.attendanceStatuses.get(assessment.id);
                   const state = result.assessmentStates.get(assessment.id);
-                  const display = state === "scored" && typeof mark === "number" ? String(mark)
+                  const display = state === "not-applicable" ? "—"
+                    : state === "scored" && typeof mark === "number" ? String(mark)
                     : status === "x" ? "X · Absent"
                     : status === "y" ? "Y · Nullified (malpractice)"
                     : status === "not_applicable" ? "Not taking"
@@ -401,7 +423,8 @@ export default async function ClassMarksheetReportPage({
                       : mark / Number(assessment.maxMarks) * 100;
                     const grade = percentage === null ? null : gradeForPercentage(percentage, bands);
                     const status = result.attendanceStatuses.get(assessment.id);
-                    const display = state === "scored" && typeof mark === "number" ? String(mark)
+                    const display = state === "not-applicable" ? "—"
+                      : state === "scored" && typeof mark === "number" ? String(mark)
                       : status === "x" ? "X · Absent"
                       : status === "y" ? "Y · Nullified (malpractice)"
                       : status === "not_applicable" ? "Not taking"

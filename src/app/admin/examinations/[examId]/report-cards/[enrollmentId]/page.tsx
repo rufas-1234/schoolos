@@ -22,6 +22,7 @@ import {
   schools,
   staffMembers,
   studentEnrollments,
+  studentElectiveSelections,
   studentFeeInvoices,
   students,
   subjects,
@@ -233,6 +234,7 @@ export default async function ReportCardPage({
     id: examSubjects.id,
     subjectName: subjects.name,
     subjectCode: subjects.code,
+    classSubjectId: classSubjects.id,
     maxMarks: examSubjects.maxMarks,
     weight: examSubjects.weight,
     isCompulsory: classSubjects.isCompulsory,
@@ -297,7 +299,18 @@ export default async function ReportCardPage({
     description: band.description,
     performanceRemark: band.performanceRemark,
   }));
-  const outcomes = assessments.map((assessment) => {
+  const optionalClassSubjectIds = assessments.filter((assessment) => !assessment.isCompulsory).map((assessment) => assessment.classSubjectId);
+  const electiveSelections = optionalClassSubjectIds.length
+    ? await db.select({ classSubjectId: studentElectiveSelections.classSubjectId, status: studentElectiveSelections.status })
+      .from(studentElectiveSelections)
+      .where(and(
+        eq(studentElectiveSelections.schoolId, context.schoolId),
+        eq(studentElectiveSelections.studentEnrollmentId, record.enrollmentId),
+        inArray(studentElectiveSelections.classSubjectId, optionalClassSubjectIds),
+      ))
+    : [];
+  const selectedElectiveIds = new Set(electiveSelections.filter((selection) => selection.status === "selected").map((selection) => selection.classSubjectId));
+  const outcomes = assessments.filter((assessment) => assessment.isCompulsory || selectedElectiveIds.has(assessment.classSubjectId)).map((assessment) => {
     const mark = markByAssessment.get(assessment.id);
     const attendance = attendanceByAssessment.get(assessment.id);
     const resultState = examAssessmentResultState({
@@ -440,10 +453,11 @@ export default async function ReportCardPage({
         </section>
         <section className="print-report-panel overflow-x-auto rounded-xl border border-slate-200">
           <table className="print-report-table w-full min-w-[640px] border-collapse text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase text-slate-600"><tr><th className="p-3">Subject</th><th className="p-3">Marks</th><th className="p-3">Percentage</th><th className="p-3">Grade</th><th className="p-3">Teacher remark</th></tr></thead>
+            <thead className="bg-slate-50 text-xs uppercase text-slate-600"><tr><th className="p-3">Subject</th><th className="p-3">Subject code</th><th className="p-3">Marks</th><th className="p-3">Percentage</th><th className="p-3">Grade</th><th className="p-3">Teacher remark</th></tr></thead>
             <tbody>{outcomes.map((item) => (
               <tr key={item.markId} className="border-t border-slate-200">
-                <td className="p-3 font-medium">{item.subjectName} <span className="text-xs text-slate-500">{item.subjectCode}</span></td>
+                <td className="p-3 font-medium">{item.subjectName}</td>
+                <td className="p-3">{item.subjectCode || "—"}</td>
                 <td className="p-3">{item.resultState === "scored" ? `${item.marks} / ${item.maxMarks}`
                   : item.attendanceStatus === "not_applicable" ? "Not taking"
                   : item.attendanceStatus === "x" ? `X · Absent${item.attendanceNote ? ` · ${item.attendanceNote}` : ""}`
@@ -457,7 +471,7 @@ export default async function ReportCardPage({
               </tr>
             ))}</tbody>
             <tfoot className="border-t-2 border-slate-300 bg-slate-50 font-semibold">
-              <tr><td className="p-3">Overall</td><td className="p-3">{overall ? `${overall.totalMarks.toFixed(2)} / ${overall.maxMarks.toFixed(2)}` : "Incomplete"}</td><td className="p-3">{overall ? `${overall.percentage.toFixed(2)}%` : "—"}</td><td className="p-3">{overallGrade?.grade ?? "—"} {overallGrade?.description}</td><td className="p-3">{overallGrade?.performanceRemark ?? ""}</td></tr>
+              <tr><td className="p-3">Overall</td><td className="p-3">—</td><td className="p-3">{overall ? `${overall.totalMarks.toFixed(2)} / ${overall.maxMarks.toFixed(2)}` : "Incomplete"}</td><td className="p-3">{overall ? `${overall.percentage.toFixed(2)}%` : "—"}</td><td className="p-3">{overallGrade?.grade ?? "—"} {overallGrade?.description}</td><td className="p-3">{overallGrade?.performanceRemark ?? ""}</td></tr>
             </tfoot>
           </table>
         </section>

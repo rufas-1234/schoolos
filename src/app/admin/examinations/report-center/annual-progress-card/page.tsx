@@ -58,6 +58,7 @@ type ProgressExam = {
 type SubjectProgress = {
   subjectId: number;
   subjectName: string;
+  subjectCode: string | null;
   examScores: Map<string, { totalMarks: number; maxMarks: number; percentage: number } | null>;
   examStatuses: Map<string, string | null>;
   annualPercentage: number | null;
@@ -103,6 +104,7 @@ function buildProgressRows(input: {
     id: number;
     subjectId: number;
     subjectName: string;
+    subjectCode: string | null;
     examKey: string;
     maxMarks: string;
     weight: string;
@@ -155,7 +157,7 @@ function buildProgressRows(input: {
 
   const subjects = [...new Map(input.assessments.map((assessment) => [
     assessment.subjectId,
-    { subjectId: assessment.subjectId, subjectName: assessment.subjectName },
+    { subjectId: assessment.subjectId, subjectName: assessment.subjectName, subjectCode: assessment.subjectCode },
   ])).values()].sort((a, b) => a.subjectName.localeCompare(b.subjectName));
 
   return input.roster.map((student) => {
@@ -225,7 +227,10 @@ function buildProgressRows(input: {
             input.exams.map((exam) => examScores.get(exam.key)?.percentage ?? null),
           ).average,
       };
-    });
+    }).filter((subject) => input.exams.some((exam) => {
+      const assessment = input.assessments.find((item) => item.examKey === exam.key && item.subjectId === subject.subjectId);
+      return assessment && subject.examStatuses.get(exam.key) !== "not_applicable";
+    }));
     const annualProgress = calculateAnnualProgress(
       input.exams.map((exam) => examAverages.get(exam.key) ?? null),
     );
@@ -366,6 +371,7 @@ function StudentProgressCard({
             <thead>
               <tr>
                 <th>Subject</th>
+                <th>Subject code</th>
                 {exams.map((exam) => <th key={exam.key}>{exam.label}</th>)}
                 <th>Annual average</th>
               </tr>
@@ -374,6 +380,7 @@ function StudentProgressCard({
               {student.subjects.map((subject) => (
                 <tr key={subject.subjectId}>
                   <td>{subject.subjectName}</td>
+                  <td>{subject.subjectCode || "—"}</td>
                   {exams.map((exam) => {
                     const score = subject.examScores.get(exam.key);
                     const status = subject.examStatuses.get(exam.key);
@@ -386,7 +393,7 @@ function StudentProgressCard({
                               Grade {gradeForPercentage(score.percentage, exam.gradingBands)?.grade ?? "—"}
                             </span>
                           </>
-                          : status === "not_applicable" ? "Not taking"
+                          : status === "not_applicable" ? "—"
                           : status === "x" ? "X · Absent"
                           : status === "y" ? "Y · Nullified (malpractice)"
                           : status === "absent" ? "Absent"
@@ -595,6 +602,7 @@ export default async function AnnualProgressCardPage({
       examClassId: examSubjects.examClassId,
       subjectId: subjects.id,
       subjectName: subjects.name,
+      subjectCode: subjects.code,
       teacherId: classSubjects.teacherId,
       maxMarks: examSubjects.maxMarks,
       weight: examSubjects.weight,

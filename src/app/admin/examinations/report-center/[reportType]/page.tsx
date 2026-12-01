@@ -26,6 +26,7 @@ import {
   schools,
   staffMembers,
   studentEnrollments,
+  studentElectiveSelections,
   studentFeeInvoices,
   students,
   subjects,
@@ -56,7 +57,7 @@ import { getExamTeacherSignatures } from "@/lib/exam-report-signatures";
 import type { ExamTeacherSignature } from "@/lib/exam-report-signatures";
 
 export const dynamic = "force-dynamic";
-type ProgressAssessment = { id: number; name: string; maxMarks: string; weight: string; isCompulsory: boolean };
+type ProgressAssessment = { id: number; name: string; code: string | null; classSubjectId: number; maxMarks: string; weight: string; isCompulsory: boolean };
 
 const reportDefinitions = {
   "exam-routine": { title: "Exam Routine", description: "Print an examination schedule by class and subject.", results: false },
@@ -272,7 +273,7 @@ function ProgressCard({
           <ReportField label="Roll number" value={row.rollNumber ?? "—"} />
           <ReportField label="Academic year" value={exam.yearName} />
           <ReportField label="Examination" value={exam.name} />
-          <ReportField label="Subjects completed" value={`${completedSubjectCount} of ${exam.assessments.length}`} />
+          <ReportField label="Subjects completed" value={`${completedSubjectCount} of ${exam.assessments.filter((assessment) => row.assessmentStates.get(assessment.id) !== "not-applicable").length}`} />
           <ReportField label="Report date" value={reportDate} />
         </div>
 
@@ -320,12 +321,13 @@ function ProgressCard({
             <thead>
               <tr>
                 <th>Subject</th>
+                <th>Subject code</th>
                 <th>{showPercentages ? "Score (%)" : "Marks"}</th>
                 {!showPercentages && <th>Score (%)</th>}
                 <th>Grade</th>
               </tr>
             </thead>
-            <tbody>{exam.assessments.map((assessment) => {
+            <tbody>{exam.assessments.filter((assessment) => row.assessmentStates.get(assessment.id) !== "not-applicable").map((assessment) => {
               const mark = row.marks.get(assessment.id);
               const status = row.assessmentStates.get(assessment.id);
               const percentage = status === "scored" && typeof mark === "number"
@@ -339,6 +341,7 @@ function ProgressCard({
               return (
                 <tr key={assessment.id}>
                   <td>{assessment.name}</td>
+                  <td>{assessment.code || "—"}</td>
                   <td>{scoreLabel}</td>
                   {!showPercentages && <td>{percentage === null ? "—" : `${percentage.toFixed(2)}%`}</td>}
                   <td>{band?.grade ?? "—"}{band?.description ? <span className="academic-progress-grade-description">{band.description}</span> : null}</td>
@@ -583,11 +586,11 @@ export default async function ExaminationReportPage({
       id: examSubjects.id,
       name: subjects.name,
       code: subjects.code,
+      classSubjectId: classSubjects.id,
       examDate: examSubjects.examDate,
       maxMarks: examSubjects.maxMarks,
       weight: examSubjects.weight,
       status: examSubjects.status,
-      classSubjectId: classSubjects.id,
       isCompulsory: classSubjects.isCompulsory,
       teacherId: classSubjects.teacherId,
     }).from(examSubjects)
@@ -669,6 +672,23 @@ export default async function ExaminationReportPage({
       ))
       .orderBy(asc(classSections.name), asc(students.lastName), asc(students.firstName))
     : [];
+  const optionalClassSubjectIds = assessments.filter((item) => !item.isCompulsory).map((item) => item.classSubjectId);
+  const electiveSelections = resultRows.length && optionalClassSubjectIds.length
+    ? await db.select({ enrollmentId: studentElectiveSelections.studentEnrollmentId, classSubjectId: studentElectiveSelections.classSubjectId, status: studentElectiveSelections.status })
+      .from(studentElectiveSelections)
+      .where(and(
+        eq(studentElectiveSelections.schoolId, context.schoolId),
+        inArray(studentElectiveSelections.studentEnrollmentId, resultRows.map((row) => row.enrollmentId)),
+        inArray(studentElectiveSelections.classSubjectId, optionalClassSubjectIds),
+      ))
+    : [];
+  const selectedElectivesByEnrollment = new Map<number, Set<number>>();
+  for (const selection of electiveSelections) {
+    if (selection.status !== "selected") continue;
+    const selected = selectedElectivesByEnrollment.get(selection.enrollmentId) ?? new Set<number>();
+    selected.add(selection.classSubjectId);
+    selectedElectivesByEnrollment.set(selection.enrollmentId, selected);
+  }
   const reportTeacherSignatures = await getExamTeacherSignatures(context.schoolId, [
     ...resultRows.map((row) => ({ teacherId: row.classTeacherId, role: "Class teacher" as const })),
     ...assessments.map((assessment) => ({ teacherId: assessment.teacherId, role: "Subject teacher" as const })),
@@ -746,7 +766,9 @@ export default async function ExaminationReportPage({
     const attendanceStatuses = attendanceByEnrollment.get(row.enrollmentId) ?? new Map<number, string>();
     const assessmentStates = new Map(assessments.map((assessment) => [
       assessment.id,
-      examAssessmentResultState({
+      !assessment.isCompulsory && !selectedElectivesByEnrollment.get(row.enrollmentId)?.has(assessment.classSubjectId)
+        ? "not-applicable"
+        : examAssessmentResultState({
         attendanceStatus: attendanceStatuses.get(assessment.id) ?? null,
         isCompulsory: assessment.isCompulsory,
         hasMark: marks.get(assessment.id) !== null && marks.has(assessment.id),
@@ -1073,8 +1095,8 @@ export default async function ExaminationReportPage({
                         <p><b>Class / section</b><br />{examClass.className} · {activeResult.sectionName}</p><p><b>Academic year</b><br />{examDetails.yearName}</p>
                       </section>
                       <table className="print-report-table w-full border-collapse text-left text-sm">
-                        <thead><tr><th>Subject</th><th>Marks</th><th>Percentage</th><th>Grade</th><th>Teacher remark</th></tr></thead>
-                        <tbody>{assessments.map((item) => {
+                        <thead><tr><th>Subject</th><th>Subject code</th><th>Marks</th><th>Percentage</th><th>Grade</th><th>Teacher remark</th></tr></thead>
+                        <tbody>{assessments.filter((item) => activeResult.assessmentStates.get(item.id) !== "not-applicable").map((item) => {
                           const mark = activeResult.marks.get(item.id);
                           const state = activeResult.assessmentStates.get(item.id);
                           const percentage = state === "scored" && typeof mark === "number"
@@ -1085,9 +1107,9 @@ export default async function ExaminationReportPage({
                           const marksLabel = state === "scored" && typeof mark === "number"
                             ? `${formatMarks(mark)} / ${item.maxMarks}`
                             : assessmentStatusLabel(activeResult.attendanceStatuses.get(item.id), state);
-                          return <tr key={item.id}><td>{item.name}</td><td>{marksLabel}</td><td>{percentage === null ? "—" : `${percentage.toFixed(2)}%`}</td><td>{band?.grade ?? "—"}</td><td>{teacherRemark || band?.performanceRemark || "—"}</td></tr>;
+                          return <tr key={item.id}><td>{item.name}</td><td>{item.code || "—"}</td><td>{marksLabel}</td><td>{percentage === null ? "—" : `${percentage.toFixed(2)}%`}</td><td>{band?.grade ?? "—"}</td><td>{teacherRemark || band?.performanceRemark || "—"}</td></tr>;
                         })}</tbody>
-                        <tfoot><tr><td>Overall</td><td>{activeResult.overall ? `${activeResult.overall.totalMarks.toFixed(2)} / ${activeResult.overall.maxMarks.toFixed(2)}` : "Incomplete"}</td><td>{activeResult.overall ? `${activeResult.overall.percentage.toFixed(2)}%` : "—"}</td><td>{activeResult.grade?.grade ?? "—"}</td><td>{activeResult.grade?.performanceRemark ?? ""}</td></tr></tfoot>
+                        <tfoot><tr><td>Overall</td><td>—</td><td>{activeResult.overall ? `${activeResult.overall.totalMarks.toFixed(2)} / ${activeResult.overall.maxMarks.toFixed(2)}` : "Incomplete"}</td><td>{activeResult.overall ? `${activeResult.overall.percentage.toFixed(2)}%` : "—"}</td><td>{activeResult.grade?.grade ?? "—"}</td><td>{activeResult.grade?.performanceRemark ?? ""}</td></tr></tfoot>
                       </table>
                       <ReportSignatureStrip signatures={configuredSignatures} teacherSignatures={activeResult ? teacherSignaturesForStudent(resultRows.find((row) => row.enrollmentId === activeResult.enrollmentId)!) : reportTeacherSignatures} />
                     </>
@@ -1102,7 +1124,7 @@ export default async function ExaminationReportPage({
                       <ReportHeading schoolName={examDetails.schoolName} schoolLogoUrl={examDetails.schoolLogoUrl} schoolAddress={examDetails.schoolAddress} schoolPhone={examDetails.schoolPhone} schoolEmail={examDetails.schoolEmail} title={`${selectedSubject.name} · Subject Marksheet`} subtitle={`${examDetails.name} · ${examClass.className} · Sections: ${sectionSummary || "—"} · Maximum ${selectedSubject.maxMarks}`} />
                       <table className="print-report-table w-full border-collapse text-left text-sm">
                         <thead><tr><th>Roll no.</th><th>Student</th><th>Section</th><th>Admission no.</th><th>Marks</th><th>Percentage</th><th>Grade</th></tr></thead>
-                        <tbody>{reportResults.map((row) => {
+                        <tbody>{reportResults.filter((row) => selectedSubject.isCompulsory || row.assessmentStates.get(selectedSubject.id) !== "not-applicable").map((row) => {
                           const mark = row.marks.get(selectedSubject.id);
                           const state = row.assessmentStates.get(selectedSubject.id);
                           const percentage = state === "scored" && typeof mark === "number"
