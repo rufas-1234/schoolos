@@ -16,6 +16,7 @@ import {
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { getSchoolAcademicYearSelection } from "@/lib/academic-year-selection";
+import { StudentStatusChart } from "./student-status-chart";
 
 type OverviewTone = "violet" | "emerald" | "amber" | "sky";
 
@@ -184,6 +185,8 @@ export default async function StudentOverviewPage() {
           <MetricCard key={metric.label} {...metric} />
         ))}
       </section>
+
+      <StudentStatusChart data={studentStatusCounts} total={totalCount} />
 
       <section>
         <div className="mb-3 flex items-end justify-between gap-4">

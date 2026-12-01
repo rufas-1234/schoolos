@@ -36,6 +36,7 @@ import {
   type FinanceMonthTransaction,
 } from "@/lib/finance-overview";
 import { parseCostMinorUnits } from "@/lib/inventory-policy";
+import { FinanceMixChart, FinanceTrendChart } from "./finance-charts";
 import { FinanceOverviewNavigation } from "./finance-overview-navigation";
 
 export const dynamic = "force-dynamic";
@@ -619,7 +620,26 @@ export async function FinanceOverviewPage({
                 </>}
               </div>
               {(canManageFees || canManageAccounts) && (
-                <FinanceTrendChart currency={summary.code} points={summary.trend} feesOnly={mode === "fees"} />
+                <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
+                  <FinanceTrendChart
+                    currency={summary.code}
+                    points={summary.trend.map((point) => ({
+                      month: point.month,
+                      feeCollections: Number(point.feeCollections) / 100,
+                      income: Number(point.feeCollections + point.otherIncome) / 100,
+                      expenses: Number(point.expenses) / 100,
+                    }))}
+                    feesOnly={mode === "fees"}
+                  />
+                  <FinanceMixChart
+                    currency={summary.code}
+                    values={[
+                      { key: "feeCollections", amount: Number(summary.netFees) / 100 },
+                      { key: "otherIncome", amount: Number(summary.otherIncome) / 100 },
+                      { key: "expenses", amount: Number(summary.expenses) / 100 },
+                    ]}
+                  />
+                </div>
               )}
             </section>
           ))}
@@ -780,79 +800,6 @@ function SummaryCard({
       View details <ArrowUpRight size={13} aria-hidden="true" />
     </span>
   </Link>;
-}
-
-function FinanceTrendChart({
-  currency,
-  points,
-  feesOnly = false,
-}: {
-  currency: string;
-  points: ReturnType<typeof buildFinanceTrend>;
-  feesOnly?: boolean;
-}) {
-  const maximum = points.reduce((largest, point) => {
-    const income = point.feeCollections + point.otherIncome;
-    return [income, point.expenses].reduce(
-      (current, value) => value > current ? value : current,
-      largest,
-    );
-  }, BigInt(0));
-  const barHeight = (value: bigint) => {
-    if (value <= BigInt(0) || maximum <= BigInt(0)) return 0;
-    return Math.max(3, Number(value * BigInt(100) / maximum));
-  };
-  const chartDescription = points.map((point) => {
-    const month = new Intl.DateTimeFormat("en", { month: "long", timeZone: "UTC" })
-      .format(new Date(`${point.month}-01T00:00:00.000Z`));
-    const income = point.feeCollections + point.otherIncome;
-    return `${month}: income ${currencyAmount(income, currency)}, expenses ${currencyAmount(point.expenses, currency)}`;
-  }).join("; ");
-
-  return (
-    <section className="rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5" aria-label={`${currency} six-month trend`}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h4 className="font-semibold text-slate-900">{feesOnly ? "Six-month fee collection trend" : "Six-month income and expense trend"}</h4>
-        </div>
-        <div className="flex flex-wrap gap-3 text-xs font-medium text-slate-600">
-          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-violet-600" />Income</span>
-          {!feesOnly && <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-rose-500" />Expenses</span>}
-        </div>
-      </div>
-      <div
-        className="mt-4 grid grid-cols-3 items-end gap-3 sm:grid-cols-6"
-        role="img"
-        aria-label={`${currency} income and expenses by month. ${chartDescription}`}
-      >
-        {points.map((point) => {
-          const income = point.feeCollections + point.otherIncome;
-          const monthLabel = new Intl.DateTimeFormat("en", { month: "short", timeZone: "UTC" })
-            .format(new Date(`${point.month}-01T00:00:00.000Z`));
-          return (
-            <div key={point.month} className="min-w-0 text-center">
-              <div className="flex h-28 items-end justify-center gap-1 border-b border-slate-200 px-1">
-                <span
-                  className="w-3 rounded-t bg-violet-600 sm:w-4"
-                  style={{ height: `${barHeight(income)}%` }}
-                  title={`Income ${currencyAmount(income, currency)}`}
-                />
-                {!feesOnly && <span
-                  className="w-3 rounded-t bg-rose-500 sm:w-4"
-                  style={{ height: `${barHeight(point.expenses)}%` }}
-                  title={`Expenses ${currencyAmount(point.expenses, currency)}`}
-                />}
-              </div>
-              <p className="mt-2 text-xs font-semibold text-slate-700">{monthLabel}</p>
-              <p className="mt-1 truncate text-[10px] tabular-nums text-slate-500" title={currencyAmount(income, currency)}>
-                {currencyAmount(income, currency)}
-              </p>
-            </div>
-          );
-        })}
-      </div>
-    </section>
-  );
 }
 
 function ShortcutCard({
