@@ -211,7 +211,7 @@ export default async function ParentPortalPage() {
             </section>
 
             <section id="progress" className="space-y-4">
-              <SectionHeading title="Academic progress" description="Only published results are included." />
+              <SectionHeading title="Academic progress" />
               {results.length ? (
                 <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                   <div className="overflow-x-auto">
@@ -283,9 +283,6 @@ export default async function ParentPortalPage() {
               ) : (
                 <EmptyState>No fee invoices are available yet.</EmptyState>
               )}
-              {unpaidInvoices.length > 0 && (
-                <p className="text-xs text-slate-500">Amounts show invoice totals after discount; recorded payments may change the remaining balance.</p>
-              )}
             </section>
 
             <section id="attendance" className="space-y-4">
@@ -335,11 +332,11 @@ function SummaryCard({
   );
 }
 
-function SectionHeading({ title, description }: { title: string; description: string }) {
+function SectionHeading({ title, description }: { title: string; description?: string }) {
   return (
     <header>
       <h2 className="text-xl font-bold text-slate-950">{title}</h2>
-      <p className="mt-1 text-sm text-slate-500">{description}</p>
+      {description && <p className="mt-1 text-sm text-slate-500">{description}</p>}
     </header>
   );
 }

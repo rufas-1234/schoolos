@@ -840,7 +840,7 @@ export default async function ExamAnalyticsPage({
 
           {reportView === "overview" && (
             <div className="grid gap-5 xl:grid-cols-2">
-              <AnalyticsPanel title="Grade distribution" description="Complete overall results grouped by the selected grading scale.">
+              <AnalyticsPanel title="Grade distribution">
                 {distribution.length && scores.length ? (
                   <div className="space-y-3">
                     {distribution.map((item) => (
@@ -855,7 +855,7 @@ export default async function ExamAnalyticsPage({
                   </div>
                 ) : <p className="text-sm text-slate-500">No complete scores are available for this selection.</p>}
               </AnalyticsPanel>
-              <AnalyticsPanel title="Class highlights" description="Best-performing class means; use Class comparison for the full table.">
+              <AnalyticsPanel title="Class highlights">
                 {classComparisonRows.length ? (
                   <div className="space-y-3">
                     {classComparisonRows.slice(0, 5).map((item) => (
@@ -870,7 +870,7 @@ export default async function ExamAnalyticsPage({
                   </div>
                 ) : <p className="text-sm text-slate-500">No active class enrollments match these filters.</p>}
               </AnalyticsPanel>
-              <AnalyticsPanel title="Section highlights" description="Section means use complete overall student results only.">
+              <AnalyticsPanel title="Section highlights">
                 {sectionComparisonRows.length ? (
                   <div className="space-y-3">
                     {sectionComparisonRows.slice(0, 5).map((item) => (
@@ -885,7 +885,7 @@ export default async function ExamAnalyticsPage({
                   </div>
                 ) : <p className="text-sm text-slate-500">No active section enrollments match these filters.</p>}
               </AnalyticsPanel>
-              <AnalyticsPanel title="Subject highlights" description="Subject mean uses students with a recorded numeric mark.">
+              <AnalyticsPanel title="Subject highlights">
                 {subjectHighlightRows.length ? (
                   <div className="space-y-3">
                     {subjectHighlightRows.slice(0, 5).map((item) => (
@@ -904,7 +904,7 @@ export default async function ExamAnalyticsPage({
           )}
 
           {reportView === "classes" && (
-            <AnalyticsPanel title="Overall class comparison" description={`Weighted overall mean for each class across its sections. Complete results only; ${passMark === null ? "the exam type has no overall pass threshold." : `the overall pass threshold is ${passMark}%.`}`}>
+            <AnalyticsPanel title="Overall class comparison">
               {classComparisonRows.length ? (
                 <div className="overflow-x-auto">
                   <table className="print-report-table w-full min-w-[920px] border-collapse text-left text-sm">
@@ -929,7 +929,7 @@ export default async function ExamAnalyticsPage({
           )}
 
           {reportView === "sections" && (
-            <AnalyticsPanel title="Class section / stream comparison" description={`Compare weighted overall means for every section. Incomplete results are excluded; ${passMark === null ? "no overall pass threshold is configured." : `the overall pass threshold is ${passMark}%.`}`}>
+            <AnalyticsPanel title="Class section / stream comparison">
               {sectionComparisonRows.length ? (
                 <div className="overflow-x-auto">
                   <table className="print-report-table w-full min-w-[980px] border-collapse text-left text-sm">
@@ -953,7 +953,7 @@ export default async function ExamAnalyticsPage({
           )}
 
           {reportView === "subjects" && (
-            <AnalyticsPanel title="Subject performance and coverage" description="Scores are normalized to percentages so subjects with different maximum marks can be compared. Highest grade follows the selected grading scale.">
+            <AnalyticsPanel title="Subject performance and coverage">
               {subjectPerformance.length ? (
                 <div className="overflow-x-auto">
                   <table className="print-report-table w-full min-w-[980px] border-collapse text-left text-sm">
@@ -982,9 +982,6 @@ export default async function ExamAnalyticsPage({
           {reportView === "students" && (
             <AnalyticsPanel
               title={requestedStudentId ? "Student result detail" : selectedExam?.allowRanking ? "Student rankings across the selected cohort" : "Student performance"}
-              description={selectedExam?.allowRanking
-                ? "Overall positions use competition ranking across the selected classes and sections; subject positions are calculated within each class."
-                : "This grading scale has ranking disabled; student rows are sorted alphabetically. Incomplete results are not ranked."}
             >
               {studentResultRows.length ? (
                 <div className="overflow-x-auto">
@@ -1045,12 +1042,12 @@ export default async function ExamAnalyticsPage({
           {reportView === "attendance" && (
             <>
               <section aria-label="Exam attendance summary" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 print:grid-cols-4">
-                <MetricCard label="Expected subject sessions" value={String(attendanceSummary.expectedSessions)} detail="Not-applicable sessions are excluded" />
-                <MetricCard label="Recorded" value={String(attendanceSummary.recordedSessions)} detail="Includes present, late, excused, absent, X, and Y" />
+                <MetricCard label="Expected subject sessions" value={String(attendanceSummary.expectedSessions)} />
+                <MetricCard label="Recorded" value={String(attendanceSummary.recordedSessions)} />
                 <MetricCard label="Pending records" value={String(attendanceSummary.pendingSessions)} detail="Expected sessions with no recorded status" />
                 <MetricCard label="Recording coverage" value={displayScore(attendanceSummary.coveragePercent)} detail="Recorded / expected sessions" />
               </section>
-              <AnalyticsPanel title="Exam attendance by class and section" description="X and Y are recorded separately and are not counted as present. Not-applicable sessions are excluded from coverage.">
+              <AnalyticsPanel title="Exam attendance by class and section">
                 {attendancePerformanceRows.length ? (
                   <div className="overflow-x-auto">
                     <table className="print-report-table w-full min-w-[1040px] border-collapse text-left text-sm">
@@ -1080,7 +1077,6 @@ export default async function ExamAnalyticsPage({
           {reportView === "trends" && (
             <AnalyticsPanel
               title={requestedStudentId ? "Student and cohort performance trend" : "Academic-year performance trend"}
-              description={`Published examinations in ${selectedExam?.yearName}; each student's mean is calculated from that class's same subject set and assessment weights.`}
             >
               {performanceTrend.length ? (
                 <div className="overflow-x-auto">
@@ -1103,21 +1099,18 @@ export default async function ExamAnalyticsPage({
             </AnalyticsPanel>
           )}
 
-          <p className="text-xs text-slate-500">
-            Results use published marks only. Incomplete overall results are excluded from overall means and ranks; subject summaries use numeric scores entered for that subject.
-          </p>
         </section>
       )}
     </main>
   );
 }
 
-function MetricCard({ label, value, detail }: { label: string; value: string; detail: string }) {
+function MetricCard({ label, value, detail }: { label: string; value: string; detail?: string }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4">
       <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
       <p className="mt-2 text-2xl font-bold tabular-nums text-slate-950">{value}</p>
-      <p className="mt-1 text-xs text-slate-500">{detail}</p>
+      {detail && <p className="mt-1 text-xs text-slate-500">{detail}</p>}
     </div>
   );
 }
@@ -1137,18 +1130,15 @@ function ScoreBar({ value }: { value: number | null }) {
 
 function AnalyticsPanel({
   title,
-  description,
   children,
 }: {
   title: string;
-  description: string;
   children: ReactNode;
 }) {
   return (
     <section className="print-report-panel overflow-hidden rounded-xl border border-slate-200 bg-white">
       <header className="border-b border-slate-100 p-4">
         <h3 className="font-semibold text-slate-900">{title}</h3>
-        <p className="mt-1 text-xs text-slate-500">{description}</p>
       </header>
       <div className="p-4">{children}</div>
     </section>

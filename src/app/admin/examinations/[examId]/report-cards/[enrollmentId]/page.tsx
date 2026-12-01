@@ -477,7 +477,6 @@ export default async function ReportCardPage({
             <article className="exam-report-summary-card rounded-xl border border-amber-200 bg-amber-50 p-3">
               <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">Outstanding fee balance</p>
               <p className="mt-1 text-xl font-bold text-slate-950">{record.schoolCurrency} {(feeBalanceMinor / 100).toFixed(2)}</p>
-              <p className="mt-1 text-xs text-slate-600">Includes applicable overdue fines and payments net of reversals.</p>
             </article>
           )}
         </section>

@@ -967,7 +967,6 @@ export default async function StudentPortalPage({
               <section className="space-y-4">
                 <SectionHeading
                   title="Annual progress report cards"
-                  description="Published results across years, for linked students only."
                 />
                 {visibleAnnualProgressReports.length ? (
                   <div className="space-y-5">
@@ -1232,7 +1231,6 @@ export default async function StudentPortalPage({
                         <strong className="text-slate-950">{currency} {(values.balance / 100).toFixed(2)}</strong>
                       </div>)}
                     </section>
-                    <footer className="border-t border-slate-200 pt-3 text-xs text-slate-500">This statement includes generated school invoices and recorded payments. Contact the school office if you believe an entry is incorrect.</footer>
                   </article>
                 );
               })}
@@ -1614,11 +1612,11 @@ function SummaryCard({
   );
 }
 
-function SectionHeading({ title, description }: { title: string; description: string }) {
+function SectionHeading({ title, description }: { title: string; description?: string }) {
   return (
     <header>
       <h2 className="text-xl font-bold text-slate-950">{title}</h2>
-      <p className="mt-1 text-sm text-slate-500">{description}</p>
+      {description && <p className="mt-1 text-sm text-slate-500">{description}</p>}
     </header>
   );
 }

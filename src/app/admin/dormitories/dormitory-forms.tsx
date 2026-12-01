@@ -10,6 +10,7 @@ import {
   type DormitoryActionState,
 } from "./actions";
 import { SearchableSelect } from "@/components/searchable-select";
+import { RequiredMark } from "@/components/required-mark";
 
 type Option = { id: number; label: string };
 
@@ -29,22 +30,23 @@ function SubmitButton({ pending, label, disabled = false }: { pending: boolean; 
 
 export function DormitoryForm({ branches }: { branches: Option[] }) {
   const [state, action, pending] = useActionState<DormitoryActionState, FormData>(createDormitory, {});
-  return <form action={action} className="space-y-3">
-    <label className="block text-sm font-medium">Dormitory name
-      <input name="name" required maxLength={120} className="mt-1 h-10 w-full max-w-md rounded-lg border px-3" />
+  const inputClass = "w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:ring-2 focus:ring-violet-100";
+  return <form action={action} className="space-y-4">
+    <label className="block space-y-1.5 text-sm font-medium text-slate-700">Dormitory name <RequiredMark />
+      <input name="name" required maxLength={120} placeholder="e.g. North residence" className={inputClass} />
     </label>
-    <div className="grid gap-3 sm:grid-cols-2">
-      <div className="max-w-md"><SearchableSelect label="Branch" name="branchId"
+    <div className="grid gap-4 sm:grid-cols-2">
+      <SearchableSelect label="Branch" name="branchId"
         options={[{ value: "", label: "All branches" }, ...branches.map((branch) => ({ value: String(branch.id), label: branch.label }))]}
-        placeholder="Search branches..." /></div>
-      <label className="block text-sm font-medium">Residents
-        <select name="genderPolicy" defaultValue="mixed" className="mt-1 h-10 w-full max-w-md rounded-lg border bg-white px-3">
+        placeholder="Search branches..." inputClassName={`${inputClass} pr-10`} />
+      <label className="block space-y-1.5 text-sm font-medium text-slate-700">Residents <RequiredMark />
+        <select name="genderPolicy" defaultValue="mixed" className={inputClass}>
           <option value="mixed">Mixed</option><option value="male">Male</option><option value="female">Female</option>
         </select>
       </label>
     </div>
-    <label className="block text-sm font-medium">Description
-      <textarea name="description" rows={2} maxLength={1000} className="mt-1 w-full max-w-xl rounded-lg border px-3 py-2" />
+    <label className="block space-y-1.5 text-sm font-medium text-slate-700">Description <span className="font-normal text-slate-500">(optional)</span>
+      <textarea name="description" rows={3} maxLength={1000} placeholder="Add any useful details about this dormitory." className={`${inputClass} min-h-24 resize-y`} />
     </label>
     <Feedback state={state} /><SubmitButton pending={pending} label="Add dormitory" />
   </form>;

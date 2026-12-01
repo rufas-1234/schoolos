@@ -642,7 +642,6 @@ export async function FinanceOverviewPage({
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-bold uppercase tracking-wide text-slate-700">Cash and bank position</h3>
-                  <p className="mt-1 text-xs text-slate-500">Opening balances plus approved activity and completed transfers.</p>
                 </div>
                 <Link href="/admin/accounts?section=bank" className="text-sm font-semibold text-violet-700">Manage bank accounts</Link>
               </div>
@@ -662,11 +661,6 @@ export async function FinanceOverviewPage({
             </section>
           )}
 
-          <p className="text-xs leading-relaxed text-slate-500">
-            {mode === "fees"
-              ? "Fee totals subtract reversals. Outstanding balances include unpaid invoice amounts and any applicable fines."
-              : "Fee totals subtract reversals. Operating income and expenses include approved transactions only; fee receipts are shown separately to avoid double counting."}
-          </p>
         </section>
 
         {canManageAccounts && reviewCount > 0 && (
@@ -820,7 +814,6 @@ function FinanceTrendChart({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h4 className="font-semibold text-slate-900">{feesOnly ? "Six-month fee collection trend" : "Six-month income and expense trend"}</h4>
-          <p className="mt-1 text-xs text-slate-500">{feesOnly ? "Net fee receipts after reversals." : "Income is net fee receipts plus other approved income."}</p>
         </div>
         <div className="flex flex-wrap gap-3 text-xs font-medium text-slate-600">
           <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-violet-600" />Income</span>

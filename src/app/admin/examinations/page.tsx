@@ -645,29 +645,29 @@ export default async function ExaminationsPage({
     classSection.academicYearId === assessment.academicYearId,
   ));
   const assessmentFilterForm = (formSection: "schedule" | "attendance" | "marks") => (
-    <SmartFilterForm method="get" action="/admin/examinations" className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+    <SmartFilterForm method="get" action="/admin/examinations" className="grid min-w-0 gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       <input type="hidden" name="section" value={formSection} />
-      <label className="min-w-0 text-sm font-medium">Search
-        <input type="search" name="search" defaultValue={search} maxLength={120} placeholder="Exam, class, subject" className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100" />
+      <label className="block min-w-0 space-y-1.5 text-sm font-medium text-slate-700">Search
+        <input type="search" name="search" defaultValue={search} maxLength={120} placeholder="Exam, class, subject" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:ring-2 focus:ring-violet-100" />
       </label>
       <SearchableSelect label="Branch" name="branchId" defaultValue={branchFilter?.toString() ?? ""}
         options={[{ value: "", label: "All branches" }, ...branches.map((branch) => ({ value: String(branch.id), label: branch.name }))]}
-        placeholder="Search branches..." />
+        placeholder="Search branches..." inputClassName="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 pr-10 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:ring-2 focus:ring-violet-100" />
       <SearchableSelect label="Exam" name="examId" defaultValue={examFilter?.toString() ?? ""}
         options={[{ value: "", label: "All exams" }, ...exams.map((exam) => ({ value: String(exam.id), label: exam.name }))]}
-        placeholder="Search exams..." />
+        placeholder="Search exams..." inputClassName="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 pr-10 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:ring-2 focus:ring-violet-100" />
       <SearchableSelect label="Class" name="classLevelId" defaultValue={classFilter?.toString() ?? ""}
         options={[{ value: "", label: "All classes" }, ...classOptions.map((classLevel) => ({ value: String(classLevel.id), label: classLevel.name }))]}
-        placeholder="Search classes..." />
+        placeholder="Search classes..." inputClassName="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 pr-10 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:ring-2 focus:ring-violet-100" />
       <SearchableSelect label="Section" name="sectionId" defaultValue={sectionFilter?.toString() ?? ""}
         options={[{ value: "", label: "All sections" }, ...sectionOptions.filter((classSection) => !classFilter || classSection.classLevelId === classFilter).map((classSection) => ({ value: String(classSection.id), label: classSection.name }))]}
-        placeholder="Search sections..." />
+        placeholder="Search sections..." inputClassName="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 pr-10 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:ring-2 focus:ring-violet-100" />
       <SearchableSelect label="Subject" name="subjectId" defaultValue={subjectFilter?.toString() ?? ""}
         options={[{ value: "", label: "All subjects" }, ...subjectOptions.map((subject) => ({ value: String(subject.id), label: subject.name }))]}
-        placeholder="Search subjects..." />
-      <div className="flex items-end gap-2">
-        <button className="rounded-lg bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white">Search</button>
-        <Link href={`/admin/examinations?section=${formSection}`} className="rounded-lg border px-4 py-2.5 text-sm font-semibold text-slate-700">Reset</Link>
+        placeholder="Search subjects..." inputClassName="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 pr-10 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:ring-2 focus:ring-violet-100" />
+      <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-3 xl:col-span-1">
+        <button className="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-800">Search</button>
+        <Link href={`/admin/examinations?section=${formSection}`} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">Reset</Link>
       </div>
     </SmartFilterForm>
   );
@@ -788,14 +788,14 @@ export default async function ExaminationsPage({
       )}
 
       {section === "marks" && (
-        <section className="space-y-4">
+        <section className="min-w-0 space-y-5">
           <div>
             <h2 className="text-xl font-bold text-slate-950">Marks register</h2>
             <p className="mt-1 text-sm text-slate-500">Filter by branch, exam, class, section, or subject; open a roster to enter or review marks.</p>
             {!isManager && <p className="mt-1 text-sm text-violet-700">Only assigned subjects are shown. Ask an administrator for exam setup or Results publish access to see more.</p>}
           </div>
           {assessmentFilterForm("marks")}
-          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
             <table className="w-full min-w-[860px] text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-3">Date</th><th className="p-3">Branch</th><th className="p-3">Exam</th><th className="p-3">Class</th><th className="p-3">Subject</th><th className="p-3">Maximum marks</th><th className="p-3">Marks entered</th><th className="p-3">Status</th><th className="p-3">Action</th></tr></thead>
               <tbody>{marksPageAssessments.map((row) => {

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { CheckCheck } from "lucide-react";
 import { AdminDeleteButton } from "@/components/admin-data-table";
 import { SearchableSelect } from "@/components/searchable-select";
+import { RequiredMark } from "@/components/required-mark";
 import { PAGE_SIZE_OPTIONS } from "@/components/pagination-utils";
 import {
   createExamType,
@@ -260,24 +261,30 @@ export function DeleteExaminationForm({
 
 export function CreateExamTypeForm({ branches }: { branches: Array<{ id: number; name: string }> }) {
   const [state, action, pending] = useActionState<ExaminationActionState, FormData>(createExamType, {});
+  const inputClass = "w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:ring-2 focus:ring-violet-100";
   return (
-    <form action={action} className="mx-auto w-full max-w-3xl space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
-      <h2 className="text-lg font-bold text-slate-900">Create exam type</h2>
-      <div className="grid gap-3 sm:grid-cols-2">
+    <form action={action} className="w-full max-w-5xl space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+      <div>
+        <h2 className="text-lg font-bold text-slate-900">Create exam type</h2>
+        <p className="mt-1 text-sm text-slate-600">Set the exam name, branch, and passing threshold for reports.</p>
+      </div>
+      <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <label className="block space-y-1.5 text-sm font-medium text-slate-700">Exam name <RequiredMark />
+          <input required name="name" maxLength={120} className={inputClass} placeholder="First Term" />
+        </label>
         <SearchableSelect label="Branch" name="branchId" defaultValue=""
           options={[{ value: "", label: "All branches" }, ...branches.map((branch) => ({ value: String(branch.id), label: branch.name }))]}
-          placeholder="Search branches..." />
-        <label className="block text-sm font-medium sm:col-span-2">Exam name
-          <input required name="name" maxLength={120} className="mt-1 h-10 w-full max-w-xl rounded-lg border border-slate-200 px-3 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100" placeholder="First Term" />
-        </label>
-        <label className="block text-sm font-medium">Average passing mark
-          <input required type="number" min="0" max="100" step="0.01" name="averageMark" defaultValue="0" className="mt-1 h-10 w-full max-w-48 rounded-lg border border-slate-200 px-3 text-sm tabular-nums outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100" />
+          placeholder="Search branches..." inputClassName={`${inputClass} pr-10`} />
+        <label className="block space-y-1.5 text-sm font-medium text-slate-700">Average passing mark <RequiredMark />
+          <input required type="number" min="0" max="100" step="0.01" name="averageMark" defaultValue="0" className={`${inputClass} tabular-nums`} placeholder="0" />
         </label>
       </div>
-      <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="averagePassing" /> Use as the school&apos;s average-passing examination</label>
+      <label className="flex items-start gap-2.5 text-sm text-slate-700"><input type="checkbox" name="averagePassing" className="mt-0.5 h-4 w-4 accent-violet-700" /> <span>Use as the school&apos;s average-passing examination</span></label>
       <p className="text-xs text-slate-500">Exam types store a passing threshold; grades use the scale selected for each exam.</p>
-      <SubmitButton pending={pending}>Save exam type</SubmitButton>
-      <Feedback state={state} />
+      <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-end">
+        <Feedback state={state} />
+        <SubmitButton pending={pending}>Save exam type</SubmitButton>
+      </div>
     </form>
   );
 }

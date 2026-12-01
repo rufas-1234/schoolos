@@ -345,10 +345,9 @@ export default async function StudentBehaviorReportsPage({
         />}
         {report === "incidents" && <RankTable
           headings={["Rank", "Incident type", "Incidents", "Students affected", "Low", "Moderate", "Serious"]}
-          empty="No incident records match these filters. Positive conduct entries are excluded from incident rankings."
+          empty="No incident records match these filters."
           rows={incidentRanks.map((item, index) => [index + 1, item.name, item.incidents, item.studentsAffected, item.low, item.moderate, item.serious])}
         />}
-        <p className="print:hidden text-xs text-slate-500">Students are grouped by their enrollment in the selected academic year. Class and section averages include students with at least one matching behavior record.</p>
       </section>
     </main>
   );

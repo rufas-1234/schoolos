@@ -657,7 +657,6 @@ export default async function FeeReportsPage({
 
         <ReportTable
           title="Payment report"
-          description={`Payments recorded ${from} through ${to} in ${school?.timezone ?? "UTC"} local time.`}
           empty="No payments were recorded during this date range."
           headings={["Student", "Class / section", "Fee type", "Date", "Method", "Payment", "Reversed", "Fine", "Receipt"]}
           hasRows={payments.length > 0}
@@ -683,7 +682,6 @@ export default async function FeeReportsPage({
 
         <ReportTable
           title="Reversals and refunds"
-          description={`Reversals recorded ${from} through ${to}.`}
           empty="No payment reversals or refunds were recorded during this date range."
           headings={["Student", "Class / section", "Date", "Type", "Amount", "Reason", "Receipt"]}
           hasRows={reversals.length > 0}
@@ -707,7 +705,6 @@ export default async function FeeReportsPage({
 
         <ReportTable
           title="Invoice totals by fee type"
-          description="Invoice totals for the selected date range. Fee types without invoices show zero."
           empty="No invoices match the selected filters."
           headings={["Fee type", "Invoices", "Amount due", "Amount paid", "Balance"]}
           hasRows={feeTypeSummary.length > 0}
@@ -728,7 +725,6 @@ export default async function FeeReportsPage({
         </ReportTable>
         <ReportTable
           title="Invoice payment status report"
-          description={`Invoices issued or due ${from} to ${to}${requestedStatus ? ` (${requestedStatus === "paid" ? "paid" : requestedStatus === "partial" ? "partially paid" : "unpaid"})` : ""}. Balances include late fines.`}
           empty={`No ${requestedStatus ? `${requestedStatus} ` : ""}invoices were issued or are due in this date range.`}
           headings={["Student", "Class / section", "Fee type", "Due date", "Paid", "Balance", "Status"]}
           hasRows={filteredInvoices.length > 0}
@@ -761,7 +757,6 @@ export default async function FeeReportsPage({
         </header>
         <ReportTable
           title="Filtered invoices"
-          description={`${selectedStatusLabel} invoices matching the selected report filters.`}
           empty="No invoices match the selected filters."
           headings={["Student", "Class / section", "Fee type", "Due date", "Amount due", "Paid", "Balance", "Status"]}
           hasRows={filteredInvoices.length > 0}
@@ -781,7 +776,6 @@ export default async function FeeReportsPage({
         </ReportTable>
         <ReportTable
           title="Invoice totals by payment status"
-          description="Totals are calculated from invoices matching the selected report filters."
           empty="No invoices match the selected filters."
           headings={["Payment status", "Invoices", "Amount due", "Amount paid", "Balance"]}
           hasRows={invoiceStatusTotals.size > 0}
@@ -817,7 +811,6 @@ function SummaryCard({ label, value }: { label: string; value: string }) {
 
 function ReportTable({
   title,
-  description,
   headings,
   empty,
   hasRows,
@@ -825,7 +818,6 @@ function ReportTable({
   children,
 }: {
   title: string;
-  description: string;
   headings: string[];
   empty: string;
   hasRows: boolean;
@@ -836,7 +828,6 @@ function ReportTable({
     <section className="print-report-panel overflow-hidden rounded-2xl border border-slate-200 bg-white print:overflow-visible print:break-inside-avoid">
       <div className="p-5">
         <h2 className="font-semibold text-slate-900">{title}</h2>
-          <p className="print:hidden mt-1 text-sm text-slate-500">{description}</p>
       </div>
       {hasRows ? (
         <div className="overflow-x-auto print:overflow-visible">

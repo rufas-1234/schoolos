@@ -379,7 +379,6 @@ function ProgressCard({
           <article className="exam-report-summary-card rounded-lg border border-amber-200 bg-amber-50 p-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">Outstanding fee balance</p>
             <strong className="mt-1 block text-lg text-slate-950">{currency} {(feeBalanceMinor / 100).toFixed(2)}</strong>
-            <p className="mt-1 text-xs text-slate-600">Includes overdue fines and payments net of reversals.</p>
           </article>
         )}
       </section>
@@ -1195,9 +1194,8 @@ export default async function ExaminationReportPage({
                     ))
                   )}
                   {reportResults.length === 0 && <p className="rounded-xl border border-dashed p-6 text-center text-sm text-slate-500 print:hidden">No enrolled students are available for this selection.</p>}
-                  {reportResults.length > 0 && reportResults.every((row) => !row.complete) && <p className="rounded-xl border border-dashed p-6 text-center text-sm text-slate-500 print:hidden">No complete result cards are available. Incomplete exam records are excluded.</p>}
+                  {reportResults.length > 0 && reportResults.every((row) => !row.complete) && <p className="rounded-xl border border-dashed p-6 text-center text-sm text-slate-500 print:hidden">No complete result cards are available.</p>}
                   <div className="print:hidden flex flex-wrap gap-3 rounded-xl border border-slate-200 bg-white p-4">
-                    <p className="w-full text-sm text-slate-600">Bulk printing includes only students with complete published marks. Choose a student for an individual card.</p>
                     {reportResults.filter((row) => row.complete).map((row) => (
                       <Link key={row.enrollmentId} href={reportUrl(reportType, { examId: examDetails.id, classId: examClass.id, enrollmentId: row.enrollmentId })} className="rounded-lg border px-3 py-2 text-xs font-semibold text-violet-800">{row.name} · Print individually</Link>
                     ))}

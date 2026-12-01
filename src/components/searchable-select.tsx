@@ -26,6 +26,7 @@ export function SearchableSelect({
   disabled = false,
   onValueChange,
   hidden = false,
+  inputClassName,
 }: {
   label: string;
   name: string;
@@ -38,6 +39,7 @@ export function SearchableSelect({
   disabled?: boolean;
   onValueChange?: (value: string) => void;
   hidden?: boolean;
+  inputClassName?: string;
 }) {
   const listId = useId();
   const initialValue = options.some((option) => option.value === defaultValue) ? defaultValue : "";
@@ -235,7 +237,7 @@ export function SearchableSelect({
           setOpen(true);
           onValueChange?.("");
         }}
-        className="cloudflare-search-input w-full rounded-md border border-[#d9d9d9] bg-white px-3 py-2 pr-10 text-[13px] text-[#202124] outline-none placeholder:text-[#777] focus:border-[#a6a6a6] focus:ring-2 focus:ring-[#f3f3f3] disabled:cursor-not-allowed disabled:opacity-60"
+        className={inputClassName ?? "cloudflare-search-input w-full rounded-md border border-[#d9d9d9] bg-white px-3 py-2 pr-10 text-[13px] text-[#202124] outline-none placeholder:text-[#777] focus:border-[#a6a6a6] focus:ring-2 focus:ring-[#f3f3f3] disabled:cursor-not-allowed disabled:opacity-60"}
       />
       <button
         type="button"

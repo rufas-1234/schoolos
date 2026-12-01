@@ -608,7 +608,6 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
         {section === "profit" && (
           <div className="space-y-4">
             <div className="print:hidden"><ProfitLossFilters from={from} to={to} /></div>
-            <p className="text-xs text-slate-500">P&amp;L uses approved activity and fee receipts net of refunds; pending and test items are excluded.</p>
             {hasDemoProfitTransactions && <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">Demo test records appear in totals but are not real income or expenses.</p>}
             {pnlSummaries.map((summary) => (
               <section key={summary.code} className="space-y-3">
@@ -622,7 +621,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
                 </div>
                 <div className="grid gap-4 xl:grid-cols-2">
                   <SummaryTable title="Income statement" rows={[
-                    { label: "School fee receipts (net of reversals)", value: displayCurrency(summary.netFees, summary.code) },
+                    { label: "School fee receipts", value: displayCurrency(summary.netFees, summary.code) },
                     ...sumByAccount(summary.incomeRows).map((row) => ({ label: `${row.code} · ${row.name}`, value: displayCurrency(row.total, summary.code) })),
                     { label: "Total income", value: displayCurrency(summary.incomeTotal, summary.code), strong: true },
                   ]} />
@@ -901,7 +900,6 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
                   </div>
                 </section>
               ))}
-              <p className="print:hidden text-xs text-slate-500">Selected-date totals use approved activity. Filters affect only the register and CSV; fees are separate.</p>
               {hasDemoReportTransactions && <p className="print:hidden rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">Demo test records appear in the register and totals as examples, not real transactions.</p>}
               <div className="print:hidden">
                 <TransactionTable
@@ -947,7 +945,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
                       {summary.code} · {currencyNames.get(summary.code) ?? summary.code}
                     </h3>
                     <SummaryTable title="Income by category" rows={[
-                      { label: "School fee receipts (net of reversals)", value: displayCurrency(summary.netFees, summary.code) },
+                      { label: "School fee receipts", value: displayCurrency(summary.netFees, summary.code) },
                       ...sumByAccount(summary.incomeRows).map((row) => ({ label: `${row.code} · ${row.name}`, value: displayCurrency(row.total, summary.code) })),
                     ]} />
                     <SummaryTable title="Expenses by category" rows={sumByAccount(summary.expenseRows).map((row) => ({
