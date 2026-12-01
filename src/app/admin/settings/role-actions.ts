@@ -609,6 +609,11 @@ export async function createCaretakerRoles(
       description: "Manage library books, memberships, and book lending.",
       permissionKey: "library.manage",
     },
+    {
+      name: "Club Coordinator",
+      description: "Manage school clubs, student memberships, advisors, and leadership.",
+      permissionKey: "clubs.manage",
+    },
   ] as const;
   const created: string[] = [];
   const updated: string[] = [];

@@ -9,6 +9,7 @@ export const subscriptionModules = [
   { key: "library", label: "Library", permissions: ["library.manage"] },
   { key: "dormitories", label: "Dormitories", permissions: ["dormitories.manage"] },
   { key: "transport", label: "Transport", permissions: ["transport.manage"] },
+  { key: "clubs", label: "Clubs", permissions: ["clubs.manage"] },
 ] as const;
 
 export type SubscriptionModuleKey = (typeof subscriptionModules)[number]["key"];

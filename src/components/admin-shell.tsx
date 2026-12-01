@@ -16,6 +16,7 @@ import {
   CalendarDays,
   CircleHelp,
   CircleDollarSign,
+  Trophy,
   ChartNoAxesCombined,
   ChevronDown,
   ChevronLeft,
@@ -268,6 +269,19 @@ const navigation: NavigationItem[] = [
     ],
   },
   {
+    href: "/admin/clubs",
+    label: "Clubs",
+    icon: Trophy,
+    permission: "clubs.manage",
+    children: [
+      { id: "clubs-overview", label: "Clubs overview", href: "/admin/clubs", matchQuery: { key: "section", value: null } },
+      { id: "clubs-register", label: "Club register", href: "/admin/clubs?section=clubs", matchPath: "/admin/clubs", matchQuery: { key: "section", value: "clubs" } },
+      { id: "clubs-members", label: "Student memberships", href: "/admin/clubs?section=members", matchPath: "/admin/clubs", matchQuery: { key: "section", value: "members" } },
+      { id: "clubs-leadership", label: "Club leadership", href: "/admin/clubs?section=leadership", matchPath: "/admin/clubs", matchQuery: { key: "section", value: "leadership" } },
+      { id: "clubs-reports", label: "Reports", href: "/admin/clubs?section=reports", matchPath: "/admin/clubs", matchQuery: { key: "section", value: "reports" } },
+    ],
+  },
+  {
     href: "/admin/inventory",
     label: "Inventory",
     icon: PackageOpen,
@@ -336,7 +350,7 @@ const navigationGroups = [
   { label: "Home", labels: ["Overview"] },
   { label: "Teaching & learning", labels: ["Calendar", "Academics", "Student Info", "Examinations"] },
   { label: "People", labels: ["Human resources", "Users", "Certificates", "My leave", "Behavior"] },
-  { label: "School operations", labels: ["Finance overview", "Accounts", "Fees", "Inventory", "Library", "Dormitories", "Transport", "Letters & notices"] },
+  { label: "School operations", labels: ["Finance overview", "Accounts", "Fees", "Inventory", "Library", "Dormitories", "Transport", "Clubs", "Letters & notices"] },
   { label: "Configuration", labels: ["System", "School profile"] },
 ];
 

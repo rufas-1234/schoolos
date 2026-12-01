@@ -229,6 +229,9 @@ export default async function UserRolesPage({
   const libraryCaretakerRole = schoolRoles.find((role) =>
     role.name === "Library Caretaker" && permissionsByRole.get(role.id)?.includes("library.manage"),
   );
+  const clubCoordinatorRole = schoolRoles.find((role) =>
+    role.name === "Club Coordinator" && permissionsByRole.get(role.id)?.includes("clubs.manage"),
+  );
 
   return (
     <div className="space-y-7">
@@ -337,12 +340,12 @@ export default async function UserRolesPage({
         },
         {
           id: "caretaker-roles",
-          label: "Caretaker roles & accounts",
-          description: "Set up limited-access dormitory and library roles, then provision accounts for existing staff profiles.",
+          label: "Module roles & accounts",
+          description: "Set up limited-access dormitory, library, and clubs roles, then provision accounts for existing staff profiles.",
           content: (
             <div className="space-y-4">
               <CaretakerRolesSetupForm />
-              <div className="grid gap-3 md:grid-cols-2">
+              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                 <section className="rounded-xl border border-slate-200 bg-white p-4">
                   <h3 className="font-semibold text-slate-900">Dormitory caretaker</h3>
                   <p className="mt-1 text-sm text-slate-500">Access to dormitory setup, room assignments, and reports.</p>
@@ -352,6 +355,16 @@ export default async function UserRolesPage({
                       Create caretaker account
                     </Link>
                   ) : <p className="mt-3 text-xs text-amber-700">Set up caretaker roles to continue.</p>}
+                </section>
+                <section className="rounded-xl border border-slate-200 bg-white p-4">
+                  <h3 className="font-semibold text-slate-900">Club coordinator</h3>
+                  <p className="mt-1 text-sm text-slate-500">Manage club registers, student membership, advisors, and leadership.</p>
+                  {clubCoordinatorRole ? (
+                    <Link href={`/admin/users/roles?section=create-account&roleId=${clubCoordinatorRole.id}`}
+                      className="mt-3 inline-flex rounded-lg bg-violet-700 px-3 py-2 text-sm font-semibold text-white">
+                      Create coordinator account
+                    </Link>
+                  ) : <p className="mt-3 text-xs text-amber-700">Set up module roles to continue.</p>}
                 </section>
                 <section className="rounded-xl border border-slate-200 bg-white p-4">
                   <h3 className="font-semibold text-slate-900">Library caretaker</h3>

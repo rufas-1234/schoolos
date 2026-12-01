@@ -484,6 +484,13 @@
       "when": 1796071196233,
       "tag": "0068_mixed_richard_fisk",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "5",
+      "when": 1796090236502,
+      "tag": "0069_school_clubs",
+      "breakpoints": true
     }
   ]
 }

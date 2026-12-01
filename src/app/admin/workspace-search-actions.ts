@@ -48,6 +48,8 @@ import {
   transportFeeMasters,
   transportAssignments,
   schoolCommunications,
+  schoolClubs,
+  schoolClubMemberships,
   user,
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
@@ -83,6 +85,7 @@ const workspacePermissions = [
   "dashboard.view",
   "roles.manage",
   "communications.manage",
+  "clubs.manage",
 ] as const;
 
 export type WorkspaceSearchResult = {
@@ -90,7 +93,7 @@ export type WorkspaceSearchResult = {
   title: string;
   description: string;
   href: string;
-  category: "Pages" | "Users" | "Students" | "Staff" | "Academics" | "Examinations" | "Inventory" | "Library" | "Dormitories" | "Transport" | "Fees" | "Accounts" | "Communications";
+  category: "Pages" | "Users" | "Students" | "Staff" | "Academics" | "Examinations" | "Inventory" | "Library" | "Dormitories" | "Transport" | "Fees" | "Accounts" | "Communications" | "Clubs";
   searchTerms?: string[];
 };
 
@@ -129,6 +132,7 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
   const canManageInventory = permissions.has("inventory.manage");
   const canManageLibrary = permissions.has("library.manage");
   const canManageDormitories = permissions.has("dormitories.manage");
+  const canManageClubs = permissions.has("clubs.manage");
   const canManageTransport = permissions.has("transport.manage") || permissions.has("school.settings.manage");
   const canManageCommunications = permissions.has("communications.manage") || permissions.has("school.settings.manage") || permissions.has("roles.manage");
   const canManageStudents = permissions.has("students.view");
@@ -330,6 +334,11 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
   if (canManageDormitories) {
     addPage("dormitory-portal", "Dormitory portal", "Dormitory overview, room assignments, and caretaker shortcuts", "/portal/dormitories", ["dormitory caretaker", "boarding", "hostel portal"]);
     addPage("dormitories", "Dormitory management", "Manage school dormitories, rooms, occupancy, and student assignments", "/admin/dormitories", ["hostel", "boarding", "residents", "room assignments"]);
+  }
+  if (canManageClubs) {
+    addPage("school-clubs", "Clubs", "Manage school clubs, student memberships, advisors, and leadership", "/admin/clubs", ["student clubs", "club register", "club leaders", "club membership"]);
+    addPage("school-club-leadership", "Club leadership", "Review and update student club leadership roles", "/admin/clubs?section=leadership", ["chairperson", "club president", "club captain"]);
+    addPage("school-club-reports", "Club reports", "Filtered club and student participation reports", "/admin/clubs?section=reports", ["club report", "club register report"]);
   }
   if (canManageTransport) {
     addPage("transport-overview", "Transport overview", "Manage student transport routes, pickup points, drivers, and term fees", "/admin/transport", ["school transport", "bus routes"]);
@@ -1423,6 +1432,32 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
       ].filter(Boolean).join(" · "),
       href: "/admin/dormitories",
       category: "Dormitories",
+    });
+  }
+
+  if (canManageClubs) {
+    const clubTokens = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+    const [clubMatches, membershipMatches] = await Promise.all([
+      db.select({ id: schoolClubs.id, name: schoolClubs.name, code: schoolClubs.code, category: schoolClubs.category, status: schoolClubs.status })
+        .from(schoolClubs).where(and(eq(schoolClubs.schoolId, context.schoolId), fuzzyTextMatch(clubTokens, schoolClubs.name, schoolClubs.code, schoolClubs.category, schoolClubs.description)))
+        .orderBy(asc(schoolClubs.name)).limit(20),
+      db.select({ id: schoolClubMemberships.id, clubId: schoolClubs.id, clubName: schoolClubs.name, studentName: sql<string>`concat(${students.firstName}, ' ', ${students.lastName})`, admission: students.admissionNumber, leadership: schoolClubMemberships.leadershipTitle, status: schoolClubMemberships.status })
+        .from(schoolClubMemberships).innerJoin(schoolClubs, and(eq(schoolClubs.id, schoolClubMemberships.clubId), eq(schoolClubs.schoolId, context.schoolId)))
+        .innerJoin(students, and(eq(students.id, schoolClubMemberships.studentId), eq(students.schoolId, context.schoolId)))
+        .where(and(eq(schoolClubMemberships.schoolId, context.schoolId), fuzzyTextMatch(clubTokens, schoolClubs.name, schoolClubs.code, students.firstName, students.lastName, students.admissionNumber, schoolClubMemberships.leadershipTitle)))
+        .orderBy(asc(schoolClubs.name), asc(students.lastName)).limit(20),
+    ]);
+    for (const club of clubMatches) results.push({
+      id: `school-club-${club.id}`, title: club.name,
+      description: `Club · ${club.code} · ${club.category} · ${club.status}`,
+      href: `/admin/clubs?section=clubs&search=${encodeURIComponent(club.code)}`, category: "Clubs",
+      searchTerms: [club.code, club.category, club.status],
+    });
+    for (const member of membershipMatches) results.push({
+      id: `school-club-membership-${member.id}`, title: member.studentName,
+      description: `${member.clubName} · ${member.admission ? `Admission ${member.admission} · ` : ""}${member.leadership ?? "Member"} · ${member.status}`,
+      href: `/admin/clubs?section=members&search=${encodeURIComponent(member.admission ?? member.studentName)}`, category: "Clubs",
+      searchTerms: [member.clubName, member.admission ?? "", member.leadership ?? "", member.status],
     });
   }
 
