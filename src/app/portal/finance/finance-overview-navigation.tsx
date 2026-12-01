@@ -67,7 +67,7 @@ export function FinanceOverviewNavigation({
             key={option.href}
             href={option.href}
             aria-current={index === 0 ? "page" : undefined}
-            className={`rounded-full px-4 py-2.5 text-sm font-semibold transition ${index === 0 ? "bg-slate-950 text-white shadow-sm" : "border border-slate-100 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-950"}`}
+            className={`rounded-full px-4 py-2.5 text-sm font-semibold transition ${index === 0 ? "bg-violet-700 text-white shadow-sm" : "border border-slate-100 bg-white text-slate-600 hover:bg-violet-50 hover:text-violet-800"}`}
           >
             {option.label}
           </Link>
