@@ -32,6 +32,8 @@ import { refreshOpenPerStudentSubscriptionInvoice } from "@/lib/subscription-bil
 import { getBranchCapacityError } from "@/lib/subscription-entitlements";
 import { isDuplicateEntryError } from "@/lib/db-errors";
 import { getSectionSubjectTeacherScopeError } from "@/lib/subject-teacher-policy";
+import { schoolAcademicYearsCacheTag } from "@/lib/academic-year-selection";
+import { schoolCalendarEventsCacheTag } from "@/lib/school-calendar";
 import {
   canReceiveEnrollmentOperation,
   canTransitionAcademicYear,
@@ -199,6 +201,7 @@ export async function setAcademicYearStatus(
   if (outcome === "current-year-has-enrollments") {
     return { error: "Finish or transfer all current student enrollments before changing or archiving this year." };
   }
+  updateTag(schoolAcademicYearsCacheTag(context.schoolId));
   revalidatePath("/admin/academics");
   return { success: true };
 }
@@ -877,6 +880,7 @@ export async function createAcademicHoliday(
     throw error;
   }
 
+  updateTag(schoolCalendarEventsCacheTag(context.schoolId));
   revalidatePath("/admin/academics");
   return { success: true };
 }

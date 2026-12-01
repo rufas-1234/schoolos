@@ -26,6 +26,10 @@ Set `MULTI_SCHOOL_ENABLED=true` in the server environment to enable school signu
 
 The school approval and archive workflow adds migration `0052_fuzzy_mach_iv.sql`; apply migrations to the target database before deploying. Keep Vercel preview deployments on a separate staging database, and monitor the aggregate MySQL connection budget across serverless instances rather than treating the per-instance pool limit as a global limit.
 
+### Caching and data freshness
+
+Shared academic-year lists are cached per school for up to one hour, and academic calendar events are cached per school and academic year for up to five minutes. Successful changes to those records invalidate their school-specific cache tags. Session, membership, school selection, and permission checks are memoized only within the current server request; they are never reused across users or requests. Keep student, attendance, financial, and other fast-changing personal records uncached unless the query has a similarly strict tenant key and a complete invalidation strategy.
+
 ## Requirements
 
 - Node.js 24 and npm.

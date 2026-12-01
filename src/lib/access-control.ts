@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, isNull, min } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { hasPermission } from "@/lib/access-policy";
@@ -215,7 +216,7 @@ async function syncPracticeAccessForUser(userId: string) {
   }
 }
 
-export async function getCurrentUserSchoolMemberships() {
+export const getCurrentUserSchoolMemberships = cache(async function getCurrentUserSchoolMemberships() {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) redirect("/login");
 
@@ -280,9 +281,9 @@ export async function getCurrentUserSchoolMemberships() {
   );
 
   return { user: session.user, memberships: availableMemberships };
-}
+});
 
-export async function requireSchoolMember() {
+export const requireSchoolMember = cache(async function requireSchoolMember() {
   const { user: signedInUser, memberships } = await getCurrentUserSchoolMemberships();
   if (!memberships.length) {
     if (isPlatformAdminEmail(signedInUser.email) && isMultiSchoolEnabled()) redirect("/platform/schools");
@@ -320,13 +321,13 @@ export async function requireSchoolMember() {
     })),
     multiSchoolEnabled: isMultiSchoolEnabled(),
   };
-}
+});
 
-export async function requireSchoolPermission(
-  permissionKey: string | readonly string[],
-  options: { allowExpiredSubscription?: boolean } = {},
+const resolveSchoolPermission = cache(async function resolveSchoolPermission(
+  permissionKeysJson: string,
+  allowExpiredSubscription: boolean,
 ) {
-  const requiredPermissions = typeof permissionKey === "string" ? [permissionKey] : permissionKey;
+  const requiredPermissions = JSON.parse(permissionKeysJson) as string[];
   const context = await requireSchoolMember();
   const granted = await db
     .select({ permissionKey: permissions.key })
@@ -367,8 +368,8 @@ export async function requireSchoolPermission(
         pendingPaymentDueAt = openInvoice?.dueAt ?? null;
       }
       const subscriptionCurrent = isSubscriptionCurrent({ ...subscription, pendingPaymentDueAt });
-      if (!subscriptionCurrent && !options.allowExpiredSubscription) redirect("/subscription?reason=expired");
-      if (!subscriptionCurrent && options.allowExpiredSubscription) {
+      if (!subscriptionCurrent && !allowExpiredSubscription) redirect("/subscription?reason=expired");
+      if (!subscriptionCurrent && allowExpiredSubscription) {
         accessibleKeys = grantedKeys.filter((key) => key === "school.settings.manage");
       }
       if (subscriptionCurrent) {
@@ -402,4 +403,15 @@ export async function requireSchoolPermission(
     grantedPermissions: accessibleKeys,
     roleNames: roleNames.map((role) => role.name),
   };
+});
+
+export function requireSchoolPermission(
+  permissionKey: string | readonly string[],
+  options: { allowExpiredSubscription?: boolean } = {},
+) {
+  const requiredPermissions = typeof permissionKey === "string" ? [permissionKey] : permissionKey;
+  return resolveSchoolPermission(
+    JSON.stringify(requiredPermissions),
+    options.allowExpiredSubscription === true,
+  );
 }

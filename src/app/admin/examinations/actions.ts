@@ -2,7 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/db";
@@ -34,6 +34,7 @@ import {
   teachers,
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
+import { schoolCalendarEventsCacheTag } from "@/lib/school-calendar";
 import { isCalendarDate, isValidDateRange } from "@/lib/academic-policy";
 import { isDuplicateEntryError } from "@/lib/db-errors";
 import { getExamSubjectTeacherSectionScope } from "@/lib/exam-subject-teacher-scope";
@@ -629,6 +630,7 @@ export async function createExamination(
   if (createOutcome === "duplicate") {
     return { error: "An examination with that name already exists in this academic year." };
   }
+  updateTag(schoolCalendarEventsCacheTag(context.schoolId));
   revalidatePath("/admin/examinations");
   redirect(parsed.data.entryMode === "exam_only"
     ? `/admin/examinations/${createOutcome}/exam-only`
@@ -903,6 +905,7 @@ export async function updateExamination(
   if (outcome === "branch-classes") return { error: "The selected branch must match the classes already assigned to this examination." };
   if (outcome === "branch-roster") return { error: "The branch cannot be changed because it would change the student roster for this examination." };
   if (outcome === "has-marks") return { error: "Mark distributions cannot be changed after marks or mark history has been recorded." };
+  updateTag(schoolCalendarEventsCacheTag(context.schoolId));
   revalidatePath("/admin/examinations");
   revalidatePath(`/admin/examinations/${outcome}`);
   return { success: true };
@@ -986,6 +989,7 @@ export async function deleteExamination(
   if (outcome === "missing") return { error: "This examination no longer exists." };
   if (outcome === "locked") return { error: "Only open examinations with draft assessments and no submitted results can be deleted." };
   if (outcome === "has-data") return { error: "This examination has marks, attendance, or audit history. It cannot be deleted." };
+  updateTag(schoolCalendarEventsCacheTag(context.schoolId));
   revalidatePath("/admin/examinations");
   return { success: true };
 }

@@ -2,7 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { and, count, eq, inArray, or } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/db";
@@ -36,6 +36,8 @@ import {
 import { isDuplicateEntryError } from "@/lib/db-errors";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { isValidSubjectCode, normalizeSubjectCode } from "@/lib/subject-policy";
+import { schoolAcademicYearsCacheTag } from "@/lib/academic-year-selection";
+import { schoolCalendarEventsCacheTag } from "@/lib/school-calendar";
 
 const dateField = z.string().refine(isCalendarDate, "Enter a valid calendar date.");
 const optionalDateField = z
@@ -248,6 +250,8 @@ export async function createAcademicYear(
     throw error;
   }
 
+  updateTag(schoolAcademicYearsCacheTag(context.schoolId));
+  updateTag(schoolCalendarEventsCacheTag(context.schoolId));
   revalidatePath("/admin/academics");
   return { success: true };
 }
@@ -416,6 +420,7 @@ export async function createAcademicTerm(
     throw error;
   }
 
+  updateTag(schoolCalendarEventsCacheTag(context.schoolId));
   revalidatePath("/admin/academics");
   return { success: true };
 }
@@ -470,6 +475,7 @@ export async function deleteAcademicTerm(
     return { error: "This term is linked to holidays or fee structures. Remove those links before deleting it." };
   }
 
+  updateTag(schoolCalendarEventsCacheTag(context.schoolId));
   revalidatePath("/admin/academics");
   return { success: true };
 }
