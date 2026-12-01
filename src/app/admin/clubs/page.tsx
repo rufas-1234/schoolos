@@ -11,6 +11,7 @@ import { schoolBranches, schoolClubActivities, schoolClubAnnouncements, schoolCl
 import { requireSchoolPermission } from "@/lib/access-control";
 import { clubCategories } from "@/lib/club-policy";
 import { ClubActivityForm, ClubAnnouncementForm, ClubCategoryForm, ClubFinanceForm, ClubForm, ClubMeetingForm, ClubMembershipForm, ClubMembershipReviewForm, ClubMembershipTransferForm, ClubMembershipUpdateForm } from "./club-forms";
+import { ClubOverviewTable } from "./club-overview-table";
 
 export const dynamic = "force-dynamic";
 type SearchParams = { section?: string | string[]; search?: string | string[]; status?: string | string[]; clubId?: string | string[]; page?: string | string[]; pageSize?: string | string[] };
@@ -72,6 +73,16 @@ export default async function ClubsPage({ searchParams }: { searchParams: Promis
   const clubResults = section === "clubs" || section === "reports" ? await db.select().from(schoolClubs).where(clubWhere).orderBy(asc(schoolClubs.name)).limit(section === "reports" ? 5000 : pageSize).offset(section === "reports" ? 0 : (page - 1) * pageSize) : clubs;
   const clubTotal = section === "clubs" || section === "reports" ? Number((await db.select({ total: count() }).from(schoolClubs).where(clubWhere))[0]?.total ?? 0) : clubs.length;
   if (section === "clubs") totalRows = clubTotal;
+  const clubOverviewRows = clubs.map((club) => ({
+    record: club,
+    name: club.name,
+    code: club.code,
+    category: categoryLabel(club.category),
+    advisor: club.advisorStaffId ? advisorName.get(club.advisorStaffId) ?? "Unassigned" : "Unassigned",
+    members: Number(membershipCounts.find((item) => item.clubId === club.id)?.total ?? 0),
+    meeting: [club.meetingDay, club.meetingTime, club.meetingLocation].filter(Boolean).join(" · ") || "Not scheduled",
+    status: club.status.charAt(0).toUpperCase() + club.status.slice(1),
+  }));
   const clubRows: AdminTableRow[] = clubResults.map((club) => ({ id: club.id, values: { club: club.name, code: club.code, category: categoryLabel(club.category), branch: club.branchId ? branchName.get(club.branchId) ?? "Branch" : "All branches", advisor: club.advisorStaffId ? advisorName.get(club.advisorStaffId) ?? "Unassigned" : "Unassigned", meeting: [club.meetingDay, club.meetingTime, club.meetingLocation].filter(Boolean).join(" · ") || "Not scheduled", members: String(membershipCounts.find((item) => item.clubId === club.id)?.total ?? 0), capacity: club.maxMembers === null ? "No limit" : String(club.maxMembers), status: club.status.charAt(0).toUpperCase() + club.status.slice(1) }, searchableText: `${club.name} ${club.code} ${club.category} ${categoryLabel(club.category)} ${club.description ?? ""}`, actions: <AdminActionDialog label="Edit" title={`Edit ${club.name}`}><ClubForm branches={branches} staff={staffOptions} categories={categoryOptions} club={club} /></AdminActionDialog> }));
   const membershipTableRows: AdminTableRow[] = membershipRows.map((item) => ({
     id: item.id,
@@ -98,7 +109,7 @@ export default async function ClubsPage({ searchParams }: { searchParams: Promis
     {section === "overview" && <>
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[{ label: "Active clubs", value: clubs.filter((club) => club.status === "active").length }, { label: "Active memberships", value: membersCount }, { label: "Club leaders", value: Number(leadersCount[0]?.total ?? 0) }, { label: "Inactive clubs", value: clubs.filter((club) => club.status !== "active").length }].map((metric) => <div key={metric.label} className="rounded-2xl border border-slate-200 bg-white p-5"><p className="text-sm text-slate-500">{metric.label}</p><p className="mt-2 text-3xl font-bold text-slate-900">{metric.value}</p></div>)}</section>
       <section className="rounded-2xl border border-slate-200 bg-white p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-semibold text-slate-950">Get started</h2><p className="mt-1 text-sm text-slate-600">Create clubs, set advisors and meeting details, then add students and assign leadership titles.</p></div><div className="flex gap-2"><Link href="/admin/clubs?section=clubs" className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold">Club register</Link><Link href="/admin/clubs?section=members" className="rounded-xl bg-violet-700 px-4 py-2 text-sm font-semibold text-white">Manage students</Link></div></div></section>
-      <AdminDataTable title="Current clubs" columns={[{key:"club",label:"Club"},{key:"category",label:"Category"},{key:"advisor",label:"Advisor"},{key:"members",label:"Students"},{key:"meeting",label:"Meeting details"},{key:"status",label:"Status"}]} rows={clubRows} emptyMessage="No clubs yet. Create a club to begin." mobileCardView />
+      <section className="rounded-2xl border border-slate-200 bg-white p-5"><div className="mb-4"><h2 className="font-semibold text-slate-950">Current clubs</h2><p className="mt-1 text-sm text-slate-600">Search, sort, and customize the club register.</p></div><ClubOverviewTable rows={clubOverviewRows} branches={branches} staff={staffOptions} categories={categoryOptions} /></section>
     </>}
     {(section === "clubs" || section === "members" || section === "leadership" || section === "meetings" || section === "activities" || section === "finances" || section === "announcements" || section === "reports") && <>
       <SmartFilterForm method="get" className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 xl:grid-cols-4"><input type="hidden" name="section" value={section} /><input type="hidden" name="pageSize" value={pageSize} />

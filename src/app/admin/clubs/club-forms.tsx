@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { SearchableSelect } from "@/components/searchable-select";
 import { RequiredMark } from "@/components/required-mark";
 import { clubMeetingDays } from "@/lib/club-policy";
+import { DatePicker } from "@/components/ui/date-picker";
 import { addClubMember, createClub, createClubCategory, publishClubAnnouncement, reviewClubMembership, saveClubActivity, saveClubFinanceTransaction, saveClubMeeting, transferClubMembership, updateClub, updateClubMembership, type ClubActionState } from "./actions";
 
 type Option = { id: number; label: string };
@@ -29,8 +30,8 @@ export function ClubForm({ branches, staff, categories, club }: { branches: Opti
       <SearchableSelect label="Meeting day" name="meetingDay" defaultValue={club?.meetingDay ?? ""} options={[{ value: "", label: "Not set" }, ...clubMeetingDays.map((day) => ({ value: day, label: day }))]} inputClassName={selectInput} />
       <label className="block space-y-1.5 text-sm font-medium text-slate-700">Meeting time<input type="time" name="meetingTime" defaultValue={club?.meetingTime ?? ""} className={input} /></label>
       <label className="block space-y-1.5 text-sm font-medium text-slate-700">Meeting location<input name="meetingLocation" maxLength={255} defaultValue={club?.meetingLocation ?? ""} placeholder="e.g. Science laboratory" className={input} /></label>
-      <label className="block space-y-1.5 text-sm font-medium text-slate-700">Registration opens<input type="date" name="registrationStartDate" defaultValue={club?.registrationStartDate ?? ""} className={input} /></label>
-      <label className="block space-y-1.5 text-sm font-medium text-slate-700">Registration closes<input type="date" name="registrationEndDate" defaultValue={club?.registrationEndDate ?? ""} className={input} /></label>
+      <label className="block space-y-1.5 text-sm font-medium text-slate-700">Registration opens<DatePicker name="registrationStartDate" defaultValue={club?.registrationStartDate ? new Date(`${club.registrationStartDate}T00:00:00`) : undefined} placeholder="Select opening date" className={input} /></label>
+      <label className="block space-y-1.5 text-sm font-medium text-slate-700">Registration closes<DatePicker name="registrationEndDate" defaultValue={club?.registrationEndDate ? new Date(`${club.registrationEndDate}T00:00:00`) : undefined} placeholder="Select closing date" className={input} /></label>
       {club && <label className="block space-y-1.5 text-sm font-medium text-slate-700">Status<select name="status" defaultValue={club.status} className={input}><option value="active">Active</option><option value="inactive">Inactive</option><option value="suspended">Suspended</option><option value="archived">Archived</option></select></label>}
     </div>
     <label className="block space-y-1.5 text-sm font-medium text-slate-700">About this club<textarea name="description" rows={3} maxLength={1000} defaultValue={club?.description ?? ""} placeholder="Purpose, activities, or eligibility details." className={`${input} min-h-24 resize-y`} /></label>
