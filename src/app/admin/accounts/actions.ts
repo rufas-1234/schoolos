@@ -26,6 +26,11 @@ import {
   getStaffPayrollPaymentError,
   recordStaffPayrollPayment,
 } from "@/lib/staff-payroll-payment";
+import {
+  postGeneralLedgerEntry,
+  requireSchoolChartAccount,
+} from "@/lib/general-ledger";
+import { todayInTimezone } from "@/lib/school-date";
 
 export type AccountActionState = { error?: string; success?: boolean; message?: string };
 
@@ -238,6 +243,36 @@ export async function createSchoolBankAccount(_state: AccountActionState, formDa
         accountNumberLast4: last4 || null,
         openingBalance: formatCostMinorUnits(openingBalance),
       });
+      if (openingBalance > BigInt(0)) {
+        const [school] = await tx.select({ timezone: schools.timezone }).from(schools)
+          .where(eq(schools.id, context.schoolId)).limit(1);
+        if (!school) throw new Error("School settings were not found.");
+        const [bankAccount] = await tx.select({ id: schoolBankAccounts.id }).from(schoolBankAccounts)
+          .where(and(
+            eq(schoolBankAccounts.publicId, publicId),
+            eq(schoolBankAccounts.schoolId, context.schoolId),
+          )).limit(1);
+        if (!bankAccount) throw new Error("The new bank or cash account could not be loaded.");
+        const equityAccountId = await requireSchoolChartAccount(tx, context.schoolId, "3000", "equity");
+        await postGeneralLedgerEntry(tx, {
+          schoolId: context.schoolId,
+          sourceType: "bank_account_opening_balance",
+          sourcePublicId: publicId,
+          postingDate: todayInTimezone(school.timezone),
+          currency: parsed.data.currency,
+          description: `Opening balance for ${parsed.data.accountName}`,
+          createdBy: context.user.id,
+          lines: [
+            {
+              accountId: chartAccountId,
+              bankAccountId: bankAccount.id,
+              debitMinor: openingBalance,
+              creditMinor: BigInt(0),
+            },
+            { accountId: equityAccountId, debitMinor: BigInt(0), creditMinor: openingBalance },
+          ],
+        });
+      }
       await tx.insert(auditLogs).values({
         schoolId: context.schoolId,
         actorUserId: context.user.id,
@@ -491,6 +526,13 @@ export async function reviewAccountTransaction(
     const [transaction] = await tx.select({
       id: accountTransactions.id,
       publicId: accountTransactions.publicId,
+      transactionType: accountTransactions.transactionType,
+      categoryAccountId: accountTransactions.categoryAccountId,
+      bankAccountId: accountTransactions.bankAccountId,
+      currency: accountTransactions.currency,
+      transactionDate: accountTransactions.transactionDate,
+      amount: accountTransactions.amount,
+      description: accountTransactions.description,
       status: accountTransactions.status,
     }).from(accountTransactions)
       .where(and(
@@ -499,6 +541,63 @@ export async function reviewAccountTransaction(
       )).for("update").limit(1);
     if (!transaction) return "not-found";
     if (transaction.status !== "pending") return "already-reviewed";
+    if (parsed.data.decision === "approved") {
+      if (transaction.transactionType !== "income" && transaction.transactionType !== "expense") {
+        return "invalid-account";
+      }
+      const [category] = await tx.select({
+        id: chartOfAccounts.id,
+        accountType: chartOfAccounts.accountType,
+        status: chartOfAccounts.status,
+      }).from(chartOfAccounts).where(and(
+        eq(chartOfAccounts.id, transaction.categoryAccountId),
+        eq(chartOfAccounts.schoolId, context.schoolId),
+      )).limit(1);
+      if (!category || category.accountType !== transaction.transactionType || category.status !== "active") {
+        return "invalid-account";
+      }
+      const amountMinor = parseCostMinorUnits(transaction.amount);
+      if (amountMinor === null || amountMinor <= BigInt(0)) return "invalid-amount";
+      let assetAccountId: number;
+      let ledgerBankAccountId: number | null = null;
+      if (transaction.bankAccountId === null) {
+        assetAccountId = await requireSchoolChartAccount(tx, context.schoolId, "1000", "asset");
+      } else {
+        const [bankAccount] = await tx.select({
+          id: schoolBankAccounts.id,
+          chartAccountId: schoolBankAccounts.chartAccountId,
+          currency: schoolBankAccounts.currency,
+          status: schoolBankAccounts.status,
+        }).from(schoolBankAccounts).where(and(
+          eq(schoolBankAccounts.id, transaction.bankAccountId),
+          eq(schoolBankAccounts.schoolId, context.schoolId),
+        )).limit(1);
+        if (!bankAccount || bankAccount.status !== "active" || bankAccount.currency !== transaction.currency) {
+          return "invalid-account";
+        }
+        assetAccountId = bankAccount.chartAccountId;
+        ledgerBankAccountId = bankAccount.id;
+      }
+      const income = transaction.transactionType === "income";
+      await postGeneralLedgerEntry(tx, {
+        schoolId: context.schoolId,
+        sourceType: "account_transaction",
+        sourcePublicId: transaction.publicId,
+        postingDate: transaction.transactionDate,
+        currency: transaction.currency,
+        description: transaction.description,
+        createdBy: context.user.id,
+        lines: income
+          ? [
+            { accountId: assetAccountId, bankAccountId: ledgerBankAccountId, debitMinor: amountMinor, creditMinor: BigInt(0) },
+            { accountId: category.id, debitMinor: BigInt(0), creditMinor: amountMinor },
+          ]
+          : [
+            { accountId: category.id, debitMinor: amountMinor, creditMinor: BigInt(0) },
+            { accountId: assetAccountId, bankAccountId: ledgerBankAccountId, debitMinor: BigInt(0), creditMinor: amountMinor },
+          ],
+      });
+    }
     await tx.update(accountTransactions).set({
       status: parsed.data.decision,
       approvedBy: context.user.id,
@@ -510,6 +609,8 @@ export async function reviewAccountTransaction(
   });
   if (outcome === "not-found") return { error: "The transaction was not found for this school." };
   if (outcome === "already-reviewed") return { error: "This transaction has already been reviewed." };
+  if (outcome === "invalid-account") return { error: "The transaction's chart or bank account is no longer active and valid for this school." };
+  if (outcome === "invalid-amount") return { error: "The stored transaction amount is invalid and cannot be posted." };
   revalidateAccounts();
   return { success: true };
 }
@@ -538,6 +639,7 @@ export async function createFundTransfer(_state: AccountActionState, formData: F
   }
   const accounts = await db.select({
     id: schoolBankAccounts.id,
+    chartAccountId: schoolBankAccounts.chartAccountId,
     currency: schoolBankAccounts.currency,
   }).from(schoolBankAccounts).where(and(
     eq(schoolBankAccounts.schoolId, context.schoolId),
@@ -565,6 +667,29 @@ export async function createFundTransfer(_state: AccountActionState, formData: F
       reference: parsed.data.reference || null,
       note: parsed.data.note || null,
       recordedBy: context.user.id,
+    });
+    await postGeneralLedgerEntry(tx, {
+      schoolId: context.schoolId,
+      sourceType: "fund_transfer",
+      sourcePublicId: publicId,
+      postingDate: parsed.data.transferDate,
+      currency: sourceAccount.currency,
+      description: parsed.data.note || `Fund transfer${parsed.data.reference ? ` · ${parsed.data.reference}` : ""}`,
+      createdBy: context.user.id,
+      lines: [
+        {
+          accountId: destinationAccount.chartAccountId,
+          bankAccountId: destinationAccount.id,
+          debitMinor: amount,
+          creditMinor: BigInt(0),
+        },
+        {
+          accountId: sourceAccount.chartAccountId,
+          bankAccountId: sourceAccount.id,
+          debitMinor: BigInt(0),
+          creditMinor: amount,
+        },
+      ],
     });
     await tx.insert(auditLogs).values({
       schoolId: context.schoolId,

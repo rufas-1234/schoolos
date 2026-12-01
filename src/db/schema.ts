@@ -3105,3 +3105,54 @@ export const fundTransfers = mysqlTable(
     index("fund_transfers_school_date_idx").on(table.schoolId, table.transferDate),
   ],
 );
+
+export const generalLedgerEntries = mysqlTable(
+  "general_ledger_entries",
+  {
+    id: id(),
+    publicId: varchar("publicId", { length: 36 }).notNull().unique(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true }).notNull().references(() => schools.id),
+    entryNumber: varchar("entryNumber", { length: 40 }).notNull(),
+    sourceType: varchar("sourceType", { length: 40 }).notNull(),
+    sourcePublicId: varchar("sourcePublicId", { length: 36 }).notNull(),
+    reversalOfPublicId: varchar("reversalOfPublicId", { length: 36 }),
+    postingDate: date("postingDate", { mode: "string" }).notNull(),
+    currency: varchar("currency", { length: 3 }).notNull(),
+    description: varchar("description", { length: 1000 }).notNull(),
+    createdBy: varchar("createdBy", { length: 36 }).references(() => user.id),
+    postedAt: timestamp("postedAt").notNull().defaultNow(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    uniqueIndex("general_ledger_entries_school_number_uq").on(table.schoolId, table.entryNumber),
+    uniqueIndex("general_ledger_entries_school_source_uq").on(table.schoolId, table.sourceType, table.sourcePublicId),
+    index("general_ledger_entries_school_date_idx").on(table.schoolId, table.postingDate, table.id),
+    index("general_ledger_entries_school_reversal_idx").on(table.schoolId, table.reversalOfPublicId),
+  ],
+);
+
+export const generalLedgerLines = mysqlTable(
+  "general_ledger_lines",
+  {
+    id: id(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true }).notNull().references(() => schools.id),
+    entryId: bigint("entryId", { mode: "number", unsigned: true })
+      .notNull()
+      .references(() => generalLedgerEntries.id),
+    lineNumber: int("lineNumber", { unsigned: true }).notNull(),
+    accountId: bigint("accountId", { mode: "number", unsigned: true })
+      .notNull()
+      .references(() => chartOfAccounts.id),
+    bankAccountId: bigint("bankAccountId", { mode: "number", unsigned: true })
+      .references(() => schoolBankAccounts.id),
+    debitAmount: decimal("debitAmount", { precision: 12, scale: 2 }).notNull().default("0"),
+    creditAmount: decimal("creditAmount", { precision: 12, scale: 2 }).notNull().default("0"),
+    description: varchar("description", { length: 500 }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    uniqueIndex("general_ledger_lines_entry_number_uq").on(table.entryId, table.lineNumber),
+    index("general_ledger_lines_school_account_entry_idx").on(table.schoolId, table.accountId, table.entryId),
+    index("general_ledger_lines_school_bank_entry_idx").on(table.schoolId, table.bankAccountId, table.entryId),
+  ],
+);

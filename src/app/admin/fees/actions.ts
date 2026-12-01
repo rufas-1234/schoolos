@@ -38,6 +38,12 @@ import {
   isPayDateOnOrAfterDueDate,
   parseMoneyToMinorUnits,
 } from "@/lib/fees-policy";
+import {
+  postFeeAdvanceReceipt,
+  postFeePaymentReversal,
+  postFeeReceipt,
+} from "@/lib/general-ledger";
+import { todayInTimezone } from "@/lib/school-date";
 
 export type FeeActionState = { error?: string; success?: boolean; message?: string; receiptUrl?: string };
 
@@ -1009,17 +1015,6 @@ export async function updateFeeInvoice(
   return { success: true, message: "Invoice updated." };
 }
 
-function todayInTimezone(timezone: string): string {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: timezone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
-  const part = (type: string) => parts.find((entry) => entry.type === type)?.value ?? "";
-  return `${part("year")}-${part("month")}-${part("day")}`;
-}
-
 export async function recordFeeAdvanceCredit(
   _previousState: FeeActionState,
   formData: FormData,
@@ -1092,6 +1087,9 @@ export async function recordFeeAdvanceCredit(
         eq(academicYears.status, "active"),
       )).limit(1);
     if (!activeEnrollment) return { state: "no-active-enrollment" as const };
+    const [school] = await tx.select({ timezone: schools.timezone }).from(schools)
+      .where(eq(schools.id, context.schoolId)).limit(1);
+    if (!school) throw new Error("School settings were not found.");
 
     await tx.insert(feeAdvanceTransactions).values({
       publicId: transactionPublicId,
@@ -1106,6 +1104,16 @@ export async function recordFeeAdvanceCredit(
       reference: result.data.reference,
       notes: result.data.notes,
       recordedBy: context.user.id,
+    });
+    await postFeeAdvanceReceipt(tx, {
+      schoolId: context.schoolId,
+      sourcePublicId: transactionPublicId,
+      postingDate: todayInTimezone(school.timezone),
+      currency: result.data.currency,
+      amountMinor: BigInt(amountMinor),
+      paymentMethod: result.data.paymentMethod,
+      description: `Student fee advance receipt ${receiptNumber}`,
+      createdBy: context.user.id,
     });
     await writeAudit(tx, context.schoolId, context.user.id, "fee_advance.received", "fee_advance_transaction", transactionPublicId,
       ["studentId", "amount", "paymentMethod", "reference"]);
@@ -1239,6 +1247,17 @@ export async function applyFeeAdvanceCredit(
       notes: "Applied from the student carry-forward balance.",
       recordedBy: context.user.id,
     });
+    await postFeeReceipt(tx, {
+      schoolId: context.schoolId,
+      sourceType: "fee_payment",
+      sourcePublicId: paymentPublicId,
+      postingDate: paidDate,
+      currency: invoice.currency,
+      amountMinor: BigInt(appliedMinor),
+      paymentMethod: "advance_credit",
+      description: `Fee receipt ${receiptNumber} · advance credit`,
+      createdBy: context.user.id,
+    });
     const [payment] = await tx.select({ id: feePayments.id, receiptNumber: feePayments.receiptNumber })
       .from(feePayments).where(and(
         eq(feePayments.publicId, paymentPublicId),
@@ -1353,11 +1372,12 @@ export async function recordFeePayment(
     if (remaining <= 0) return "already-paid";
     if (paymentMinor > remaining) return "overpayment";
 
+    const receiptNumber = `RCT-${randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase()}`;
     await tx.insert(feePayments).values({
       publicId: paymentId,
       schoolId: context.schoolId,
       invoiceId: invoice.id,
-      receiptNumber: `RCT-${randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase()}`,
+      receiptNumber,
       idempotencyKey: result.data.idempotencyKey,
       amount: result.data.amount,
       fineAmount: (
@@ -1370,6 +1390,17 @@ export async function recordFeePayment(
       reference: result.data.reference,
       notes: result.data.notes,
       recordedBy: context.user.id,
+    });
+    await postFeeReceipt(tx, {
+      schoolId: context.schoolId,
+      sourceType: "fee_payment",
+      sourcePublicId: paymentId,
+      postingDate: paidDate,
+      currency: invoice.currency,
+      amountMinor: BigInt(paymentMinor),
+      paymentMethod: result.data.paymentMethod,
+      description: `Fee receipt ${receiptNumber}`,
+      createdBy: context.user.id,
     });
     const status = feeInvoiceStatus(totalDue, totalPaid + paymentMinor);
     if (!status) throw new Error("Invoice balance is inconsistent.");
@@ -1544,11 +1575,12 @@ export async function recordBulkFeePayments(
         Math.max(0, balance - Math.max(0, amountMinor - discountMinor - paidMinor)),
       );
       const id = paymentId();
+      const receiptNumber = `RCT-${randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase()}`;
       await tx.insert(feePayments).values({
         publicId: id,
         schoolId: context.schoolId,
         invoiceId: invoice.id,
-        receiptNumber: `RCT-${randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase()}`,
+        receiptNumber,
         idempotencyKey: randomUUID(),
         amount: (balance / 100).toFixed(2),
         fineAmount: (fineAmountMinor / 100).toFixed(2),
@@ -1556,6 +1588,17 @@ export async function recordBulkFeePayments(
         reference: result.data.reference,
         notes: result.data.notes,
         recordedBy: context.user.id,
+      });
+      await postFeeReceipt(tx, {
+        schoolId: context.schoolId,
+        sourceType: "fee_payment",
+        sourcePublicId: id,
+        postingDate: paidDate,
+        currency: invoice.currency,
+        amountMinor: BigInt(balance),
+        paymentMethod: result.data.paymentMethod,
+        description: `Fee receipt ${receiptNumber}`,
+        createdBy: context.user.id,
       });
       await tx.update(studentFeeInvoices).set({ status: "paid" })
         .where(eq(studentFeeInvoices.id, invoice.id));
@@ -1736,6 +1779,16 @@ export async function reverseFeePayment(
       .where(eq(schools.id, context.schoolId)).limit(1);
     if (!school) throw new Error("School settings were not found.");
     const paidDate = todayInTimezone(school.timezone);
+    await postFeePaymentReversal(tx, {
+      schoolId: context.schoolId,
+      sourcePublicId: reversalPublicId,
+      originalPaymentPublicId: payment.publicId,
+      postingDate: paidDate,
+      currency: invoice.currency,
+      amountMinor: BigInt(reversalMinor),
+      description: `${result.data.reversalType === "refund" ? "Refund" : "Reversal"} of fee receipt: ${result.data.reason}`,
+      createdBy: context.user.id,
+    });
     const fineMinor = paidDate > invoice.dueDate
       ? calculateFineMinorUnits(amountMinor - discountMinor, invoice.fineType, invoice.fineValue) ?? 0
       : 0;

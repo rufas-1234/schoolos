@@ -58,7 +58,9 @@ export const initialSchoolRoles = [
 export const defaultChartAccounts = [
   ["1000", "Cash on hand", "asset", "Cash held by the school"],
   ["1010", "Bank account clearing", "asset", "Control account for school bank accounts"],
+  ["1020", "Unallocated fee receipts", "asset", "Non-cash fee receipts not yet assigned to a specific bank account"],
   ["2000", "Accounts payable", "liability", "Amounts owed to suppliers and service providers"],
+  ["2100", "Student fee advances", "liability", "Unapplied student fee credits held by the school"],
   ["3000", "Accumulated school funds", "equity", "Opening and retained school funds"],
   ["4000", "School fee income", "income", "Tuition and other student fee receipts"],
   ["4100", "Other income", "income", "Donations, grants, and miscellaneous income"],

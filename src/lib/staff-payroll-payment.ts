@@ -12,6 +12,7 @@ import {
 } from "@/db/schema";
 import { isSchoolAvailable } from "@/lib/school-lifecycle-policy";
 import { formatCostMinorUnits, parseCostMinorUnits } from "@/lib/inventory-policy";
+import { postGeneralLedgerEntry } from "@/lib/general-ledger";
 
 export type StaffPayrollPaymentOutcome =
   | "paid"
@@ -83,6 +84,7 @@ export async function recordStaffPayrollPayment(
       )).limit(1);
     const [bankAccount] = await tx.select({
       id: schoolBankAccounts.id,
+      chartAccountId: schoolBankAccounts.chartAccountId,
       currency: schoolBankAccounts.currency,
     }).from(schoolBankAccounts).where(and(
       eq(schoolBankAccounts.id, input.bankAccountId),
@@ -110,6 +112,24 @@ export async function recordStaffPayrollPayment(
       submittedBy: input.actorUserId,
       approvedBy: input.actorUserId,
       approvedAt: new Date(),
+    });
+    await postGeneralLedgerEntry(tx, {
+      schoolId: school.id,
+      sourceType: "account_transaction",
+      sourcePublicId: transactionPublicId,
+      postingDate: input.paidDate,
+      currency: record.currency,
+      description: `Staff payroll · ${record.payPeriod}`,
+      createdBy: input.actorUserId,
+      lines: [
+        { accountId: category.id, debitMinor: amount, creditMinor: BigInt(0) },
+        {
+          accountId: bankAccount.chartAccountId,
+          bankAccountId: bankAccount.id,
+          debitMinor: BigInt(0),
+          creditMinor: amount,
+        },
+      ],
     });
     await tx.update(staffPayrollRecords).set({
       status: "paid",

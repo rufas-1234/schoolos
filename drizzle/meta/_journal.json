@@ -505,6 +505,13 @@
       "when": 1796091942496,
       "tag": "0071_school_club_full_module",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "5",
+      "when": 1796166968862,
+      "tag": "0072_wonderful_ironclad",
+      "breakpoints": true
     }
   ]
 }
