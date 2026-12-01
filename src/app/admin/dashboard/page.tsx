@@ -1,4 +1,4 @@
-import { and, count, desc, eq } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, lte } from "drizzle-orm";
 import type { ReactNode } from "react";
 import {
   ArrowUpRight,
@@ -20,6 +20,7 @@ import {
   schoolMemberships,
   staffMembers,
   staffApplications,
+  studentAttendance,
   studentEnrollments,
   students,
   teachers,
@@ -30,10 +31,21 @@ import { schoolLogoSource } from "@/lib/school-logo";
 import { WorkspaceQuickSearch } from "@/components/workspace-quick-search";
 import { getSchoolAcademicYearSelection } from "@/lib/academic-year-selection";
 import { getSchoolCalendarEvents } from "@/lib/school-calendar";
+import { AttendanceTrendChart, type AttendanceTrendPoint } from "./attendance-trend-chart";
 
 export default async function DashboardPage() {
   const context = await requireSchoolPermission("dashboard.view");
   const { selectedYear } = await getSchoolAcademicYearSelection(context.schoolId);
+  const today = new Date().toISOString().slice(0, 10);
+  const attendanceWeekStart = new Date(
+    Date.parse(`${today}T00:00:00Z`) - 6 * 86_400_000,
+  ).toISOString().slice(0, 10);
+  const canViewStudentAttendance = [
+    "academics.manage",
+    "school.settings.manage",
+    "students.view",
+    "students.update",
+  ].some((permission) => context.grantedPermissions.includes(permission));
   const [
     membersResult,
     studentsResult,
@@ -43,6 +55,7 @@ export default async function DashboardPage() {
     staffResult,
     pendingStaffResult,
     recentActivity,
+    attendanceRows,
     calendarEvents,
   ] = await Promise.all([
     db
@@ -97,6 +110,22 @@ export default async function DashboardPage() {
       .where(eq(auditLogs.schoolId, context.schoolId))
       .orderBy(desc(auditLogs.createdAt), desc(auditLogs.id))
       .limit(6),
+    canViewStudentAttendance
+      ? db
+        .select({
+          attendanceDate: studentAttendance.attendanceDate,
+          status: studentAttendance.status,
+          total: count(),
+        })
+        .from(studentAttendance)
+        .where(and(
+          eq(studentAttendance.schoolId, context.schoolId),
+          gte(studentAttendance.attendanceDate, attendanceWeekStart),
+          lte(studentAttendance.attendanceDate, today),
+        ))
+        .groupBy(studentAttendance.attendanceDate, studentAttendance.status)
+        .orderBy(asc(studentAttendance.attendanceDate), asc(studentAttendance.status))
+      : Promise.resolve([]),
     getSchoolCalendarEvents(context.schoolId, selectedYear?.id),
   ]);
   const memberCount = Number(membersResult[0]?.value ?? 0);
@@ -106,6 +135,42 @@ export default async function DashboardPage() {
   const teacherCount = Number(teachersResult[0]?.value ?? 0);
   const staffCount = Number(staffResult[0]?.value ?? 0);
   const pendingStaffCount = Number(pendingStaffResult[0]?.value ?? 0);
+  const attendanceByDate = new Map<
+    string,
+    Omit<AttendanceTrendPoint, "day">
+  >();
+  for (const row of attendanceRows) {
+    const totals = attendanceByDate.get(row.attendanceDate) ?? {
+      present: 0,
+      absent: 0,
+      late: 0,
+      excused: 0,
+    };
+    if (row.status === "present") totals.present += Number(row.total);
+    if (row.status === "absent") totals.absent += Number(row.total);
+    if (row.status === "late") totals.late += Number(row.total);
+    if (row.status === "excused") totals.excused += Number(row.total);
+    attendanceByDate.set(row.attendanceDate, totals);
+  }
+  const attendanceTrend: AttendanceTrendPoint[] = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(
+      Date.parse(`${today}T00:00:00Z`) - (6 - index) * 86_400_000,
+    ).toISOString().slice(0, 10);
+    return {
+      ...(attendanceByDate.get(date) ?? {
+        present: 0,
+        absent: 0,
+        late: 0,
+        excused: 0,
+      }),
+      day: new Intl.DateTimeFormat("en", {
+        weekday: "short",
+        day: "numeric",
+        timeZone: "UTC",
+      }).format(new Date(`${date}T12:00:00Z`)),
+    };
+  });
+  const upcomingEvents = calendarEvents.filter((event) => event.endDate >= today).slice(0, 5);
   const canManageFees = context.grantedPermissions.includes("fees.manage");
   const canRecordPayments = context.grantedPermissions.includes("payments.record");
   const canAddStudents = context.grantedPermissions.includes("students.view") && context.grantedPermissions.includes("students.create");
@@ -306,28 +371,67 @@ export default async function DashboardPage() {
         />
       </div>
 
-      <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="font-semibold text-slate-900">Workspace calendar</h2>
-            <p className="mt-1 text-sm text-slate-500">Upcoming terms, exam periods, examinations, and holidays{selectedYear ? ` · ${selectedYear.name}` : ""}.</p>
-          </div>
-          <Link href="/admin/calendar" className="text-sm font-semibold text-violet-700 hover:underline">Open calendar <ArrowUpRight size={15} className="ml-1 inline" /></Link>
-        </div>
-        {calendarEvents.filter((event) => event.endDate >= new Date().toISOString().slice(0, 10)).slice(0, 5).length ? (
-          <ul className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
-            {calendarEvents.filter((event) => event.endDate >= new Date().toISOString().slice(0, 10)).slice(0, 5).map((event) => (
-              <li key={event.id} className="rounded-xl bg-slate-50 p-3">
-                <p className="truncate text-sm font-semibold text-slate-800">{event.title}</p>
-                <p className="mt-1 text-xs text-slate-500">{event.startDate}{event.endDate !== event.startDate ? ` – ${event.endDate}` : ""}</p>
-                <p className="mt-1 text-[11px] font-medium capitalize text-violet-700">{event.type.replaceAll("-", " ")}</p>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-500">No upcoming school dates are scheduled. Add term or holiday dates to populate the calendar.</p>
+      <div className={`grid gap-5 ${canViewStudentAttendance ? "xl:grid-cols-[minmax(0,1.45fr)_minmax(18rem,0.85fr)]" : ""}`}>
+        {canViewStudentAttendance && (
+          <section className="min-w-0 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
+            <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="font-semibold text-slate-900">Attendance overview</h2>
+                <p className="mt-1 text-sm text-slate-500">Daily student attendance by status · last seven days</p>
+              </div>
+              <Link href="/admin/academics/attendance-reports" className="text-sm font-semibold text-violet-700 hover:underline">
+                View reports <ArrowUpRight size={15} className="ml-1 inline" />
+              </Link>
+            </div>
+            <AttendanceTrendChart data={attendanceTrend} />
+          </section>
         )}
-      </section>
+
+        <section className="min-w-0 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="font-semibold text-slate-900">Upcoming schedule</h2>
+              <p className="mt-1 text-sm text-slate-500">
+                School dates{selectedYear ? ` · ${selectedYear.name}` : ""}.
+              </p>
+            </div>
+            <Link href="/admin/calendar" className="text-sm font-semibold text-violet-700 hover:underline">
+              Open calendar <ArrowUpRight size={15} className="ml-1 inline" />
+            </Link>
+          </div>
+          {upcomingEvents.length ? (
+            <ul className="mt-4 space-y-2">
+              {upcomingEvents.map((event) => (
+                <li key={event.id} className="flex items-start gap-3 rounded-xl bg-slate-50 p-3">
+                  <span className="flex min-w-12 flex-col items-center rounded-lg bg-white px-2 py-1.5 text-center shadow-sm">
+                    <span className="text-[10px] font-bold uppercase text-violet-700">
+                      {new Intl.DateTimeFormat("en", { month: "short", timeZone: "UTC" }).format(new Date(`${event.startDate}T12:00:00Z`))}
+                    </span>
+                    <span className="text-base font-bold leading-5 text-slate-900">
+                      {new Intl.DateTimeFormat("en", { day: "numeric", timeZone: "UTC" }).format(new Date(`${event.startDate}T12:00:00Z`))}
+                    </span>
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-slate-800">{event.title}</span>
+                    <span className="mt-1 block text-xs text-slate-500">
+                      {event.startDate !== event.endDate ? `${event.startDate} – ${event.endDate}` : "School event"}
+                    </span>
+                    <span className="mt-1 inline-flex rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-medium capitalize text-violet-700">
+                      {event.type.replaceAll("-", " ")}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="mt-4 flex min-h-56 flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-5 text-center">
+              <CalendarDays size={20} className="mb-3 text-violet-500" aria-hidden="true" />
+              <p className="text-sm font-medium text-slate-700">Nothing scheduled yet</p>
+              <p className="mt-1 text-xs leading-5 text-slate-500">Add term or holiday dates to populate this schedule.</p>
+            </div>
+          )}
+        </section>
+      </div>
 
       <div className="grid gap-5 xl:grid-cols-[1.4fr_0.9fr]">
         <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
