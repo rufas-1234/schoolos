@@ -2988,7 +2988,7 @@ h6 {
     page-break-inside: avoid;
   }
 
-  .fee-receipt-page > header {
+  .fee-receipt-page > [data-print-qr-header] {
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
@@ -2997,8 +2997,8 @@ h6 {
     break-inside: avoid;
   }
 
-  .fee-receipt-page > header h1,
-  .fee-receipt-page > header h2 {
+  .fee-receipt-page > [data-print-qr-header] h1,
+  .fee-receipt-page > [data-print-qr-header] h2 {
     font-size: 12pt !important;
     line-height: 1.1 !important;
   }
