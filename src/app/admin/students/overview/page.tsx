@@ -1,4 +1,4 @@
-import { and, count, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, count, countDistinct, eq, inArray, isNull } from "drizzle-orm";
 import {
   ArrowUpRight,
   ClipboardList,
@@ -10,12 +10,16 @@ import {
 import Link from "next/link";
 import { db } from "@/db";
 import {
+  classLevels,
+  classSections,
   studentCategories,
   studentEnrollments,
   students,
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { getSchoolAcademicYearSelection } from "@/lib/academic-year-selection";
+import { buildStudentGenderDistribution } from "@/lib/student-overview";
+import { StudentDemographicsCharts } from "./student-demographics-charts";
 import { StudentStatusChart } from "./student-status-chart";
 
 type OverviewTone = "violet" | "emerald" | "amber" | "sky";
@@ -30,17 +34,47 @@ const toneStyles: Record<OverviewTone, { icon: string; hover: string }> = {
 export default async function StudentOverviewPage() {
   const context = await requireSchoolPermission("students.view");
   const { selectedYear: activeYear } = await getSchoolAcademicYearSelection(context.schoolId);
-  const [studentStatusCounts, [categoryCount]] = await Promise.all([
-    db
-      .select({ status: students.status, total: count() })
+  const [studentStatusCounts, [categoryCount], genderCounts, classCounts] = await Promise.all([
+    db.select({ status: students.status, total: count() })
       .from(students)
       .where(eq(students.schoolId, context.schoolId))
       .groupBy(students.status),
-    db
-      .select({ total: count() })
+    db.select({ total: count() })
       .from(studentCategories)
       .where(eq(studentCategories.schoolId, context.schoolId)),
+    db.select({ gender: students.gender, total: count() })
+      .from(students)
+      .where(eq(students.schoolId, context.schoolId))
+      .groupBy(students.gender),
+    activeYear
+      ? db.select({
+        className: classLevels.name,
+        total: countDistinct(studentEnrollments.studentId),
+      })
+        .from(studentEnrollments)
+        .innerJoin(students, and(
+          eq(students.id, studentEnrollments.studentId),
+          eq(students.schoolId, context.schoolId),
+        ))
+        .innerJoin(classSections, and(
+          eq(classSections.id, studentEnrollments.classSectionId),
+          eq(classSections.schoolId, context.schoolId),
+        ))
+        .innerJoin(classLevels, and(
+          eq(classLevels.id, classSections.classLevelId),
+          eq(classLevels.schoolId, context.schoolId),
+        ))
+        .where(and(
+          eq(studentEnrollments.schoolId, context.schoolId),
+          eq(studentEnrollments.academicYearId, activeYear.id),
+          eq(studentEnrollments.status, "enrolled"),
+          inArray(students.status, ["admitted", "active"]),
+        ))
+        .groupBy(classLevels.name)
+        .orderBy(asc(classLevels.name))
+      : Promise.resolve([]),
   ]);
+  const genderDistribution = buildStudentGenderDistribution(genderCounts);
   const totalCount = studentStatusCounts.reduce((sum, item) => sum + item.total, 0);
   const activeCount = studentStatusCounts.find((item) => item.status === "active")?.total ?? 0;
   const pendingCount = studentStatusCounts.find((item) => item.status === "pending")?.total ?? 0;
@@ -187,6 +221,12 @@ export default async function StudentOverviewPage() {
       </section>
 
       <StudentStatusChart data={studentStatusCounts} total={totalCount} />
+
+      <StudentDemographicsCharts
+        classData={classCounts}
+        genderData={genderDistribution}
+        academicYearName={activeYear?.name ?? null}
+      />
 
       <section>
         <div className="mb-3 flex items-end justify-between gap-4">
