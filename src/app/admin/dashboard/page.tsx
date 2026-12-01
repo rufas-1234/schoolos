@@ -211,23 +211,41 @@ export default async function DashboardPage() {
   ].filter((item) => item !== false);
 
   return (
-    <div className="space-y-8">
-      <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm md:hidden">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-violet-700">
-            {new Intl.DateTimeFormat("en", { dateStyle: "full" }).format(new Date())}
-          </p>
-          <h1 className="mt-3 text-2xl font-bold leading-tight text-slate-900">
-            Hello, {context.user.name.split(" ")[0]}
-          </h1>
-          <p className="mt-1 text-sm leading-6 text-slate-500">
-            Your school, at a glance.
-          </p>
+    <div className="space-y-5 md:space-y-8">
+      <section className="md:hidden">
+        <p className="text-xs font-medium text-slate-500">
+          {new Intl.DateTimeFormat("en", { weekday: "long", month: "short", day: "numeric" }).format(new Date())}
+        </p>
+        <div className="mt-1 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold leading-tight tracking-tight text-slate-900">
+              Hello, {context.user.name.split(" ")[0]}
+            </h1>
+            <p className="mt-0.5 truncate text-sm text-slate-500">{context.schoolName}</p>
+          </div>
+          {(canAddStudents || canAddStaff) && (
+            <div className="flex shrink-0 gap-2">
+              {canAddStudents && (
+                <Link
+                  href="/admin/students?action=add"
+                  aria-label="Add student"
+                  className="inline-flex size-10 items-center justify-center rounded-xl bg-violet-700 text-white shadow-sm hover:bg-violet-800"
+                >
+                  <GraduationCap size={19} />
+                </Link>
+              )}
+              {canAddStaff && (
+                <Link
+                  href="/admin/staff?action=add"
+                  aria-label="Add staff"
+                  className="inline-flex size-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:border-violet-200 hover:bg-violet-50"
+                >
+                  <BriefcaseBusiness size={18} />
+                </Link>
+              )}
+            </div>
+          )}
         </div>
-        {(canAddStudents || canAddStaff) && <div className="mt-4 grid grid-cols-2 gap-2">
-          {canAddStudents && <Link href="/admin/students?action=add" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-violet-700 px-3 py-2.5 text-sm font-semibold text-white hover:bg-violet-800"><GraduationCap size={17}/>Add student</Link>}
-          {canAddStaff && <Link href="/admin/staff?action=add" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 hover:border-violet-200 hover:bg-violet-50"><BriefcaseBusiness size={17}/>Add staff</Link>}
-        </div>}
       </section>
 
       <div className="hidden flex-col justify-between gap-4 md:flex md:flex-row md:items-end">
@@ -259,119 +277,139 @@ export default async function DashboardPage() {
         <WorkspaceQuickSearch instanceId="dashboard-center-search" variant="hero" />
       </div>
 
-      {pendingStudentCount > 0 && (
-        <Link
-          href="/admin/students"
-          className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 transition hover:border-amber-300 hover:bg-amber-100/70 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-amber-700 shadow-sm">
-              <ClipboardList size={19} />
-            </span>
-            <span>
-              <span className="block font-semibold text-amber-950">
-                {pendingStudentCount} admission{pendingStudentCount === 1 ? "" : "s"} need review
+      {(pendingStudentCount > 0 || pendingStaffCount > 0) && (
+        <section className="space-y-2" aria-label="Items needing review">
+          {pendingStudentCount > 0 && (
+            <Link
+              href="/admin/students"
+              className="flex min-h-12 items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm transition hover:bg-amber-100/70 sm:rounded-2xl sm:p-4"
+            >
+              <span className="flex min-w-0 items-center gap-2.5">
+                <ClipboardList size={17} className="shrink-0 text-amber-700" />
+                <span className="truncate font-semibold text-amber-950">
+                  {pendingStudentCount} admission{pendingStudentCount === 1 ? "" : "s"} to review
+                </span>
               </span>
-              <span className="mt-1 block text-sm text-amber-800">
-                Review pending student applications in the directory.
+              <ArrowUpRight size={16} className="shrink-0 text-amber-800" />
+            </Link>
+          )}
+          {pendingStaffCount > 0 && (
+            <Link
+              href="/admin/staff/applications"
+              className="flex min-h-12 items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2.5 text-sm transition hover:bg-sky-100/70 sm:rounded-2xl sm:p-4"
+            >
+              <span className="flex min-w-0 items-center gap-2.5">
+                <BriefcaseBusiness size={17} className="shrink-0 text-sky-700" />
+                <span className="truncate font-semibold text-sky-950">
+                  {pendingStaffCount} staff registration{pendingStaffCount === 1 ? "" : "s"} to approve
+                </span>
               </span>
-            </span>
-          </div>
-          <span className="inline-flex items-center gap-2 text-sm font-semibold text-amber-900">
-            Review admissions <ArrowUpRight size={16} />
-          </span>
-        </Link>
-      )}
-
-      {pendingStaffCount > 0 && (
-        <Link
-          href="/admin/staff/applications"
-          className="flex flex-col gap-3 rounded-2xl border border-sky-200 bg-sky-50 p-4 transition hover:border-sky-300 hover:bg-sky-100/70 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-sky-700 shadow-sm">
-              <BriefcaseBusiness size={19} />
-            </span>
-            <span>
-              <span className="block font-semibold text-sky-950">
-                {pendingStaffCount} staff registration{pendingStaffCount === 1 ? " needs" : "s need"} approval
-              </span>
-              <span className="mt-1 block text-sm text-sky-800">Review staff registration details before adding them to the school.</span>
-            </span>
-          </div>
-          <span className="inline-flex items-center gap-2 text-sm font-semibold text-sky-900">
-            Review staff registrations <ArrowUpRight size={16} />
-          </span>
-        </Link>
+              <ArrowUpRight size={16} className="shrink-0 text-sky-800" />
+            </Link>
+          )}
+        </section>
       )}
 
       {quickAccess.length > 0 && (
-        <section className="space-y-3 md:hidden">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-slate-900">Quick access</h2>
-            <span className="text-xs font-medium text-slate-400">Your workspace</span>
-          </div>
-          <div className="grid grid-cols-2 gap-3 min-[400px]:grid-cols-4">
+        <section className="md:hidden">
+          <div className="flex gap-2 overflow-x-auto pb-1">
             {quickAccess.map((item) => (
               <Link
                 key={item.label}
                 href={item.href}
-                className="flex min-w-0 flex-col items-center gap-2 rounded-2xl border border-slate-100 bg-white px-2 py-3 text-center shadow-sm transition active:scale-[0.98] hover:border-violet-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
+                className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-sm transition active:scale-[0.98] hover:border-violet-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
               >
-                <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${item.color}`}>
+                <span className={`flex size-6 items-center justify-center rounded-full ${item.color}`}>
                   {item.icon}
                 </span>
-                <span className="text-xs font-semibold leading-tight text-slate-700">{item.label}</span>
+                <span>{item.label}</span>
               </Link>
             ))}
           </div>
         </section>
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">
-        <MetricCard
-          title="School members"
-          value={memberCount}
-          detail="Authorized accounts"
-          icon={<Users size={19} />}
-          color="violet"
-          href="/admin/settings"
-        />
-        <MetricCard
-          title="Active students"
-          value={studentCount}
-          detail="Current student profiles"
-          icon={<GraduationCap size={19} />}
-          color="green"
-          href="/admin/students"
-        />
-        <MetricCard
-          title="Current enrollments"
-          value={enrollmentCount}
-          detail={selectedYear ? `In ${selectedYear.name}` : "No academic year available"}
-          icon={<CalendarDays size={19} />}
-          color="blue"
-          href="/admin/academics?section=enrollment"
-        />
-        <MetricCard
-          title="Teachers"
-          value={teacherCount}
-          detail="Active teaching staff"
-          icon={<BriefcaseBusiness size={19} />}
-          color="peach"
-          href="/admin/academics?section=teachers"
-        />
-        <MetricCard
-          title="Other staff"
-          value={staffCount}
-          detail="Active school employees"
-          icon={<Users size={19} />}
-          color="amber"
-          href="/admin/staff"
-        />
-      </div>
+      <section className="space-y-3">
+        <h2 className="text-sm font-semibold text-slate-800 md:hidden">School at a glance</h2>
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">
+          <MetricCard
+            title="School members"
+            value={memberCount}
+            detail="Authorized accounts"
+            icon={<Users size={19} />}
+            color="violet"
+            href="/admin/settings"
+            className="hidden sm:block"
+          />
+          <MetricCard
+            title="Active students"
+            value={studentCount}
+            detail="Current student profiles"
+            icon={<GraduationCap size={19} />}
+            color="green"
+            href="/admin/students"
+          />
+          <MetricCard
+            title="Current enrollments"
+            value={enrollmentCount}
+            detail={selectedYear ? `In ${selectedYear.name}` : "No academic year available"}
+            icon={<CalendarDays size={19} />}
+            color="blue"
+            href="/admin/academics?section=enrollment"
+          />
+          <MetricCard
+            title="Teachers"
+            value={teacherCount}
+            detail="Active teaching staff"
+            icon={<BriefcaseBusiness size={19} />}
+            color="peach"
+            href="/admin/academics?section=teachers"
+          />
+          <MetricCard
+            title="Other staff"
+            value={staffCount}
+            detail="Active school employees"
+            icon={<Users size={19} />}
+            color="amber"
+            href="/admin/staff"
+          />
+        </div>
+      </section>
 
-      <div className={`grid gap-5 ${canViewStudentAttendance ? "xl:grid-cols-[minmax(0,1.45fr)_minmax(18rem,0.85fr)]" : ""}`}>
+      {canViewStudentAttendance && (
+        <section className="rounded-xl border border-slate-100 bg-white px-3 py-3 shadow-sm md:hidden">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">Today&apos;s attendance</h2>
+              <p className="mt-0.5 text-xs text-slate-500">Student register summary</p>
+            </div>
+            <Link href="/admin/academics/attendance-reports" className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-violet-700">
+              Reports <ArrowUpRight size={14} />
+            </Link>
+          </div>
+          {attendanceTrend[6].present + attendanceTrend[6].absent + attendanceTrend[6].late + attendanceTrend[6].excused > 0 ? (
+            <div className="mt-3 grid grid-cols-4 divide-x divide-slate-100">
+              {([
+                ["Present", attendanceTrend[6].present, "text-emerald-700"],
+                ["Absent", attendanceTrend[6].absent, "text-rose-700"],
+                ["Late", attendanceTrend[6].late, "text-amber-700"],
+                ["Excused", attendanceTrend[6].excused, "text-slate-600"],
+              ] as const).map(([label, total, color]) => (
+                <div key={label} className="min-w-0 px-1 text-center first:pl-0 last:pr-0">
+                  <p className={`text-lg font-bold tabular-nums ${color}`}>{total}</p>
+                  <p className="truncate text-[10px] text-slate-500">{label}</p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
+              No attendance has been recorded today.
+            </p>
+          )}
+        </section>
+      )}
+
+      <div className={`hidden gap-5 md:grid ${canViewStudentAttendance ? "xl:grid-cols-[minmax(0,1.45fr)_minmax(18rem,0.85fr)]" : ""}`}>
         {canViewStudentAttendance && (
           <section className="min-w-0 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
             <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
@@ -433,7 +471,32 @@ export default async function DashboardPage() {
         </section>
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[1.4fr_0.9fr]">
+      <section className="rounded-xl border border-slate-100 bg-white px-3 py-3 shadow-sm md:hidden">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold text-slate-900">Coming up</h2>
+            {upcomingEvents[0] ? (
+              <p className="mt-1 truncate text-sm text-slate-600">{upcomingEvents[0].title}</p>
+            ) : (
+              <p className="mt-1 text-xs text-slate-500">No upcoming school dates.</p>
+            )}
+          </div>
+          {upcomingEvents[0] && (
+            <span className="shrink-0 rounded-lg bg-violet-50 px-2.5 py-1.5 text-right text-xs font-semibold text-violet-700">
+              {new Intl.DateTimeFormat("en", {
+                month: "short",
+                day: "numeric",
+                timeZone: "UTC",
+              }).format(new Date(`${upcomingEvents[0].startDate}T12:00:00Z`))}
+            </span>
+          )}
+          <Link href="/admin/calendar" className="shrink-0 text-xs font-semibold text-violet-700">
+            Calendar
+          </Link>
+        </div>
+      </section>
+
+      <div className="hidden gap-5 md:grid xl:grid-cols-[1.4fr_0.9fr]">
         <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
           <div className="flex items-start justify-between">
             <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl bg-violet-50 text-xs font-bold text-violet-800" title={context.schoolName}>
@@ -505,6 +568,7 @@ function MetricCard({
   icon,
   color,
   href,
+  className,
 }: {
   title: string;
   value: string | number;
@@ -512,6 +576,7 @@ function MetricCard({
   icon: ReactNode;
   color: "violet" | "blue" | "green" | "peach" | "amber";
   href: string;
+  className?: string;
 }) {
   const styles = {
     violet: "bg-violet-50 text-violet-700",
@@ -524,7 +589,7 @@ function MetricCard({
   return (
     <Link
       href={href}
-      className="block min-w-0 rounded-2xl border border-slate-100 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 sm:p-5"
+      className={`block min-w-0 rounded-2xl border border-slate-100 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 sm:p-5 ${className ?? ""}`}
     >
       <div className="flex min-w-0 items-start justify-between gap-1">
         <p className="min-w-0 text-xs font-medium leading-4 text-slate-500 sm:text-sm">{title}</p>
