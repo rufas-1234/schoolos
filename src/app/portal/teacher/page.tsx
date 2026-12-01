@@ -29,6 +29,7 @@ import { isAttendanceStatus } from "@/lib/attendance-policy";
 import { matchesTeacherExamAssessment } from "@/lib/teacher-portal-policy";
 import { PrintButton } from "@/components/print-button";
 import { SmartFilterForm } from "@/components/smart-filter-form";
+import { WorkspaceQuickSearch } from "@/components/workspace-quick-search";
 import { TeacherPortalShell } from "./teacher-portal-shell";
 import { TeacherClassAttendance } from "./teacher-class-attendance";
 import { ReviewSubjectForm } from "@/app/admin/examinations/examination-forms";
@@ -762,23 +763,50 @@ export default async function TeacherPortalPage({
       schoolChoices={context.schoolChoices}
       currentSchoolPublicId={context.schoolPublicId}
     >
-      <main id="teacher-portal-print" className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-8 lg:px-8">
-        <header className="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-sm font-medium text-violet-700">
-              {activeSection === "overview" ? "Teacher dashboard" : "Teacher workspace"}
-            </p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-              {activeSection === "overview" ? `Welcome, ${teacherName}` : sectionTitles[activeSection]}
-            </h1>
-            <p className="mt-2 max-w-3xl text-sm text-slate-500">
-              {activeSection === "overview"
-                ? "Your responsibilities, permissions, and teaching activity at a glance."
-                : "Only information within your active teaching assignments and class appointments is shown."}
-            </p>
-          </div>
-          <PrintButton targetId="teacher-portal-print" />
-        </header>
+      <main id="teacher-portal-print" className="mx-auto max-w-7xl space-y-5 px-3 py-5 sm:space-y-8 sm:px-6 sm:py-8 lg:px-8">
+        {showOverview ? (
+          <>
+            <header className="md:hidden">
+              <p className="text-xs font-medium text-slate-500">
+                {new Intl.DateTimeFormat("en", { weekday: "long", month: "short", day: "numeric" }).format(new Date())}
+              </p>
+              <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
+                Welcome back, {teacherName.split(" · ")[0].split(" ")[0]}
+              </h1>
+              <p className="mt-1 truncate text-sm text-slate-500">{context.schoolName}</p>
+            </header>
+            <header className="hidden items-end justify-between gap-4 border-b border-slate-200 pb-5 md:flex">
+              <div>
+                <p className="text-sm font-medium text-violet-700">Teacher dashboard</p>
+                <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+                  Welcome, {teacherName}
+                </h1>
+                <p className="mt-2 max-w-3xl text-sm text-slate-500">
+                  Your teaching activity and responsibilities at a glance.
+                </p>
+              </div>
+              <PrintButton targetId="teacher-portal-print" />
+            </header>
+            <div className="sm:hidden">
+              <WorkspaceQuickSearch scope="teaching" instanceId="teacher-dashboard-search" variant="default" />
+            </div>
+          </>
+        ) : (
+          <header className="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-end sm:justify-between sm:gap-4 sm:pb-5">
+            <div>
+              <p className="text-sm font-medium text-violet-700">Teacher workspace</p>
+              <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+                {sectionTitles[activeSection]}
+              </h1>
+              <p className="mt-2 max-w-3xl text-sm text-slate-500">
+                Only information within your active teaching assignments and class appointments is shown.
+              </p>
+            </div>
+            <div className="self-start sm:self-auto">
+              <PrintButton targetId="teacher-portal-print" />
+            </div>
+          </header>
+        )}
 
         {!hasTeacherProfile ? (
           <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
@@ -791,15 +819,30 @@ export default async function TeacherPortalPage({
           <>
             {activeSection === "overview" && (
               <>
-                <section aria-label="Teaching summary" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <section aria-label="Teaching summary" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
                   <SummaryCard icon={UsersRound} label="Subject assignments" value={uniqueAssignments.length} />
                   <SummaryCard icon={UsersRound} label="Appointed classes" value={classTeacherSections.length} />
                   <SummaryCard icon={CalendarDays} label="Scheduled lessons" value={routines.length} />
                   <SummaryCard icon={ClipboardCheck} label="Active exam assessments" value={assessments.length} />
                 </section>
 
-                <section className="grid gap-4 lg:grid-cols-2">
-                  <article className="rounded-2xl border border-violet-100 bg-white p-5 shadow-sm">
+                <section aria-label="Portal sections" className="print:hidden">
+                  <div className="flex gap-2 overflow-x-auto pb-1 sm:hidden">
+                    <MobileQuickLink href="/portal/teacher?section=classes" label="Classes" icon={UsersRound} />
+                    <MobileQuickLink href="/portal/teacher?section=register" label="Attendance" icon={ClipboardCheck} />
+                    <MobileQuickLink href="/portal/teacher?section=assessments" label="Exams" icon={BookOpenCheck} />
+                    <MobileQuickLink href="/portal/teacher?section=timetable" label="Timetable" icon={CalendarDays} />
+                  </div>
+                  <div className="hidden gap-3 sm:grid sm:grid-cols-2 xl:grid-cols-4">
+                    <QuickLink href="/portal/teacher?section=classes" label="My classes" detail={`${uniqueAssignments.length} subject assignments · ${classTeacherSections.length} appointed classes`} icon={UsersRound} />
+                    <QuickLink href="/portal/teacher?section=register" label="Class register" detail={`${classTeacherSections.length} appointed classes`} icon={UsersRound} />
+                    <QuickLink href="/portal/teacher?section=assessments" label="Examination work" detail={`${assessments.length} subject assessments · ${classTeacherExamRows.length} class exams`} icon={ClipboardCheck} />
+                    <QuickLink href="/portal/teacher?section=timetable" label="My timetable" detail={`${routines.length} scheduled lessons`} icon={CalendarDays} />
+                  </div>
+                </section>
+
+                <section className="hidden gap-4 lg:grid lg:grid-cols-2">
+                  <article className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
                     <h2 className="font-semibold text-slate-950">Your responsibilities</h2>
                     <ul className="mt-3 space-y-2 text-sm text-slate-700">
                       {capabilities.map((capability) => (
@@ -812,7 +855,7 @@ export default async function TeacherPortalPage({
                       )}
                     </ul>
                   </article>
-                  <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                  <article className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
                     <h2 className="font-semibold text-slate-950">Permission boundaries</h2>
                     <p className="mt-1 text-sm text-slate-500">Actions are checked against your role and active assignments.</p>
                     <ul className="mt-3 space-y-2 text-sm text-slate-700">
@@ -826,12 +869,27 @@ export default async function TeacherPortalPage({
                   </article>
                 </section>
 
-                <section aria-label="Portal sections" className="print:hidden grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                  <QuickLink href="/portal/teacher?section=classes" label="My classes" detail={`${uniqueAssignments.length} subject assignments · ${classTeacherSections.length} appointed classes`} icon={UsersRound} />
-                  <QuickLink href="/portal/teacher?section=register" label="Class register" detail={`${classTeacherSections.length} appointed classes`} icon={UsersRound} />
-                  <QuickLink href="/portal/teacher?section=assessments" label="Examination work" detail={`${assessments.length} subject assessments · ${classTeacherExamRows.length} class exams`} icon={ClipboardCheck} />
-                  <QuickLink href="/portal/teacher?section=timetable" label="My timetable" detail={`${routines.length} scheduled lessons`} icon={CalendarDays} />
-                </section>
+                <details className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm lg:hidden">
+                  <summary className="cursor-pointer text-sm font-semibold text-slate-800">
+                    Your teaching scope and access
+                  </summary>
+                  <div className="mt-4 space-y-4 border-t border-slate-100 pt-4">
+                    <div>
+                      <h2 className="text-sm font-semibold text-slate-900">Your responsibilities</h2>
+                      <ul className="mt-2 space-y-2 text-sm text-slate-600">
+                        {capabilities.map((capability) => <li key={capability}>{capability}</li>)}
+                        {!classTeacherSections.length && <li>You are not currently appointed as a class teacher.</li>}
+                      </ul>
+                    </div>
+                    <div>
+                      <h2 className="text-sm font-semibold text-slate-900">Permission boundaries</h2>
+                      <ul className="mt-2 space-y-2 text-sm text-slate-600">
+                        {restrictions.map((restriction) => <li key={restriction}>{restriction}</li>)}
+                        <li>Marks and student results are limited to assigned subjects or appointed classes.</li>
+                      </ul>
+                    </div>
+                  </div>
+                </details>
               </>
             )}
 
@@ -1108,15 +1166,37 @@ function SummaryCard({
   value: number;
 }) {
   return (
-    <article className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <span className="rounded-xl bg-violet-50 p-3 text-violet-700">
+    <article className="flex min-w-0 items-center gap-2.5 rounded-2xl border border-slate-100 bg-white p-3 shadow-sm sm:gap-4 sm:p-5">
+      <span className="shrink-0 rounded-xl bg-violet-50 p-2 text-violet-700 sm:p-3">
         <Icon size={20} aria-hidden="true" />
       </span>
-      <span>
-        <span className="block text-2xl font-bold text-slate-950">{value}</span>
-        <span className="block text-sm text-slate-500">{label}</span>
+      <span className="min-w-0">
+        <span className="block text-xl font-bold leading-tight tabular-nums text-slate-950 sm:text-2xl">{value}</span>
+        <span className="mt-0.5 block text-xs leading-4 text-slate-500 sm:text-sm">{label}</span>
       </span>
     </article>
+  );
+}
+
+function MobileQuickLink({
+  href,
+  label,
+  icon: Icon,
+}: {
+  href: string;
+  label: string;
+  icon: typeof UsersRound;
+}) {
+  return (
+    <Link
+      href={href}
+      className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-violet-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
+    >
+      <span className="flex size-6 items-center justify-center rounded-full bg-violet-50 text-violet-700">
+        <Icon size={15} aria-hidden="true" />
+      </span>
+      {label}
+    </Link>
   );
 }
 
