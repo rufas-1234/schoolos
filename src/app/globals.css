@@ -3871,4 +3871,54 @@ h6 {
   body.print-target-active [data-print-target] :is(.exam-report-school-logo, .academic-progress-logo, .student-admission-school-logo, .school-print-letterhead img) {
     filter: grayscale(1) contrast(1.1) !important;
   }
+
+  body.print-exam-report[data-print-page-size="A4"][data-print-orientation="landscape"] .academic-progress-card {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    break-inside: avoid-page !important;
+    page-break-inside: avoid !important;
+  }
+
+  body.print-exam-report[data-print-page-size="A4"][data-print-orientation="landscape"] .academic-progress-header {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto !important;
+    gap: 2mm !important;
+    padding: 0 20mm 2mm 0 !important;
+  }
+
+  body.print-exam-report[data-print-page-size="A4"][data-print-orientation="landscape"] .academic-progress-brand {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 2mm !important;
+    text-align: left !important;
+  }
+
+  body.print-exam-report[data-print-page-size="A4"][data-print-orientation="landscape"] .academic-progress-school {
+    text-align: left !important;
+  }
+
+  body.print-exam-report[data-print-page-size="A4"][data-print-orientation="landscape"] .academic-progress-title {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+  }
+
+  body.print-exam-report[data-print-page-size="A4"][data-print-orientation="landscape"] .academic-progress-logo {
+    width: 11mm !important;
+    height: 11mm !important;
+  }
+
+  body.print-exam-report[data-print-page-size="A4"][data-print-orientation="landscape"] .academic-progress-overview {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr) !important;
+  }
+
+  body.print-exam-report[data-print-page-size="A4"][data-print-orientation="landscape"] [data-print-target] .print-report-table {
+    font-size: 7pt !important;
+  }
+
+  body.print-exam-report[data-print-page-size="A4"][data-print-orientation="landscape"] [data-print-target] .print-report-table th,
+  body.print-exam-report[data-print-page-size="A4"][data-print-orientation="landscape"] [data-print-target] .print-report-table td {
+    padding: 0.8mm 1mm !important;
+    line-height: 1.1 !important;
+  }
 }
