@@ -5,12 +5,8 @@ import { unstable_cache } from "next/cache";
 import {
   ArrowUpRight,
   Banknote,
-  ChartNoAxesCombined,
   CircleAlert,
-  CreditCard,
-  Landmark,
   PackageOpen,
-  ReceiptText,
 } from "lucide-react";
 import { ManagementPortalShell } from "@/app/portal/management-portal-shell";
 import { db } from "@/db";
@@ -537,12 +533,12 @@ export async function FinanceOverviewPage({
       academicYears={academicYearSelection?.years.map(({ id, name }) => ({ id, name }))}
       selectedAcademicYearId={academicYearSelection?.selectedYear?.id ?? null}
     >
-      <main className="print-report-page min-w-0 space-y-6 p-4 sm:p-6 lg:p-8">
-        <header className="print:hidden flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <main className="print-report-page min-w-0 space-y-5 bg-[#f5f6f8] p-4 sm:p-6 lg:p-8">
+        <header className="print:hidden flex flex-col gap-4 rounded-[28px] border border-slate-100 bg-white p-5 shadow-sm sm:flex-row sm:items-end sm:justify-between sm:p-7">
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-violet-700">{mode === "fees" ? "Finance · Fees" : "School operations"}</p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950">{mode === "fees" ? "Fees overview" : "Finance overview"}</h1>
-            <p className="mt-1 max-w-2xl text-sm text-slate-600">
+            <p className="text-sm font-semibold text-violet-700">{mode === "fees" ? "Finance · Fees" : "School finance"}</p>
+            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">{mode === "fees" ? "Fees overview" : "Finance overview"}</h1>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
               {mode === "fees"
                 ? "A live summary of fee collections, outstanding invoices, and recent receipts."
                 : "A single view of fee collections, account activity, and school stock and assets."}
@@ -550,34 +546,34 @@ export async function FinanceOverviewPage({
           </div>
           <div className="flex flex-wrap gap-2">
             {mode === "fees" && canManageFees && (
-              <Link href="/admin/fees/collection?action=add-payment" className="inline-flex items-center gap-1 rounded-xl bg-violet-700 px-3 py-2 text-sm font-semibold text-white hover:bg-violet-800">
-                Add payment <ArrowUpRight size={15} aria-hidden="true" />
+              <Link href="/admin/fees/collection?action=add-payment" className="inline-flex h-10 items-center gap-2 rounded-full bg-slate-950 px-4 text-sm font-semibold text-white transition hover:bg-slate-800">
+                Record payment <ArrowUpRight size={15} aria-hidden="true" />
               </Link>
             )}
             {mode === "fees" && permissions.has("fees.manage") && <>
-              <Link href="/admin/fees?section=invoices" className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+              <Link href="/admin/fees?section=invoices" className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
                 Generate invoices <ArrowUpRight size={15} aria-hidden="true" />
               </Link>
-              <Link href="/admin/fees?section=structure" className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+              <Link href="/admin/fees?section=structure" className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
                 Add fee structure <ArrowUpRight size={15} aria-hidden="true" />
               </Link>
-              <Link href="/admin/fees?section=discounts" className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+              <Link href="/admin/fees?section=discounts" className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
                 Manage discounts <ArrowUpRight size={15} aria-hidden="true" />
               </Link>
             </>}
             {canManageAccounts && <>
-              <Link href="/admin/accounts?section=income" className="inline-flex items-center gap-1 rounded-xl bg-violet-700 px-3 py-2 text-sm font-semibold text-white hover:bg-violet-800">
-                Add income <ArrowUpRight size={15} aria-hidden="true" />
+              <Link href="/admin/accounts?section=income" className="inline-flex h-10 items-center gap-2 rounded-full bg-slate-950 px-4 text-sm font-semibold text-white transition hover:bg-slate-800">
+                Record income <ArrowUpRight size={15} aria-hidden="true" />
               </Link>
-              <Link href="/admin/accounts?section=expenses" className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+              <Link href="/admin/accounts?section=expenses" className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
                 Add expense <ArrowUpRight size={15} aria-hidden="true" />
               </Link>
-              <Link href="/admin/accounts?section=bank" className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+              <Link href="/admin/accounts?section=bank" className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
                 Add bank account <ArrowUpRight size={15} aria-hidden="true" />
               </Link>
             </>}
             {canManageInventory && (
-              <Link href="/admin/inventory?view=assets" className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+              <Link href="/admin/inventory?view=assets" className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
                 Register asset <ArrowUpRight size={15} aria-hidden="true" />
               </Link>
             )}
@@ -592,59 +588,102 @@ export async function FinanceOverviewPage({
           canManageInventory={canManageInventory}
         />
 
-        <section id="finance-overview-report" className="print-report-content space-y-5 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 print:rounded-none print:border-0 print:p-0">
-          <header className="print-report-heading">
-            <p className="print-report-kicker">{mode === "fees" ? "Fees" : "Finance"} · {context.schoolName}</p>
-            <h2>{mode === "fees" ? "Fees dashboard" : "Finance dashboard"}</h2>
-            <p>Month to date: {monthStart} through {today} · six-month trend · amounts shown by currency</p>
+        <section id="finance-overview-report" className="print-report-content space-y-5 print:space-y-4">
+          <header className="print-report-heading rounded-[26px] border border-slate-100 bg-white p-5 shadow-sm sm:p-6 print:rounded-none print:border-0 print:p-0 print:shadow-none">
+            <p className="print-report-kicker text-xs font-semibold uppercase tracking-[0.16em] text-violet-700">{mode === "fees" ? "Fees" : "Finance"} · {context.schoolName}</p>
+            <h2 className="mt-2 text-xl font-semibold tracking-tight text-slate-950 sm:text-2xl">{mode === "fees" ? "Your fees snapshot" : "Your financial snapshot"}</h2>
+            <p className="mt-1 text-sm text-slate-500">Month to date · {monthStart} – {today} · six-month trend</p>
           </header>
 
-          {financeSummaries.map((summary) => (
-            <section key={summary.code} aria-label={`${summary.name} monthly finance summary`} className="space-y-3">
-              <h3 className="text-sm font-bold uppercase tracking-wide text-slate-700">
-                {summary.code} · {summary.name}
-              </h3>
-              <div className="grid min-w-0 grid-cols-2 gap-3 xl:grid-cols-3">
-                {canManageFees && <>
-                  <SummaryCard href={`/admin/fees/reports?from=${monthStart}&to=${today}`} label="Net fee collections · month to date" value={currencyAmount(summary.netFees, summary.code)} icon={<CreditCard size={19} />} />
-                  <SummaryCard href="/admin/fees/collection?status=outstanding" label={`Outstanding fees · ${summary.outstandingCount} invoices`} value={currencyAmount(summary.outstandingBalance, summary.code)} icon={<CircleAlert size={19} />} alert={summary.outstandingBalance > BigInt(0)} />
-                  <SummaryCard href="/admin/fees/collection?status=outstanding&overdue=true" label={`Overdue fees · ${summary.overdueCount} invoices`} value={currencyAmount(summary.overdueBalance, summary.code)} icon={<CircleAlert size={19} />} alert={summary.overdueBalance > BigInt(0)} />
-                </>}
-                {canManageAccounts && <>
-                  {canManageFees && <SummaryCard href={`/admin/accounts?section=profit&from=${monthStart}&to=${today}`} label="Total operating income · month to date" value={currencyAmount(summary.totalIncome, summary.code)} icon={<Banknote size={19} />} />}
-                  <SummaryCard href="/admin/accounts?section=income" label="Other approved income · month to date" value={currencyAmount(summary.otherIncome, summary.code)} icon={<Banknote size={19} />} />
-                  <SummaryCard href="/admin/accounts?section=expenses" label="Approved expenses · month to date" value={currencyAmount(summary.expenses, summary.code)} icon={<ReceiptText size={19} />} />
-                  {canManageFees && <SummaryCard href={`/admin/accounts?section=profit&from=${monthStart}&to=${today}`} label="Operating surplus / (deficit) · month to date" value={currencyAmount(summary.netSurplus, summary.code)} icon={<ChartNoAxesCombined size={19} />} alert={summary.netSurplus < BigInt(0)} />}
-                  <SummaryCard href="/admin/accounts?section=reports&status=pending" label={`Awaiting review · ${summary.pendingCount} transactions`} value={currencyAmount(summary.pendingAmount, summary.code)} icon={<CircleAlert size={19} />} alert={summary.pendingCount > 0} />
-                  <SummaryCard href="/admin/accounts?section=bank" label={`Cash & bank · ${summary.bankAccountCount} active accounts`} value={currencyAmount(summary.bankBalance, summary.code)} icon={<Landmark size={19} />} alert={summary.bankBalance < BigInt(0)} />
-                </>}
-              </div>
-              {(canManageFees || canManageAccounts) && (
-                <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
-                  <FinanceTrendChart
-                    currency={summary.code}
-                    points={summary.trend.map((point) => ({
-                      month: point.month,
-                      feeCollections: Number(point.feeCollections) / 100,
-                      income: Number(point.feeCollections + point.otherIncome) / 100,
-                      expenses: Number(point.expenses) / 100,
-                    }))}
-                    feesOnly={mode === "fees"}
-                  />
-                  <FinanceMixChart
-                    currency={summary.code}
-                    values={[
-                      { key: "feeCollections", amount: Number(summary.netFees) / 100 },
-                      { key: "otherIncome", amount: Number(summary.otherIncome) / 100 },
-                      { key: "expenses", amount: Number(summary.expenses) / 100 },
-                    ]}
-                  />
-                </div>
-              )}
-            </section>
-          ))}
+          {(canManageFees || canManageAccounts) && financeSummaries.map((summary) => {
+            const matchingBanks = bankAccounts.filter((bank) => bank.currency === summary.code);
 
-          {canManageInventory && <section aria-label="Inventory and asset snapshot" className="space-y-3 border-t border-slate-100 pt-5">
+            return (
+              <section
+                key={summary.code}
+                aria-label={`${summary.name} monthly finance summary`}
+                className="space-y-4 rounded-[28px] border border-slate-100 bg-white p-4 shadow-sm sm:p-6"
+              >
+                <header className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-violet-50 text-sm font-bold text-violet-700">
+                      {summary.code}
+                    </span>
+                    <div>
+                      <h3 className="font-semibold text-slate-950">{summary.name}</h3>
+                      <p className="text-xs text-slate-500">Month-to-date overview</p>
+                    </div>
+                  </div>
+                  <span className="rounded-full bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-500">
+                    {monthStart} – {today}
+                  </span>
+                </header>
+
+                {(canManageFees || canManageAccounts) && (
+                  <>
+                    <div className="grid min-w-0 gap-4 xl:grid-cols-3">
+                      {canManageAccounts ? (
+                        <CashAccountsCard
+                          currency={summary.code}
+                          balance={summary.bankBalance}
+                          banks={matchingBanks}
+                          bankBalances={bankBalances}
+                        />
+                      ) : (
+                        <ReceivablesCard
+                          currency={summary.code}
+                          outstanding={summary.outstandingBalance}
+                          outstandingCount={summary.outstandingCount}
+                          overdue={summary.overdueBalance}
+                          overdueCount={summary.overdueCount}
+                        />
+                      )}
+                      <FinanceCashFlowCard
+                        currency={summary.code}
+                        income={summary.totalIncome}
+                        expenses={summary.expenses}
+                        net={summary.netSurplus}
+                        canManageFees={canManageFees}
+                        canManageAccounts={canManageAccounts}
+                        feesOnly={mode === "fees"}
+                      />
+                      <FinanceMixChart
+                        currency={summary.code}
+                        values={[
+                          { key: "feeCollections", amount: Number(summary.netFees) / 100 },
+                          { key: "otherIncome", amount: Number(summary.otherIncome) / 100 },
+                          { key: "expenses", amount: Number(summary.expenses) / 100 },
+                        ]}
+                      />
+                    </div>
+
+                    <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                      {canManageFees && canManageAccounts && <>
+                        <SummaryCard href="/admin/fees/collection?status=outstanding" label={`Outstanding fees · ${summary.outstandingCount} invoices`} value={currencyAmount(summary.outstandingBalance, summary.code)} icon={<CircleAlert size={19} />} alert={summary.outstandingBalance > BigInt(0)} />
+                        <SummaryCard href="/admin/fees/collection?status=outstanding&overdue=true" label={`Overdue fees · ${summary.overdueCount} invoices`} value={currencyAmount(summary.overdueBalance, summary.code)} icon={<CircleAlert size={19} />} alert={summary.overdueBalance > BigInt(0)} />
+                      </>}
+                      {canManageAccounts && (
+                        <SummaryCard href="/admin/accounts?section=reports&status=pending" label={`Awaiting review · ${summary.pendingCount} transactions`} value={currencyAmount(summary.pendingAmount, summary.code)} icon={<CircleAlert size={19} />} alert={summary.pendingCount > 0} />
+                      )}
+                    </div>
+
+                    <FinanceTrendChart
+                      currency={summary.code}
+                      points={summary.trend.map((point) => ({
+                        month: point.month,
+                        feeCollections: Number(point.feeCollections) / 100,
+                        income: Number(point.feeCollections + point.otherIncome) / 100,
+                        expenses: Number(point.expenses) / 100,
+                      }))}
+                      feesOnly={mode === "fees"}
+                    />
+                  </>
+                )}
+              </section>
+            );
+          })}
+
+          {canManageInventory && <section aria-label="Inventory and asset snapshot" className="space-y-4 rounded-[28px] border border-slate-100 bg-white p-4 shadow-sm sm:p-6">
             <div>
               <h3 className="text-sm font-bold uppercase tracking-wide text-slate-700">Inventory snapshot</h3>
               <p className="mt-1 text-xs text-slate-500">Active stock valued at average cost; assets shown at acquisition cost.</p>
@@ -657,34 +696,10 @@ export async function FinanceOverviewPage({
             </div>
           </section>}
 
-          {canManageAccounts && bankAccounts.length > 0 && (
-            <section aria-label="Bank account balances" className="space-y-3 border-t border-slate-100 pt-5">
-              <div className="flex flex-wrap items-end justify-between gap-2">
-                <div>
-                  <h3 className="text-sm font-bold uppercase tracking-wide text-slate-700">Cash and bank position</h3>
-                </div>
-                <Link href="/admin/accounts?section=bank" className="text-sm font-semibold text-violet-700">Manage bank accounts</Link>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {bankAccounts.map((bank) => (
-                  <article key={bank.id} className="min-w-0 rounded-xl border border-slate-100 p-4">
-                    <p className="break-words text-sm font-semibold text-slate-900">{bank.accountName}</p>
-                    <p className="mt-1 break-words text-xs text-slate-500">
-                      {bank.bankName}{bank.accountNumberLast4 ? ` ···· ${bank.accountNumberLast4}` : ""} · {bank.currency}
-                    </p>
-                    <p className="mt-3 break-words text-lg font-bold tabular-nums text-slate-950">
-                      {currencyAmount(bankBalances.get(bank.id) ?? BigInt(0), bank.currency)}
-                    </p>
-                  </article>
-                ))}
-              </div>
-            </section>
-          )}
-
         </section>
 
         {canManageAccounts && reviewCount > 0 && (
-          <aside className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
+          <aside className="flex flex-wrap items-center justify-between gap-3 rounded-[22px] border border-amber-200 bg-amber-50 p-4 text-amber-950">
             <p className="flex items-center gap-2 text-sm font-semibold">
               <CircleAlert size={18} />
               {reviewCount} transaction{reviewCount === 1 ? "" : "s"} awaiting approval
@@ -777,6 +792,205 @@ export async function FinanceOverviewPage({
   );
 }
 
+type BankAccountOverview = {
+  id: number;
+  accountName: string;
+  bankName: string;
+  accountNumberLast4: string | null;
+  currency: string;
+};
+
+function CashAccountsCard({
+  currency,
+  balance,
+  banks,
+  bankBalances,
+}: {
+  currency: string;
+  balance: bigint;
+  banks: BankAccountOverview[];
+  bankBalances: Map<number, bigint>;
+}) {
+  return (
+    <article className="min-w-0 rounded-[24px] border border-slate-100 bg-white p-4 sm:p-5">
+      <header className="flex items-start justify-between gap-3">
+        <div>
+          <h4 className="font-semibold text-slate-900">Cash &amp; bank</h4>
+          <p className="mt-1 text-xs text-slate-500">{banks.length} active account{banks.length === 1 ? "" : "s"}</p>
+        </div>
+        <Link
+          href="/admin/accounts?section=bank"
+          className="rounded-full bg-slate-50 p-2 text-slate-500 transition hover:bg-violet-50 hover:text-violet-700"
+          aria-label="Manage bank accounts"
+        >
+          <ArrowUpRight size={16} aria-hidden="true" />
+        </Link>
+      </header>
+      <p className="mt-5 break-words text-3xl font-semibold tracking-tight text-slate-950">
+        {currencyAmount(balance, currency)}
+      </p>
+      <p className="mt-1 text-xs text-slate-500">Available across linked accounts</p>
+      <div className="mt-5 space-y-3">
+        {banks.slice(0, 3).map((bank) => (
+          <div key={bank.id} className="flex min-w-0 items-center justify-between gap-3 border-t border-slate-100 pt-3">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium text-slate-800">{bank.accountName}</p>
+              <p className="truncate text-xs text-slate-500">
+                {bank.bankName}{bank.accountNumberLast4 ? ` ···· ${bank.accountNumberLast4}` : ""}
+              </p>
+            </div>
+            <span className="shrink-0 text-sm font-semibold tabular-nums text-slate-700">
+              {currencyAmount(bankBalances.get(bank.id) ?? BigInt(0), currency)}
+            </span>
+          </div>
+        ))}
+        {banks.length === 0 && (
+          <p className="border-t border-slate-100 pt-3 text-sm text-slate-500">
+            No active accounts yet. Add a bank account to track available funds.
+          </p>
+        )}
+      </div>
+    </article>
+  );
+}
+
+function ReceivablesCard({
+  currency,
+  outstanding,
+  outstandingCount,
+  overdue,
+  overdueCount,
+}: {
+  currency: string;
+  outstanding: bigint;
+  outstandingCount: number;
+  overdue: bigint;
+  overdueCount: number;
+}) {
+  return (
+    <article className="min-w-0 rounded-[24px] border border-slate-100 bg-white p-4 sm:p-5">
+      <header className="flex items-start justify-between gap-3">
+        <div>
+          <h4 className="font-semibold text-slate-900">Fee receivables</h4>
+          <p className="mt-1 text-xs text-slate-500">Outstanding balances</p>
+        </div>
+        <span className="rounded-full bg-amber-50 p-2 text-amber-700">
+          <CircleAlert size={16} aria-hidden="true" />
+        </span>
+      </header>
+      <p className="mt-5 break-words text-3xl font-semibold tracking-tight text-slate-950">
+        {currencyAmount(outstanding, currency)}
+      </p>
+      <p className="mt-1 text-xs text-slate-500">{outstandingCount} invoices outstanding</p>
+      <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
+        <div>
+          <p className="text-xs font-medium text-slate-500">Overdue</p>
+          <p className="mt-1 text-sm font-semibold text-rose-700">
+            {currencyAmount(overdue, currency)} <span className="font-normal text-slate-500">· {overdueCount}</span>
+          </p>
+        </div>
+        <Link
+          href="/admin/fees/collection?status=outstanding"
+          className="shrink-0 text-sm font-semibold text-violet-700 transition hover:text-violet-900"
+        >
+          Review
+        </Link>
+      </div>
+    </article>
+  );
+}
+
+function FinanceCashFlowCard({
+  currency,
+  income,
+  expenses,
+  net,
+  canManageFees,
+  canManageAccounts,
+  feesOnly,
+}: {
+  currency: string;
+  income: bigint;
+  expenses: bigint;
+  net: bigint;
+  canManageFees: boolean;
+  canManageAccounts: boolean;
+  feesOnly: boolean;
+}) {
+  const positiveIncome = income > BigInt(0) ? income : BigInt(0);
+  const positiveExpenses = expenses > BigInt(0) ? expenses : BigInt(0);
+  const maximum = positiveIncome > positiveExpenses ? positiveIncome : positiveExpenses;
+  const barWidth = (amount: bigint) => maximum > BigInt(0)
+    ? Number(amount * BigInt(10000) / maximum) / 100
+    : 0;
+  const incomeLabel = feesOnly
+    ? "Net fee collections"
+    : canManageFees && canManageAccounts
+      ? "Operating income"
+      : "Approved income";
+
+  return (
+    <article className="min-w-0 rounded-[24px] border border-slate-100 bg-white p-4 sm:p-5">
+      <header className="flex items-start justify-between gap-3">
+        <div>
+          <h4 className="font-semibold text-slate-900">{feesOnly ? "Fee collections" : "Monthly cash flow"}</h4>
+          <p className="mt-1 text-xs text-slate-500">Actuals for this month</p>
+        </div>
+        <Link
+          href={canManageAccounts ? "/admin/accounts?section=profit" : "/admin/fees/reports"}
+          className="text-xs font-semibold text-violet-700 transition hover:text-violet-900"
+        >
+          Details <ArrowUpRight className="inline" size={13} aria-hidden="true" />
+        </Link>
+      </header>
+      <p className="mt-5 break-words text-3xl font-semibold tracking-tight text-slate-950">
+        {currencyAmount(income, currency)}
+      </p>
+      <p className="mt-1 text-xs text-slate-500">{incomeLabel}</p>
+      <div className="mt-5 space-y-4">
+        <CashFlowBar label={incomeLabel} value={positiveIncome} width={barWidth(positiveIncome)} color="bg-violet-600" currency={currency} />
+        {canManageAccounts && (
+          <CashFlowBar label="Approved expenses" value={positiveExpenses} width={barWidth(positiveExpenses)} color="bg-slate-900" currency={currency} />
+        )}
+      </div>
+      {canManageAccounts && (
+        <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
+          <span className="text-xs font-medium text-slate-500">Net cash flow</span>
+          <span className={`text-sm font-semibold tabular-nums ${net < BigInt(0) ? "text-rose-700" : "text-slate-900"}`}>
+            {currencyAmount(net, currency)}
+          </span>
+        </div>
+      )}
+    </article>
+  );
+}
+
+function CashFlowBar({
+  label,
+  value,
+  width,
+  color,
+  currency,
+}: {
+  label: string;
+  value: bigint;
+  width: number;
+  color: string;
+  currency: string;
+}) {
+  return (
+    <div>
+      <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
+        <span className="truncate font-medium text-slate-600">{label}</span>
+        <span className="shrink-0 tabular-nums text-slate-700">{currencyAmount(value, currency)}</span>
+      </div>
+      <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+        <div className={`h-full rounded-full ${color}`} style={{ width: `${width}%` }} />
+      </div>
+    </div>
+  );
+}
+
 function SummaryCard({
   label,
   value,
@@ -790,12 +1004,12 @@ function SummaryCard({
   alert?: boolean;
   href: string;
 }) {
-  return <Link href={href} className="group block min-w-0 rounded-2xl border border-slate-200 bg-white p-4 transition hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 sm:p-5">
+  return <Link href={href} className="group block min-w-0 rounded-[22px] border border-slate-100 bg-white p-4 transition hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 sm:p-5">
     <div className="flex items-start justify-between gap-3">
       <p className="min-w-0 text-sm font-medium leading-snug text-slate-600">{label}</p>
-      <span className={`shrink-0 ${alert ? "text-rose-600" : "text-violet-700"}`}>{icon}</span>
+      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${alert ? "bg-rose-50 text-rose-600" : "bg-violet-50 text-violet-700"}`}>{icon}</span>
     </div>
-    <p className={`mt-3 break-words text-xl font-bold tabular-nums sm:text-2xl ${alert ? "text-rose-700" : "text-slate-950"}`}>{value}</p>
+    <p className={`mt-3 break-words text-xl font-semibold tabular-nums sm:text-2xl ${alert ? "text-rose-700" : "text-slate-950"}`}>{value}</p>
     <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-violet-700 transition group-hover:text-violet-900 print:hidden">
       View details <ArrowUpRight size={13} aria-hidden="true" />
     </span>
@@ -812,7 +1026,7 @@ function ShortcutCard({
   description: string;
 }) {
   return <Link href={href}
-    className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-violet-300 hover:bg-violet-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-700">
+    className="min-w-0 rounded-[22px] border border-slate-100 bg-white p-4 transition hover:border-violet-200 hover:shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-700">
     <h2 className="break-words font-semibold text-slate-950">{title}</h2>
     <p className="mt-1 break-words text-sm text-slate-600">{description}</p>
   </Link>;
@@ -831,7 +1045,7 @@ function ActivityCard({
   empty: string;
   children: React.ReactNode;
 }) {
-  return <section className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+  return <section className="min-w-0 overflow-hidden rounded-[24px] border border-slate-100 bg-white shadow-sm">
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4">
       <h2 className="font-semibold text-slate-950">{title}</h2>
       <Link href={href} className="text-sm font-semibold text-violet-700">{linkLabel}</Link>

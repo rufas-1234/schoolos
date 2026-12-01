@@ -74,7 +74,7 @@ export function FinanceTrendChart({
 
   return (
     <section
-      className="min-w-0 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5"
+      className="min-w-0 rounded-[24px] border border-slate-100 bg-white p-4 sm:p-5"
       aria-label={`${currency} six-month trend`}
     >
       <div>
@@ -182,7 +182,7 @@ export function FinanceMixChart({
 
   return (
     <section
-      className="min-w-0 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5"
+      className="min-w-0 rounded-[24px] border border-slate-100 bg-white p-4 sm:p-5"
       aria-label={`${currency} monthly finance composition`}
     >
       <div>

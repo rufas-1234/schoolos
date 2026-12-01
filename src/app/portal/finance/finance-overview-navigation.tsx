@@ -56,7 +56,7 @@ export function FinanceOverviewNavigation({
           aria-label={mode === "fees" ? "Fees section" : "Finance section"}
           value={mode === "fees" ? "/admin/fees/overview" : "/admin/finance"}
           onChange={(event) => router.push(event.currentTarget.value)}
-          className="h-12 w-full rounded-xl border border-slate-200 bg-white px-3 text-base font-semibold text-slate-800 shadow-sm"
+          className="h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 text-base font-semibold text-slate-800 shadow-sm"
         >
           {options.map((option) => <option key={option.href} value={option.href}>{option.label}</option>)}
         </select>
@@ -67,7 +67,7 @@ export function FinanceOverviewNavigation({
             key={option.href}
             href={option.href}
             aria-current={index === 0 ? "page" : undefined}
-            className={`rounded-xl px-4 py-2 text-sm font-semibold ${index === 0 ? "bg-violet-700 text-white" : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}
+            className={`rounded-full px-4 py-2.5 text-sm font-semibold transition ${index === 0 ? "bg-slate-950 text-white shadow-sm" : "border border-slate-100 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-950"}`}
           >
             {option.label}
           </Link>
