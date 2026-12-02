@@ -3320,6 +3320,7 @@ export const schoolPrintSettings = mysqlTable(
     schoolId: bigint("schoolId", { mode: "number", unsigned: true }).notNull().unique().references(() => schools.id),
     pageSize: varchar("pageSize", { length: 20 }).notNull().default("A4"),
     orientation: varchar("orientation", { length: 20 }).notNull().default("portrait"),
+    reportCardTemplate: varchar("reportCardTemplate", { length: 30 }).notNull().default("minimal-editorial"),
     marginMm: int("marginMm", { unsigned: true }).notNull().default(12),
     showSchoolLogo: boolean("showSchoolLogo").notNull().default(true),
     footerText: varchar("footerText", { length: 500 }),

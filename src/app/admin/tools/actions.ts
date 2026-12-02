@@ -11,6 +11,7 @@ import {
   printDocumentTypeSchema,
   printOrientationSchema,
   printPageSizeSchema,
+  reportCardTemplateSchema,
 } from "@/lib/tools-policy";
 
 export type ToolsActionState = { error?: string; success?: string };
@@ -23,11 +24,13 @@ function readString(formData: FormData, name: string) {
 function refreshTools() {
   revalidatePath("/admin", "layout");
   revalidatePath("/admin/tools");
+  revalidatePath("/portal/student");
 }
 
 const settingsSchema = z.object({
   pageSize: printPageSizeSchema,
   orientation: printOrientationSchema,
+  reportCardTemplate: reportCardTemplateSchema,
   marginMm: z.coerce.number().int().min(0).max(30),
   footerText: z.string().trim().max(500),
 });
@@ -40,10 +43,11 @@ export async function savePrintSettings(
   const parsed = settingsSchema.safeParse({
     pageSize: readString(formData, "pageSize"),
     orientation: readString(formData, "orientation"),
+    reportCardTemplate: readString(formData, "reportCardTemplate"),
     marginMm: readString(formData, "marginMm"),
     footerText: readString(formData, "footerText"),
   });
-  if (!parsed.success) return { error: "Check the page size, orientation, margin, and footer text." };
+  if (!parsed.success) return { error: "Check the report-card design, page size, orientation, margin, and footer text." };
 
   const showSchoolLogo = formData.get("showSchoolLogo") === "on";
   await db.transaction(async (tx) => {
@@ -51,6 +55,7 @@ export async function savePrintSettings(
       schoolId: context.schoolId,
       pageSize: parsed.data.pageSize,
       orientation: parsed.data.orientation,
+      reportCardTemplate: parsed.data.reportCardTemplate,
       marginMm: parsed.data.marginMm,
       showSchoolLogo,
       footerText: parsed.data.footerText || null,
@@ -58,6 +63,7 @@ export async function savePrintSettings(
       set: {
         pageSize: parsed.data.pageSize,
         orientation: parsed.data.orientation,
+        reportCardTemplate: parsed.data.reportCardTemplate,
         marginMm: parsed.data.marginMm,
         showSchoolLogo,
         footerText: parsed.data.footerText || null,
@@ -69,12 +75,12 @@ export async function savePrintSettings(
       action: "school.print_settings.updated",
       resourceType: "school_print_settings",
       resourcePublicId: context.schoolPublicId,
-      changedFields: ["pageSize", "orientation", "marginMm", "showSchoolLogo", "footerText"],
+      changedFields: ["pageSize", "orientation", "reportCardTemplate", "marginMm", "showSchoolLogo", "footerText"],
     });
   });
 
   refreshTools();
-  return { success: "Print settings saved. Refresh print pages to use the latest defaults." };
+  return { success: "Print settings saved. Refresh open report cards to see the selected design." };
 }
 
 const headingSchema = z.object({

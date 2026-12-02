@@ -19,6 +19,7 @@ import {
   examSubjects,
   examinations,
   schoolBranches,
+  schoolPrintSettings,
   schools,
   studentEnrollments,
   students,
@@ -37,6 +38,11 @@ import {
 import { getExamTeacherSignatures } from "@/lib/exam-report-signatures";
 import { schoolLogoSource } from "@/lib/school-logo";
 import { ReportSignatureStrip } from "@/app/admin/examinations/signatures/report-signature-strip";
+import {
+  defaultReportCardTemplate,
+  reportCardTemplateSchema,
+  type ReportCardTemplate,
+} from "@/lib/tools-policy";
 
 type Query = Record<string, string | string[] | undefined>;
 
@@ -266,6 +272,7 @@ function StudentProgressCard({
   className,
   signatures,
   teacherSignatures,
+  reportCardTemplate,
   last,
 }: {
   student: StudentProgress;
@@ -279,6 +286,7 @@ function StudentProgressCard({
   className: string;
   signatures: Array<{ role: string; updatedAt: Date }>;
   teacherSignatures: Awaited<ReturnType<typeof getExamTeacherSignatures>>;
+  reportCardTemplate: ReportCardTemplate;
   last: boolean;
 }) {
   const logo = schoolLogoSource(schoolLogoUrl);
@@ -290,7 +298,7 @@ function StudentProgressCard({
   const annualBands = exams.at(-1)?.gradingBands ?? [];
   const reportDate = new Date().toISOString().slice(0, 10);
   return (
-    <article className={`academic-progress-card annual-progress-card a4-report-card${last ? " a4-report-card-last" : ""}`}>
+    <article data-report-card-template={reportCardTemplate} className={`academic-progress-card annual-progress-card a4-report-card${last ? " a4-report-card-last" : ""}`}>
       <header className="academic-progress-header">
         <div className="academic-progress-brand">
           {logo && <Image src={logo} unoptimized width={76} height={76} alt={`${schoolName} logo`} className="academic-progress-logo" />}
@@ -511,7 +519,11 @@ export default async function AnnualProgressCardPage({
       address: schools.address,
       email: schools.email,
       phone: schools.phone,
-    }).from(schools).where(eq(schools.id, context.schoolId)).then((rows) => rows[0]),
+      reportCardTemplate: schoolPrintSettings.reportCardTemplate,
+    }).from(schools)
+      .leftJoin(schoolPrintSettings, eq(schoolPrintSettings.schoolId, schools.id))
+      .where(eq(schools.id, context.schoolId))
+      .then((rows) => rows[0]),
     db.select({ role: examReportSignatures.role, updatedAt: examReportSignatures.updatedAt })
       .from(examReportSignatures)
       .where(and(
@@ -519,6 +531,9 @@ export default async function AnnualProgressCardPage({
         inArray(examReportSignatures.role, ["headteacher", "director_of_studies"]),
       )),
   ]);
+  const reportCardTemplate = reportCardTemplateSchema.parse(
+    school?.reportCardTemplate ?? defaultReportCardTemplate,
+  );
   const requestedYearId = validId(first(query.academicYearId));
   const selectedYear = years.find((year) => year.id === requestedYearId) ??
     years.find((year) => year.status === "active") ??
@@ -805,6 +820,7 @@ export default async function AnnualProgressCardPage({
               className={selectedClass.label}
               signatures={signatures}
               teacherSignatures={classTeacherSignatures.filter((signature) => signature.teacherId === student.classTeacherId)}
+              reportCardTemplate={reportCardTemplate}
               last={index === visibleProgress.length - 1}
             />
           ))}

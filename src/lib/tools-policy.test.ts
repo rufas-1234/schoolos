@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  defaultReportCardTemplate,
   escapeCsvCell,
   printRuntimeConfigSchema,
+  reportCardTemplateSchema,
   resolvePrintPreferences,
 } from "./tools-policy";
 
@@ -44,5 +46,13 @@ describe("tools policy", () => {
       '"\'=HYPERLINK(""https://example.com"")"',
     );
     expect(escapeCsvCell(null)).toBe('""');
+  });
+
+  it("accepts only the built-in report card templates", () => {
+    expect(defaultReportCardTemplate).toBe("minimal-editorial");
+    for (const template of ["minimal-editorial", "heritage-signature", "modern-progress"]) {
+      expect(reportCardTemplateSchema.parse(template)).toBe(template);
+    }
+    expect(reportCardTemplateSchema.safeParse("custom-html").success).toBe(false);
   });
 });

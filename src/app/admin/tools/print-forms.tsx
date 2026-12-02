@@ -7,7 +7,13 @@ import {
   savePrintSettings,
   type ToolsActionState,
 } from "./actions";
-import type { PrintOrientation, PrintPageSize, PrintDocumentType } from "@/lib/tools-policy";
+import {
+  reportCardTemplateOptions,
+  type PrintOrientation,
+  type PrintPageSize,
+  type PrintDocumentType,
+  type ReportCardTemplate,
+} from "@/lib/tools-policy";
 
 const pageSizes: PrintPageSize[] = ["A4", "A3", "Letter", "Legal"];
 const orientations: PrintOrientation[] = ["portrait", "landscape"];
@@ -21,6 +27,77 @@ const documentTypes: Array<{ value: PrintDocumentType; label: string }> = [
 ];
 
 const initialState: ToolsActionState = {};
+
+const reportCardPreviewStyles: Record<ReportCardTemplate, {
+  paper: string;
+  header: string;
+  seal: string;
+  accent: string;
+  score: string;
+  rule: string;
+}> = {
+  "minimal-editorial": {
+    paper: "bg-white",
+    header: "border-b border-slate-200 bg-white",
+    seal: "bg-slate-800",
+    accent: "bg-violet-600",
+    score: "bg-slate-100",
+    rule: "bg-slate-200",
+  },
+  "heritage-signature": {
+    paper: "bg-amber-50",
+    header: "bg-emerald-950",
+    seal: "bg-amber-300",
+    accent: "bg-amber-500",
+    score: "bg-emerald-100",
+    rule: "bg-amber-200",
+  },
+  "modern-progress": {
+    paper: "bg-slate-50",
+    header: "bg-blue-950",
+    seal: "bg-teal-300",
+    accent: "bg-teal-500",
+    score: "bg-blue-100",
+    rule: "bg-blue-200",
+  },
+};
+
+function ReportCardTemplatePreview({ template }: { template: ReportCardTemplate }) {
+  const styles = reportCardPreviewStyles[template];
+  return (
+    <div aria-hidden="true" className={`h-28 overflow-hidden rounded-lg border border-slate-200 p-2 ${styles.paper}`}>
+      <div className={`flex h-8 items-center gap-2 rounded-sm px-2 ${styles.header}`}>
+        <span className={`size-4 shrink-0 rounded-full ${styles.seal}`} />
+        <span className={`h-1.5 w-24 rounded-full ${template === "minimal-editorial" ? "bg-slate-700" : "bg-white/90"}`} />
+        <span className={`ml-auto h-4 w-4 rounded-sm ${styles.accent}`} />
+      </div>
+      <div className="mt-2 grid grid-cols-[1fr_2fr] gap-1.5">
+        <div className={`rounded-sm p-1.5 ${styles.score}`}>
+          <span className={`block h-1 w-8 rounded-full ${styles.accent}`} />
+          <span className="mt-1 block h-3 w-7 rounded-sm bg-slate-700/80" />
+          <span className={`mt-1 block h-1 w-full rounded-full ${styles.rule}`} />
+        </div>
+        <div className="space-y-1">
+          {[0, 1, 2].map((row) => (
+            <div key={row} className="flex items-center gap-1">
+              <span className={`h-1 flex-1 rounded-full ${styles.rule}`} />
+              <span className={`h-1 w-5 rounded-full ${styles.accent}`} />
+              <span className="h-1 w-3 rounded-full bg-slate-300" />
+            </div>
+          ))}
+          <div className="flex gap-1 pt-0.5">
+            {[0, 1, 2, 3].map((cell) => <span key={cell} className={`h-1 flex-1 rounded-full ${styles.rule}`} />)}
+          </div>
+        </div>
+      </div>
+      <div className={`mt-2 h-px ${styles.rule}`} />
+      <div className="mt-1.5 flex justify-between">
+        <span className={`h-1 w-12 rounded-full ${styles.rule}`} />
+        <span className={`h-1 w-12 rounded-full ${styles.rule}`} />
+      </div>
+    </div>
+  );
+}
 
 function ActionFeedback({ state }: { state: ToolsActionState }) {
   if (state.error) {
@@ -42,6 +119,7 @@ export function PrintSettingsForm({
   settings: {
     pageSize: PrintPageSize;
     orientation: PrintOrientation;
+    reportCardTemplate: ReportCardTemplate;
     marginMm: number;
     showSchoolLogo: boolean;
     footerText: string;
@@ -51,6 +129,28 @@ export function PrintSettingsForm({
 
   return (
     <form action={formAction} className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <fieldset className="space-y-3">
+        <legend className="text-sm font-semibold text-slate-900">Report card design</legend>
+        <p className="text-sm text-slate-600">Choose the design used for this school&apos;s exam and annual progress cards.</p>
+        <div className="grid gap-3 md:grid-cols-3">
+          {reportCardTemplateOptions.map((template) => (
+            <label key={template.value} className="cursor-pointer">
+              <input
+                type="radio"
+                name="reportCardTemplate"
+                value={template.value}
+                defaultChecked={settings.reportCardTemplate === template.value}
+                className="peer sr-only"
+              />
+              <div className="h-full rounded-xl border border-slate-200 p-3 transition peer-checked:border-violet-600 peer-checked:ring-2 peer-checked:ring-violet-200 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-violet-700">
+                <ReportCardTemplatePreview template={template.value} />
+                <p className="mt-3 text-sm font-semibold text-slate-900">{template.label}</p>
+                <p className="mt-1 text-xs leading-5 text-slate-600">{template.description}</p>
+              </div>
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="text-sm font-medium text-slate-700">
           Default paper size

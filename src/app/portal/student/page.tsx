@@ -37,6 +37,7 @@ import {
   studentEnrollments,
   studentFeeInvoices,
   schoolBranches,
+  schoolPrintSettings,
   schools,
   students,
   subjects,
@@ -67,6 +68,10 @@ import {
 } from "@/lib/exam-report-remarks";
 import { getExamTeacherSignatures } from "@/lib/exam-report-signatures";
 import { schoolLogoSource } from "@/lib/school-logo";
+import {
+  defaultReportCardTemplate,
+  reportCardTemplateSchema,
+} from "@/lib/tools-policy";
 import { FamilyPortalShell } from "../family-portal-shell";
 
 export const dynamic = "force-dynamic";
@@ -659,7 +664,14 @@ export default async function StudentPortalPage({
     address: schools.address,
     phone: schools.phone,
     email: schools.email,
-  }).from(schools).where(eq(schools.id, context.schoolId)).limit(1);
+    reportCardTemplate: schoolPrintSettings.reportCardTemplate,
+  }).from(schools)
+    .leftJoin(schoolPrintSettings, eq(schoolPrintSettings.schoolId, schools.id))
+    .where(eq(schools.id, context.schoolId))
+    .limit(1);
+  const reportCardTemplate = reportCardTemplateSchema.parse(
+    schoolDetails[0]?.reportCardTemplate ?? defaultReportCardTemplate,
+  );
   const schoolLogo = schoolLogoSource(context.schoolLogoUrl);
 
   const paymentRows = invoices.length
@@ -978,6 +990,7 @@ export default async function StudentPortalPage({
                         <article
                           key={`${progress.studentId}-${progress.yearName}`}
                           id={printId}
+                          data-report-card-template={reportCardTemplate}
                           className="exam-report-document a4-report-card a4-report-card-last print-report-content space-y-4 rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-sm sm:p-7"
                         >
                           <header className="print:hidden flex flex-wrap items-center justify-between gap-3">
@@ -1076,6 +1089,7 @@ export default async function StudentPortalPage({
                       <article
                         key={`${report.examId}-${report.enrollmentId}`}
                         id={`student-report-${report.examId}-${report.enrollmentId}`}
+                        data-report-card-template={reportCardTemplate}
                         className="exam-report-document a4-report-card a4-report-card-last print-report-content space-y-5 rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-sm sm:p-7"
                       >
                         <header className="print:hidden flex items-center justify-between gap-3">

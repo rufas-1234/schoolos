@@ -4,8 +4,10 @@ import { db } from "@/db";
 import { schoolPrintSettings } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import {
+  defaultReportCardTemplate,
   printOrientationSchema,
   printPageSizeSchema,
+  reportCardTemplateSchema,
 } from "@/lib/tools-policy";
 import { PrintSettingsForm } from "../print-forms";
 
@@ -16,6 +18,7 @@ export default async function PrintSettingsPage() {
   const [settings] = await db.select({
     pageSize: schoolPrintSettings.pageSize,
     orientation: schoolPrintSettings.orientation,
+    reportCardTemplate: schoolPrintSettings.reportCardTemplate,
     marginMm: schoolPrintSettings.marginMm,
     showSchoolLogo: schoolPrintSettings.showSchoolLogo,
     footerText: schoolPrintSettings.footerText,
@@ -36,6 +39,9 @@ export default async function PrintSettingsPage() {
       <PrintSettingsForm settings={{
         pageSize: printPageSizeSchema.parse(settings?.pageSize ?? "A4"),
         orientation: printOrientationSchema.parse(settings?.orientation ?? "portrait"),
+        reportCardTemplate: reportCardTemplateSchema.parse(
+          settings?.reportCardTemplate ?? defaultReportCardTemplate,
+        ),
         marginMm: settings?.marginMm ?? 12,
         showSchoolLogo: settings?.showSchoolLogo ?? true,
         footerText: settings?.footerText ?? "",

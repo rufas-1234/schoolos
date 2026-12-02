@@ -1071,6 +1071,91 @@ h6 {
   --report-soft: #f1f0ef;
 }
 
+.a4-report-card[data-report-card-template="minimal-editorial"] {
+  --report-brand: #383442;
+  --report-accent: #6253a4;
+  --report-ink: #20202a;
+  --report-muted: #626271;
+  --report-border: #dedde5;
+  --report-soft: #f6f5f8;
+}
+
+.a4-report-card[data-report-card-template="heritage-signature"] {
+  --report-brand: #174437;
+  --report-accent: #a47b35;
+  --report-ink: #1d2b24;
+  --report-muted: #59695e;
+  --report-border: #d8d1bd;
+  --report-soft: #f7f3e8;
+  border: 1px solid var(--report-border) !important;
+  border-top: 5px solid var(--report-accent) !important;
+}
+
+.a4-report-card[data-report-card-template="modern-progress"] {
+  --report-brand: #173c70;
+  --report-accent: #087f8c;
+  --report-ink: #17243a;
+  --report-muted: #5c6e83;
+  --report-border: #d4dfeb;
+  --report-soft: #eef5fa;
+  border: 1px solid var(--report-border) !important;
+  border-top: 5px solid var(--report-accent) !important;
+}
+
+.a4-report-card[data-report-card-template="heritage-signature"] .exam-report-student-details,
+.a4-report-card[data-report-card-template="heritage-signature"] .academic-progress-student,
+.a4-report-card[data-report-card-template="heritage-signature"] .academic-progress-performance {
+  background-color: var(--report-soft) !important;
+}
+
+.a4-report-card[data-report-card-template="heritage-signature"] .print-report-heading h2,
+.a4-report-card[data-report-card-template="heritage-signature"] .academic-progress-title h2 {
+  font-family: Georgia, "Times New Roman", serif !important;
+  letter-spacing: 0.04em;
+}
+
+.a4-report-card[data-report-card-template="modern-progress"] .exam-report-student-details,
+.a4-report-card[data-report-card-template="modern-progress"] .academic-progress-student,
+.a4-report-card[data-report-card-template="modern-progress"] .academic-progress-performance {
+  border-radius: 0.85rem;
+  background-color: var(--report-soft) !important;
+}
+
+.a4-report-card[data-report-card-template="modern-progress"] .exam-report-summary-grid > article:first-child {
+  border-left: 4px solid var(--report-accent);
+  background-color: var(--report-brand) !important;
+}
+
+.a4-report-card[data-report-card-template="minimal-editorial"] .exam-report-summary-grid > article:first-child {
+  background-color: var(--report-brand) !important;
+}
+
+.a4-report-card[data-report-card-template="heritage-signature"] .exam-report-summary-grid > article:first-child {
+  border: 1px solid var(--report-accent);
+  background-color: var(--report-brand) !important;
+}
+
+.a4-report-card[data-report-card-template] .exam-report-summary-grid > article:first-child > * {
+  color: #f8fafc !important;
+}
+
+.a4-report-card[data-report-card-template="heritage-signature"] .print-report-table thead th,
+.a4-report-card[data-report-card-template="modern-progress"] .print-report-table thead th {
+  border-bottom: 2px solid var(--report-accent) !important;
+  background-color: var(--report-soft) !important;
+  color: var(--report-brand) !important;
+}
+
+.a4-report-card[data-report-card-template="heritage-signature"] .academic-progress-header,
+.a4-report-card[data-report-card-template="modern-progress"] .academic-progress-header {
+  border-bottom-color: var(--report-accent);
+}
+
+.a4-report-card[data-report-card-template="heritage-signature"] .report-signature-strip,
+.a4-report-card[data-report-card-template="modern-progress"] .report-signature-strip {
+  border-color: var(--report-border);
+}
+
 .exam-report-document .print-report-heading,
 .exam-report-document .exam-report-heading {
   position: relative;

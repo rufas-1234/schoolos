@@ -20,6 +20,7 @@ import {
   examinations,
   feePayments,
   schools,
+  schoolPrintSettings,
   staffMembers,
   studentEnrollments,
   studentElectiveSelections,
@@ -42,6 +43,10 @@ import {
   rankScores,
   type GradeBand,
 } from "@/lib/examination-policy";
+import {
+  defaultReportCardTemplate,
+  reportCardTemplateSchema,
+} from "@/lib/tools-policy";
 import {
   calculateOutstandingInvoiceBalance,
   parseMoneyToMinorUnits,
@@ -111,6 +116,7 @@ export default async function ReportCardPage({
     schoolEmail: schools.email,
     schoolCurrency: schools.currency,
     schoolTimezone: schools.timezone,
+    reportCardTemplate: schoolPrintSettings.reportCardTemplate,
   }).from(examinations)
     .innerJoin(academicYears, and(eq(academicYears.id, examinations.academicYearId), eq(academicYears.schoolId, context.schoolId)))
     .leftJoin(academicTerms, and(eq(academicTerms.id, examinations.academicTermId!), eq(academicTerms.schoolId, context.schoolId)))
@@ -131,6 +137,7 @@ export default async function ReportCardPage({
     ))
     .innerJoin(students, and(eq(students.id, studentEnrollments.studentId), eq(students.schoolId, context.schoolId)))
     .innerJoin(schools, eq(schools.id, context.schoolId))
+    .leftJoin(schoolPrintSettings, eq(schoolPrintSettings.schoolId, schools.id))
     .where(and(
       eq(examinations.id, examId),
       eq(examinations.schoolId, context.schoolId),
@@ -140,6 +147,9 @@ export default async function ReportCardPage({
   const canManage = context.grantedPermissions.includes("examinations.create") ||
     context.grantedPermissions.includes("results.publish");
   if (!record || record.branchId !== null && record.branchId !== record.studentBranchId) notFound();
+  const reportCardTemplate = reportCardTemplateSchema.parse(
+    record.reportCardTemplate ?? defaultReportCardTemplate,
+  );
   const draftPreview = canPreviewDraftTestReport({
     requested: query.preview === "test",
     examName: record.examinationName,
@@ -429,7 +439,7 @@ export default async function ReportCardPage({
         </div>
         <PrintButton label="Print / save A4 PDF" targetId="student-report-card" pageOrientation="landscape" orientationSelector pageSize="A4" />
       </header>
-      <article id="student-report-card" className="a4-report-card a4-report-card-last print-report-content space-y-5 rounded-2xl border border-slate-200 bg-white p-7 text-slate-900 print:rounded-none print:border-0 print:p-0">
+      <article id="student-report-card" data-report-card-template={reportCardTemplate} className="a4-report-card a4-report-card-last print-report-content space-y-5 rounded-2xl border border-slate-200 bg-white p-7 text-slate-900 print:rounded-none print:border-0 print:p-0">
         {draftPreview && <div className="rounded-lg border-2 border-amber-500 bg-amber-50 p-3 text-center text-sm font-bold uppercase tracking-wide text-amber-950 print:border-2">Draft test preview — not official; scores are synthetic</div>}
         <header className="print-report-heading flex items-center gap-4">
           {schoolLogo && <Image src={schoolLogo} unoptimized width={64} height={64} alt={`${record.schoolName} logo`} className="exam-report-school-logo h-16 w-16 rounded-lg object-contain" />}

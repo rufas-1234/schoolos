@@ -1,0 +1,1 @@
+ALTER TABLE `school_print_settings` ADD `reportCardTemplate` varchar(30) DEFAULT 'minimal-editorial' NOT NULL;

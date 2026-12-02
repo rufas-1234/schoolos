@@ -2,6 +2,11 @@ import { z } from "zod";
 
 export const printPageSizeSchema = z.enum(["A4", "A3", "Letter", "Legal"]);
 export const printOrientationSchema = z.enum(["portrait", "landscape"]);
+export const reportCardTemplateSchema = z.enum([
+  "minimal-editorial",
+  "heritage-signature",
+  "modern-progress",
+]);
 export const printDocumentTypeSchema = z.enum([
   "generic",
   "fee-receipt",
@@ -35,9 +40,33 @@ export const printRuntimeConfigSchema = z.object({
 export type PrintPageSize = z.infer<typeof printPageSizeSchema>;
 export type PrintOrientation = z.infer<typeof printOrientationSchema>;
 export type PrintColorMode = "color" | "monochrome";
+export type ReportCardTemplate = z.infer<typeof reportCardTemplateSchema>;
 export type PrintDocumentType = z.infer<typeof printDocumentTypeSchema>;
 export type PrintPreferences = z.infer<typeof printPreferencesSchema>;
 export type PrintRuntimeConfig = z.infer<typeof printRuntimeConfigSchema>;
+
+export const defaultReportCardTemplate: ReportCardTemplate = "minimal-editorial";
+export const reportCardTemplateOptions: ReadonlyArray<{
+  value: ReportCardTemplate;
+  label: string;
+  description: string;
+}> = [
+  {
+    value: "minimal-editorial",
+    label: "Minimal Editorial",
+    description: "Clean typography, generous white space, and an ink-friendly finish.",
+  },
+  {
+    value: "heritage-signature",
+    label: "Heritage Signature",
+    description: "A formal crest-led design with forest green and subtle gold details.",
+  },
+  {
+    value: "modern-progress",
+    label: "Modern Progress",
+    description: "A bold academic dashboard with blue-teal accents and clear score panels.",
+  },
+];
 
 export function resolvePrintPreferences(
   config: PrintRuntimeConfig,
