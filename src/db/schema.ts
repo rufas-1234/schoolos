@@ -3261,3 +3261,65 @@ export const schoolBudgetLines = mysqlTable(
     index("school_budget_lines_school_budget_idx").on(table.schoolId, table.budgetId),
   ],
 );
+
+export const schoolPrintSettings = mysqlTable(
+  "school_print_settings",
+  {
+    id: id(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true }).notNull().unique().references(() => schools.id),
+    pageSize: varchar("pageSize", { length: 20 }).notNull().default("A4"),
+    orientation: varchar("orientation", { length: 20 }).notNull().default("portrait"),
+    marginMm: int("marginMm", { unsigned: true }).notNull().default(12),
+    showSchoolLogo: boolean("showSchoolLogo").notNull().default(true),
+    footerText: varchar("footerText", { length: 500 }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+);
+
+export const schoolPrintHeadings = mysqlTable(
+  "school_print_headings",
+  {
+    id: id(),
+    publicId: varchar("publicId", { length: 36 }).notNull().unique(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true }).notNull().references(() => schools.id),
+    title: varchar("title", { length: 120 }).notNull(),
+    subtitle: varchar("subtitle", { length: 250 }).notNull().default(""),
+    isDefault: boolean("isDefault").notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    uniqueIndex("school_print_heading_school_title_uq").on(table.schoolId, table.title),
+    index("school_print_heading_school_default_idx").on(table.schoolId, table.isDefault),
+  ],
+);
+
+export const schoolPrintFormats = mysqlTable(
+  "school_print_formats",
+  {
+    id: id(),
+    publicId: varchar("publicId", { length: 36 }).notNull().unique(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true }).notNull().references(() => schools.id),
+    name: varchar("name", { length: 120 }).notNull(),
+    documentType: varchar("documentType", { length: 40 }).notNull(),
+    pageSize: varchar("pageSize", { length: 20 }).notNull().default("A4"),
+    orientation: varchar("orientation", { length: 20 }).notNull().default("portrait"),
+    marginMm: int("marginMm", { unsigned: true }).notNull().default(12),
+    headingId: bigint("headingId", { mode: "number", unsigned: true }),
+    showSchoolLogo: boolean("showSchoolLogo").notNull().default(true),
+    footerText: varchar("footerText", { length: 500 }),
+    status: varchar("status", { length: 20 }).notNull().default("active"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    foreignKey({
+      name: "school_print_formats_heading_fk",
+      columns: [table.headingId],
+      foreignColumns: [schoolPrintHeadings.id],
+    }),
+    uniqueIndex("school_print_formats_school_name_uq").on(table.schoolId, table.name),
+    uniqueIndex("school_print_formats_school_type_uq").on(table.schoolId, table.documentType),
+  ],
+);

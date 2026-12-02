@@ -257,7 +257,7 @@ export default async function FeeStructurePrintPage({
       ) : printableRows.length === 0 ? (
         <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600 print:hidden">No fee structures match these filters.</p>
       ) : (
-        <section id="fee-structure-print-document" data-print-self-contained-letterhead="true" className="fee-structure-print-document space-y-5 rounded-2xl border border-slate-200 bg-white p-5 print:border-0 print:p-0">
+        <section id="fee-structure-print-document" data-print-self-contained-letterhead="true" data-print-type="fee-structure" className="fee-structure-print-document space-y-5 rounded-2xl border border-slate-200 bg-white p-5 print:border-0 print:p-0">
           <SchoolPrintLetterhead schoolName={school.name} logoUrl={school.logoUrl} address={school.address} phone={school.phone} email={school.email} />
           <header className="fee-structure-school-heading border-b-2 border-violet-800 pb-4 text-center">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-700">Official school fee schedule</p>

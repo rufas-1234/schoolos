@@ -57,7 +57,7 @@ export function StudentIdPrintRegister({ records, schoolName, schoolLogo, school
       </div>
 
       {records.length ? (
-        <div id="student-id-card-grid" className={styles.cardGrid}>
+        <div id="student-id-card-grid" data-print-type="student-id" className={styles.cardGrid}>
           {records.map((record) => {
             const isSelected = selected.has(record.id);
             return (

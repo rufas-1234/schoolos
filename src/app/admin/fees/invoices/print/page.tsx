@@ -324,6 +324,7 @@ export default async function FeeInvoicePrintPage({
             key={invoice.id}
             data-print-qr-document
             data-print-item-count={1 + Number(discount > 0) + Number(fine > 0)}
+            data-print-type="fee-invoice"
             className="fee-invoice-card space-y-5 rounded-2xl border border-slate-200 bg-white p-6"
           >
             <SchoolPrintLetterhead schoolName={school.name} logoUrl={school.logoUrl} address={school.address} phone={school.phone} email={school.email} />

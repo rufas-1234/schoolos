@@ -550,7 +550,8 @@ export default async function StudentsPage({
               >
                 Student CSV template
               </a>
-              <AdminActionDialog label="Import students" title="Import students" className="w-[min(94vw,42rem)]">
+              <AdminActionDialog label="Import students" title="Import students" className="w-[min(94vw,42rem)]"
+                openWhenSearchParam={{ name: "section", value: "import" }}>
                 <StudentImportForm />
               </AdminActionDialog>
               <AdminActionDialog

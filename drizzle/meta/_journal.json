@@ -526,6 +526,13 @@
       "when": 1796172415476,
       "tag": "0074_thin_malice",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "5",
+      "when": 1796200943290,
+      "tag": "0075_yielding_lady_mastermind",
+      "breakpoints": true
     }
   ]
 }

@@ -2,12 +2,20 @@
 
 import QRCode from "qrcode";
 import { useState } from "react";
+import {
+  printDocumentTypeSchema,
+  printRuntimeConfigSchema,
+  resolvePrintPreferences,
+  type PrintOrientation,
+  type PrintPageSize,
+  type PrintRuntimeConfig,
+} from "@/lib/tools-policy";
 
 type PrintOptions = {
   title?: string;
   targetId?: string;
-  pageOrientation?: "portrait" | "landscape";
-  pageSize?: "A4" | "ID-1";
+  pageOrientation?: PrintOrientation;
+  pageSize?: PrintPageSize | "ID-1";
   pageMargin?: string;
   includeQrCode?: boolean;
 };
@@ -16,14 +24,8 @@ const printHiddenAttribute = "data-print-hidden";
 const printStructureAttribute = "data-print-structure";
 const printTargetAttribute = "data-print-target";
 
-export async function printCurrentPage({
-  title,
-  targetId,
-  pageOrientation = "portrait",
-  pageSize = "A4",
-  pageMargin,
-  includeQrCode = true,
-}: PrintOptions = {}) {
+export async function printCurrentPage(options: PrintOptions = {}) {
+  const { title, targetId, includeQrCode = true } = options;
   const target = targetId
     ? document.getElementById(targetId)
     : document.querySelector<HTMLElement>(".fee-receipt-page")
@@ -38,6 +40,40 @@ export async function printCurrentPage({
     window.alert("Printable report content could not be found. Refresh the page and try again.");
     return;
   }
+
+  let runtimeConfig: PrintRuntimeConfig | null = null;
+  const configElement = document.querySelector<HTMLElement>("[data-school-print-config]");
+  if (configElement?.dataset.schoolPrintConfig) {
+    try {
+      runtimeConfig = printRuntimeConfigSchema.parse(JSON.parse(configElement.dataset.schoolPrintConfig));
+    } catch (error) {
+      console.error("Could not read the school's print configuration.", error);
+      window.alert("The school's print configuration is invalid. Ask a school administrator to review Print Settings.");
+      return;
+    }
+  }
+  const printTypeElement = target.closest<HTMLElement>("[data-print-type]")
+    ?? target.querySelector<HTMLElement>("[data-print-type]");
+  const rawDocumentType = printTypeElement?.dataset.printType ?? "generic";
+  const parsedDocumentType = printDocumentTypeSchema.safeParse(rawDocumentType);
+  if (!parsedDocumentType.success) {
+    console.error("The printable document has an unsupported print type.", rawDocumentType);
+    window.alert("This document's print format is not supported. Ask a school administrator to review Print Format Builder.");
+    return;
+  }
+  const preferences = runtimeConfig
+    ? resolvePrintPreferences(runtimeConfig, parsedDocumentType.data)
+    : {
+      pageSize: "A4" as const,
+      orientation: "portrait" as const,
+      marginMm: 12,
+      showSchoolLogo: true,
+      footerText: null,
+      heading: null,
+    };
+  const pageSize = options.pageSize ?? preferences.pageSize;
+  const pageOrientation = options.pageOrientation ?? preferences.orientation;
+  const pageMargin = options.pageMargin ?? `${preferences.marginMm}mm`;
 
   const qrStamps: HTMLElement[] = [];
   const qrImages: HTMLImageElement[] = [];
@@ -88,6 +124,26 @@ export async function printCurrentPage({
   const injectedHeader = !isExamReport && !targetHasLetterhead && printHeader
     ? printHeader.cloneNode(true) as HTMLElement
     : null;
+  if (!preferences.showSchoolLogo) {
+    injectedHeader?.querySelectorAll('img[alt*="logo" i]').forEach((image) => image.remove());
+  }
+  const letterheadHost = target.matches(".print-report-content")
+    ? target
+    : target.querySelector<HTMLElement>(".print-report-content") ?? target;
+  const configuredHeading = preferences.heading?.title.trim()
+    ? document.createElement("header")
+    : null;
+  if (configuredHeading && preferences.heading) {
+    configuredHeading.className = "print-configured-heading";
+    const heading = document.createElement("h2");
+    heading.textContent = preferences.heading.title;
+    configuredHeading.append(heading);
+    if (preferences.heading.subtitle) {
+      const subtitle = document.createElement("p");
+      subtitle.textContent = preferences.heading.subtitle;
+      configuredHeading.append(subtitle);
+    }
+  }
   const existingSystemFooter = target.querySelector<HTMLElement>(".admin-print-footer, .print-injected-system-footer, .platform-finance-print-footer");
   const sourceFooter = document.querySelector<HTMLElement>(".admin-print-footer");
   const injectedFooter = pageSize !== "ID-1" && !existingSystemFooter
@@ -112,7 +168,9 @@ export async function printCurrentPage({
       injectedFooter.append(identity, note);
     }
     const footerNote = injectedFooter.querySelector<HTMLElement>(".admin-print-footer-note");
-    if (footerNote && sourceFooter) {
+    if (footerNote && preferences.footerText !== null) {
+      footerNote.textContent = preferences.footerText;
+    } else if (footerNote && sourceFooter) {
       footerNote.replaceChildren("System generated · Official record", document.createElement("br"), "Handle confidentially");
     }
     const generated = document.createElement("span");
@@ -124,12 +182,19 @@ export async function printCurrentPage({
     await Promise.all(Array.from(injectedFooter.querySelectorAll("img"), (image) => image.decode().catch(() => undefined)));
   }
   const hiddenLetterheadDuplicates: Array<{ element: HTMLElement; previousValue: string | null }> = [];
+  const hiddenPrintLogos: Array<{ element: HTMLElement; previousValue: string | null }> = [];
+  if (!preferences.showSchoolLogo) {
+    for (const image of target.querySelectorAll<HTMLElement>('img[alt*="logo" i]')) {
+      hiddenPrintLogos.push({
+        element: image,
+        previousValue: image.getAttribute("data-print-hide-school-logo"),
+      });
+      image.setAttribute("data-print-hide-school-logo", "true");
+    }
+  }
   if (injectedHeader) {
     injectedHeader.classList.add("print-injected-school-letterhead");
     injectedHeader.querySelectorAll("img").forEach((image) => { image.loading = "eager"; });
-    const letterheadHost = target.matches(".print-report-content")
-      ? target
-      : target.querySelector<HTMLElement>(".print-report-content") ?? target;
     letterheadHost.prepend(injectedHeader);
     const schoolName = printHeader?.querySelector(".admin-print-identity h1")?.textContent?.trim().toLocaleLowerCase();
     const contactLines = Array.from(printHeader?.querySelectorAll(".admin-print-contact > div") ?? [])
@@ -149,6 +214,15 @@ export async function printCurrentPage({
       image.setAttribute("data-print-duplicate-letterhead", "true");
     }
     await Promise.all(Array.from(injectedHeader.querySelectorAll("img"), (image) => image.decode().catch(() => undefined)));
+  }
+  if (configuredHeading) {
+    const existingLetterhead = letterheadHost.querySelector<HTMLElement>(".school-print-letterhead");
+    const header = injectedHeader ?? existingLetterhead;
+    if (header?.parentElement === letterheadHost) {
+      letterheadHost.insertBefore(configuredHeading, header.nextSibling);
+    } else {
+      letterheadHost.prepend(configuredHeading);
+    }
   }
   const retainedRoots = [target];
   const changedAttributes: Array<{
@@ -179,7 +253,7 @@ export async function printCurrentPage({
   const pageStyle = document.createElement("style");
   pageStyle.dataset.adminPrintPage = "true";
   const pageSizeRule = pageSize === "ID-1" ? "85.6mm 53.98mm" : `${pageSize} ${pageOrientation}`;
-  const pageMargins = pageSize === "ID-1" ? "0" : isExamReport ? "5mm" : pageMargin ?? "12mm";
+  const pageMargins = pageSize === "ID-1" ? "0" : isExamReport ? "5mm" : pageMargin;
   pageStyle.textContent = `@page { size: ${pageSizeRule}; margin: ${pageMargins}; }`;
   document.head.append(pageStyle);
   document.documentElement.classList.remove("dark");
@@ -235,6 +309,11 @@ export async function printCurrentPage({
     for (const stamp of qrStamps) stamp.remove();
     injectedHeader?.remove();
     injectedFooter?.remove();
+    configuredHeading?.remove();
+    for (const { element, previousValue } of hiddenPrintLogos) {
+      if (previousValue === null) element.removeAttribute("data-print-hide-school-logo");
+      else element.setAttribute("data-print-hide-school-logo", previousValue);
+    }
     for (const { element, previousValue } of hiddenLetterheadDuplicates) {
       if (previousValue === null) element.removeAttribute("data-print-duplicate-letterhead");
       else element.setAttribute("data-print-duplicate-letterhead", previousValue);
@@ -316,7 +395,7 @@ function addPrintRowNumbers(target: HTMLElement): HTMLTableCellElement[] {
   return insertedCells;
 }
 
-function getQrTargets(target: HTMLElement, pageSize: "A4" | "ID-1"): HTMLElement[] {
+function getQrTargets(target: HTMLElement, pageSize: PrintPageSize | "ID-1"): HTMLElement[] {
   if (pageSize === "ID-1") {
     const cardHosts = [
       ...(target.matches("[data-print-qr-host]") ? [target] : []),
@@ -335,8 +414,8 @@ function getQrTargets(target: HTMLElement, pageSize: "A4" | "ID-1"): HTMLElement
 export function printElementById(
   elementId: string,
   title: string,
-  pageOrientation?: "portrait" | "landscape",
-  pageSize?: "A4" | "ID-1",
+  pageOrientation?: PrintOrientation,
+  pageSize?: PrintPageSize | "ID-1",
 ) {
   printCurrentPage({ targetId: elementId, title, pageOrientation, pageSize });
 }
@@ -353,14 +432,14 @@ export function PrintButton({
 }: {
   label?: string;
   targetId?: string;
-  pageOrientation?: "portrait" | "landscape";
-  pageSize?: "A4" | "ID-1";
+  pageOrientation?: PrintOrientation;
+  pageSize?: PrintPageSize | "ID-1";
   pageMargin?: string;
   includeQrCode?: boolean;
   orientationSelector?: boolean;
   disabled?: boolean;
 }) {
-  const [selectedOrientation, setSelectedOrientation] = useState<"portrait" | "landscape">(pageOrientation ?? "landscape");
+  const [selectedOrientation, setSelectedOrientation] = useState<PrintOrientation>(pageOrientation ?? "landscape");
   return (
     <span className="print:hidden inline-flex flex-wrap items-center gap-2">
       {orientationSelector && (

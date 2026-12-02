@@ -34,6 +34,7 @@ import {
   Settings,
   Users,
   UserRoundCog,
+  Wrench,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -327,6 +328,41 @@ const navigation: NavigationItem[] = [
     icon: MessageSquareText,
     permission: "communications.manage",
     permissionAlternatives: ["school.settings.manage", "roles.manage"],
+  },
+  {
+    href: "/admin/tools",
+    label: "Tools",
+    icon: Wrench,
+    permission: "school.settings.manage",
+    permissionAlternatives: ["students.view", "students.create", "staff.manage", "fees.manage", "payments.record"],
+    children: [
+      { id: "tools-overview", label: "Tools overview", href: "/admin/tools", matchPath: "/admin/tools" },
+      {
+        id: "print-settings",
+        label: "Print Settings",
+        href: "/admin/tools/print-settings",
+        permission: "school.settings.manage",
+      },
+      {
+        id: "print-formats",
+        label: "Print Format Builder",
+        href: "/admin/tools/print-formats",
+        permission: "school.settings.manage",
+      },
+      {
+        id: "print-headings",
+        label: "Print Headings",
+        href: "/admin/tools/print-headings",
+        permission: "school.settings.manage",
+      },
+      {
+        id: "import-export",
+        label: "Import / Export Data",
+        href: "/admin/tools/import-export",
+        permission: "students.view",
+        permissionAlternatives: ["students.create", "staff.manage", "fees.manage", "payments.record", "school.settings.manage"],
+      },
+    ],
   },
   {
     href: "/admin/system/settings",

@@ -51,6 +51,8 @@ import {
   schoolCommunications,
   schoolBudgets,
   schoolBankAccounts,
+  schoolPrintFormats,
+  schoolPrintHeadings,
   schoolClubs,
   schoolClubMemberships,
   user,
@@ -96,7 +98,7 @@ export type WorkspaceSearchResult = {
   title: string;
   description: string;
   href: string;
-  category: "Pages" | "Users" | "Students" | "Staff" | "Academics" | "Examinations" | "Inventory" | "Library" | "Dormitories" | "Transport" | "Fees" | "Accounts" | "Communications" | "Clubs";
+  category: "Pages" | "Users" | "Students" | "Staff" | "Academics" | "Examinations" | "Inventory" | "Library" | "Dormitories" | "Transport" | "Fees" | "Accounts" | "Communications" | "Clubs" | "Tools";
   searchTerms?: string[];
 };
 
@@ -140,6 +142,14 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
   const canManageCommunications = permissions.has("communications.manage") || permissions.has("school.settings.manage") || permissions.has("roles.manage");
   const canManageStudents = permissions.has("students.view");
   const canManageStudentSettings = permissions.has("school.settings.manage") || permissions.has("students.update");
+  const canUseDataTools = [
+    "school.settings.manage",
+    "students.view",
+    "students.create",
+    "staff.manage",
+    "fees.manage",
+    "payments.record",
+  ].some((permission) => permissions.has(permission));
   const results: WorkspaceSearchResult[] = [];
 
   const addPage = (
@@ -368,7 +378,14 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
   if (permissions.has("school.settings.manage")) {
     addPage("school-profile", "School profile", "School details and configuration", "/admin/settings", ["settings", "school settings"]);
     addPage("system-settings", "System Settings", "Configure school profile, student settings, staff settings, and role access", "/admin/system/settings", ["system", "configuration"]);
+    addPage("school-tools", "Tools", "Configure printing and manage school data import and export", "/admin/tools", ["print tools", "data tools"]);
+    addPage("print-settings", "Print Settings", "Set default paper, orientation, margins, logo, and footer", "/admin/tools/print-settings", ["printing configuration"]);
+    addPage("print-format-builder", "Print Format Builder", "Create reusable layouts for printable school records", "/admin/tools/print-formats", ["print format"]);
+    addPage("print-headings", "Print Headings", "Create reusable headings and subtitles for printouts", "/admin/tools/print-headings", ["letterhead"]);
     addPage("user-logs", "User Logs", "Review school-scoped user and system activity logs", "/admin/system/user-logs", ["audit log", "activity log", "user activity", "history"]);
+  }
+  if (canUseDataTools) {
+    addPage("import-export-data", "Import / Export Data", "Import student CSV files and export school-scoped records", "/admin/tools/import-export", ["csv import", "csv export", "data export"]);
   }
   if (canManageStudentSettings) {
     addPage("student-settings", "Student settings", "Configure student admission numbers, roll numbers, and profile fields", "/admin/students/settings", ["student settings", "admission format", "roll number format", "student fields"]);
@@ -1106,6 +1123,32 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
     canManageTransport ? db.select({ id: transportAssignments.id, publicId: transportAssignments.publicId, student: sql<string>`concat(${students.firstName}, ' ', ${students.lastName})`, admission: students.admissionNumber, route: transportRoutes.name, point: transportPickupPoints.name, term: academicTerms.name, yearId: transportFeeMasters.academicYearId }).from(transportAssignments).innerJoin(students, and(eq(students.id, transportAssignments.studentId), eq(students.schoolId, context.schoolId))).innerJoin(transportRoutes, and(eq(transportRoutes.id, transportAssignments.routeId), eq(transportRoutes.schoolId, context.schoolId))).innerJoin(transportPickupPoints, and(eq(transportPickupPoints.id, transportAssignments.pickupPointId), eq(transportPickupPoints.schoolId, context.schoolId))).innerJoin(transportFeeMasters, and(eq(transportFeeMasters.id, transportAssignments.feeMasterId), eq(transportFeeMasters.schoolId, context.schoolId))).innerJoin(academicTerms, and(eq(academicTerms.id, transportFeeMasters.academicTermId), eq(academicTerms.schoolId, context.schoolId))).where(and(eq(transportAssignments.schoolId, context.schoolId), or(tokenMatch(students.firstName), tokenMatch(students.lastName), tokenMatch(students.admissionNumber), tokenMatch(transportRoutes.name), tokenMatch(transportPickupPoints.name), tokenMatch(academicTerms.name)))).orderBy(asc(students.lastName), asc(students.firstName)).limit(20) : Promise.resolve([]),
     canManageStaff ? db.select({ id: staffCertificates.id, publicId: staffCertificates.publicId, number: staffCertificates.certificateNumber, title: staffCertificates.title, staff: sql<string>`concat(${staffMembers.firstName}, ' ', ${staffMembers.lastName})`, employeeCode: staffMembers.employeeCode }).from(staffCertificates).innerJoin(staffMembers, and(eq(staffMembers.id, staffCertificates.staffId), eq(staffMembers.schoolId, context.schoolId))).where(and(eq(staffCertificates.schoolId, context.schoolId), or(tokenMatch(staffCertificates.certificateNumber), tokenMatch(staffCertificates.title), tokenMatch(staffMembers.firstName), tokenMatch(staffMembers.lastName), tokenMatch(staffMembers.employeeCode)))).orderBy(desc(staffCertificates.issuedAt)).limit(20) : Promise.resolve([]),
   ]);
+  const [printHeadingRows, printFormatRows] = permissions.has("school.settings.manage")
+    ? await Promise.all([
+      db.select({
+        publicId: schoolPrintHeadings.publicId,
+        title: schoolPrintHeadings.title,
+        subtitle: schoolPrintHeadings.subtitle,
+      }).from(schoolPrintHeadings)
+        .where(and(
+          eq(schoolPrintHeadings.schoolId, context.schoolId),
+          or(tokenMatch(schoolPrintHeadings.title), tokenMatch(schoolPrintHeadings.subtitle)),
+        ))
+        .orderBy(asc(schoolPrintHeadings.title))
+        .limit(10),
+      db.select({
+        publicId: schoolPrintFormats.publicId,
+        name: schoolPrintFormats.name,
+        documentType: schoolPrintFormats.documentType,
+      }).from(schoolPrintFormats)
+        .where(and(
+          eq(schoolPrintFormats.schoolId, context.schoolId),
+          or(tokenMatch(schoolPrintFormats.name), tokenMatch(schoolPrintFormats.documentType)),
+        ))
+        .orderBy(asc(schoolPrintFormats.name))
+        .limit(10),
+    ])
+    : [[], []];
 
   const [dormitorySearchRows, residentSearchRows] = canManageDormitories
     ? await Promise.all([
@@ -1578,6 +1621,27 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
         searchTerms: [record.referenceNumber, record.subject, record.category, record.status],
       });
     }
+  }
+
+  for (const heading of printHeadingRows) {
+    results.push({
+      id: `school-print-heading-${heading.publicId}`,
+      title: heading.title,
+      description: heading.subtitle ? `Print heading · ${heading.subtitle}` : "School print heading",
+      href: `/admin/tools/print-headings/${heading.publicId}`,
+      category: "Tools",
+      searchTerms: [heading.subtitle],
+    });
+  }
+  for (const format of printFormatRows) {
+    results.push({
+      id: `school-print-format-${format.publicId}`,
+      title: format.name,
+      description: `Print format · ${format.documentType.replaceAll("-", " ")}`,
+      href: `/admin/tools/print-formats/${format.publicId}`,
+      category: "Tools",
+      searchTerms: [format.documentType, "print layout"],
+    });
   }
 
   return rankWorkspaceSearchResults(query, results, 20);

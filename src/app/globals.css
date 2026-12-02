@@ -1866,6 +1866,30 @@ h6 {
     margin: 12mm;
   }
 
+  .print-configured-heading {
+    margin: 0 0 5mm;
+    padding: 0 0 3mm;
+    border-bottom: 0.4mm solid #cbd5e1;
+    color: #172033;
+    text-align: center;
+  }
+
+  .print-configured-heading h2 {
+    margin: 0;
+    font-size: 15pt;
+    font-weight: 700;
+  }
+
+  .print-configured-heading p {
+    margin: 1mm 0 0;
+    color: #475569;
+    font-size: 9pt;
+  }
+
+  body.print-target-active [data-print-target] [data-print-hide-school-logo="true"] {
+    display: none !important;
+  }
+
   html,
   body {
     background: white;

@@ -108,7 +108,7 @@ export default async function ClassRosterPrintPage({
     : selectedSections[0].className;
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 p-6 text-slate-900 print:max-w-none print:p-0">
+    <main data-print-type="class-roster" className="mx-auto max-w-5xl space-y-6 p-6 text-slate-900 print:max-w-none print:p-0">
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-5 print:border-black">
         <div>
           <p className="text-sm font-semibold text-violet-700 print:text-black">{selectedSections[0].branchName}</p>
