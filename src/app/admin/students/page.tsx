@@ -488,7 +488,6 @@ export default async function StudentsPage({
     <div className="space-y-8">
       <div className="print:hidden flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-sm font-medium text-violet-700">Phase 2</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Student records</h1>
         </div>
         <nav aria-label="Student record shortcuts" className="flex flex-wrap items-center gap-2">

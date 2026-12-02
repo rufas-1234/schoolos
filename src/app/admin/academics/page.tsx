@@ -800,7 +800,6 @@ export default async function AcademicStructurePage({
   return (
     <div className="space-y-8">
       <div>
-        <p className="text-sm font-medium text-violet-700">Phase 2</p>
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
           {selectedSection?.label ?? "Academic structure"}
         </h1>

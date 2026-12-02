@@ -387,7 +387,7 @@ const navigationGroups = [
   { label: "Teaching & learning", labels: ["Calendar", "Academics", "Student Info", "Examinations"] },
   { label: "People", labels: ["Human resources", "Users", "Certificates", "My leave", "Behavior"] },
   { label: "School operations", labels: ["Finance overview", "Accounts", "Fees", "Inventory", "Library", "Dormitories", "Transport", "Clubs", "Letters & notices"] },
-  { label: "Configuration", labels: ["System", "School profile"] },
+  { label: "Configuration", labels: ["System", "School profile", "Tools"] },
 ];
 
 function isNavigationChildActive(
