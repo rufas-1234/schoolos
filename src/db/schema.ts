@@ -143,10 +143,13 @@ export const schoolCommunications = mysqlTable(
     footerNote: varchar("footerNote", { length: 500 }),
     signerOneName: varchar("signerOneName", { length: 255 }),
     signerOneTitle: varchar("signerOneTitle", { length: 160 }),
+    signerOneSignatureFilePublicId: varchar("signerOneSignatureFilePublicId", { length: 36 }),
     signerTwoName: varchar("signerTwoName", { length: 255 }),
     signerTwoTitle: varchar("signerTwoTitle", { length: 160 }),
+    signerTwoSignatureFilePublicId: varchar("signerTwoSignatureFilePublicId", { length: 36 }),
     signerThreeName: varchar("signerThreeName", { length: 255 }),
     signerThreeTitle: varchar("signerThreeTitle", { length: 160 }),
+    signerThreeSignatureFilePublicId: varchar("signerThreeSignatureFilePublicId", { length: 36 }),
     createdBy: varchar("createdBy", { length: 36 }).references(() => user.id, { onDelete: "set null" }),
     updatedBy: varchar("updatedBy", { length: 36 }).references(() => user.id, { onDelete: "set null" }),
     publishedBy: varchar("publishedBy", { length: 36 }).references(() => user.id, { onDelete: "set null" }),
@@ -2680,6 +2683,25 @@ export const uploadedFiles = mysqlTable(
   (table) => [
     uniqueIndex("uploaded_files_storage_key_uq").on(table.storageKey),
     index("uploaded_files_school_created_idx").on(table.schoolId, table.createdAt),
+  ],
+);
+
+export const schoolSignatureFiles = mysqlTable(
+  "school_signature_files",
+  {
+    id: id(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true })
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    uploadedFileId: bigint("uploadedFileId", { mode: "number", unsigned: true })
+      .notNull()
+      .references(() => uploadedFiles.id, { onDelete: "cascade" }),
+    uploadedBy: varchar("uploadedBy", { length: 36 }).references(() => user.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    uniqueIndex("school_signature_files_school_file_uq").on(table.schoolId, table.uploadedFileId),
+    index("school_signature_files_school_created_idx").on(table.schoolId, table.createdAt),
   ],
 );
 

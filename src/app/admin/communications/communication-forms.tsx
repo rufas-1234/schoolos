@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef } from "react";
+import { useActionState, useRef, useState } from "react";
 import { AdminConfirmSubmitButton } from "@/components/admin-data-table";
 import { archiveCommunication, saveCommunication, type CommunicationActionState } from "./actions";
 import { communicationTemplates } from "./communication-templates";
@@ -22,10 +22,18 @@ export type CommunicationEditorValues = {
   footerNote: string | null;
   signerOneName: string | null;
   signerOneTitle: string | null;
+  signerOneSignatureFilePublicId: string | null;
   signerTwoName: string | null;
   signerTwoTitle: string | null;
+  signerTwoSignatureFilePublicId: string | null;
   signerThreeName: string | null;
   signerThreeTitle: string | null;
+  signerThreeSignatureFilePublicId: string | null;
+};
+
+export type CommunicationSignatureOption = {
+  publicId: string;
+  label: string;
 };
 
 const fieldClass = "w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-violet-400";
@@ -63,12 +71,93 @@ function Feedback({ state }: { state: CommunicationActionState }) {
       : null;
 }
 
+function CommunicationSignatureInput({
+  name,
+  selectedId,
+  savedSignatures,
+}: {
+  name: string;
+  selectedId: string | null;
+  savedSignatures: CommunicationSignatureOption[];
+}) {
+  const [signatureId, setSignatureId] = useState(selectedId ?? "");
+  const [uploadedSignatures, setUploadedSignatures] = useState<CommunicationSignatureOption[]>([]);
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  async function uploadSignature() {
+    const file = fileInput.current?.files?.[0];
+    if (!file) {
+      setError("Choose a signature image to upload.");
+      return;
+    }
+    setError("");
+    setPending(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const response = await fetch("/api/admin/communications/signatures", {
+        method: "POST",
+        body: formData,
+      });
+      const result = await response.json() as { error?: string; success?: boolean; publicId?: string; fileName?: string };
+      if (!response.ok || !result.success || !result.publicId) {
+        setError(result.error ?? "The signature could not be uploaded.");
+        return;
+      }
+      const uploaded = { publicId: result.publicId, label: `Uploaded now · ${result.fileName ?? file.name}` };
+      setUploadedSignatures((current) => [...current, uploaded]);
+      setSignatureId(uploaded.publicId);
+      if (fileInput.current) fileInput.current.value = "";
+    } catch {
+      setError("The signature could not be uploaded. Check your connection and try again.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <div className="min-w-0 space-y-2">
+      <label className="block space-y-1.5 text-sm font-medium text-slate-700">
+        Saved signature
+        <select name={name} value={signatureId} onChange={(event) => setSignatureId(event.currentTarget.value)} className={fieldClass}>
+          <option value="">No saved signature</option>
+          {selectedId && !savedSignatures.some((signature) => signature.publicId === selectedId) && (
+            <option value={selectedId}>Signature already saved on this document</option>
+          )}
+          {savedSignatures.map((signature) => (
+            <option key={signature.publicId} value={signature.publicId}>{signature.label}</option>
+          ))}
+          {uploadedSignatures.map((signature) => (
+            <option key={signature.publicId} value={signature.publicId}>{signature.label}</option>
+          ))}
+        </select>
+      </label>
+      <div className="space-y-2">
+        <label className="block space-y-1.5 text-sm font-medium text-slate-700">
+          Or upload a signature image
+          <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp"
+            className={`${fieldClass} file:mr-3 file:rounded-lg file:border-0 file:bg-violet-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-violet-700`} />
+        </label>
+        <button type="button" onClick={uploadSignature} disabled={pending}
+          className="rounded-lg border border-violet-200 px-3 py-2 text-xs font-semibold text-violet-800 disabled:opacity-50">
+          {pending ? "Uploading..." : "Upload signature"}
+        </button>
+      </div>
+      {error && <p role="alert" className="text-xs text-rose-700">{error}</p>}
+    </div>
+  );
+}
+
 export function CommunicationEditorForm({
   initial,
   defaultIssueDate,
+  savedSignatures,
 }: {
   initial?: CommunicationEditorValues;
   defaultIssueDate: string;
+  savedSignatures: CommunicationSignatureOption[];
 }) {
   const [state, action, pending] = useActionState(saveCommunication, {});
   const formRef = useRef<HTMLFormElement>(null);
@@ -126,13 +215,24 @@ export function CommunicationEditorForm({
 
       <fieldset className="space-y-3 rounded-xl border border-slate-200 p-4">
         <legend className="px-1 text-sm font-semibold text-slate-800">Signature blocks</legend>
-        <p className="text-xs text-slate-500">Printed signature spaces appear on one line where possible. Signatories can sign by hand.</p>
+        <p className="text-xs text-slate-500">Choose a saved report signature, upload a signature image, or leave the space for a handwritten signature. Saved signature images are kept as a fixed copy on this document.</p>
         {[1, 2, 3].map((number) => (
-          <div key={number} className="grid gap-3 sm:grid-cols-2">
-            <Field label={`Signatory ${number} name`} name={`signer${number === 1 ? "One" : number === 2 ? "Two" : "Three"}Name`}
-              defaultValue={initial?.[`signer${number === 1 ? "One" : number === 2 ? "Two" : "Three"}Name` as keyof CommunicationEditorValues] as string | null} />
-            <Field label="Title / designation" name={`signer${number === 1 ? "One" : number === 2 ? "Two" : "Three"}Title`}
-              defaultValue={initial?.[`signer${number === 1 ? "One" : number === 2 ? "Two" : "Three"}Title` as keyof CommunicationEditorValues] as string | null} />
+          <div key={number} className="grid gap-3 rounded-lg border border-slate-100 p-3 sm:grid-cols-2">
+            {(() => {
+              const suffix = number === 1 ? "One" : number === 2 ? "Two" : "Three";
+              const selectedSignatureId = initial?.[`signer${suffix}SignatureFilePublicId` as keyof CommunicationEditorValues] as string | null;
+              return <>
+                <Field label={`Signatory ${number} name`} name={`signer${suffix}Name`}
+                  defaultValue={initial?.[`signer${suffix}Name` as keyof CommunicationEditorValues] as string | null} />
+                <Field label="Title / designation" name={`signer${suffix}Title`}
+                  defaultValue={initial?.[`signer${suffix}Title` as keyof CommunicationEditorValues] as string | null} />
+                <CommunicationSignatureInput
+                  name={`signer${suffix}SignatureFilePublicId`}
+                  selectedId={selectedSignatureId}
+                  savedSignatures={savedSignatures}
+                />
+              </>;
+            })()}
           </div>
         ))}
       </fieldset>

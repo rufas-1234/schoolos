@@ -1,8 +1,15 @@
 import Link from "next/link";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray, or } from "drizzle-orm";
 import { AdminActionDialog, AdminDataTable, AdminRecordDialog, type AdminTableColumn, type AdminTableRow } from "@/components/admin-data-table";
 import { db } from "@/db";
-import { schoolCommunications } from "@/db/schema";
+import {
+  examReportSignatures,
+  examTeacherSignatures,
+  schoolCommunications,
+  schoolSignatureFiles,
+  teachers,
+  uploadedFiles,
+} from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { capitalizeWords } from "@/lib/capitalize-words";
 import { CommunicationEditorForm, ArchiveCommunicationForm, type CommunicationEditorValues } from "./communication-forms";
@@ -53,10 +60,91 @@ export default async function CommunicationsPage({
   const context = await requireSchoolPermission(["communications.manage", "school.settings.manage", "roles.manage"]);
   const params = await searchParams;
   const initialQuery = params.q?.trim().slice(0, 120) ?? "";
-  const records = await db.select().from(schoolCommunications)
-    .where(eq(schoolCommunications.schoolId, context.schoolId))
-    .orderBy(desc(schoolCommunications.issueDate), desc(schoolCommunications.createdAt))
-    .limit(1000);
+  const [records, reportSignatures, teacherSignatures, communicationSignatures, librarySignatures] = await Promise.all([
+    db.select().from(schoolCommunications)
+      .where(eq(schoolCommunications.schoolId, context.schoolId))
+      .orderBy(desc(schoolCommunications.issueDate), desc(schoolCommunications.createdAt))
+      .limit(1000),
+    db.select({
+      publicId: uploadedFiles.publicId,
+      fileName: uploadedFiles.fileName,
+      role: examReportSignatures.role,
+    }).from(examReportSignatures)
+      .innerJoin(uploadedFiles, and(
+        eq(uploadedFiles.storageKey, examReportSignatures.storageKey),
+        eq(uploadedFiles.schoolId, examReportSignatures.schoolId),
+      ))
+      .where(and(
+        eq(examReportSignatures.schoolId, context.schoolId),
+        inArray(examReportSignatures.role, ["headteacher", "director_of_studies"]),
+      )),
+    db.select({
+      publicId: uploadedFiles.publicId,
+      fileName: uploadedFiles.fileName,
+      firstName: teachers.firstName,
+      lastName: teachers.lastName,
+      createdAt: examTeacherSignatures.createdAt,
+    }).from(examTeacherSignatures)
+      .innerJoin(teachers, and(
+        eq(teachers.id, examTeacherSignatures.teacherId),
+        eq(teachers.schoolId, examTeacherSignatures.schoolId),
+      ))
+      .innerJoin(uploadedFiles, and(
+        eq(uploadedFiles.storageKey, examTeacherSignatures.storageKey),
+        eq(uploadedFiles.schoolId, examTeacherSignatures.schoolId),
+      ))
+      .where(eq(examTeacherSignatures.schoolId, context.schoolId))
+      .orderBy(desc(examTeacherSignatures.createdAt), desc(examTeacherSignatures.id))
+      .limit(250),
+    db.selectDistinct({
+      publicId: uploadedFiles.publicId,
+      fileName: uploadedFiles.fileName,
+    }).from(schoolCommunications)
+      .innerJoin(uploadedFiles, and(
+        eq(uploadedFiles.schoolId, schoolCommunications.schoolId),
+        or(
+          eq(uploadedFiles.publicId, schoolCommunications.signerOneSignatureFilePublicId),
+          eq(uploadedFiles.publicId, schoolCommunications.signerTwoSignatureFilePublicId),
+          eq(uploadedFiles.publicId, schoolCommunications.signerThreeSignatureFilePublicId),
+        ),
+      ))
+      .where(eq(schoolCommunications.schoolId, context.schoolId))
+      .limit(250),
+    db.select({
+      publicId: uploadedFiles.publicId,
+      fileName: uploadedFiles.fileName,
+    }).from(schoolSignatureFiles)
+      .innerJoin(uploadedFiles, and(
+        eq(uploadedFiles.id, schoolSignatureFiles.uploadedFileId),
+        eq(uploadedFiles.schoolId, schoolSignatureFiles.schoolId),
+      ))
+      .where(eq(schoolSignatureFiles.schoolId, context.schoolId))
+      .orderBy(desc(schoolSignatureFiles.createdAt))
+      .limit(250),
+  ]);
+  const signatureLabels = new Map([
+    ["headteacher", "Headteacher"],
+    ["director_of_studies", "Director of Studies"],
+  ]);
+  const savedSignaturesById = new Map([
+    ...reportSignatures.map((signature) => ({
+      publicId: signature.publicId,
+      label: `${signatureLabels.get(signature.role) ?? "School"} · ${signature.fileName}`,
+    })),
+    ...teacherSignatures.map((signature) => ({
+      publicId: signature.publicId,
+      label: `${signature.firstName} ${signature.lastName} · ${signature.fileName}`,
+    })),
+    ...communicationSignatures.map((signature) => ({
+      publicId: signature.publicId,
+      label: `Communication signature · ${signature.fileName}`,
+    })),
+    ...librarySignatures.map((signature) => ({
+      publicId: signature.publicId,
+      label: `Uploaded signature · ${signature.fileName}`,
+    })),
+  ].map((signature) => [signature.publicId, signature] as const));
+  const savedSignatures = [...savedSignaturesById.values()];
 
   const rows: AdminTableRow[] = records.map((record) => ({
     id: record.publicId,
@@ -76,6 +164,7 @@ export default async function CommunicationsPage({
         <CommunicationEditorForm
           defaultIssueDate={schoolDate(context.schoolTimezone)}
           initial={record as CommunicationEditorValues}
+          savedSignatures={savedSignatures}
         />
       </AdminRecordDialog>}
       {record.status !== "archived" && <ArchiveCommunicationForm publicId={record.publicId} title={record.title} />}
@@ -91,7 +180,7 @@ export default async function CommunicationsPage({
           <p className="mt-2 max-w-3xl text-sm text-slate-600">Create formal correspondence, announcements, meeting notices, circulars, memos, and invitations with a consistent school letterhead and printable signatures.</p>
         </div>
         <AdminActionDialog label="Create document" title="Create a school document" className="w-[min(96vw,64rem)]">
-          <CommunicationEditorForm defaultIssueDate={schoolDate(context.schoolTimezone)} />
+          <CommunicationEditorForm defaultIssueDate={schoolDate(context.schoolTimezone)} savedSignatures={savedSignatures} />
         </AdminActionDialog>
       </header>
       <section className="rounded-2xl border border-violet-100 bg-violet-50 p-4 text-sm leading-6 text-violet-950">

@@ -6,6 +6,7 @@ import {
   printDocumentTypeSchema,
   printRuntimeConfigSchema,
   resolvePrintPreferences,
+  type PrintColorMode,
   type PrintOrientation,
   type PrintPageSize,
   type PrintRuntimeConfig,
@@ -18,6 +19,7 @@ type PrintOptions = {
   pageSize?: PrintPageSize | "ID-1";
   pageMargin?: string;
   includeQrCode?: boolean;
+  printColorMode?: PrintColorMode;
 };
 
 const printHiddenAttribute = "data-print-hidden";
@@ -25,7 +27,7 @@ const printStructureAttribute = "data-print-structure";
 const printTargetAttribute = "data-print-target";
 
 export async function printCurrentPage(options: PrintOptions = {}) {
-  const { title, targetId, includeQrCode = true } = options;
+  const { title, targetId, includeQrCode = true, printColorMode = "color" } = options;
   const target = targetId
     ? document.getElementById(targetId)
     : document.querySelector<HTMLElement>(".fee-receipt-page")
@@ -250,6 +252,7 @@ export async function printCurrentPage(options: PrintOptions = {}) {
   const bodyWasDark = document.body.classList.contains("dark");
   const previousPrintPageSize = document.body.getAttribute("data-print-page-size");
   const previousPrintOrientation = document.body.getAttribute("data-print-orientation");
+  const previousPrintColorMode = document.body.getAttribute("data-print-color-mode");
   const pageStyle = document.createElement("style");
   pageStyle.dataset.adminPrintPage = "true";
   const pageSizeRule = pageSize === "ID-1" ? "85.6mm 53.98mm" : `${pageSize} ${pageOrientation}`;
@@ -262,6 +265,7 @@ export async function printCurrentPage(options: PrintOptions = {}) {
   if (isExamReport) document.body.classList.add("print-exam-report");
   document.body.setAttribute("data-print-page-size", pageSize);
   document.body.setAttribute("data-print-orientation", pageOrientation);
+  document.body.setAttribute("data-print-color-mode", printColorMode);
 
   if (target) {
     const heading = target.querySelector(".exam-report-heading h2, .print-report-heading h2, .payroll-record-print-kicker, h1, h2");
@@ -341,6 +345,8 @@ export async function printCurrentPage(options: PrintOptions = {}) {
     else document.body.setAttribute("data-print-page-size", previousPrintPageSize);
     if (previousPrintOrientation === null) document.body.removeAttribute("data-print-orientation");
     else document.body.setAttribute("data-print-orientation", previousPrintOrientation);
+    if (previousPrintColorMode === null) document.body.removeAttribute("data-print-color-mode");
+    else document.body.setAttribute("data-print-color-mode", previousPrintColorMode);
     document.title = previousTitle;
     pageStyle.remove();
   };
@@ -428,6 +434,7 @@ export function PrintButton({
   pageMargin,
   includeQrCode = true,
   orientationSelector = false,
+  colorModeSelector = true,
   disabled = false,
 }: {
   label?: string;
@@ -437,11 +444,30 @@ export function PrintButton({
   pageMargin?: string;
   includeQrCode?: boolean;
   orientationSelector?: boolean;
+  colorModeSelector?: boolean;
   disabled?: boolean;
 }) {
   const [selectedOrientation, setSelectedOrientation] = useState<PrintOrientation>(pageOrientation ?? "landscape");
+  const [selectedColorMode, setSelectedColorMode] = useState<PrintColorMode>("color");
   return (
     <span className="print:hidden inline-flex flex-wrap items-center gap-2">
+      {colorModeSelector && (
+        <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-700">
+          <span>Print color</span>
+          <select
+            aria-label="Print color"
+            value={selectedColorMode}
+            onChange={(event) => {
+              const value = event.currentTarget.value;
+              if (value === "color" || value === "monochrome") setSelectedColorMode(value);
+            }}
+            className="h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-800"
+          >
+            <option value="color">Color</option>
+            <option value="monochrome">Black &amp; white</option>
+          </select>
+        </label>
+      )}
       {orientationSelector && (
         <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-700">
           <span>Orientation</span>
@@ -459,7 +485,7 @@ export function PrintButton({
       <button
         type="button"
         disabled={disabled}
-        onClick={() => printCurrentPage({ targetId, title: label, pageOrientation: orientationSelector ? selectedOrientation : pageOrientation, pageSize, pageMargin, includeQrCode })}
+        onClick={() => printCurrentPage({ targetId, title: label, pageOrientation: orientationSelector ? selectedOrientation : pageOrientation, pageSize, pageMargin, includeQrCode, printColorMode: selectedColorMode })}
         className="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {label}

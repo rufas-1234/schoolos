@@ -52,6 +52,22 @@ describe("object storage selection", () => {
   });
 
   describe("practice workspace object cleanup", () => {
+    it("deletes an uncommitted uploaded object by its exact key", async () => {
+      const previousToken = process.env.BLOB_READ_WRITE_TOKEN;
+      process.env.BLOB_READ_WRITE_TOKEN = "test-blob-token";
+      vi.mocked(del).mockResolvedValue(undefined);
+
+      try {
+        await new VercelBlobStorage().deleteObject("school/signature.png");
+
+        expect(del).toHaveBeenCalledWith("school/signature.png", { token: "test-blob-token" });
+      } finally {
+        if (previousToken === undefined) delete process.env.BLOB_READ_WRITE_TOKEN;
+        else process.env.BLOB_READ_WRITE_TOKEN = previousToken;
+        vi.clearAllMocks();
+      }
+    });
+
     it("deletes every page of objects under the workspace prefix", async () => {
       const previousToken = process.env.BLOB_READ_WRITE_TOKEN;
       process.env.BLOB_READ_WRITE_TOKEN = "test-blob-token";

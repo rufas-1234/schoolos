@@ -533,6 +533,20 @@
       "when": 1796200943290,
       "tag": "0075_yielding_lady_mastermind",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "5",
+      "when": 1796211646952,
+      "tag": "0076_communication_signature_images",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "5",
+      "when": 1796212185789,
+      "tag": "0077_school_signature_library",
+      "breakpoints": true
     }
   ]
 }

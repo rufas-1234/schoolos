@@ -3915,18 +3915,18 @@ h6 {
     page-break-inside: avoid;
   }
 
-  body.print-target-active [data-print-target],
-  body.print-target-active .admin-print-header {
+  body.print-target-active[data-print-color-mode="monochrome"] [data-print-target],
+  body.print-target-active[data-print-color-mode="monochrome"] .admin-print-header {
     filter: grayscale(1) !important;
   }
 
-  body.print-target-active [data-print-target] {
+  body.print-target-active[data-print-color-mode="monochrome"] [data-print-target] {
     background-color: #fff !important;
     color: #000 !important;
   }
 
-  body.print-target-active [data-print-target] *,
-  body.print-target-active .admin-print-header * {
+  body.print-target-active[data-print-color-mode="monochrome"] [data-print-target] *,
+  body.print-target-active[data-print-color-mode="monochrome"] .admin-print-header * {
     border-color: #333 !important;
     background-image: none !important;
     box-shadow: none !important;
@@ -3937,8 +3937,8 @@ h6 {
     display: none !important;
   }
 
-  body.print-target-active [data-print-target] :is(h1, h2, h3, h4, p, span, strong, em, b, i, label, dt, dd, th, td, li, a, small),
-  body.print-target-active .admin-print-header :is(h1, h2, h3, h4, p, span, strong) {
+  body.print-target-active[data-print-color-mode="monochrome"] [data-print-target] :is(h1, h2, h3, h4, p, span, strong, em, b, i, label, dt, dd, th, td, li, a, small),
+  body.print-target-active[data-print-color-mode="monochrome"] .admin-print-header :is(h1, h2, h3, h4, p, span, strong) {
     color: #000 !important;
   }
 
@@ -4002,7 +4002,7 @@ h6 {
     text-align: right;
   }
 
-  body.print-target-active [data-print-target] :is(.exam-report-school-logo, .academic-progress-logo, .student-admission-school-logo, .school-print-letterhead img) {
+  body.print-target-active[data-print-color-mode="monochrome"] [data-print-target] :is(.exam-report-school-logo, .academic-progress-logo, .student-admission-school-logo, .school-print-letterhead img, .communication-signature-image) {
     filter: grayscale(1) contrast(1.1) !important;
   }
 

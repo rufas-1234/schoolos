@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { RequiredMark } from "@/components/required-mark";
 import { SearchableSelect } from "@/components/searchable-select";
-import { printElementById } from "@/components/print-button";
+import { PrintButton } from "@/components/print-button";
 import { AdminDeleteButton } from "@/components/admin-data-table";
 import {
   assignStaffLeaveBalance,
@@ -461,13 +461,7 @@ export function PayrollRecordPrintButton({
   const targetId = `payroll-record-print-${publicId}`;
   return (
     <>
-      <button
-        type="button"
-        onClick={() => printElementById(targetId, "Payroll statement")}
-        className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-      >
-        Print
-      </button>
+      <PrintButton label="Print" targetId={targetId} />
       <article id={targetId} className="payroll-record-print">
         <p className="payroll-record-print-kicker">Payroll statement</p>
         <h1>{schoolName}</h1>

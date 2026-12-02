@@ -34,6 +34,7 @@ export const printRuntimeConfigSchema = z.object({
 
 export type PrintPageSize = z.infer<typeof printPageSizeSchema>;
 export type PrintOrientation = z.infer<typeof printOrientationSchema>;
+export type PrintColorMode = "color" | "monochrome";
 export type PrintDocumentType = z.infer<typeof printDocumentTypeSchema>;
 export type PrintPreferences = z.infer<typeof printPreferencesSchema>;
 export type PrintRuntimeConfig = z.infer<typeof printRuntimeConfigSchema>;

@@ -35,10 +35,13 @@ type CommunicationDocument = {
   footerNote: string | null;
   signerOneName: string | null;
   signerOneTitle: string | null;
+  signerOneSignatureFilePublicId: string | null;
   signerTwoName: string | null;
   signerTwoTitle: string | null;
+  signerTwoSignatureFilePublicId: string | null;
   signerThreeName: string | null;
   signerThreeTitle: string | null;
+  signerThreeSignatureFilePublicId: string | null;
 };
 
 type SchoolIdentity = {
@@ -69,10 +72,10 @@ export function CommunicationDocumentPrint({
 }) {
   const logo = schoolLogoSource(school.logoUrl);
   const signers = [
-    [document.signerOneName, document.signerOneTitle],
-    [document.signerTwoName, document.signerTwoTitle],
-    [document.signerThreeName, document.signerThreeTitle],
-  ].filter(([name, title]) => name || title);
+    [document.signerOneName, document.signerOneTitle, document.signerOneSignatureFilePublicId],
+    [document.signerTwoName, document.signerTwoTitle, document.signerTwoSignatureFilePublicId],
+    [document.signerThreeName, document.signerThreeTitle, document.signerThreeSignatureFilePublicId],
+  ].filter(([name, title, signature]) => name || title || signature);
   const eventDetails = [
     document.eventDate ? ["Date", displayDate(document.eventDate, timezone)] : null,
     document.eventTime ? ["Time", document.eventTime] : null,
@@ -93,7 +96,7 @@ export function CommunicationDocumentPrint({
             width={72}
             height={72}
             unoptimized
-            className="mx-auto mb-2 h-16 w-16 object-contain grayscale"
+            className="mx-auto mb-2 h-16 w-16 object-contain"
           />
         )}
         <h2 className="text-xl font-bold sm:text-2xl">{school.name}</h2>
@@ -132,9 +135,20 @@ export function CommunicationDocumentPrint({
 
       {signers.length > 0 && (
         <section className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-3 print:grid-cols-3 print:gap-5">
-          {signers.map(([name, role], index) => (
+          {signers.map(([name, role, signatureId], index) => (
             <div key={index} className="min-w-0 text-center text-sm">
-              <div className="h-12" aria-hidden="true" />
+              <div className="flex h-12 items-end justify-center">
+                {signatureId && (
+                  <Image
+                    src={`/api/communications/signatures/${signatureId}`}
+                    alt={`${name || role || "Signatory"} signature`}
+                    width={240}
+                    height={48}
+                    unoptimized
+                    className="communication-signature-image max-h-12 max-w-full object-contain"
+                  />
+                )}
+              </div>
               <div className="border-t border-black pt-2">
                 {name && <p className="font-semibold">{name}</p>}
                 {role && <p className="mt-0.5 text-xs">{role}</p>}

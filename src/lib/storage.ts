@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { del, get, list, put } from "@vercel/blob";
 import {
+  DeleteObjectCommand,
   DeleteObjectsCommand,
   GetObjectCommand,
   ListObjectsV2Command,
@@ -21,6 +22,7 @@ export interface ObjectStorage {
     fileName: string;
     disposition?: "attachment" | "inline";
   }): Promise<Response | null>;
+  deleteObject(objectKey: string): Promise<void>;
   deleteObjectsByPrefix(prefix: string): Promise<void>;
 }
 
@@ -113,6 +115,13 @@ export class S3CompatibleStorage implements ObjectStorage {
       }
     } while (continuationToken);
   }
+
+  async deleteObject(objectKey: string) {
+    await this.client.send(new DeleteObjectCommand({
+      Bucket: this.bucket,
+      Key: objectKey,
+    }));
+  }
 }
 
 export class VercelBlobStorage implements ObjectStorage {
@@ -170,6 +179,10 @@ export class VercelBlobStorage implements ObjectStorage {
         throw new Error("Object storage did not provide a continuation cursor.");
       }
     } while (cursor);
+  }
+
+  async deleteObject(objectKey: string) {
+    await del(objectKey, getVercelBlobCredentials());
   }
 }
 
