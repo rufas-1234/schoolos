@@ -55,11 +55,13 @@ import {
   schoolPrintHeadings,
   schoolClubs,
   schoolClubMemberships,
+  schoolEvents,
   user,
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { academicSections } from "@/lib/academic-sections";
 import { studentSections } from "@/lib/student-sections";
+import { schoolEventCategoryLabels } from "@/lib/school-event-policy";
 import {
   feePaymentWorkspaceResult,
   getFuzzySearchNgrams,
@@ -98,7 +100,7 @@ export type WorkspaceSearchResult = {
   title: string;
   description: string;
   href: string;
-  category: "Pages" | "Users" | "Students" | "Staff" | "Academics" | "Examinations" | "Inventory" | "Library" | "Dormitories" | "Transport" | "Fees" | "Accounts" | "Communications" | "Clubs" | "Tools";
+  category: "Pages" | "Users" | "Students" | "Staff" | "Academics" | "Examinations" | "Inventory" | "Library" | "Dormitories" | "Transport" | "Fees" | "Accounts" | "Communications" | "Clubs" | "Events" | "Tools";
   searchTerms?: string[];
 };
 
@@ -1619,6 +1621,40 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
         href: `/admin/communications?q=${encodeURIComponent(record.referenceNumber)}`,
         category: "Communications",
         searchTerms: [record.referenceNumber, record.subject, record.category, record.status],
+      });
+    }
+
+    addPage("school-events", "School events", "Schedule and manage school events, activities, meetings, and trips", "/admin/events", ["events", "event schedule", "school activities"]);
+    const eventTokens = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+    const eventRows = await db.select({
+      publicId: schoolEvents.publicId,
+      title: schoolEvents.title,
+      category: schoolEvents.category,
+      startDate: schoolEvents.startDate,
+      venue: schoolEvents.venue,
+      organizer: schoolEvents.organizer,
+      status: schoolEvents.status,
+    }).from(schoolEvents)
+      .where(and(
+        eq(schoolEvents.schoolId, context.schoolId),
+        fuzzyTextMatch(eventTokens, schoolEvents.title, schoolEvents.category, schoolEvents.description, schoolEvents.venue, schoolEvents.organizer),
+      ))
+      .orderBy(desc(schoolEvents.createdAt))
+      .limit(20);
+    for (const event of eventRows) {
+      const category = schoolEventCategoryLabels[event.category as keyof typeof schoolEventCategoryLabels] ?? "Other";
+      const status = event.status[0]?.toLocaleUpperCase() + event.status.slice(1);
+      results.push({
+        id: `school-event-${event.publicId}`,
+        title: event.title,
+        description: `${category} · ${event.startDate} · ${event.venue ?? "Venue not set"} · ${status}`,
+        href: `/admin/events?${new URLSearchParams({
+          q: query,
+          category,
+          status,
+        }).toString()}`,
+        category: "Events",
+        searchTerms: [event.category, event.startDate, event.venue ?? "", event.organizer ?? "", event.status],
       });
     }
   }

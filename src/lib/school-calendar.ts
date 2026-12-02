@@ -1,16 +1,16 @@
 import { and, asc, eq } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 import { db } from "@/db";
-import { academicHolidays, academicTerms, academicYears, examinations } from "@/db/schema";
+import { academicHolidays, academicTerms, academicYears, examinations, schoolEvents } from "@/db/schema";
 
 export type SchoolCalendarEvent = {
   id: string;
   title: string;
-  type: "term" | "exam-period" | "holiday" | "examination";
+  type: "term" | "exam-period" | "holiday" | "examination" | "school-event";
   startDate: string;
   endDate: string;
-  academicYearId: number;
-  academicYearName: string;
+  academicYearId: number | null;
+  academicYearName: string | null;
   href: string;
 };
 
@@ -21,7 +21,7 @@ export function schoolCalendarEventsCacheTag(schoolId: number) {
 export async function getSchoolCalendarEvents(schoolId: number, academicYearId?: number): Promise<SchoolCalendarEvent[]> {
   const loadEvents = unstable_cache(
     async () => {
-      const [terms, holidays, exams] = await Promise.all([
+      const [terms, holidays, exams, schoolEventRows] = await Promise.all([
         db.select({
           id: academicTerms.id,
           yearId: academicTerms.academicYearId,
@@ -57,6 +57,14 @@ export async function getSchoolCalendarEvents(schoolId: number, academicYearId?:
           .innerJoin(academicYears, and(eq(academicYears.id, examinations.academicYearId), eq(academicYears.schoolId, schoolId)))
           .where(and(eq(examinations.schoolId, schoolId), ...(academicYearId ? [eq(examinations.academicYearId, academicYearId)] : [])))
           .orderBy(asc(examinations.startDate)).limit(500),
+        db.select({
+          publicId: schoolEvents.publicId,
+          title: schoolEvents.title,
+          startDate: schoolEvents.startDate,
+          endDate: schoolEvents.endDate,
+        }).from(schoolEvents)
+          .where(and(eq(schoolEvents.schoolId, schoolId), eq(schoolEvents.status, "scheduled")))
+          .orderBy(asc(schoolEvents.startDate)).limit(500),
       ]);
 
       const events: SchoolCalendarEvent[] = [];
@@ -102,9 +110,19 @@ export async function getSchoolCalendarEvents(schoolId: number, academicYearId?:
         academicYearName: exam.yearName,
         href: "/admin/examinations",
       })));
+      events.push(...schoolEventRows.map((event): SchoolCalendarEvent => ({
+        id: `school-event-${event.publicId}`,
+        title: event.title,
+        type: "school-event",
+        startDate: event.startDate,
+        endDate: event.endDate,
+        academicYearId: null,
+        academicYearName: null,
+        href: `/admin/events/${event.publicId}`,
+      })));
       return events.sort((first, second) => first.startDate.localeCompare(second.startDate) || first.title.localeCompare(second.title));
     },
-    ["school-calendar-events-v1", String(schoolId), String(academicYearId ?? "all")],
+    ["school-calendar-events-v2", String(schoolId), String(academicYearId ?? "all")],
     {
       revalidate: 300,
       tags: [schoolCalendarEventsCacheTag(schoolId)],

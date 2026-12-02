@@ -27,11 +27,13 @@ const eventStyle: Record<SchoolCalendarEvent["type"], string> = {
   "exam-period": "bg-amber-100 text-amber-900",
   holiday: "bg-emerald-100 text-emerald-800",
   examination: "bg-violet-100 text-violet-800",
+  "school-event": "bg-rose-100 text-rose-800",
 };
 
 export default async function SchoolCalendarPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const context = await requireSchoolPermission([
     "dashboard.view", "academics.manage", "school.settings.manage", "examinations.create", "results.enter", "results.publish",
+    "communications.manage", "roles.manage",
   ]);
   const [params, yearSelection] = await Promise.all([
     searchParams,
@@ -45,6 +47,8 @@ export default async function SchoolCalendarPage({ searchParams }: { searchParam
   const monthStart = `${month.key}-01`;
   const monthEnd = `${month.key}-${String(new Date(month.year, month.month, 0).getDate()).padStart(2, "0")}`;
   const monthEvents = events.filter((event) => event.startDate <= monthEnd && event.endDate >= monthStart);
+  const canManageEvents = ["communications.manage", "school.settings.manage", "roles.manage"]
+    .some((permission) => context.grantedPermissions.includes(permission));
   const firstWeekday = (new Date(month.year, month.month - 1, 1).getDay() + 6) % 7;
   const dayCount = new Date(month.year, month.month, 0).getDate();
   const weekCount = Math.ceil((firstWeekday + dayCount) / 7);
@@ -65,11 +69,12 @@ export default async function SchoolCalendarPage({ searchParams }: { searchParam
         <div>
           <p className="text-sm font-semibold text-violet-700">School workspace</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">School calendar</h1>
-          <p className="mt-2 text-sm text-slate-600">Terms, exam periods, examinations, and school holidays in one calendar.</p>
+          <p className="mt-2 text-sm text-slate-600">Terms, exams, holidays, and scheduled school events in one calendar.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href="/admin/academics?section=terms" className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Manage terms &amp; exams</Link>
           <Link href="/admin/academics?section=holidays" className="rounded-xl bg-violet-700 px-3 py-2 text-sm font-semibold text-white hover:bg-violet-800">Add school holiday</Link>
+          {canManageEvents && <Link href="/admin/events" className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-violet-700 hover:bg-violet-50">Manage events</Link>}
         </div>
       </header>
 
@@ -120,6 +125,7 @@ export default async function SchoolCalendarPage({ searchParams }: { searchParam
           <Legend color="bg-amber-500" label="Exam period" />
           <Legend color="bg-violet-500" label="Examination" />
           <Legend color="bg-emerald-500" label="Holiday" />
+          <Legend color="bg-rose-500" label="School event" />
         </div>
       </section>
 
@@ -127,8 +133,8 @@ export default async function SchoolCalendarPage({ searchParams }: { searchParam
         <h2 className="font-semibold text-slate-900">This month</h2>
         {upcoming.length ? <ul className="mt-3 divide-y divide-slate-100">
           {upcoming.map((event) => <li key={event.id} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
-            <div><p className="text-sm font-medium text-slate-800">{event.title}</p><p className="mt-1 text-xs text-slate-500">{event.startDate}{event.endDate !== event.startDate ? ` to ${event.endDate}` : ""} · {event.academicYearName}</p></div>
-            <Link href={event.href} className="text-sm font-semibold text-violet-700 hover:underline">Manage</Link>
+            <div><p className="text-sm font-medium text-slate-800">{event.title}</p><p className="mt-1 text-xs text-slate-500">{event.startDate}{event.endDate !== event.startDate ? ` to ${event.endDate}` : ""}{event.academicYearName ? ` · ${event.academicYearName}` : ""}</p></div>
+            <Link href={event.href} className="text-sm font-semibold text-violet-700 hover:underline">{event.type === "school-event" ? "View" : "Manage"}</Link>
           </li>)}
         </ul> : <p className="mt-2 text-sm text-slate-500">No upcoming dates are scheduled for this month.</p>}
       </section>

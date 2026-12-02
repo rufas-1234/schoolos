@@ -603,6 +603,35 @@ export const schoolClubs = mysqlTable(
   ],
 );
 
+export const schoolEvents = mysqlTable(
+  "school_events",
+  {
+    id: id(),
+    publicId: varchar("publicId", { length: 36 }).notNull().unique(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true }).notNull().references(() => schools.id, { onDelete: "cascade" }),
+    title: varchar("title", { length: 160 }).notNull(),
+    category: varchar("category", { length: 40 }).notNull().default("other"),
+    description: text("description").notNull(),
+    startDate: date("startDate", { mode: "string" }).notNull(),
+    endDate: date("endDate", { mode: "string" }).notNull(),
+    startTime: varchar("startTime", { length: 5 }),
+    endTime: varchar("endTime", { length: 5 }),
+    venue: varchar("venue", { length: 255 }),
+    organizer: varchar("organizer", { length: 160 }),
+    audience: varchar("audience", { length: 20 }).notNull().default("all"),
+    status: varchar("status", { length: 20 }).notNull().default("draft"),
+    createdBy: varchar("createdBy", { length: 36 }).notNull().references(() => user.id),
+    updatedBy: varchar("updatedBy", { length: 36 }).notNull().references(() => user.id),
+    archivedAt: timestamp("archivedAt"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    index("school_events_school_status_date_idx").on(table.schoolId, table.status, table.startDate),
+    index("school_events_school_category_idx").on(table.schoolId, table.category),
+  ],
+);
+
 export const schoolClubCategories = mysqlTable(
   "school_club_categories",
   {

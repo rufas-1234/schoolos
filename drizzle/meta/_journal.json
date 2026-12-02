@@ -547,6 +547,13 @@
       "when": 1796212185789,
       "tag": "0077_school_signature_library",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "5",
+      "when": 1796213717934,
+      "tag": "0078_breezy_vapor",
+      "breakpoints": true
     }
   ]
 }
