@@ -21,6 +21,7 @@ function revalidateEvents(schoolId: number, publicId?: string) {
   updateTag(schoolCalendarEventsCacheTag(schoolId));
   revalidatePath("/admin/events");
   revalidatePath("/admin/calendar");
+  revalidatePath("/admin/dashboard");
   if (publicId) revalidatePath(`/admin/events/${publicId}`);
 }
 
