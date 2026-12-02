@@ -8,6 +8,7 @@ import {
   academicYears,
   auditLogs,
   accountTransactions,
+  bankReconciliations,
   chartOfAccounts,
   classLevels,
   classSections,
@@ -48,6 +49,8 @@ import {
   transportFeeMasters,
   transportAssignments,
   schoolCommunications,
+  schoolBudgets,
+  schoolBankAccounts,
   schoolClubs,
   schoolClubMemberships,
   user,
@@ -307,6 +310,8 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
     addPage("accounts-chart", "Chart of accounts", "Manage accounting codes and reporting categories", "/admin/accounts?section=chart", ["account categories", "ledger"]);
     addPage("accounts-bank", "Bank accounts", "School bank and cash accounts with balances", "/admin/accounts?section=bank", ["cash account"]);
     addPage("accounts-transfers", "Fund transfers", "Move funds between school bank accounts", "/admin/accounts?section=transfers", ["bank transfer"]);
+    addPage("bank-reconciliations", "Bank reconciliation", "Import statements and reconcile bank activity against the general ledger", "/admin/accounts/reconciliations", ["bank statement", "reconcile", "reconciliation"]);
+    addPage("accounts-budgets", "Budgets", "Set income and expense targets and monitor actuals from the general ledger", "/admin/accounts/budgets", ["budget", "budgeting", "budget variance", "financial plan"]);
     addPage("accounts-reports", "Accounts reports", "Filtered income, expense, approval and net-fee reports", "/admin/accounts?section=reports", ["account reports", "transaction report", "income report", "expense report"]);
   }
   if (permissions.has("inventory.manage")) {
@@ -391,6 +396,8 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
     paymentRows,
     advanceRows,
     accountTransactionRows,
+    bankReconciliationRows,
+    budgetRows,
     staffRows,
     staffApplicationRows,
     academicRows,
@@ -659,6 +666,62 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
           ),
         ))
         .orderBy(asc(accountTransactions.transactionDate))
+        .limit(20)
+      : Promise.resolve([]),
+    canManageAccounts
+      ? db.select({
+        publicId: bankReconciliations.publicId,
+        statementStartDate: bankReconciliations.statementStartDate,
+        statementEndDate: bankReconciliations.statementEndDate,
+        status: bankReconciliations.status,
+        accountName: schoolBankAccounts.accountName,
+        bankName: schoolBankAccounts.bankName,
+      }).from(bankReconciliations)
+        .innerJoin(schoolBankAccounts, and(
+          eq(schoolBankAccounts.id, bankReconciliations.bankAccountId),
+          eq(schoolBankAccounts.schoolId, context.schoolId),
+        ))
+        .where(and(
+          eq(bankReconciliations.schoolId, context.schoolId),
+          or(
+            tokenMatch(bankReconciliations.publicId),
+            tokenMatch(bankReconciliations.statementStartDate),
+            tokenMatch(bankReconciliations.statementEndDate),
+            tokenMatch(bankReconciliations.status),
+            tokenMatch(schoolBankAccounts.accountName),
+            tokenMatch(schoolBankAccounts.bankName),
+            fuzzyTextMatch(queryTokens,
+              schoolBankAccounts.accountName,
+              schoolBankAccounts.bankName,
+              bankReconciliations.statementStartDate,
+              bankReconciliations.statementEndDate,
+            ),
+          ),
+        ))
+        .orderBy(desc(bankReconciliations.statementEndDate), desc(bankReconciliations.id))
+        .limit(20)
+      : Promise.resolve([]),
+    canManageAccounts
+      ? db.select({
+        publicId: schoolBudgets.publicId,
+        name: schoolBudgets.name,
+        startDate: schoolBudgets.startDate,
+        endDate: schoolBudgets.endDate,
+        currency: schoolBudgets.currency,
+        status: schoolBudgets.status,
+      }).from(schoolBudgets)
+        .where(and(
+          eq(schoolBudgets.schoolId, context.schoolId),
+          or(
+            tokenMatch(schoolBudgets.name),
+            tokenMatch(schoolBudgets.startDate),
+            tokenMatch(schoolBudgets.endDate),
+            tokenMatch(schoolBudgets.currency),
+            tokenMatch(schoolBudgets.status),
+            fuzzyTextMatch(queryTokens, schoolBudgets.name, schoolBudgets.startDate, schoolBudgets.endDate),
+          ),
+        ))
+        .orderBy(desc(schoolBudgets.startDate), desc(schoolBudgets.id))
         .limit(20)
       : Promise.resolve([]),
     canManageStaff
@@ -1261,6 +1324,32 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
       description: `${transaction.transactionType} · ${transaction.accountName} · ${transaction.payee ?? transaction.reference ?? transaction.transactionDate}`,
       href: `/admin/accounts?section=reports&from=${transaction.transactionDate}&to=${transaction.transactionDate}&search=${encodeURIComponent(query)}`,
       category: "Accounts",
+    });
+  }
+  for (const reconciliation of bankReconciliationRows) {
+    results.push({
+      id: `bank-reconciliation-${reconciliation.publicId}`,
+      title: `${reconciliation.accountName} · ${reconciliation.statementStartDate} to ${reconciliation.statementEndDate}`,
+      description: `Bank reconciliation · ${reconciliation.bankName} · ${reconciliation.status}`,
+      href: `/admin/accounts/reconciliations/${reconciliation.publicId}?search=${encodeURIComponent(query)}`,
+      category: "Accounts",
+      searchTerms: [
+        reconciliation.accountName,
+        reconciliation.bankName,
+        reconciliation.status,
+        reconciliation.statementStartDate,
+        reconciliation.statementEndDate,
+      ],
+    });
+  }
+  for (const budget of budgetRows) {
+    results.push({
+      id: `budget-${budget.publicId}`,
+      title: budget.name,
+      description: `Budget · ${budget.startDate} to ${budget.endDate} · ${budget.currency} · ${budget.status}`,
+      href: `/admin/accounts/budgets?search=${encodeURIComponent(query)}`,
+      category: "Accounts",
+      searchTerms: [budget.name, budget.startDate, budget.endDate, budget.currency, budget.status],
     });
   }
   for (const staff of staffRows) {

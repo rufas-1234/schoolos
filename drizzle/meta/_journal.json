@@ -512,6 +512,20 @@
       "when": 1796166968862,
       "tag": "0072_wonderful_ironclad",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "5",
+      "when": 1796170645479,
+      "tag": "0073_wild_micromax",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "5",
+      "when": 1796172415476,
+      "tag": "0074_thin_malice",
+      "breakpoints": true
     }
   ]
 }

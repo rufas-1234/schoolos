@@ -3156,3 +3156,108 @@ export const generalLedgerLines = mysqlTable(
     index("general_ledger_lines_school_bank_entry_idx").on(table.schoolId, table.bankAccountId, table.entryId),
   ],
 );
+
+export const bankReconciliations = mysqlTable(
+  "bank_reconciliations",
+  {
+    id: id(),
+    publicId: varchar("publicId", { length: 36 }).notNull().unique(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true }).notNull().references(() => schools.id),
+    bankAccountId: bigint("bankAccountId", { mode: "number", unsigned: true }).notNull().references(() => schoolBankAccounts.id),
+    statementStartDate: date("statementStartDate", { mode: "string" }).notNull(),
+    statementEndDate: date("statementEndDate", { mode: "string" }).notNull(),
+    openingBalance: decimal("openingBalance", { precision: 12, scale: 2 }).notNull(),
+    closingBalance: decimal("closingBalance", { precision: 12, scale: 2 }).notNull(),
+    currency: varchar("currency", { length: 3 }).notNull(),
+    status: varchar("status", { length: 20 }).notNull().default("draft"),
+    createdBy: varchar("createdBy", { length: 36 }).notNull().references(() => user.id),
+    completedBy: varchar("completedBy", { length: 36 }).references(() => user.id),
+    completedAt: timestamp("completedAt"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    uniqueIndex("bank_reconciliations_school_bank_period_uq")
+      .on(table.schoolId, table.bankAccountId, table.statementStartDate, table.statementEndDate),
+    index("bank_reconciliations_school_status_end_idx")
+      .on(table.schoolId, table.status, table.statementEndDate),
+  ],
+);
+
+export const bankReconciliationItems = mysqlTable(
+  "bank_reconciliation_items",
+  {
+    id: id(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true }).notNull().references(() => schools.id),
+    reconciliationId: bigint("reconciliationId", { mode: "number", unsigned: true })
+      .notNull(),
+    lineNumber: int("lineNumber", { unsigned: true }).notNull(),
+    transactionDate: date("transactionDate", { mode: "string" }).notNull(),
+    description: varchar("description", { length: 500 }).notNull(),
+    reference: varchar("reference", { length: 120 }),
+    amount: decimal("amount", { precision: 12, scale: 2 }).notNull(),
+    matchedLedgerLineId: bigint("matchedLedgerLineId", { mode: "number", unsigned: true }),
+    matchedBy: varchar("matchedBy", { length: 36 }).references(() => user.id),
+    matchedAt: timestamp("matchedAt"),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    foreignKey({
+      name: "bank_recon_items_reconciliation_fk",
+      columns: [table.reconciliationId],
+      foreignColumns: [bankReconciliations.id],
+    }),
+    foreignKey({
+      name: "bank_recon_items_ledger_line_fk",
+      columns: [table.matchedLedgerLineId],
+      foreignColumns: [generalLedgerLines.id],
+    }),
+    uniqueIndex("bank_reconciliation_items_recon_line_uq").on(table.reconciliationId, table.lineNumber),
+    uniqueIndex("bank_reconciliation_items_matched_line_uq").on(table.matchedLedgerLineId),
+    index("bank_reconciliation_items_school_recon_date_idx")
+      .on(table.schoolId, table.reconciliationId, table.transactionDate),
+  ],
+);
+
+export const schoolBudgets = mysqlTable(
+  "school_budgets",
+  {
+    id: id(),
+    publicId: varchar("publicId", { length: 36 }).notNull().unique(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true }).notNull().references(() => schools.id),
+    name: varchar("name", { length: 160 }).notNull(),
+    startDate: date("startDate", { mode: "string" }).notNull(),
+    endDate: date("endDate", { mode: "string" }).notNull(),
+    currency: varchar("currency", { length: 3 }).notNull(),
+    status: varchar("status", { length: 20 }).notNull().default("draft"),
+    createdBy: varchar("createdBy", { length: 36 }).notNull().references(() => user.id),
+    approvedBy: varchar("approvedBy", { length: 36 }).references(() => user.id),
+    approvedAt: timestamp("approvedAt"),
+    archivedBy: varchar("archivedBy", { length: 36 }).references(() => user.id),
+    archivedAt: timestamp("archivedAt"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    index("school_budgets_school_name_idx").on(table.schoolId, table.name),
+    index("school_budgets_school_status_period_idx").on(table.schoolId, table.status, table.startDate, table.endDate),
+  ],
+);
+
+export const schoolBudgetLines = mysqlTable(
+  "school_budget_lines",
+  {
+    id: id(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true }).notNull().references(() => schools.id),
+    budgetId: bigint("budgetId", { mode: "number", unsigned: true }).notNull().references(() => schoolBudgets.id),
+    accountId: bigint("accountId", { mode: "number", unsigned: true }).notNull().references(() => chartOfAccounts.id),
+    amount: decimal("amount", { precision: 12, scale: 2 }).notNull(),
+    note: varchar("note", { length: 500 }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    uniqueIndex("school_budget_lines_budget_account_uq").on(table.budgetId, table.accountId),
+    index("school_budget_lines_school_budget_idx").on(table.schoolId, table.budgetId),
+  ],
+);

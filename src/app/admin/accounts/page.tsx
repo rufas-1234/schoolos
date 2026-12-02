@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { and, asc, desc, eq, gte, like, lte, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/mysql-core";
 import { db } from "@/db";
@@ -573,6 +574,12 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
       <a href="/admin/accounts/ledger" className="inline-flex rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-sm font-semibold text-violet-800 hover:bg-violet-100">
         General ledger
       </a>
+      <Link href="/admin/accounts/reconciliations" className="ml-2 inline-flex rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-sm font-semibold text-violet-800 hover:bg-violet-100">
+        Bank reconciliation
+      </Link>
+      <Link href="/admin/accounts/budgets" className="ml-2 inline-flex rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-sm font-semibold text-violet-800 hover:bg-violet-100">
+        Budgets
+      </Link>
       {section !== "reports" && <nav aria-label="Accounts sections" className="hidden flex-wrap gap-2 lg:flex">
         {sections.filter((item) => item.id !== "reports").map((item) => (
           <a key={item.id} href={`/admin/accounts?section=${item.id}${item.id === "profit" ? `&from=${from}&to=${to}` : ""}`}
