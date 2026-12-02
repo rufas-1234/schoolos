@@ -43,6 +43,7 @@ export function FinanceOverviewNavigation({
         { href: "/admin/accounts?section=profit", label: "Accounts" },
         { href: "/admin/accounts?section=income", label: "Income" },
         { href: "/admin/accounts?section=expenses", label: "Expenses" },
+        { href: "/admin/accounts/budgets", label: "Budgets" },
         { href: "/admin/accounts?section=bank", label: "Bank accounts" },
       ] : []),
       ...(canManageInventory ? [{ href: "/admin/inventory", label: "Inventory" }] : []),

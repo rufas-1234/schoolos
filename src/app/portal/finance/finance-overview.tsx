@@ -709,6 +709,7 @@ export async function FinanceOverviewPage({
             <ShortcutCard href="/admin/accounts?section=income" title="Income" description="Add income and review transaction status." />
             <ShortcutCard href="/admin/accounts?section=profit" title="Profit & loss" description="Review income and expense totals for a selected period." />
             <ShortcutCard href="/admin/accounts?section=expenses" title="Expenses" description="Add expenses and review approval status." />
+            <ShortcutCard href="/admin/accounts/budgets" title="Budgets" description="Set income and expense targets, approve budgets, and compare them with actuals." />
             <ShortcutCard href="/admin/accounts?section=bank" title="Bank accounts" description="Review school cash and bank account balances." />
             <ShortcutCard href="/admin/accounts?section=reports" title="Accounts reports" description="Filter, print, and export finance activity." />
           </>}

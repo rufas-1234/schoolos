@@ -2,6 +2,13 @@ import { isCalendarDate } from "./academic-policy";
 
 export type BudgetAccountType = "income" | "expense";
 
+export function budgetAccountsForType<T extends { accountType: BudgetAccountType }>(
+  accounts: readonly T[],
+  accountType: BudgetAccountType,
+): T[] {
+  return accounts.filter((account) => account.accountType === accountType);
+}
+
 export function isValidBudgetPeriod(startDate: string, endDate: string): boolean {
   return isCalendarDate(startDate) && isCalendarDate(endDate) && startDate <= endDate;
 }

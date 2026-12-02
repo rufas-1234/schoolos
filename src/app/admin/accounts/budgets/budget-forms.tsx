@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
 import { AdminConfirmSubmitButton } from "@/components/admin-data-table";
 import { SearchableSelect, type SearchableSelectOption } from "@/components/searchable-select";
+import { budgetAccountsForType, type BudgetAccountType } from "@/lib/budget-policy";
 import {
   addBudgetLine,
   approveBudget,
@@ -82,18 +83,38 @@ export function AddBudgetLineForm({
   accounts,
 }: {
   budgetPublicId: string;
-  accounts: SearchableSelectOption[];
+  accounts: Array<SearchableSelectOption & { accountType: BudgetAccountType }>;
 }) {
   const [state, formAction, pending] = useActionState(addBudgetLine, {});
+  const [accountType, setAccountType] = useState<BudgetAccountType>("expense");
+  const accountOptions = budgetAccountsForType(accounts, accountType);
   return (
-    <form action={formAction} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
+    <form action={formAction} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5">
       <input type="hidden" name="budgetPublicId" value={budgetPublicId} />
+      <label className="block text-sm font-medium text-slate-700">
+        Allocation type
+        <select
+          name="accountType"
+          value={accountType}
+          onChange={(event) => {
+            if (event.target.value === "income" || event.target.value === "expense") {
+              setAccountType(event.target.value);
+            }
+          }}
+          className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3"
+        >
+          <option value="expense">Expense</option>
+          <option value="income">Income</option>
+        </select>
+      </label>
       <SearchableSelect
-        label="Income or expense account"
+        key={accountType}
+        label={`${accountType === "income" ? "Income" : "Expense"} account`}
         name="accountId"
         required
-        options={[{ value: "", label: "Choose an account..." }, ...accounts]}
-        placeholder="Search account code or name..."
+        options={accountOptions}
+        placeholder={`Search ${accountType} accounts...`}
+        emptyLabel={`No active ${accountType} accounts are available.`}
       />
       <label className="block text-sm font-medium text-slate-700">
         Budget amount

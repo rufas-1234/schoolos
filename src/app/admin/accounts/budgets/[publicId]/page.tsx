@@ -307,7 +307,8 @@ export default async function BudgetDetailPage({
             budgetPublicId={budget.publicId}
             accounts={activeAccounts.map((account) => ({
               value: String(account.id),
-              label: `${account.code} · ${account.name} · ${account.accountType}`,
+              label: `${account.code} · ${account.name}`,
+              accountType: accountType(account.accountType),
             }))}
           />
         </section>

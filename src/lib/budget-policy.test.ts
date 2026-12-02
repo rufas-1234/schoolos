@@ -1,10 +1,24 @@
 import { describe, expect, it } from "vitest";
 import {
   actualAmountMinorUnits,
+  budgetAccountsForType,
   budgetPeriodsOverlap,
   budgetVarianceMinorUnits,
   isValidBudgetPeriod,
 } from "./budget-policy";
+
+describe("budget allocation account filtering", () => {
+  it("shows only accounts matching the selected income or expense type", () => {
+    const accounts = [
+      { id: 1, accountType: "income" as const },
+      { id: 2, accountType: "expense" as const },
+      { id: 3, accountType: "expense" as const },
+    ];
+
+    expect(budgetAccountsForType(accounts, "income")).toEqual([accounts[0]]);
+    expect(budgetAccountsForType(accounts, "expense")).toEqual([accounts[1], accounts[2]]);
+  });
+});
 
 describe("budget period validation", () => {
   it("accepts valid ranges and rejects invalid or reversed dates", () => {
