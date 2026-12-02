@@ -1,7 +1,8 @@
 import { KeyRound } from "lucide-react";
 import { AccountPasswordForm } from "@/components/account-password-form";
+import { AccountProfileForm } from "@/components/account-profile-form";
 
-export function AccountSecurityContent({ schoolName }: { schoolName: string }) {
+export function AccountSecurityContent({ schoolName, userName }: { schoolName: string; userName: string }) {
   return (
     <main className="mx-auto max-w-2xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
       <header className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
@@ -11,11 +12,12 @@ export function AccountSecurityContent({ schoolName }: { schoolName: string }) {
           </span>
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-violet-700">{schoolName}</p>
-            <h1 className="mt-2 text-2xl font-bold text-slate-950 sm:text-3xl">Account security</h1>
-            <p className="mt-2 text-sm leading-6 text-slate-600">Update the password you use to sign in to SchoolOS.</p>
+            <h1 className="mt-2 text-2xl font-bold text-slate-950 sm:text-3xl">Account &amp; profile</h1>
+            <p className="mt-2 text-sm leading-6 text-slate-600">Manage your profile name and sign-in password.</p>
           </div>
         </div>
       </header>
+      <AccountProfileForm name={userName} />
       <AccountPasswordForm />
     </main>
   );

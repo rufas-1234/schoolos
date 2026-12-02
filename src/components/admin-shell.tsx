@@ -684,7 +684,7 @@ export function AdminShell({
         : pathname.startsWith("/admin/dormitories")
           ? activeDormitorySection?.label ?? "Dormitories"
         : pathname === "/admin/account-security"
-          ? "Account security"
+          ? "Account & profile"
         : pathname === "/admin/exam-analytics"
           ? "Exam Analytics"
         : pathname === "/admin/examinations/overview"
@@ -1129,7 +1129,7 @@ export function AdminShell({
                     className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-50"
                   >
                     <KeyRound size={16} />
-                    Account security
+                    Account &amp; profile
                   </Link>
                   <button
                     onClick={signOut}

@@ -133,7 +133,7 @@ export function PortalShell({
         )}
       >
         <KeyRound size={18} aria-hidden="true" />
-        Account security
+        Account &amp; profile
       </Link>}
       <Link
         href="/guide"

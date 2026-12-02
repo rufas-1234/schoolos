@@ -38,7 +38,7 @@ export default async function AccountSecurityPage() {
     teacher: staffRecords.some((record) => record.personnelRole === "teacher"),
   });
   const navigation: PortalNavigationItem[] = workspacePath === "/account/security"
-    ? [{ href: "/account/security", label: "Account security", icon: "key" }]
+    ? [{ href: "/account/security", label: "Account & profile", icon: "key" }]
     : [{ href: workspacePath, label: "My workspace", icon: "dashboard" }];
 
   return (
@@ -51,7 +51,7 @@ export default async function AccountSecurityPage() {
       schoolChoices={context.schoolChoices}
       currentSchoolPublicId={context.schoolPublicId}
     >
-      <AccountSecurityContent schoolName={context.schoolName} />
+      <AccountSecurityContent schoolName={context.schoolName} userName={context.user.name} />
     </PortalShell>
   );
 }

@@ -5,5 +5,5 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminAccountSecurityPage() {
   const context = await requireSchoolMember();
-  return <AccountSecurityContent schoolName={context.schoolName} />;
+  return <AccountSecurityContent schoolName={context.schoolName} userName={context.user.name} />;
 }

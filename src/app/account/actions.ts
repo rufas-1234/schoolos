@@ -12,10 +12,28 @@ import { account, user } from "@/db/schema";
 import { getSignedInWorkspacePath } from "@/app/login/actions";
 
 export type AccountPasswordState = { error?: string; success?: boolean; message?: string; redirectTo?: string };
+export type AccountProfileState = { error?: string; success?: boolean; message?: string };
 
 function readPassword(formData: FormData, key: string) {
   const value = formData.get(key);
   return typeof value === "string" ? value : "";
+}
+
+export async function updateAccountProfile(
+  _previousState: AccountProfileState,
+  formData: FormData,
+): Promise<AccountProfileState> {
+  const context = await requireSchoolMember();
+  const submittedName = formData.get("name");
+  const name = typeof submittedName === "string" ? submittedName.trim() : "";
+
+  if (!name) return { error: "Enter your name." };
+  if (name.length > 255) return { error: "Your name must be 255 characters or fewer." };
+  if (name === context.user.name) return { success: true, message: "Your profile is up to date." };
+
+  await db.update(user).set({ name }).where(eq(user.id, context.user.id));
+  revalidatePath("/", "layout");
+  return { success: true, message: "Your profile name has been updated." };
 }
 
 export async function changeAccountPassword(

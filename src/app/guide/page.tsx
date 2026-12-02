@@ -286,7 +286,7 @@ export function GuideContent({ platform = false }: { platform?: boolean }) {
 
             <GuideSection id="account" title="15. Account, search, and everyday tips">
               <ul className="list-disc space-y-3 pl-6">
-                <li><strong>Account security:</strong> open Account security to change your password. Use a unique password and contact an administrator if you cannot sign in. Platform account recovery requires an operator to verify you; it does not send an automatic recovery email.</li>
+                <li><strong>Account &amp; profile:</strong> update the name shown in SchoolOS or change your password. Use a unique password and contact an administrator if you cannot sign in. Platform account recovery requires an operator to verify you; it does not send an automatic recovery email.</li>
                 <li><strong>Workspace search:</strong> use the top-bar search for supported records and modules. Search results respect your school access and link to the matching record or filtered page.</li>
                 <li><strong>Tables and filters:</strong> search as you type where available, select filters to narrow a list, and use pagination for larger registers. Some pages provide CSV downloads or print views.</li>
                 <li><strong>School profile:</strong> update contact details, currency, timezone, and logo if you have permission. Currency and timezone affect how financial values and dates are presented.</li>
