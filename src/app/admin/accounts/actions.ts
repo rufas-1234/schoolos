@@ -1,7 +1,7 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
@@ -10,8 +10,10 @@ import {
   auditLogs,
   chartOfAccounts,
   fundTransfers,
+  generalLedgerLines,
   schoolCurrencies,
   schoolBankAccounts,
+  schoolBudgetLines,
   schools,
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
@@ -31,12 +33,13 @@ import {
   requireSchoolChartAccount,
 } from "@/lib/general-ledger";
 import { todayInTimezone } from "@/lib/school-date";
+import { defaultChartAccounts } from "@/lib/school-defaults";
 
 export type AccountActionState = { error?: string; success?: boolean; message?: string };
 
 const idField = z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().positive().safe());
 const nameField = z.string().trim().min(1).max(160);
-const optionalText = z.string().trim().max(1000).transform((value) => value || null);
+const chartDescription = z.string().trim().max(500).transform((value) => value || null);
 
 function value(formData: FormData, key: string): string {
   const field = formData.get(key);
@@ -57,8 +60,26 @@ async function writeAudit(
 
 function revalidateAccounts() {
   revalidatePath("/admin/accounts");
+  revalidatePath("/admin/accounts/ledger");
+  revalidatePath("/admin/accounts/budgets");
+  revalidatePath("/admin/accounts/budgets/[publicId]", "page");
+  revalidatePath("/admin/finance");
   revalidatePath("/portal/finance");
   revalidatePath("/admin/hr/payroll");
+}
+
+function isReferencedRowDeleteError(error: unknown): boolean {
+  const seen = new Set<object>();
+  let current = error;
+  while (typeof current === "object" && current !== null && !seen.has(current)) {
+    seen.add(current);
+    if (
+      ("code" in current && current.code === "ER_ROW_IS_REFERENCED_2") ||
+      ("errno" in current && current.errno === 1451)
+    ) return true;
+    current = "cause" in current ? current.cause : undefined;
+  }
+  return false;
 }
 
 class GeneratedChartAccountCodeExhaustedError extends Error {
@@ -96,7 +117,7 @@ export async function createChartAccount(_state: AccountActionState, formData: F
     code: z.string().trim().min(1).max(30),
     name: nameField,
     accountType: z.enum(["asset", "liability", "equity", "income", "expense"]),
-    description: optionalText,
+    description: chartDescription,
   }).safeParse({
     code: value(formData, "code"),
     name: value(formData, "name"),
@@ -124,6 +145,197 @@ export async function createChartAccount(_state: AccountActionState, formData: F
   }
   revalidateAccounts();
   return { success: true };
+}
+
+class ChartAccountWorkflowError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ChartAccountWorkflowError";
+  }
+}
+
+async function chartAccountHasReferences(
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  schoolId: number,
+  accountId: number,
+) {
+  const [transaction] = await tx.select({ id: accountTransactions.id }).from(accountTransactions)
+    .where(and(
+      eq(accountTransactions.schoolId, schoolId),
+      eq(accountTransactions.categoryAccountId, accountId),
+    )).limit(1);
+  if (transaction) return true;
+
+  const [ledgerLine] = await tx.select({ id: generalLedgerLines.id }).from(generalLedgerLines)
+    .where(and(
+      eq(generalLedgerLines.schoolId, schoolId),
+      eq(generalLedgerLines.accountId, accountId),
+    )).limit(1);
+  if (ledgerLine) return true;
+
+  const [budgetLine] = await tx.select({ id: schoolBudgetLines.id }).from(schoolBudgetLines)
+    .where(and(
+      eq(schoolBudgetLines.schoolId, schoolId),
+      eq(schoolBudgetLines.accountId, accountId),
+    )).limit(1);
+  if (budgetLine) return true;
+
+  const [bankAccount] = await tx.select({ id: schoolBankAccounts.id }).from(schoolBankAccounts)
+    .where(and(
+      eq(schoolBankAccounts.schoolId, schoolId),
+      eq(schoolBankAccounts.chartAccountId, accountId),
+    )).limit(1);
+  return Boolean(bankAccount);
+}
+
+function isProtectedDefaultChartAccount(code: string) {
+  return defaultChartAccounts.some(([defaultCode]) => defaultCode === code);
+}
+
+export async function updateChartAccount(
+  _state: AccountActionState,
+  formData: FormData,
+): Promise<AccountActionState> {
+  const context = await requireSchoolPermission("accounts.manage");
+  const parsed = z.object({
+    id: idField,
+    code: z.string().trim().min(1).max(30),
+    name: nameField,
+    accountType: z.enum(["asset", "liability", "equity", "income", "expense"]),
+    description: chartDescription,
+    status: z.enum(["active", "inactive"]),
+  }).safeParse({
+    id: value(formData, "id"),
+    code: value(formData, "code"),
+    name: value(formData, "name"),
+    accountType: value(formData, "accountType"),
+    description: value(formData, "description"),
+    status: value(formData, "status"),
+  });
+  if (!parsed.success) return { error: "Enter a valid account code, name, type, description, and status." };
+
+  try {
+    const changedFields = await db.transaction(async (tx) => {
+      const [existing] = await tx.select({
+        id: chartOfAccounts.id,
+        publicId: chartOfAccounts.publicId,
+        code: chartOfAccounts.code,
+        name: chartOfAccounts.name,
+        accountType: chartOfAccounts.accountType,
+        description: chartOfAccounts.description,
+        status: chartOfAccounts.status,
+      }).from(chartOfAccounts).where(and(
+        eq(chartOfAccounts.id, parsed.data.id),
+        eq(chartOfAccounts.schoolId, context.schoolId),
+      )).for("update").limit(1);
+      if (!existing) throw new ChartAccountWorkflowError("This chart account was not found.");
+
+      const hasReferences = await chartAccountHasReferences(tx, context.schoolId, existing.id);
+      const isSystemAccount = isProtectedDefaultChartAccount(existing.code);
+      if (hasReferences && (existing.code !== parsed.data.code || existing.accountType !== parsed.data.accountType)) {
+        throw new ChartAccountWorkflowError("The code and account type cannot be changed after this account is used. You can still update its name, description, or status.");
+      }
+      if (isSystemAccount && (
+        existing.code !== parsed.data.code ||
+        existing.accountType !== parsed.data.accountType ||
+        (existing.status === "active" && parsed.data.status !== "active")
+      )) {
+        throw new ChartAccountWorkflowError("This standard school account must keep its code, type, and active status.");
+      }
+
+      const [duplicateCode] = await tx.select({ id: chartOfAccounts.id }).from(chartOfAccounts)
+        .where(and(
+          eq(chartOfAccounts.schoolId, context.schoolId),
+          eq(chartOfAccounts.code, parsed.data.code),
+          ne(chartOfAccounts.id, existing.id),
+        )).limit(1);
+      if (duplicateCode) throw new ChartAccountWorkflowError("An account with that code already exists.");
+
+      const updates = {
+        code: parsed.data.code,
+        name: parsed.data.name,
+        accountType: parsed.data.accountType,
+        description: parsed.data.description,
+        status: parsed.data.status,
+      };
+      const changed = (Object.keys(updates) as Array<keyof typeof updates>)
+        .filter((field) => existing[field] !== updates[field]);
+      if (!changed.length) return changed;
+
+      await tx.update(chartOfAccounts).set(updates).where(and(
+        eq(chartOfAccounts.id, existing.id),
+        eq(chartOfAccounts.schoolId, context.schoolId),
+      ));
+      await writeAudit(
+        tx,
+        context.schoolId,
+        context.user.id,
+        "chart_account.updated",
+        "chart_of_account",
+        existing.publicId,
+        changed,
+      );
+      return changed;
+    });
+    revalidateAccounts();
+    return { success: true, message: changedFields.length ? "Chart account updated." : "No changes to save." };
+  } catch (error) {
+    if (error instanceof ChartAccountWorkflowError) return { error: error.message };
+    if (isDuplicateEntryError(error)) return { error: "An account with that code already exists." };
+    throw error;
+  }
+}
+
+export async function deleteChartAccount(
+  _state: AccountActionState,
+  formData: FormData,
+): Promise<AccountActionState> {
+  const context = await requireSchoolPermission("accounts.manage");
+  const id = idField.safeParse(value(formData, "id"));
+  if (!id.success) return { error: "Choose a valid chart account." };
+
+  try {
+    await db.transaction(async (tx) => {
+      const [existing] = await tx.select({
+        id: chartOfAccounts.id,
+        publicId: chartOfAccounts.publicId,
+        code: chartOfAccounts.code,
+      }).from(chartOfAccounts).where(and(
+        eq(chartOfAccounts.id, id.data),
+        eq(chartOfAccounts.schoolId, context.schoolId),
+      )).for("update").limit(1);
+      if (!existing) throw new ChartAccountWorkflowError("This chart account was not found.");
+      if (isProtectedDefaultChartAccount(existing.code)) {
+        throw new ChartAccountWorkflowError("Standard school accounts cannot be deleted. You can edit their names and descriptions instead.");
+      }
+      if (await chartAccountHasReferences(tx, context.schoolId, existing.id)) {
+        throw new ChartAccountWorkflowError("This account is already used by transactions, ledger entries, budgets, or a bank account. Deactivate it instead.");
+      }
+
+      await tx.delete(chartOfAccounts).where(and(
+        eq(chartOfAccounts.id, existing.id),
+        eq(chartOfAccounts.schoolId, context.schoolId),
+      ));
+      await writeAudit(
+        tx,
+        context.schoolId,
+        context.user.id,
+        "chart_account.deleted",
+        "chart_of_account",
+        existing.publicId,
+        ["code", "name", "accountType", "description", "status"],
+      );
+    });
+  } catch (error) {
+    if (error instanceof ChartAccountWorkflowError) return { error: error.message };
+    if (isReferencedRowDeleteError(error)) {
+      return { error: "This account is linked to another record and cannot be deleted. Deactivate it instead." };
+    }
+    throw error;
+  }
+
+  revalidateAccounts();
+  return { success: true, message: "Chart account deleted." };
 }
 
 export async function createSchoolBankAccount(_state: AccountActionState, formData: FormData): Promise<AccountActionState> {

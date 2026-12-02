@@ -8,9 +8,11 @@ import {
   feePaymentReversals,
   feePayments,
   fundTransfers,
+  generalLedgerLines,
   schoolCurrencies,
   schools,
   schoolBankAccounts,
+  schoolBudgetLines,
   studentFeeInvoices,
   staffMembers,
   staffPayrollRecords,
@@ -26,11 +28,13 @@ import {
   PayrollPaymentForm,
   ProfitLossFilters,
   ReviewTransactionForm,
+  ChartAccountRowActions,
   type AccountOption,
 } from "./account-forms";
 import { TablePagination } from "@/components/table-pagination";
 import { SmartFilterForm } from "@/components/smart-filter-form";
 import { parsePageSize } from "@/components/pagination-utils";
+import { defaultChartAccounts } from "@/lib/school-defaults";
 
 export const dynamic = "force-dynamic";
 type SearchParams = {
@@ -425,6 +429,29 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
     symbol: schoolCurrencies.symbol,
   }).from(schoolCurrencies).where(eq(schoolCurrencies.schoolId, context.schoolId))
     .orderBy(asc(schoolCurrencies.code));
+  const [transactionAccountRefs, ledgerAccountRefs, budgetAccountRefs, bankAccountRefs] = section === "chart"
+    ? await Promise.all([
+      db.select({ id: accountTransactions.categoryAccountId }).from(accountTransactions)
+        .where(eq(accountTransactions.schoolId, context.schoolId))
+        .groupBy(accountTransactions.categoryAccountId),
+      db.select({ id: generalLedgerLines.accountId }).from(generalLedgerLines)
+        .where(eq(generalLedgerLines.schoolId, context.schoolId))
+        .groupBy(generalLedgerLines.accountId),
+      db.select({ id: schoolBudgetLines.accountId }).from(schoolBudgetLines)
+        .where(eq(schoolBudgetLines.schoolId, context.schoolId))
+        .groupBy(schoolBudgetLines.accountId),
+      db.select({ id: schoolBankAccounts.chartAccountId }).from(schoolBankAccounts)
+        .where(eq(schoolBankAccounts.schoolId, context.schoolId))
+        .groupBy(schoolBankAccounts.chartAccountId),
+    ])
+    : [[], [], [], []];
+  const referencedChartAccountIds = new Set([
+    ...transactionAccountRefs.map(({ id }) => id),
+    ...ledgerAccountRefs.map(({ id }) => id),
+    ...budgetAccountRefs.map(({ id }) => id),
+    ...bankAccountRefs.map(({ id }) => id),
+  ]);
+  const standardChartAccountCodes = new Set<string>(defaultChartAccounts.map(([code]) => code));
   const currencyOptions = currencyRows.map((row) => ({
     code: row.code,
     label: `${row.code} · ${row.name} (${row.symbol})`,
@@ -818,11 +845,24 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
           <div className="space-y-4">
             <div className="print:hidden"><AccountForms section={section} {...accountFormProps} /></div>
             <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-              <table className="w-full min-w-[600px] text-left text-sm">
-                <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-4 py-3">Code</th><th className="px-4 py-3">Account name</th><th className="px-4 py-3">Type</th><th className="px-4 py-3">Description</th><th className="px-4 py-3">Status</th></tr></thead>
+              <table className="w-full min-w-[900px] text-left text-sm">
+                <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-4 py-3">Code</th><th className="px-4 py-3">Account name</th><th className="px-4 py-3">Type</th><th className="px-4 py-3">Description</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Actions</th></tr></thead>
                 <tbody className="divide-y divide-slate-100">{chartPage.rows.map((account) => (
-                  <tr key={account.id}><td className="px-4 py-3 font-mono">{account.code}</td><td className="px-4 py-3 font-semibold">{account.name}</td><td className="px-4 py-3 capitalize">{account.accountType}</td><td className="px-4 py-3">{account.description ?? "—"}</td><td className="px-4 py-3 capitalize">{account.status}</td></tr>
-                ))}{!accounts.length && <EmptyRow columns={5} text="Create your chart of accounts to categorize income and expenses." />}</tbody>
+                  <tr key={account.id}>
+                    <td className="px-4 py-3 font-mono">{account.code}</td>
+                    <td className="px-4 py-3 font-semibold">{account.name}</td>
+                    <td className="px-4 py-3 capitalize">{account.accountType}</td>
+                    <td className="px-4 py-3">{account.description ?? "—"}</td>
+                    <td className="px-4 py-3 capitalize">{account.status}</td>
+                    <td className="px-4 py-3">
+                      <ChartAccountRowActions
+                        account={account}
+                        isReferenced={referencedChartAccountIds.has(account.id)}
+                        isSystemAccount={standardChartAccountCodes.has(account.code)}
+                      />
+                    </td>
+                  </tr>
+                ))}{!accounts.length && <EmptyRow columns={6} text="Create your chart of accounts to categorize income and expenses." />}</tbody>
               </table>
             </div>
             <TablePagination ariaLabel="Chart of accounts" currentPage={chartPage.page} pageSize={chartPage.pageSize} totalRows={accounts.length}

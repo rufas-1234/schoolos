@@ -2,6 +2,7 @@
 
 import { useActionState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { AdminConfirmSubmitButton, AdminRecordDialog } from "@/components/admin-data-table";
 import { SearchableSelect } from "@/components/searchable-select";
 import { SmartFilterForm } from "@/components/smart-filter-form";
 import {
@@ -9,13 +10,23 @@ import {
   createChartAccount,
   createFundTransfer,
   createSchoolBankAccount,
+  deleteChartAccount,
   payStaffPayrollRecord,
   reviewAccountTransaction,
+  updateChartAccount,
   type AccountActionState,
 } from "./actions";
 
 export type AccountOption = { id: number; label: string };
 export type AccountCurrencyOption = { code: string; label: string };
+export type ChartAccountRecord = {
+  id: number;
+  code: string;
+  name: string;
+  accountType: string;
+  description: string | null;
+  status: string;
+};
 
 export function AccountSectionSelect({
   section,
@@ -222,6 +233,130 @@ export function AccountForms({
         </div>
       </ActionForm>}
     </div>
+  );
+}
+
+export function ChartAccountRowActions({
+  account,
+  isReferenced,
+  isSystemAccount,
+}: {
+  account: ChartAccountRecord;
+  isReferenced: boolean;
+  isSystemAccount: boolean;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <AdminRecordDialog title={`Chart account · ${account.code}`} mode="view" showLabel>
+        <dl className="grid gap-3 text-sm sm:grid-cols-[9rem_1fr]">
+          <dt className="font-semibold text-slate-600">Account code</dt><dd>{account.code}</dd>
+          <dt className="font-semibold text-slate-600">Account name</dt><dd>{account.name}</dd>
+          <dt className="font-semibold text-slate-600">Type</dt><dd className="capitalize">{account.accountType}</dd>
+          <dt className="font-semibold text-slate-600">Description</dt><dd className="whitespace-pre-wrap">{account.description || "—"}</dd>
+          <dt className="font-semibold text-slate-600">Status</dt><dd className="capitalize">{account.status}</dd>
+          <dt className="font-semibold text-slate-600">Usage</dt>
+          <dd>{isSystemAccount ? "Standard school account" : isReferenced ? "Used by school records" : "Not currently used"}</dd>
+        </dl>
+      </AdminRecordDialog>
+      <AdminRecordDialog title={`Edit chart account · ${account.code}`} mode="edit" showLabel>
+        <UpdateChartAccountForm account={account} canEditCodeAndType={!isReferenced && !isSystemAccount} canChangeStatus={!isSystemAccount} />
+      </AdminRecordDialog>
+      {!isReferenced && !isSystemAccount
+        ? <DeleteChartAccountForm account={account} />
+        : <span className="text-xs text-slate-500">{isSystemAccount ? "Standard" : "In use"}</span>}
+    </div>
+  );
+}
+
+function UpdateChartAccountForm({
+  account,
+  canEditCodeAndType,
+  canChangeStatus,
+}: {
+  account: ChartAccountRecord;
+  canEditCodeAndType: boolean;
+  canChangeStatus: boolean;
+}) {
+  const [state, formAction, pending] = useActionState(updateChartAccount, {});
+  return (
+    <form action={formAction} className="space-y-4">
+      <input type="hidden" name="id" value={account.id} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="block text-sm font-medium text-slate-700">
+          Account code
+          <input name="code" required maxLength={30} defaultValue={account.code} readOnly={!canEditCodeAndType}
+            className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 read-only:bg-slate-50" />
+        </label>
+        <label className="block text-sm font-medium text-slate-700">
+          Account name
+          <input name="name" required maxLength={160} defaultValue={account.name}
+            className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3" />
+        </label>
+        <label className="block text-sm font-medium text-slate-700">
+          Account type
+          {canEditCodeAndType ? (
+            <select name="accountType" defaultValue={account.accountType}
+              className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3">
+              <option value="asset">Asset</option><option value="liability">Liability</option><option value="equity">Equity</option>
+              <option value="income">Income</option><option value="expense">Expense</option>
+            </select>
+          ) : (
+            <>
+              <input type="hidden" name="accountType" value={account.accountType} />
+              <span className="mt-1 flex h-10 items-center rounded-lg border border-slate-200 bg-slate-50 px-3 capitalize">{account.accountType}</span>
+            </>
+          )}
+        </label>
+        <label className="block text-sm font-medium text-slate-700">
+          Status
+          {canChangeStatus ? (
+            <select name="status" defaultValue={account.status}
+              className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3">
+              <option value="active">Active</option><option value="inactive">Inactive</option>
+            </select>
+          ) : (
+            <>
+              <input type="hidden" name="status" value={account.status} />
+              <span className="mt-1 flex h-10 items-center rounded-lg border border-slate-200 bg-slate-50 px-3 capitalize">{account.status} · standard account</span>
+            </>
+          )}
+        </label>
+        <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
+          Description
+          <textarea name="description" maxLength={500} defaultValue={account.description ?? ""}
+            className="mt-1 min-h-24 w-full rounded-lg border border-slate-200 bg-white px-3 py-2" />
+        </label>
+      </div>
+      {!canEditCodeAndType && (
+        <p className="text-xs leading-5 text-slate-500">
+          Account code and type are locked for standard accounts and accounts already used in school records.
+        </p>
+      )}
+      {state.error && <p role="alert" className="text-sm text-rose-700">{state.error}</p>}
+      {state.success && <p role="status" className="text-sm text-emerald-700">{state.message}</p>}
+      <button type="submit" disabled={pending}
+        className="rounded-lg bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
+        {pending ? "Saving..." : "Save account"}
+      </button>
+    </form>
+  );
+}
+
+function DeleteChartAccountForm({ account }: { account: ChartAccountRecord }) {
+  const [state, formAction, pending] = useActionState(deleteChartAccount, {});
+  return (
+    <form action={formAction} className="flex items-center gap-2">
+      <input type="hidden" name="id" value={account.id} />
+      <AdminConfirmSubmitButton
+        label={`Delete chart account ${account.code} · ${account.name}`}
+        buttonText={pending ? "Deleting..." : "Delete"}
+        confirmationTitle="Delete this chart account?"
+        confirmationMessage="Only unused accounts can be deleted. Accounts used by transactions, ledger entries, budgets, or bank accounts must be deactivated instead."
+        variant="danger"
+      />
+      {state.error && <span role="alert" className="max-w-48 text-xs text-rose-700">{state.error}</span>}
+      {state.success && <span role="status" className="text-xs text-emerald-700">{state.message}</span>}
+    </form>
   );
 }
 
