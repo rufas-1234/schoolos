@@ -1153,7 +1153,7 @@ export default async function StudentPortalPage({
                           </div>
                         </section>
                         <section className="grid gap-4 sm:grid-cols-2">
-                          <div className="rounded-xl border p-4"><h3 className="font-bold">Class teacher&apos;s remarks</h3><p className="mt-2 text-sm">{report.classTeacherRemark || "—"}</p></div>
+                          <div className="rounded-xl border p-4"><h3 className="font-bold">Class teacher&apos;s general remarks</h3><p className="mt-2 text-sm">{report.classTeacherRemark || "—"}</p></div>
                           <div className="rounded-xl border p-4"><h3 className="font-bold">Headteacher&apos;s remarks</h3><p className="mt-2 text-sm">{report.principalRemark || "—"}</p></div>
                         </section>
                         <ReportSignatureStrip

@@ -4,7 +4,7 @@ import { useActionState, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCheck } from "lucide-react";
-import { AdminDeleteButton } from "@/components/admin-data-table";
+import { AdminActionDialog, AdminConfirmSubmitButton, AdminDeleteButton } from "@/components/admin-data-table";
 import { SearchableSelect } from "@/components/searchable-select";
 import { RequiredMark } from "@/components/required-mark";
 import { PAGE_SIZE_OPTIONS } from "@/components/pagination-utils";
@@ -252,7 +252,11 @@ export function DeleteExaminationForm({
   return (
     <form action={action} className="flex flex-col items-start gap-1">
       <input type="hidden" name="examinationId" value={examinationId} />
-      <AdminDeleteButton label={`Delete ${examinationName}`} disabled={disabled || pending} />
+      <AdminDeleteButton
+        label={`Delete ${examinationName}`}
+        confirmationMessage={`Permanently delete "${examinationName}" and its examination setup? This cannot be undone. Deletion is blocked once marks, attendance, or review history exists.`}
+        disabled={disabled || pending}
+      />
       {disabled && <span className="max-w-40 text-xs text-slate-500">Deletion is available only before marks, attendance, or submission.</span>}
       {state.error && <p role="alert" className="max-w-56 text-xs text-rose-700">{state.error}</p>}
       {state.success && <p role="status" className="text-xs text-emerald-700">Examination deleted.</p>}
@@ -815,33 +819,88 @@ export function SearchableStudentItems({
   );
 }
 
-export function SubmitSubjectForm({ examSubjectId }: { examSubjectId: number }) {
+export function SubmitSubjectForm({
+  examSubjectId,
+  examName,
+  className,
+  subjectName,
+}: {
+  examSubjectId: number;
+  examName: string;
+  className: string;
+  subjectName: string;
+}) {
   const [state, action, pending] = useActionState<ExaminationActionState, FormData>(submitExamSubject, {});
   return (
     <form action={action} className="mt-3">
       <input type="hidden" name="examSubjectId" value={examSubjectId} />
-      <SubmitButton pending={pending}>Submit for approval</SubmitButton>
+      <AdminConfirmSubmitButton
+        label="Submit marks for approval"
+        buttonText={pending ? "Submitting..." : "Submit for approval"}
+        confirmationTitle="Submit marks for approval?"
+        confirmationMessage={`This sends ${subjectName} for ${className} in ${examName} to the reviewer and prevents further edits until it is approved or returned. Confirm the roster, attendance, and marks before continuing.`}
+        disabled={pending}
+        variant="primary"
+      />
       <Feedback state={state} />
     </form>
   );
 }
 
-export function ReviewSubjectForm({ examSubjectId }: { examSubjectId: number }) {
+export function ReviewSubjectForm({
+  examSubjectId,
+  examName,
+  className,
+  subjectName,
+}: {
+  examSubjectId: number;
+  examName: string;
+  className: string;
+  subjectName: string;
+}) {
   const [state, action, pending] = useActionState<ExaminationActionState, FormData>(reviewExamSubject, {});
   return (
     <form action={action} className="mt-3 space-y-2 rounded-xl bg-violet-50 p-3">
       <input type="hidden" name="examSubjectId" value={examSubjectId} />
       <label className="block text-xs font-medium">Review note<input name="reviewNote" maxLength={1000} className="mt-1 w-full rounded border p-2" /></label>
       <div className="flex flex-wrap gap-2">
-        <button name="decision" value="approve" disabled={pending} className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60">Approve</button>
-        <button name="decision" value="return" disabled={pending} className="rounded-lg border border-rose-300 px-3 py-2 text-sm font-semibold text-rose-700 disabled:opacity-60">Return to teacher</button>
+        <AdminConfirmSubmitButton
+          label="Approve submitted marks"
+          buttonText="Approve"
+          name="decision"
+          value="approve"
+          confirmationTitle="Approve these marks?"
+          confirmationMessage={`This confirms ${subjectName} for ${className} in ${examName} has been reviewed. Results publishers can then publish the class; approval itself does not publish results.`}
+          disabled={pending}
+          variant="primary"
+        />
+        <AdminConfirmSubmitButton
+          label="Return marks to the teacher"
+          buttonText="Return to teacher"
+          name="decision"
+          value="return"
+          confirmationTitle="Return these marks to the teacher?"
+          confirmationMessage={`This moves ${subjectName} for ${className} in ${examName} back to draft so the teacher can edit and resubmit it. Enter a review note explaining what needs to change.`}
+          disabled={pending}
+          variant="danger"
+        />
       </div>
       <Feedback state={state} />
     </form>
   );
 }
 
-export function ReopenApprovedSubjectForm({ examSubjectId }: { examSubjectId: number }) {
+export function ReopenApprovedSubjectForm({
+  examSubjectId,
+  examName,
+  className,
+  subjectName,
+}: {
+  examSubjectId: number;
+  examName: string;
+  className: string;
+  subjectName: string;
+}) {
   const [state, action, pending] = useActionState<ExaminationActionState, FormData>(reopenApprovedExamSubject, {});
   return (
     <form action={action} className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
@@ -854,7 +913,14 @@ export function ReopenApprovedSubjectForm({ examSubjectId }: { examSubjectId: nu
         Reason for reopening
         <textarea required name="reason" maxLength={1000} rows={2} className="mt-1 w-full rounded-lg border border-amber-300 bg-white p-2" />
       </label>
-      <SubmitButton pending={pending}>Reopen for correction</SubmitButton>
+      <AdminConfirmSubmitButton
+        label="Reopen approved marks for correction"
+        buttonText={pending ? "Reopening..." : "Reopen for correction"}
+        confirmationTitle={`Reopen ${subjectName} marks for ${className}?`}
+        confirmationMessage={`This returns ${subjectName} for ${className} in ${examName} to draft and allows marks to be edited and resubmitted. Existing marks remain, but the prior submission and approval state is cleared. The reason is recorded in the audit history.`}
+        disabled={pending}
+        variant="danger"
+      />
       <Feedback state={state} />
     </form>
   );
@@ -862,9 +928,13 @@ export function ReopenApprovedSubjectForm({ examSubjectId }: { examSubjectId: nu
 
 export function PublishExamClassForm({
   examClassId,
+  examName,
+  className,
   disabled,
 }: {
   examClassId: number;
+  examName: string;
+  className: string;
   disabled: boolean;
 }) {
   const [state, action, pending] = useActionState<ExaminationActionState, FormData>(publishExamination, {});
@@ -873,9 +943,16 @@ export function PublishExamClassForm({
       <input type="hidden" name="examClassId" value={examClassId} />
       <p className="text-sm font-semibold text-emerald-950">Publish this class&apos;s results</p>
       <p className="mt-1 text-xs text-emerald-900">Publishers can publish after full attendance is recorded. Marks entry is separate; published results stay locked.</p>
-      <button disabled={disabled || pending} className="mt-3 rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">
-        {pending ? "Publishing..." : "Publish class results"}
-      </button>
+      <div className="mt-3">
+        <AdminConfirmSubmitButton
+          label={`Publish ${className} results for ${examName}`}
+          buttonText={pending ? "Publishing..." : "Publish class results"}
+          confirmationTitle={`Publish ${className} results for ${examName}?`}
+          confirmationMessage={`This publishes every approved subject result for ${className} in ${examName} and locks them against further changes. If this is the final class, the whole examination will also be published. Verify the class, marks, and attendance before proceeding.`}
+          disabled={disabled || pending}
+          variant="primary"
+        />
+      </div>
       <Feedback state={state} />
     </form>
   );
@@ -890,14 +967,30 @@ export function ClassTeacherRemarkForm({
 }) {
   const [state, action, pending] = useActionState<ExaminationActionState, FormData>(saveClassTeacherRemark, {});
   return (
-    <form action={action} className="mt-2 print:hidden">
-      <input type="hidden" name="examClassId" value={examClassId} />
-      <label className="block text-xs font-medium text-slate-600">Class-wide teacher comment
-        <textarea name="remark" maxLength={1000} rows={2} defaultValue={remark ?? ""} className="mt-1 w-full max-w-2xl rounded-lg border border-slate-200 p-3 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100" />
-      </label>
-      <button disabled={pending} className="mt-2 rounded-lg border px-3 py-2 text-xs font-semibold disabled:opacity-60">{pending ? "Saving..." : "Save class comment"}</button>
-      <Feedback state={state} />
-    </form>
+    <AdminActionDialog
+      label={remark ? "Edit class remarks" : "Add class remarks"}
+      title={remark ? "Edit general class remarks" : "Add general class remarks"}
+    >
+      <p className="mb-4 text-sm text-slate-600">
+        This single comment is shared across the class and appears below the marks on student report cards.
+      </p>
+      <form action={action} className="space-y-4">
+        <input type="hidden" name="examClassId" value={examClassId} />
+        <label className="block text-sm font-medium text-slate-700">General class remarks
+          <textarea
+            name="remark"
+            maxLength={1000}
+            rows={5}
+            defaultValue={remark ?? ""}
+            className="mt-1 w-full rounded-lg border border-slate-200 p-3 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100"
+          />
+        </label>
+        <button disabled={pending} className="rounded-lg bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60">
+          {pending ? "Saving..." : "Save general class remarks"}
+        </button>
+        <Feedback state={state} />
+      </form>
+    </AdminActionDialog>
   );
 }
 
@@ -921,7 +1014,19 @@ export function PrincipalRemarkForm({
   );
 }
 
-export function ReviewCorrectionForm({ correctionId }: { correctionId: number }) {
+export function ReviewCorrectionForm({
+  correctionId,
+  studentName,
+  subjectName,
+  previousMarks,
+  requestedMarks,
+}: {
+  correctionId: number;
+  studentName: string;
+  subjectName: string;
+  previousMarks: string | null;
+  requestedMarks: string;
+}) {
   const [state, action, pending] = useActionState<ExaminationActionState, FormData>(reviewMarkCorrection, {});
   return (
     <form action={action} className="mt-2 flex flex-wrap items-end gap-2 rounded-lg bg-amber-50 p-3 print:hidden">
@@ -929,8 +1034,26 @@ export function ReviewCorrectionForm({ correctionId }: { correctionId: number })
       <label className="min-w-52 max-w-lg flex-1 text-xs font-medium">Review note
         <input name="reviewNote" maxLength={1000} className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100" />
       </label>
-      <button name="decision" value="approve" disabled={pending} className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60">Approve correction</button>
-      <button name="decision" value="reject" disabled={pending} className="rounded-lg border border-rose-300 px-3 py-2 text-sm font-semibold text-rose-700 disabled:opacity-60">Reject</button>
+      <AdminConfirmSubmitButton
+        label={`Approve ${studentName}'s ${subjectName} mark correction`}
+        buttonText="Approve correction"
+        name="decision"
+        value="approve"
+        confirmationTitle="Approve this published-mark correction?"
+        confirmationMessage={`This changes ${studentName}'s published ${subjectName} mark from ${previousMarks ?? "—"} to ${requestedMarks}, immediately updating official results and reports. The change is audit logged.`}
+        disabled={pending}
+        variant="primary"
+      />
+      <AdminConfirmSubmitButton
+        label={`Reject ${studentName}'s ${subjectName} mark correction`}
+        buttonText="Reject"
+        name="decision"
+        value="reject"
+        confirmationTitle="Reject this mark correction?"
+        confirmationMessage={`This closes the correction request. ${studentName}'s published ${subjectName} mark remains ${previousMarks ?? "—"}.`}
+        disabled={pending}
+        variant="danger"
+      />
       <Feedback state={state} />
     </form>
   );

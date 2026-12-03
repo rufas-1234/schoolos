@@ -13,7 +13,6 @@ import {
   examComponents,
   examGradeBands,
   examGradingScales,
-  examMarkAudits,
   examMarks,
   examReportSignatures,
   examSubjects,
@@ -36,7 +35,6 @@ import { PrintButton } from "@/components/print-button";
 import { ReportSignatureStrip } from "@/app/admin/examinations/signatures/report-signature-strip";
 import {
   ReopenApprovedSubjectForm,
-  SearchableStudentItems,
   SaveMarksForm,
   SubmitSubjectForm,
 } from "../../../examination-forms";
@@ -259,23 +257,6 @@ export default async function SubjectMarksPage({
     description: examGradeBands.description,
   }).from(examGradeBands).where(eq(examGradeBands.gradingScaleId, subject.scaleId))
     .orderBy(asc(examGradeBands.sortOrder));
-  const audits = roster.length
-    ? await db.select({
-      examMarkId: examMarkAudits.examMarkId,
-      componentTitle: examComponents.title,
-      previousMarks: examMarkAudits.previousMarks,
-      updatedMarks: examMarkAudits.updatedMarks,
-      action: examMarkAudits.action,
-      reason: examMarkAudits.reason,
-      createdAt: examMarkAudits.createdAt,
-    }).from(examMarkAudits)
-      .leftJoin(examComponents, eq(examComponents.id, examMarkAudits.examComponentId))
-      .where(and(
-        eq(examMarkAudits.schoolId, context.schoolId),
-        inArray(examMarkAudits.examMarkId, roster.map((row) => row.markId)),
-      ))
-      .orderBy(asc(examMarkAudits.createdAt))
-    : [];
   const canEnterMarks = canEnterExamMarks(context.grantedPermissions, assignedTeacher);
   const attendanceComplete = roster.length > 0 && roster.every((row) => row.attendanceStatus !== null);
   const editable = subject.examStatus === "open" && subject.status === "draft" && canEnterMarks && attendanceComplete;
@@ -294,17 +275,6 @@ export default async function SubjectMarksPage({
       marks: component.marks,
     })),
   }));
-  const [myTeacher] = context.grantedPermissions.includes("results.enter")
-    ? await db.select({ id: teachers.id }).from(teachers)
-      .innerJoin(staffMembers, and(
-        eq(staffMembers.id, teachers.staffMemberId!),
-        eq(staffMembers.schoolId, context.schoolId),
-        eq(staffMembers.linkedUserId, context.user.id),
-        eq(staffMembers.status, "active"),
-      ))
-      .where(and(eq(teachers.schoolId, context.schoolId), eq(teachers.status, "active")))
-      .limit(1)
-    : [];
   const signatureRows = await db.select({
     role: examReportSignatures.role,
     updatedAt: examReportSignatures.updatedAt,
@@ -332,7 +302,12 @@ export default async function SubjectMarksPage({
       </header>
 
       {subject.examStatus === "open" && subject.status === "approved" && isSuperAdmin && (
-        <ReopenApprovedSubjectForm examSubjectId={subject.id} />
+        <ReopenApprovedSubjectForm
+          examSubjectId={subject.id}
+          examName={subject.examName}
+          className={subject.className}
+          subjectName={subject.subjectName}
+        />
       )}
 
       <section id="exam-marks-only-sheet" className="hidden print:block print-report-content space-y-4 rounded-2xl border border-slate-200 bg-white p-6 print:rounded-none print:border-0 print:p-0">
@@ -430,38 +405,15 @@ export default async function SubjectMarksPage({
         <section className="rounded-2xl border border-slate-200 bg-white p-5">
           <h2 className="font-bold text-slate-900">Submit for approval</h2>
           <p className="mt-1 text-sm text-slate-600">Submit complete marks for review. Attendance is separate. Edit only if returned; published results stay locked.</p>
-          <SubmitSubjectForm examSubjectId={subject.id} />
+          <SubmitSubjectForm
+            examSubjectId={subject.id}
+            examName={subject.examName}
+            className={subject.className}
+            subjectName={subject.subjectName}
+          />
         </section>
       )}
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5">
-        <h2 className="text-lg font-bold text-slate-950">Student mark history and report cards</h2>
-        <p className="mt-1 text-sm text-slate-600">Review individual mark changes or open a student&apos;s report card. Subject-teacher remarks are entered with marks above; class-teacher comments are managed once for the class.</p>
-        <div className="mt-4">
-          <SearchableStudentItems
-            items={roster.map((row) => ({
-              id: row.enrollmentId,
-              name: `${row.firstName} ${row.lastName}`,
-              admissionNumber: row.admissionNumber,
-              content: <article className="rounded-xl border p-4">
-                <p className="font-semibold">{row.firstName} {row.lastName} <span className="text-xs font-normal text-slate-500">{row.admissionNumber}</span></p>
-                <div className="mt-3 space-y-1 border-t pt-3 text-xs text-slate-500">
-                  {audits.filter((audit) => audit.examMarkId === row.markId).map((audit, index) => (
-                    <p key={`${audit.examMarkId}-${index}`}>{audit.componentTitle ? `${audit.componentTitle} history` : "Total mark history"}: {audit.action} · {audit.previousMarks ?? "—"} → {audit.updatedMarks ?? "—"}{audit.reason ? ` · ${audit.reason}` : ""}</p>
-                  ))}
-                </div>
-                {subject.examStatus === "published" && (canConfigure || canReview || row.classTeacherId === myTeacher?.id) && (
-                  <Link href={`/admin/examinations/${examId}/report-cards/${row.enrollmentId}`} className="mt-3 inline-block text-sm font-semibold text-violet-700">Open report card →</Link>
-                )}
-                {subject.examStatus === "open" && subject.examName.startsWith("TEST DATA - ") && (canConfigure || canReview) && (
-                  <Link href={`/admin/examinations/${examId}/report-cards/${row.enrollmentId}?preview=test`} className="mt-3 inline-block text-sm font-semibold text-amber-800">Preview draft test report →</Link>
-                )}
-              </article>,
-            }))}
-            emptyMessage="No students match this search."
-          />
-        </div>
-      </section>
     </main>
   );
 }

@@ -2523,36 +2523,33 @@ export async function saveClassTeacherRemark(
     ))
     .limit(1);
   if (!examClass || examClass.examStatus !== "open") return { error: "Class remarks can only be changed before results are published." };
-  const canManage = context.grantedPermissions.includes("examinations.create");
-  if (!canManage) {
-    const teacherRows = await db.select({ id: teachers.id }).from(teachers)
-      .innerJoin(staffMembers, and(
-        eq(staffMembers.id, teachers.staffMemberId!),
-        eq(staffMembers.linkedUserId, context.user.id),
-        eq(staffMembers.schoolId, context.schoolId),
-        eq(staffMembers.status, "active"),
+  const teacherRows = await db.select({ id: teachers.id }).from(teachers)
+    .innerJoin(staffMembers, and(
+      eq(staffMembers.id, teachers.staffMemberId!),
+      eq(staffMembers.linkedUserId, context.user.id),
+      eq(staffMembers.schoolId, context.schoolId),
+      eq(staffMembers.status, "active"),
+    ))
+    .where(and(eq(teachers.schoolId, context.schoolId), eq(teachers.status, "active")));
+  const teacherIds = teacherRows.map((teacher) => teacher.id);
+  const [assignedClass] = teacherIds.length
+    ? await db.select({ id: examClasses.id }).from(examClasses)
+      .leftJoin(classSections, and(
+        eq(classSections.classLevelId, examClasses.classLevelId),
+        eq(classSections.academicYearId, examClass.academicYearId),
+        eq(classSections.schoolId, context.schoolId),
       ))
-      .where(and(eq(teachers.schoolId, context.schoolId), eq(teachers.status, "active")));
-    const teacherIds = teacherRows.map((teacher) => teacher.id);
-    const [assignedClass] = teacherIds.length
-      ? await db.select({ id: examClasses.id }).from(examClasses)
-        .leftJoin(classSections, and(
-          eq(classSections.classLevelId, examClasses.classLevelId),
-          eq(classSections.academicYearId, examClass.academicYearId),
-          eq(classSections.schoolId, context.schoolId),
-        ))
-        .where(and(
-          eq(examClasses.id, examClass.id),
-          eq(examClasses.schoolId, context.schoolId),
-          or(
-            inArray(examClasses.classTeacherId, teacherIds),
-            inArray(classSections.classTeacherId, teacherIds),
-          ),
-        ))
-        .limit(1)
-      : [];
-    if (!assignedClass) return { error: "Only this class's assigned teacher or an examination administrator can edit class remarks." };
-  }
+      .where(and(
+        eq(examClasses.id, examClass.id),
+        eq(examClasses.schoolId, context.schoolId),
+        or(
+          inArray(examClasses.classTeacherId, teacherIds),
+          inArray(classSections.classTeacherId, teacherIds),
+        ),
+      ))
+      .limit(1)
+    : [];
+  if (!assignedClass) return { error: "Only this class's assigned teacher can edit class remarks." };
   await db.update(examClasses)
     .set({ classTeacherRemark: parsed.data.remark || null })
     .where(and(eq(examClasses.id, examClass.id), eq(examClasses.schoolId, context.schoolId)));

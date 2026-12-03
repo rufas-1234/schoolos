@@ -303,6 +303,8 @@ export function AdminConfirmSubmitButton({
   showIcon = false,
   showLabel = true,
   className = "",
+  name,
+  value,
 }: {
   label: string;
   buttonText?: string;
@@ -313,9 +315,12 @@ export function AdminConfirmSubmitButton({
   showIcon?: boolean;
   showLabel?: boolean;
   className?: string;
+  name?: string;
+  value?: string;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
+  const submitterRef = useRef<HTMLButtonElement | null>(null);
   const confirmationId = useId();
   const buttonClass = variant === "danger"
     ? "border-rose-200 bg-white text-rose-700 hover:bg-rose-50 hover:text-rose-800"
@@ -334,10 +339,13 @@ export function AdminConfirmSubmitButton({
         type="submit"
         aria-label={label}
         title={label}
+        name={name}
+        value={value}
         disabled={disabled}
         onClick={(event) => {
           event.preventDefault();
           formRef.current = event.currentTarget.form;
+          submitterRef.current = event.currentTarget;
           dialogRef.current?.showModal();
         }}
         className={`inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50 ${buttonClass} ${showIcon ? "w-9" : "px-3"} ${className}`}
@@ -368,8 +376,10 @@ export function AdminConfirmSubmitButton({
               type="button"
               onClick={() => {
                 const form = formRef.current;
+                const submitter = submitterRef.current;
                 dialogRef.current?.close();
-                form?.requestSubmit();
+                if (form && submitter) form.requestSubmit(submitter);
+                else form?.requestSubmit();
               }}
               className={`rounded-lg px-4 py-2 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 ${confirmClass}`}
             >

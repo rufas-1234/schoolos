@@ -479,7 +479,7 @@ export default async function ReportCardPage({
           </table>
         </section>
         <section className="grid gap-4 sm:grid-cols-2">
-          <div className="rounded-xl border p-4"><h3 className="font-bold">Class teacher&apos;s remarks</h3><p className="mt-2 text-sm">{classTeacherFeedback ?? "—"}</p></div>
+          <div className="rounded-xl border p-4"><h3 className="font-bold">Class teacher&apos;s general remarks</h3><p className="mt-2 text-sm">{classTeacherFeedback ?? "—"}</p></div>
           <div className="rounded-xl border p-4"><h3 className="font-bold">Headteacher&apos;s remarks</h3><p className="mt-2 text-sm">{headteacherFeedback ?? "—"}</p></div>
         </section>
         <section className="exam-report-summary-grid grid gap-2 sm:grid-cols-2">

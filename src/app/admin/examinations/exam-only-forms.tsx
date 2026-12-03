@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { AdminConfirmSubmitButton } from "@/components/admin-data-table";
 import { addExamOnlyCandidate, addExamOnlySubject, publishExamOnlyResults, saveExamOnlyMarks, type ExamOnlyActionState } from "./exam-only-actions";
 
 function Feedback({ state }: { state: ExamOnlyActionState }) {
@@ -52,11 +53,18 @@ export function ExamOnlyMarksForm({ examId, subjectId, candidates, values }: {
   </form>;
 }
 
-export function PublishExamOnlyForm({ examId }: { examId: number }) {
+export function PublishExamOnlyForm({ examId, examName }: { examId: number; examName: string }) {
   const [state, action, pending] = useActionState<ExamOnlyActionState, FormData>(publishExamOnlyResults, {});
   return <form action={action} className="space-y-2">
     <input type="hidden" name="examId" value={examId} />
-    <button disabled={pending} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold disabled:opacity-60">{pending ? "Publishing…" : "Publish final results"}</button>
+    <AdminConfirmSubmitButton
+      label={`Publish final results for ${examName}`}
+      buttonText={pending ? "Publishing…" : "Publish final results"}
+      confirmationTitle={`Publish final results for ${examName}?`}
+      confirmationMessage={`This makes final results for ${examName} available and locks candidate marks and examination details against further changes. Confirm every candidate has a mark or an approved X/Y result code in every subject.`}
+      disabled={pending}
+      variant="primary"
+    />
     <p className="text-xs text-slate-500">Publication locks editing and requires a mark or X/Y code for each candidate in every subject.</p><Feedback state={state} />
   </form>;
 }

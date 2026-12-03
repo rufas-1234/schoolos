@@ -373,7 +373,7 @@ function ProgressCard({
 
       <section className="academic-progress-comments">
         <article>
-          <h3>Teacher&apos;s feedback</h3>
+          <h3>Class teacher&apos;s general remarks</h3>
           <p>{teacherFeedback || "No teacher comment recorded."}</p>
         </article>
         <article>
@@ -1064,7 +1064,7 @@ export default async function ExaminationReportPage({
                         <td>{row.overall?.percentage.toFixed(2)}%</td>
                         <td>{row.grade?.grade ?? "—"} {row.grade?.description}</td>
                         <td className="exam-report-comment">
-                          <p><b>Class teacher:</b> {row.classRemark ?? "—"}</p>
+                          <p><b>Class teacher&apos;s general remark:</b> {row.classRemark ?? "—"}</p>
                           <p className="mt-1"><b>Headteacher:</b> {resolveExamReportRemark(examClass.principalRemark, row.grade, "headteacher", examRemarkVariantIndex(row.enrollmentId)) ?? "—"}</p>
                         </td>
                       </tr>

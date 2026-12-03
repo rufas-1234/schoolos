@@ -4,6 +4,7 @@ import Image from "next/image";
 import { Check, Printer, Square, UserRound, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useActionState } from "react";
+import { AdminConfirmSubmitButton } from "@/components/admin-data-table";
 import { printCurrentPage } from "@/components/print-button";
 import { ExamAccessCard, type ExamCardRecord } from "@/components/exam-access-card";
 import {
@@ -127,7 +128,9 @@ export function ExamCardRegister({
               {(record.eligibility === "fees-outstanding" || record.eligibility === "approved-exception") && (
                 <ExceptionForm
                   examId={examId}
+                  examName={examName}
                   enrollmentId={record.id}
+                  studentName={record.name}
                   existingReason={record.clearanceReason}
                 />
               )}
@@ -159,11 +162,15 @@ function StudentIdentity({ record }: { record: ExamCardRecord }) {
 
 function ExceptionForm({
   examId,
+  examName,
   enrollmentId,
+  studentName,
   existingReason,
 }: {
   examId: number;
+  examName: string;
   enrollmentId: number;
+  studentName: string;
   existingReason: string | null;
 }) {
   const [state, action, pending] = useActionState(approveExamFeeException, initialState);
@@ -188,9 +195,16 @@ function ExceptionForm({
       </p>
       {state.error && <p role="alert" className={styles.formError}>{state.error}</p>}
       {state.success && <p role="status" className={styles.formSuccess}>{state.success}</p>}
-      <button type="submit" disabled={pending}>
-        {pending ? "Saving..." : existingReason ? "Update approval reason" : "Approve exam access"}
-      </button>
+      <AdminConfirmSubmitButton
+        label={existingReason ? "Update approved exam-access exception" : "Approve exam-access exception"}
+        buttonText={pending ? "Saving..." : existingReason ? "Update approval reason" : "Approve exam access"}
+        confirmationTitle={existingReason ? "Update this exam-access exception?" : "Approve an exam-access exception?"}
+        confirmationMessage={existingReason
+          ? `This replaces the recorded reason for ${studentName}'s approved fee exception for ${examName}.`
+          : `This allows ${studentName} to sit ${examName} despite an outstanding fee balance. The reason you entered will be recorded in the audit history.`}
+        disabled={pending}
+        variant="primary"
+      />
     </form>
   );
 }

@@ -191,7 +191,7 @@ export async function printCurrentPage(options: PrintOptions = {}) {
     generated.textContent = `Generated ${new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date())}`;
     const contact = injectedFooter.querySelector<HTMLElement>(".admin-print-footer-contact");
     (contact ?? injectedFooter).append(generated);
-    target.append(injectedFooter);
+    document.body.append(injectedFooter);
     await Promise.all(Array.from(injectedFooter.querySelectorAll("img"), (image) => image.decode().catch(() => undefined)));
   }
   const hiddenLetterheadDuplicates: Array<{ element: HTMLElement; previousValue: string | null }> = [];
@@ -237,7 +237,7 @@ export async function printCurrentPage(options: PrintOptions = {}) {
       letterheadHost.prepend(configuredHeading);
     }
   }
-  const retainedRoots = [target];
+  const retainedRoots = injectedFooter ? [target, injectedFooter] : [target];
   const changedAttributes: Array<{
     element: HTMLElement;
     hidden: string | null;

@@ -1268,7 +1268,12 @@ export default async function TeacherPortalPage({
                               {submittedSubjects.map((subject) => (
                                 <div key={subject.examSubjectId} className="rounded-lg border border-slate-200 p-3">
                                   <p className="text-sm font-semibold text-slate-900">{subject.subjectName}</p>
-                                  <ReviewSubjectForm examSubjectId={subject.examSubjectId} />
+                                  <ReviewSubjectForm
+                                    examSubjectId={subject.examSubjectId}
+                                    examName={examClass.examName}
+                                    className={examClass.className}
+                                    subjectName={subject.subjectName}
+                                  />
                                 </div>
                               ))}
                             </div>

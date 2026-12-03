@@ -100,6 +100,6 @@ export default async function ExamOnlyPage({ params }: { params: Promise<{ examI
         <p className="mt-3 text-xs">Weighted average is calculated from each subject’s maximum marks and configured weight. A grade is shown after marks are entered for every subject.</p>
       </div>
     </section>
-    {exam.status === "open" && permissions.includes("results.publish") && <section className="rounded-xl border border-slate-200 bg-white p-4"><h2 className="mb-2 font-semibold">Finalize results</h2><PublishExamOnlyForm examId={exam.id} /></section>}
+    {exam.status === "open" && permissions.includes("results.publish") && <section className="rounded-xl border border-slate-200 bg-white p-4"><h2 className="mb-2 font-semibold">Finalize results</h2><PublishExamOnlyForm examId={exam.id} examName={exam.name} /></section>}
   </main>;
 }

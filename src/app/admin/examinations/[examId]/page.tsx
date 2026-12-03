@@ -467,7 +467,13 @@ export default async function ExaminationDetailPage({
               <article key={correction.id} className="rounded-xl border p-4">
                 <p className="font-semibold">{correction.studentName} {correction.studentLastName} · {correction.admissionNumber ?? "No admission number"} · {correction.subjectName}</p>
                 <p className="mt-1 text-sm text-slate-600">Current {correction.previousMarks} → requested {correction.requestedMarks}. Reason: {correction.reason}</p>
-                <ReviewCorrectionForm correctionId={correction.id} />
+                <ReviewCorrectionForm
+                  correctionId={correction.id}
+                  studentName={`${correction.studentName} ${correction.studentLastName}`}
+                  subjectName={correction.subjectName}
+                  previousMarks={correction.previousMarks}
+                  requestedMarks={correction.requestedMarks}
+                />
               </article>
             ))}
           </div>
@@ -581,7 +587,12 @@ export default async function ExaminationDetailPage({
                   {canConfigure && exam.status === "open" && <Link className="mt-2 inline-block text-sm font-semibold text-violet-700" href="/admin/academics?section=sections">Change this class teacher in Academics</Link>}
                   {canPublishExamClass(context.grantedPermissions) && exam.status === "open" && !classPublished && (
                     <div className="mt-3">
-                      <PublishExamClassForm examClassId={classRow.id} disabled={!classApproved} />
+                      <PublishExamClassForm
+                        examClassId={classRow.id}
+                        examName={exam.name}
+                        className={classRow.className}
+                        disabled={!classApproved}
+                      />
                       {!classApproved && <p className="mt-2 text-xs text-amber-800">All class subjects must be reviewed and approved first.</p>}
                     </div>
                   )}
@@ -593,15 +604,10 @@ export default async function ExaminationDetailPage({
                   </p>
                 </div>
               </div>
-              {exam.status === "open" && (canConfigure || isAssignedClassTeacher) ? (
+              {exam.status === "open" && isAssignedClassTeacher ? (
                 <div className="border-b p-4">
-                  <p className="text-sm text-slate-600">This one comment applies to the whole class and appears on each student report card.</p>
+                  <p className="mb-3 text-sm text-slate-600">Add one general class comment to appear below marks on student report cards.</p>
                   <ClassTeacherRemarkForm examClassId={classRow.id} remark={classRow.classTeacherRemark} />
-                </div>
-              ) : classRow.classTeacherRemark ? (
-                <div className="border-b p-4">
-                  <p className="text-xs font-semibold text-slate-500">Class-wide teacher comment</p>
-                  <p className="mt-1 text-sm text-slate-700">{classRow.classTeacherRemark}</p>
                 </div>
               ) : null}
               {canReview && exam.status === "open" && <div className="p-4"><PrincipalRemarkForm examClassId={classRow.id} remark={classRow.principalRemark} /></div>}
@@ -625,7 +631,14 @@ export default async function ExaminationDetailPage({
                         {exam.status === "published" ? "View results & report cards" : "Enter / review marks"}
                       </Link>
                     </div>
-                    {canReviewClassSubject && subject.status === "submitted" && exam.status === "open" && <ReviewSubjectForm examSubjectId={subject.id} />}
+                    {canReviewClassSubject && subject.status === "submitted" && exam.status === "open" && (
+                      <ReviewSubjectForm
+                        examSubjectId={subject.id}
+                        examName={exam.name}
+                        className={classRow.className}
+                        subjectName={subject.subjectName}
+                      />
+                    )}
                   </div>
                 ))}
               </div>
