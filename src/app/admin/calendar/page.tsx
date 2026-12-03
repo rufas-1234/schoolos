@@ -32,7 +32,7 @@ const eventStyle: Record<SchoolCalendarEvent["type"], string> = {
 
 export default async function SchoolCalendarPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const context = await requireSchoolPermission([
-    "dashboard.view", "academics.manage", "school.settings.manage", "examinations.create", "results.enter", "results.publish",
+    "dashboard.view", "academics.manage", "school.settings.manage", "examinations.create", "results.enter", "results.approve", "results.publish",
     "communications.manage", "roles.manage",
   ]);
   const [params, yearSelection] = await Promise.all([

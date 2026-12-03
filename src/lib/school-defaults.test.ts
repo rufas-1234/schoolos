@@ -2,12 +2,17 @@ import { describe, expect, it } from "vitest";
 import { defaultRolePermissionKeys, schoolAdminPermissionKeys } from "./school-defaults";
 
 describe("default school examination permissions", () => {
-  it("allows school administrators, principals, and deputy principals to enter and publish results", () => {
-    const examinationPermissions = ["results.enter", "results.publish"];
+  it("separates approval and publication while preserving teacher mark-entry access", () => {
+    const examinationPermissions = ["results.enter", "results.approve", "results.publish"];
 
     expect(schoolAdminPermissionKeys).toEqual(expect.arrayContaining(examinationPermissions));
     expect(defaultRolePermissionKeys.Principal).toEqual(expect.arrayContaining(examinationPermissions));
     expect(defaultRolePermissionKeys["Deputy principal"]).toEqual(expect.arrayContaining(examinationPermissions));
+    expect(defaultRolePermissionKeys["Examinations coordinator"]).toContain("results.approve");
+    expect(defaultRolePermissionKeys["Examinations coordinator"]).not.toContain("results.publish");
+    expect(defaultRolePermissionKeys.Teacher).toContain("results.enter");
+    expect(defaultRolePermissionKeys.Teacher).not.toContain("results.approve");
+    expect(defaultRolePermissionKeys.Teacher).not.toContain("results.publish");
   });
 });
 

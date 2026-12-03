@@ -48,7 +48,7 @@ describe("buildTeacherPortalNavigation", () => {
     expect(hrefs).not.toContain("/portal/staff/leave");
   });
 
-  it("groups exam publication under the exams menu for results publishers", () => {
+  it("shows publishers only the publication link unless they also have approval access", () => {
     const navigation = buildTeacherPortalNavigation(
       ["results.publish"],
       "/admin/dashboard",
@@ -56,10 +56,22 @@ describe("buildTeacherPortalNavigation", () => {
     );
     const examNavigation = navigation.find((item) => item.label === "Examinations");
 
-    expect(examNavigation?.children?.map((child) => child.href)).toEqual([
+    expect(examNavigation?.children?.map((child) => child.href))
+      .toEqual(["/admin/examinations/publication"]);
+  });
+
+  it("routes an approval-only role directly to the approval queue", () => {
+    const navigation = buildTeacherPortalNavigation(
+      ["results.approve"],
       "/admin/examinations/approval",
-      "/admin/examinations/publication",
-    ]);
+      false,
+    );
+    const examNavigation = navigation.find((item) => item.label === "Examinations");
+
+    expect(examNavigation?.href).toBe("/admin/examinations/approval");
+    expect(examNavigation?.children?.map((child) => child.href))
+      .toEqual(["/admin/examinations/approval"]);
+    expect(navigation.some((item) => item.href === "/portal/teacher?section=classes")).toBe(false);
   });
 
   it("shows other school modules only when the teacher has their assigned permissions", () => {

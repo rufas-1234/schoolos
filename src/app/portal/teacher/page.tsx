@@ -983,17 +983,18 @@ export default async function TeacherPortalPage({
     ...(grantedPermissions.has("results.enter") ? ["Enter and submit marks for assigned subjects"] : []),
     ...(classTeacherSections.length ? ["View appointed class registers and record daily attendance"] : []),
     ...(classTeacherSections.length ? ["View complete published report cards for appointed classes"] : []),
+    ...(grantedPermissions.has("results.enter") && classTeacherSections.length ? ["Approve results for appointed classes"] : []),
     ...(grantedPermissions.has("students.view") ? ["View student records (subject to assignment scope)"] : []),
     ...(grantedPermissions.has("students.update") ? ["Update student records and attendance (subject to school authorization)"] : []),
     ...(grantedPermissions.has("academics.manage") ? ["Manage academic setup"] : []),
     ...(grantedPermissions.has("examinations.create") ? ["Configure examinations"] : []),
-    ...(grantedPermissions.has("results.publish") ? ["Review and publish results"] : []),
+    ...(grantedPermissions.has("results.approve") ? ["Approve submitted assessments across classes"] : []),
+    ...(grantedPermissions.has("results.publish") ? ["Publish approved examination results"] : []),
     ...(grantedPermissions.has("fees.balance.view") ? ["View student fee balances"] : []),
   ];
   const restrictions = [
     ...(!grantedPermissions.has("academics.delete") ? ["Cannot delete academic records"] : []),
     ...(!grantedPermissions.has("students.delete") ? ["Cannot delete student records"] : []),
-    ...(!grantedPermissions.has("results.publish") ? ["Cannot approve or publish examination results"] : []),
     ...(!grantedPermissions.has("fees.manage") && !grantedPermissions.has("payments.record") ? ["No finance-management access"] : []),
   ];
 

@@ -61,7 +61,8 @@ export async function getExamWorkflowQueueRows(context: {
   user: { id: string };
   grantedPermissions: readonly string[];
 }): Promise<ExamWorkflowQueueRow[]> {
-  const canReviewAllClasses = context.grantedPermissions.includes("results.publish");
+  const canReviewAllClasses = context.grantedPermissions.includes("results.approve") ||
+    context.grantedPermissions.includes("results.publish");
   const teacherIds = canReviewAllClasses
     ? []
     : (await db.select({ id: teachers.id }).from(teachers)

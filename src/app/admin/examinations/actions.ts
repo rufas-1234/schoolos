@@ -2059,7 +2059,7 @@ export async function reviewExamSubject(
   _previousState: ExaminationActionState,
   formData: FormData,
 ): Promise<ExaminationActionState> {
-  const context = await requireSchoolPermission(["results.publish", "results.enter"]);
+  const context = await requireSchoolPermission(["results.approve", "results.enter"]);
   const parsed = z.object({
     examSubjectId: idField,
     decision: z.enum(["approve", "return"]),

@@ -17,7 +17,7 @@ const adminPagePermissions = [
   "dashboard.view", "school.settings.manage", "academics.manage", "academics.delete",
   "staff.manage", "roles.manage", "fees.manage", "payments.record", "accounts.manage",
   "inventory.manage", "library.manage", "dormitories.manage", "transport.manage", "clubs.manage",
-  "examinations.create", "examinations.delete", "results.enter", "results.publish",
+  "examinations.create", "examinations.delete", "results.enter", "results.approve", "results.publish",
   "students.view", "students.create", "students.update",
 ] as const;
 

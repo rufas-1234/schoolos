@@ -10,7 +10,7 @@ export default async function ExaminationApprovalPage({
 }: {
   searchParams: Promise<{ examId?: string | string[] }>;
 }) {
-  const context = await requireSchoolPermission(["results.enter", "results.publish"]);
+  const context = await requireSchoolPermission(["results.enter", "results.approve"]);
   const query = await searchParams;
   const requestedExamId = Array.isArray(query.examId) ? query.examId[0] : query.examId;
   const examId = requestedExamId && /^\d+$/.test(requestedExamId) && Number.isSafeInteger(Number(requestedExamId))

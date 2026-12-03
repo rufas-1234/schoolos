@@ -66,6 +66,7 @@ describe("examination policy", () => {
     expect(canViewExamSubject(["results.enter"], true)).toBe(true);
     expect(canViewExamSubject(["results.enter"], false)).toBe(false);
     expect(canViewExamSubject(["examinations.create"], false)).toBe(true);
+    expect(canViewExamSubject(["results.approve"], false)).toBe(true);
     expect(canViewExamSubject(["results.publish"], false)).toBe(true);
   });
 
@@ -77,12 +78,14 @@ describe("examination policy", () => {
     expect(canEnterExamMarks(["results.publish"], false)).toBe(false);
   });
 
-  it("allows class teachers to review their class but reserves publishing for results publishers", () => {
+  it("separates approval from publication and limits teacher approvals to appointed classes", () => {
     expect(canReviewExamSubject(["results.enter"], true)).toBe(true);
     expect(canReviewExamSubject(["results.enter"], false)).toBe(false);
-    expect(canReviewExamSubject(["results.publish"], false)).toBe(true);
+    expect(canReviewExamSubject(["results.approve"], false)).toBe(true);
+    expect(canReviewExamSubject(["results.publish"], false)).toBe(false);
     expect(canReviewExamSubject([], true)).toBe(false);
     expect(canPublishExamClass(["results.enter"])).toBe(false);
+    expect(canPublishExamClass(["results.approve"])).toBe(false);
     expect(canPublishExamClass(["results.publish"])).toBe(true);
   });
 

@@ -63,6 +63,7 @@ export function canViewExamSubject(
 ): boolean {
   return isAssignedToSubject ||
     grantedPermissions.includes("examinations.create") ||
+    grantedPermissions.includes("results.approve") ||
     grantedPermissions.includes("results.publish");
 }
 
@@ -80,7 +81,7 @@ export function canReviewExamSubject(
   grantedPermissions: readonly string[],
   isAssignedClassTeacher: boolean,
 ): boolean {
-  return grantedPermissions.includes("results.publish") ||
+  return grantedPermissions.includes("results.approve") ||
     grantedPermissions.includes("results.enter") && isAssignedClassTeacher;
 }
 

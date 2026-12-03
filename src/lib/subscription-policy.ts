@@ -1,7 +1,7 @@
 export const subscriptionModules = [
   { key: "students", label: "Student records", permissions: ["students.view", "students.create", "students.update"] },
-  { key: "academics", label: "Academics", permissions: ["academics.manage", "academics.delete", "results.enter", "results.publish"] },
-  { key: "examinations", label: "Examinations and reports", permissions: ["examinations.create", "examinations.delete", "results.enter", "results.publish"] },
+  { key: "academics", label: "Academics", permissions: ["academics.manage", "academics.delete", "results.enter", "results.approve", "results.publish"] },
+  { key: "examinations", label: "Examinations and reports", permissions: ["examinations.create", "examinations.delete", "results.enter", "results.approve", "results.publish"] },
   { key: "staff", label: "Staff and HR", permissions: ["staff.manage", "staff.payroll.pay"] },
   { key: "fees", label: "Fees", permissions: ["fees.manage", "payments.record"] },
   { key: "accounts", label: "Finance and accounts", permissions: ["accounts.manage"] },

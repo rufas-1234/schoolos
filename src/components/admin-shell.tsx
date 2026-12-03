@@ -71,7 +71,7 @@ type NavigationItem = {
 
 const navigation: NavigationItem[] = [
   { href: "/admin/dashboard", label: "Overview", icon: LayoutDashboard, permission: "dashboard.view" },
-  { href: "/admin/calendar", label: "Calendar", icon: CalendarDays, permission: "dashboard.view", permissionAlternatives: ["academics.manage", "school.settings.manage", "examinations.create", "results.enter", "results.publish", "communications.manage", "roles.manage"] },
+  { href: "/admin/calendar", label: "Calendar", icon: CalendarDays, permission: "dashboard.view", permissionAlternatives: ["academics.manage", "school.settings.manage", "examinations.create", "results.enter", "results.approve", "results.publish", "communications.manage", "roles.manage"] },
   { href: "/admin/events", label: "Events", icon: CalendarDays, permission: "communications.manage", permissionAlternatives: ["school.settings.manage", "roles.manage"] },
   {
     href: "/admin/academics/overview",
@@ -117,7 +117,7 @@ const navigation: NavigationItem[] = [
     label: "Examinations",
     icon: BookOpen,
     permission: "examinations.create",
-    permissionAlternatives: ["results.enter", "results.publish"],
+    permissionAlternatives: ["results.enter", "results.approve", "results.publish"],
     children: [
       {
         id: "overview",
@@ -132,8 +132,8 @@ const navigation: NavigationItem[] = [
         label: "Exam Approvals",
         href: "/admin/examinations/approval",
         matchPath: "/admin/examinations/approval",
-        permission: "results.enter",
-        permissionAlternatives: ["results.publish"],
+        permission: "results.approve",
+        permissionAlternatives: ["results.enter"],
       },
       {
         id: "publication",

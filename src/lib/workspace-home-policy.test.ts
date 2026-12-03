@@ -20,6 +20,7 @@ describe("workspace home policy", () => {
 
   it("routes other least-privilege accounts to an allowed workspace", () => {
     expect(getWorkspaceHomePath(["students.view"])).toBe("/admin/students");
+    expect(getWorkspaceHomePath(["results.approve"])).toBe("/admin/examinations/approval");
     expect(getWorkspaceHomePath([])).toBe("/unauthorized");
   });
 

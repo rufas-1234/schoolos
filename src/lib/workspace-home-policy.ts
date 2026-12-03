@@ -8,6 +8,7 @@ export function getWorkspaceHomePath(
   if (granted.has("roles.manage")) return "/admin/users";
   if (granted.has("school.settings.manage")) return "/admin/settings";
   if (granted.has("results.enter")) return "/portal/teacher";
+  if (granted.has("results.approve")) return "/admin/examinations/approval";
   if (granted.has("examinations.create") || granted.has("results.publish")) {
     return "/admin/examinations";
   }

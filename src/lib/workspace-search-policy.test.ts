@@ -19,6 +19,8 @@ describe("workspace search policy", () => {
     expect(examinationWorkspacePageResults(false, false)).toEqual([]);
     expect(examinationWorkspacePageResults(true, false).map((result) => result.href))
       .toEqual(["/admin/examinations/approval"]);
+    expect(examinationWorkspacePageResults(false, true).map((result) => result.href))
+      .toEqual(["/admin/examinations/publication"]);
     expect(examinationWorkspacePageResults(true, true).map((result) => result.href))
       .toEqual(["/admin/examinations/approval", "/admin/examinations/publication"]);
   });

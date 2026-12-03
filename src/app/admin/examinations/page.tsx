@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { and, asc, eq, inArray, ne } from "drizzle-orm";
 import { db } from "@/db";
 import {
@@ -59,7 +60,11 @@ export default async function ExaminationsPage({
     pageSize?: string | string[];
   }>;
 }) {
-  const context = await requireSchoolPermission(["examinations.create", "results.enter", "results.publish"]);
+  const context = await requireSchoolPermission(["examinations.create", "results.enter", "results.approve", "results.publish"]);
+  const hasExamWorkspaceAccess = context.grantedPermissions.some((permission) =>
+    ["examinations.create", "results.enter", "results.publish"].includes(permission),
+  );
+  if (!hasExamWorkspaceAccess) redirect("/admin/examinations/approval");
   const academicYearSelection = await getSchoolAcademicYearSelection(context.schoolId);
   const {
     section: requestedSection,

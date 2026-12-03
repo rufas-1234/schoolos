@@ -27,6 +27,7 @@ export function getTeacherPortalHomeHref(
 ): string {
   const hasPermission = (...keys: string[]) => keys.some((key) => permissions.includes(key));
   if (isTeacherPortalUser && hasPermission("results.enter")) return "/portal/teacher";
+  if (hasPermission("results.approve")) return "/admin/examinations/approval";
   if (hasPermission("dashboard.view")) return "/admin/dashboard";
   if (hasPermission("roles.manage")) return "/admin/users/overview";
   if (hasPermission("school.settings.manage")) return "/admin/settings";
@@ -57,6 +58,7 @@ export function buildTeacherPortalNavigation(
       "school.settings.manage",
       "examinations.create",
       "results.enter",
+      "results.approve",
       "results.publish",
       "communications.manage",
       "roles.manage",
@@ -82,9 +84,13 @@ export function buildTeacherPortalNavigation(
     ...(hasPermission("students.view", "students.update")
       ? [{ href: "/admin/students/behavior", label: "Behavior", icon: ClipboardCheck }]
       : []),
-    ...(hasPermission("examinations.create", "results.enter", "results.publish")
+    ...(hasPermission("examinations.create", "results.enter", "results.approve", "results.publish")
       ? [{
-        href: hasPermission("results.enter") ? "/portal/teacher?section=assessments" : "/admin/examinations/overview",
+        href: hasPermission("results.enter")
+          ? "/portal/teacher?section=assessments"
+          : hasPermission("results.approve")
+            ? "/admin/examinations/approval"
+            : "/admin/examinations/overview",
         label: "Examinations",
         icon: BookOpenCheck,
         children: [
@@ -94,7 +100,7 @@ export function buildTeacherPortalNavigation(
           ...(hasPermission("results.enter")
             ? [{ href: "/portal/teacher?section=exam-attendance", label: "Exam attendance" }]
             : []),
-          ...(hasPermission("results.enter", "results.publish")
+          ...(hasPermission("results.enter", "results.approve")
             ? [{ href: "/admin/examinations/approval", label: "Exam approvals" }]
             : []),
           ...(hasPermission("results.publish")
@@ -172,7 +178,7 @@ export function buildTeacherPortalMobileNavigation(
   const canEnterResults = hasPermission("results.enter");
   const canManageAcademics = hasPermission("academics.manage", "school.settings.manage");
   const canViewStudents = hasPermission("students.view", "students.update");
-  const canAccessExams = hasPermission("examinations.create", "results.enter", "results.publish");
+  const canAccessExams = hasPermission("examinations.create", "results.enter", "results.approve", "results.publish");
 
   return [
     { href: homeHref, label: "Overview", icon: LayoutDashboard },
@@ -188,7 +194,11 @@ export function buildTeacherPortalMobileNavigation(
       : []),
     ...(canAccessExams
       ? [{
-        href: canEnterResults ? "/portal/teacher?section=assessments" : "/admin/examinations",
+        href: canEnterResults
+          ? "/portal/teacher?section=assessments"
+          : hasPermission("results.approve")
+            ? "/admin/examinations/approval"
+            : "/admin/examinations",
         label: "Exams",
         icon: BookOpenCheck,
       }]

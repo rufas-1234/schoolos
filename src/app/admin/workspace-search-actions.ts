@@ -82,6 +82,7 @@ const workspacePermissions = [
   "academics.manage",
   "examinations.create",
   "results.enter",
+  "results.approve",
   "results.publish",
   "fees.manage",
   "payments.record",
@@ -134,6 +135,7 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
   const canManageStaff = permissions.has("school.settings.manage") || permissions.has("staff.manage");
   const canManageExaminations = permissions.has("school.settings.manage") ||
     permissions.has("examinations.create") || permissions.has("results.publish");
+  const canViewAllExamRecords = canManageExaminations || permissions.has("results.approve");
   const canEnterResults = canManageExaminations || permissions.has("results.enter");
   const canManageFees = permissions.has("fees.manage") || permissions.has("payments.record");
   const canManageAccounts = permissions.has("accounts.manage");
@@ -239,10 +241,6 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
     addPage("marks-register", "Marks register", "Enter or review marks by subject roster", "/admin/examinations?section=marks", ["results", "scores"]);
     addPage("exam-grades", "Marks grade", "Configure examination grading scales and grades", "/admin/examinations?section=grades", ["grades", "grading"]);
     addPage("exam-reports", "Exams Reports", "Merit lists, marksheets, tabulation and progress cards", "/admin/examinations/report-center/exam-routine", ["report", "reports", "report cards"]);
-    results.push(...examinationWorkspacePageResults(
-      permissions.has("results.enter") || permissions.has("results.publish"),
-      permissions.has("results.publish"),
-    ));
     if (permissions.has("examinations.create") || permissions.has("results.publish")) {
       addPage("exam-report-signatures", "Report signatures", "Upload and manage exam report signatures", "/admin/examinations/signatures", ["signatures", "headteacher signature", "teacher signature"]);
     }
@@ -250,6 +248,12 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
       addPage("exam-analytics", "Exam Analytics", "Compare published examination results by class, stream, subject and student", "/admin/exam-analytics", ["exam analytics", "class performance", "subject performance", "student performance", "mean grade"]);
     }
     addPage("send-marks-sms", "Send Marks By SMS", "Send published examination results", "/admin/examinations?section=sms", ["sms", "text message"]);
+  }
+  if (permissions.has("results.enter") || permissions.has("results.approve") || permissions.has("results.publish")) {
+    results.push(...examinationWorkspacePageResults(
+      permissions.has("results.enter") || permissions.has("results.approve"),
+      permissions.has("results.publish"),
+    ));
   }
   if (canManageStaff) {
     addPage("staff-list", "Staff directory", "Search staff profiles and assignments", "/admin/staff", ["staff", "employees", "personnel", "lists"]);
@@ -893,7 +897,7 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
         .orderBy(desc(studentCertificates.issuedAt), desc(studentCertificates.id))
         .limit(20)
       : Promise.resolve([]),
-    canManageExaminations
+    canViewAllExamRecords
       ? db.select({
         id: examinations.id,
         name: examinations.name,
@@ -1497,7 +1501,7 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
     href: `/admin/certificates/staff/${encodeURIComponent(certificate.publicId)}/print`,
     category: "Staff",
   });
-  const appointedClassExamRows = permissions.has("results.enter") && !canManageExaminations
+  const appointedClassExamRows = permissions.has("results.enter") && !canViewAllExamRecords
     ? await db.selectDistinct({
       id: examinations.id,
       name: examinations.name,
@@ -1560,7 +1564,9 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
       id: `exam-${exam.id}`,
       title: exam.name,
       description: [exam.className, exam.status, exam.startDate].filter(Boolean).join(" · "),
-      href: `/admin/examinations?section=setup&examId=${exam.id}`,
+      href: !canManageExaminations && permissions.has("results.approve")
+        ? `/admin/examinations/approval?examId=${exam.id}`
+        : `/admin/examinations?section=setup&examId=${exam.id}`,
       category: "Examinations",
     });
   }
