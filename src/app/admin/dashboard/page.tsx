@@ -17,7 +17,6 @@ import {
   schoolMemberships,
   staffMembers,
   staffApplications,
-  schoolEvents,
   studentAttendance,
   studentEnrollments,
   students,
@@ -28,7 +27,6 @@ import { requireSchoolPermission } from "@/lib/access-control";
 import { schoolLogoSource } from "@/lib/school-logo";
 import { WorkspaceQuickSearch } from "@/components/workspace-quick-search";
 import { getSchoolAcademicYearSelection } from "@/lib/academic-year-selection";
-import { getSchoolCalendarEvents } from "@/lib/school-calendar";
 import { AttendanceTrendChart, type AttendanceTrendPoint } from "./attendance-trend-chart";
 import { SchoolLaunchpad } from "./school-launchpad";
 
@@ -55,8 +53,6 @@ export default async function DashboardPage() {
     pendingStaffResult,
     recentActivity,
     attendanceRows,
-    calendarEvents,
-    schoolEventRows,
   ] = await Promise.all([
     db
       .select({ value: count() })
@@ -126,23 +122,6 @@ export default async function DashboardPage() {
         .groupBy(studentAttendance.attendanceDate, studentAttendance.status)
         .orderBy(asc(studentAttendance.attendanceDate), asc(studentAttendance.status))
       : Promise.resolve([]),
-    getSchoolCalendarEvents(context.schoolId, selectedYear?.id),
-    db.select({
-      publicId: schoolEvents.publicId,
-      title: schoolEvents.title,
-      startDate: schoolEvents.startDate,
-      endDate: schoolEvents.endDate,
-      startTime: schoolEvents.startTime,
-      endTime: schoolEvents.endTime,
-      venue: schoolEvents.venue,
-    }).from(schoolEvents)
-      .where(and(
-        eq(schoolEvents.schoolId, context.schoolId),
-        eq(schoolEvents.status, "scheduled"),
-        gte(schoolEvents.endDate, today),
-      ))
-      .orderBy(asc(schoolEvents.startDate))
-      .limit(5),
   ]);
   const memberCount = Number(membersResult[0]?.value ?? 0);
   const studentCount = Number(studentsResult[0]?.value ?? 0);
@@ -186,14 +165,8 @@ export default async function DashboardPage() {
       }).format(new Date(`${date}T12:00:00Z`)),
     };
   });
-  const upcomingEvents = calendarEvents
-    .filter((event) => event.type !== "school-event" && event.endDate >= today)
-    .slice(0, 5);
-  const upcomingSchoolEvents = schoolEventRows;
   const canManageFees = context.grantedPermissions.includes("fees.manage");
   const canRecordPayments = context.grantedPermissions.includes("payments.record");
-  const canManageSchoolEvents = ["communications.manage", "school.settings.manage", "roles.manage"]
-    .some((permission) => context.grantedPermissions.includes(permission));
   const canAddStudents = context.grantedPermissions.includes("students.view") && context.grantedPermissions.includes("students.create");
   const canAddStaff = context.grantedPermissions.includes("staff.manage") || context.grantedPermissions.includes("school.settings.manage");
   const schoolLogo = schoolLogoSource(context.schoolLogoUrl);
@@ -313,16 +286,6 @@ export default async function DashboardPage() {
         </section>
       )}
 
-      <SchoolLaunchpad
-        schoolName={context.schoolName}
-        schoolLogo={schoolLogo}
-        schoolMonogram={schoolMonogram}
-        canManageFees={canManageFees}
-        canRecordPayments={canRecordPayments}
-        canViewExams={canViewExams}
-        examsHref={examsHref}
-      />
-
       <section className="space-y-3">
         <h2 className="text-sm font-semibold text-slate-800 md:hidden">School at a glance</h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">
@@ -403,136 +366,31 @@ export default async function DashboardPage() {
         </section>
       )}
 
-      <div className={`hidden gap-5 md:grid ${canViewStudentAttendance ? "xl:grid-cols-[minmax(0,1.45fr)_minmax(18rem,0.85fr)]" : ""}`}>
-        {canViewStudentAttendance && (
-          <section className="min-w-0 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
-            <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="font-semibold text-slate-900">Attendance overview</h2>
-                <p className="mt-1 text-sm text-slate-500">Daily student attendance by status · last seven days</p>
-              </div>
-              <Link href="/admin/academics/attendance-reports" className="text-sm font-semibold text-violet-700 hover:underline">
-                View reports <ArrowUpRight size={15} className="ml-1 inline" />
-              </Link>
-            </div>
-            <AttendanceTrendChart data={attendanceTrend} />
-          </section>
-        )}
-
-        <section className="min-w-0 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-3">
+      {canViewStudentAttendance && (
+        <section className="hidden rounded-2xl border border-slate-100 bg-white p-5 shadow-sm md:block sm:p-6">
+          <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="font-semibold text-slate-900">Upcoming schedule</h2>
-              <p className="mt-1 text-sm text-slate-500">
-                School dates{selectedYear ? ` · ${selectedYear.name}` : ""}.
-              </p>
+              <h2 className="font-semibold text-slate-900">Attendance overview</h2>
+              <p className="mt-1 text-sm text-slate-500">Daily student attendance by status · last seven days</p>
             </div>
-            <Link href="/admin/calendar" className="text-sm font-semibold text-violet-700 hover:underline">
-              Open calendar <ArrowUpRight size={15} className="ml-1 inline" />
+            <Link href="/admin/academics/attendance-reports" className="text-sm font-semibold text-violet-700 hover:underline">
+              View reports <ArrowUpRight size={15} className="ml-1 inline" />
             </Link>
           </div>
-          {upcomingEvents.length ? (
-            <ul className="mt-4 space-y-2">
-              {upcomingEvents.map((event) => (
-                <li key={event.id} className="flex items-start gap-3 rounded-xl bg-slate-50 p-3">
-                  <span className="flex min-w-12 flex-col items-center rounded-lg bg-white px-2 py-1.5 text-center shadow-sm">
-                    <span className="text-[10px] font-bold uppercase text-violet-700">
-                      {new Intl.DateTimeFormat("en", { month: "short", timeZone: "UTC" }).format(new Date(`${event.startDate}T12:00:00Z`))}
-                    </span>
-                    <span className="text-base font-bold leading-5 text-slate-900">
-                      {new Intl.DateTimeFormat("en", { day: "numeric", timeZone: "UTC" }).format(new Date(`${event.startDate}T12:00:00Z`))}
-                    </span>
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-slate-800">{event.title}</span>
-                    <span className="mt-1 block text-xs text-slate-500">
-                      {event.startDate !== event.endDate ? `${event.startDate} – ${event.endDate}` : "School event"}
-                    </span>
-                    <span className="mt-1 inline-flex rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-medium capitalize text-violet-700">
-                      {event.type.replaceAll("-", " ")}
-                    </span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="mt-4 flex min-h-56 flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-5 text-center">
-              <CalendarDays size={20} className="mb-3 text-violet-500" aria-hidden="true" />
-              <p className="text-sm font-medium text-slate-700">Nothing scheduled yet</p>
-              <p className="mt-1 text-xs leading-5 text-slate-500">Add academic dates to populate this schedule.</p>
-            </div>
-          )}
+          <AttendanceTrendChart data={attendanceTrend} />
         </section>
-      </div>
+      )}
 
-      <section className="rounded-xl border border-slate-100 bg-white px-3 py-3 shadow-sm md:hidden">
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-slate-900">Coming up</h2>
-            {upcomingEvents[0] ? (
-              <p className="mt-1 truncate text-sm text-slate-600">{upcomingEvents[0].title}</p>
-            ) : (
-              <p className="mt-1 text-xs text-slate-500">No upcoming school dates.</p>
-            )}
-          </div>
-          {upcomingEvents[0] && (
-            <span className="shrink-0 rounded-lg bg-violet-50 px-2.5 py-1.5 text-right text-xs font-semibold text-violet-700">
-              {new Intl.DateTimeFormat("en", {
-                month: "short",
-                day: "numeric",
-                timeZone: "UTC",
-              }).format(new Date(`${upcomingEvents[0].startDate}T12:00:00Z`))}
-            </span>
-          )}
-          <Link href="/admin/calendar" className="shrink-0 text-xs font-semibold text-violet-700">
-            Calendar
-          </Link>
-        </div>
-      </section>
-
-      <section className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="font-semibold text-slate-900">Upcoming school events</h2>
-            <p className="mt-1 text-sm text-slate-500">Scheduled events for {context.schoolName}.</p>
-          </div>
-          <Link
-            href={canManageSchoolEvents ? "/admin/events" : "/admin/calendar"}
-            className="text-sm font-semibold text-violet-700 hover:underline"
-          >
-            {canManageSchoolEvents ? "Manage events" : "Open calendar"}
-            <ArrowUpRight size={15} className="ml-1 inline" />
-          </Link>
-        </div>
-        {upcomingSchoolEvents.length ? (
-          <ul className="mt-3 divide-y divide-slate-100">
-            {upcomingSchoolEvents.map((event) => {
-              const time = [event.startTime, event.endTime].filter(Boolean).join(" - ");
-              const details = [time, event.venue].filter(Boolean).join(" · ");
-              return (
-                <li key={event.publicId} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-slate-800">{event.title}</p>
-                    <p className="mt-1 text-xs text-slate-500">
-                      {event.startDate}{event.endDate !== event.startDate ? ` to ${event.endDate}` : ""}
-                      {details ? ` · ${details}` : ""}
-                    </p>
-                  </div>
-                  <Link href={`/admin/events/${event.publicId}`} className="shrink-0 text-sm font-semibold text-violet-700 hover:underline">
-                    View event
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="mt-3 rounded-xl bg-slate-50 px-3 py-3 text-sm text-slate-500">
-            No upcoming school events have been scheduled.
-          </p>
-        )}
-      </section>
-
-      <div className="hidden md:block">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(20rem,0.85fr)]">
+        <SchoolLaunchpad
+          schoolName={context.schoolName}
+          schoolLogo={schoolLogo}
+          schoolMonogram={schoolMonogram}
+          canManageFees={canManageFees}
+          canRecordPayments={canRecordPayments}
+          canViewExams={canViewExams}
+          examsHref={examsHref}
+        />
         <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
           <h2 className="text-base font-semibold text-slate-900">Recent activity</h2>
           <p className="mt-1 text-sm text-slate-500">Latest updates recorded for your school.</p>
