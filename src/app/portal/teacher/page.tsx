@@ -533,6 +533,9 @@ export default async function TeacherPortalPage({
       sectionNames: sections.map((section) => section.name),
     };
   });
+  const readyMarkAssessments = assessments.filter((assessment) =>
+    assessment.examStatus === "open" && assessment.assessmentStatus === "draft",
+  );
 
   const classTeacherExamRows = teacherIds.length && (showOverview || activeSection === "assessments")
     ? await db.selectDistinct({
@@ -915,6 +918,45 @@ export default async function TeacherPortalPage({
                     ))}
                   </div>
                   <AttendanceTrendChart data={attendanceTrend} className="h-56 sm:h-64" />
+                </section>
+
+                <section aria-labelledby="teacher-marks-entry-heading" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h2 id="teacher-marks-entry-heading" className="text-sm font-semibold text-slate-900 sm:text-base">Ready for marks entry</h2>
+                      <p className="mt-1 text-xs text-slate-500 sm:text-sm">Open an assigned assessment and go straight to its marks sheet.</p>
+                    </div>
+                    <Link
+                      href="/portal/teacher?section=assessments"
+                      className="shrink-0 text-xs font-semibold text-blue-700 hover:underline sm:text-sm"
+                    >
+                      All exam work
+                    </Link>
+                  </div>
+                  {readyMarkAssessments.length ? (
+                    <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                      {readyMarkAssessments.map((assessment) => (
+                        <article key={assessment.assessmentId} className="flex min-w-0 flex-col rounded-xl border border-slate-200 p-3.5 sm:p-4">
+                          <p className="truncate text-xs font-medium text-slate-500">{assessment.examName} · {assessment.examDate}</p>
+                          <h3 className="mt-1 truncate text-sm font-bold text-slate-900">{assessment.subjectName}</h3>
+                          <p className="mt-1 truncate text-xs text-slate-600">
+                            {assessment.className}{assessment.sectionNames.length ? ` · ${assessment.sectionNames.join(", ")}` : ""}
+                          </p>
+                          <Link
+                            href={`/admin/examinations/${assessment.examId}/subjects/${assessment.assessmentId}`}
+                            aria-label={`Add marks for ${assessment.subjectName}, ${assessment.className}`}
+                            className="mt-4 inline-flex min-h-10 items-center justify-center rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white transition hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                          >
+                            Add marks
+                          </Link>
+                        </article>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-4 rounded-lg bg-slate-50 px-3 py-3 text-sm text-slate-600">
+                      No open assessments assigned to you are ready for marks entry.
+                    </p>
+                  )}
                 </section>
 
                 <section aria-label="Portal sections" className="print:hidden">

@@ -157,7 +157,7 @@ export function SchoolLaunchpad({
           </div>
           <Link
             href="/admin/settings"
-            className="group inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700 sm:text-sm"
+            className="group inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg border border-blue-200 px-3 text-xs font-semibold text-blue-700 transition hover:border-blue-300 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:text-sm"
           >
             School settings
             <ArrowUpRight
@@ -193,8 +193,8 @@ export function SchoolLaunchpad({
                   onClick={() => setActiveFilter(filter.id)}
                   className={`min-h-9 shrink-0 border-b-2 px-1 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700 ${
                     isActive
-                      ? "border-slate-800 text-slate-900"
-                      : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-900"
+                      ? "border-blue-700 text-blue-700"
+                      : "border-transparent text-slate-500 hover:border-blue-300 hover:text-blue-700"
                   }`}
                 >
                   {filter.label}
@@ -215,17 +215,17 @@ export function SchoolLaunchpad({
               <Link
                 key={workspace.id}
                 href={workspace.href}
-                className="group flex min-h-28 items-start gap-3 rounded-xl border border-slate-200 bg-white p-3.5 transition duration-200 hover:border-slate-400 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700 sm:min-h-32 sm:p-4"
+                className="group flex min-h-28 items-start gap-3 rounded-xl border border-slate-200 bg-white p-3.5 transition duration-200 hover:border-blue-300 hover:bg-blue-50/30 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:min-h-32 sm:p-4"
               >
-                <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center text-slate-600 transition group-hover:text-slate-950">
+                <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center text-blue-700 transition group-hover:text-blue-800">
                   <Icon size={19} strokeWidth={1.8} />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2">
-                    <span className="truncate text-sm font-bold text-slate-900">
+                    <span className="truncate text-sm font-bold text-blue-700 group-hover:text-blue-800 group-hover:underline">
                       {workspace.title}
                     </span>
-                    <span className="shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-slate-700">
+                    <span className="shrink-0 text-blue-300 transition group-hover:translate-x-0.5 group-hover:text-blue-700">
                       <ArrowRight size={17} />
                     </span>
                   </span>
