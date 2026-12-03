@@ -7,6 +7,33 @@ export type RankedWorkspaceSearchResult = {
   searchTerms?: string[];
 };
 
+export function examinationWorkspacePageResults(canApprove: boolean, canPublish: boolean): Array<
+  Omit<RankedWorkspaceSearchResult, "category"> & { category: "Pages" }
+> {
+  const results: Array<Omit<RankedWorkspaceSearchResult, "category"> & { category: "Pages" }> = [];
+  if (canApprove) {
+    results.push({
+      id: "exam-approvals",
+      title: "Exam approvals",
+      description: "Review submitted marks for classes you are appointed to or authorized to review",
+      href: "/admin/examinations/approval",
+      category: "Pages",
+      searchTerms: ["approve marks", "marks approval"],
+    });
+  }
+  if (canPublish) {
+    results.push({
+      id: "exam-publication",
+      title: "Exam publication",
+      description: "Publish approved class examination results",
+      href: "/admin/examinations/publication",
+      category: "Pages",
+      searchTerms: ["publish marks", "publish results"],
+    });
+  }
+  return results;
+}
+
 export function feePaymentWorkspaceResult(payment: {
   publicId: string;
   receiptNumber: string;

@@ -267,6 +267,7 @@ export default async function ExaminationDetailPage({
       </main>
     );
   }
+  const classTeacherOnly = !canConfigure && !canReview && classTeacherSubjects.length > 0;
   const progressMarks = visibleSubjects.length
     ? await db.select({
       examSubjectId: examMarks.examSubjectId,
@@ -447,6 +448,27 @@ export default async function ExaminationDetailPage({
       ))
     : [];
   const overallStatus = exam.status === "published" ? "Published — marks locked" : "Open for marks entry";
+  const workflowSteps = [
+    { number: "1", title: "Check setup", detail: `${visibleClassCount} classes · ${visibleSubjects.length} subjects`, href: "/admin/examinations?section=setup", done: true },
+    { number: "2", title: "Record attendance", detail: `${completeAttendanceSubjects} of ${visibleSubjects.length} subject rosters complete`, href: `/admin/examinations?section=attendance&examId=${exam.id}`, done: completeAttendanceSubjects === visibleSubjects.length && visibleSubjects.length > 0 },
+    { number: "3", title: "Enter marks", detail: `${completeSubjects} of ${visibleSubjects.length} subject rosters complete`, href: `/admin/examinations?section=marks&examId=${exam.id}`, done: completeAttendanceSubjects === visibleSubjects.length && completeSubjects === visibleSubjects.length && visibleSubjects.length > 0 },
+    {
+      number: "4",
+      title: classTeacherOnly ? "Approve results" : "Review & publish",
+      detail: classTeacherOnly
+        ? `${visibleSubjects.filter((subject) => subject.status === "approved" || subject.status === "published").length} of ${visibleSubjects.length} assessments cleared through approval`
+        : `${visibleSubjects.filter((subject) => subject.status === "published").length} of ${visibleSubjects.length} assessments published by authorized exam users`,
+      href: classTeacherOnly
+        ? `/admin/examinations/approval?examId=${exam.id}`
+        : canReview
+          ? "#publication-checklist"
+          : `/admin/examinations?section=marks&examId=${exam.id}`,
+      done: classTeacherOnly
+        ? visibleSubjects.length > 0 && visibleSubjects.every((subject) => subject.status === "approved" || subject.status === "published")
+        : exam.status === "published",
+    },
+    { number: "5", title: "Generate reports", detail: exam.status === "published" ? canConfigure || canReview ? "A4 marksheets and individual or bulk progress cards are ready" : "Your assigned subject results are ready to view" : canPreviewReports ? "Print a clearly marked test preview" : "Reports unlock after results are published", href: reportsReady && classRows[0] ? canConfigure || canReview ? `/admin/examinations/report-center/progress-card?examId=${exam.id}&classId=${classRows[0].id}` : `/admin/examinations/report-center/subject-wise-marksheet?examId=${exam.id}` : null, done: exam.status === "published" },
+  ].filter((step) => !classTeacherOnly || step.number !== "5");
 
   return (
     <main className="mx-auto max-w-7xl space-y-6 p-6">
@@ -467,14 +489,8 @@ export default async function ExaminationDetailPage({
         )}
       </header>
 
-      <section aria-label="Exam workflow" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        {[
-          { number: "1", title: "Check setup", detail: `${visibleClassCount} classes · ${visibleSubjects.length} subjects`, href: "/admin/examinations?section=setup", done: true },
-          { number: "2", title: "Record attendance", detail: `${completeAttendanceSubjects} of ${visibleSubjects.length} subject rosters complete`, href: `/admin/examinations?section=attendance&examId=${exam.id}`, done: completeAttendanceSubjects === visibleSubjects.length && visibleSubjects.length > 0 },
-          { number: "3", title: "Enter marks", detail: `${completeSubjects} of ${visibleSubjects.length} subject rosters complete`, href: `/admin/examinations?section=marks&examId=${exam.id}`, done: completeAttendanceSubjects === visibleSubjects.length && completeSubjects === visibleSubjects.length && visibleSubjects.length > 0 },
-          { number: "4", title: "Review & publish", detail: `${visibleSubjects.filter((subject) => subject.status === "published").length} of ${visibleSubjects.length} assessments published by authorized exam users`, href: canReview ? "#publication-checklist" : `/admin/examinations?section=marks&examId=${exam.id}`, done: exam.status === "published" },
-          { number: "5", title: "Generate reports", detail: exam.status === "published" ? canConfigure || canReview ? "A4 marksheets and individual or bulk progress cards are ready" : "Your assigned subject results are ready to view" : canPreviewReports ? "Print a clearly marked test preview" : "Reports unlock after results are published", href: reportsReady && classRows[0] ? canConfigure || canReview ? `/admin/examinations/report-center/progress-card?examId=${exam.id}&classId=${classRows[0].id}` : `/admin/examinations/report-center/subject-wise-marksheet?examId=${exam.id}` : null, done: exam.status === "published" },
-        ].map((step) => (
+      <section aria-label="Exam workflow" className={`grid gap-3 sm:grid-cols-2 ${classTeacherOnly ? "xl:grid-cols-4" : "xl:grid-cols-5"}`}>
+        {workflowSteps.map((step) => (
           step.href ? (
             <Link key={step.number} href={step.href} className={`rounded-xl border p-4 ${step.done ? "border-emerald-200 bg-emerald-50" : "border-slate-200 bg-white"}`}>
               <p className="text-xs font-bold uppercase tracking-wide text-violet-700">Step {step.number}</p>
@@ -605,7 +621,7 @@ export default async function ExaminationDetailPage({
                       ? `${allClassSubjects.length} subjects`
                       : `${subjectRows.length} of ${allClassSubjects.length} subjects shown`}
                   </span>
-                  {(classPublished || canPreviewReports) && (
+                  {!classTeacherOnly && (classPublished || canPreviewReports) && (
                     <>
                       <Link href={`/admin/examinations/${exam.id}/reports/${classRow.id}${classPublished ? "" : "?preview=test"}`} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700">
                         {classPublished ? "Generate class report" : "Preview test report"}

@@ -64,6 +64,7 @@ import { studentSections } from "@/lib/student-sections";
 import { schoolEventCategoryLabels } from "@/lib/school-event-policy";
 import {
   feePaymentWorkspaceResult,
+  examinationWorkspacePageResults,
   getFuzzySearchNgrams,
   rankWorkspaceSearchResults,
   studentCertificateWorkspaceResult,
@@ -238,6 +239,10 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
     addPage("marks-register", "Marks register", "Enter or review marks by subject roster", "/admin/examinations?section=marks", ["results", "scores"]);
     addPage("exam-grades", "Marks grade", "Configure examination grading scales and grades", "/admin/examinations?section=grades", ["grades", "grading"]);
     addPage("exam-reports", "Exams Reports", "Merit lists, marksheets, tabulation and progress cards", "/admin/examinations/report-center/exam-routine", ["report", "reports", "report cards"]);
+    results.push(...examinationWorkspacePageResults(
+      permissions.has("results.enter") || permissions.has("results.publish"),
+      permissions.has("results.publish"),
+    ));
     if (permissions.has("examinations.create") || permissions.has("results.publish")) {
       addPage("exam-report-signatures", "Report signatures", "Upload and manage exam report signatures", "/admin/examinations/signatures", ["signatures", "headteacher signature", "teacher signature"]);
     }
@@ -1492,6 +1497,64 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
     href: `/admin/certificates/staff/${encodeURIComponent(certificate.publicId)}/print`,
     category: "Staff",
   });
+  const appointedClassExamRows = permissions.has("results.enter") && !canManageExaminations
+    ? await db.selectDistinct({
+      id: examinations.id,
+      name: examinations.name,
+      status: examinations.status,
+      startDate: examinations.startDate,
+      classLevelId: examClasses.classLevelId,
+      className: classLevels.name,
+    }).from(examClasses)
+      .innerJoin(examinations, and(
+        eq(examinations.id, examClasses.examinationId),
+        eq(examinations.schoolId, context.schoolId),
+      ))
+      .innerJoin(classLevels, and(
+        eq(classLevels.id, examClasses.classLevelId),
+        eq(classLevels.schoolId, context.schoolId),
+      ))
+      .leftJoin(classSections, and(
+        eq(classSections.schoolId, context.schoolId),
+        eq(classSections.classLevelId, examClasses.classLevelId),
+        eq(classSections.academicYearId, examinations.academicYearId),
+      ))
+      .innerJoin(teachers, and(
+        eq(teachers.schoolId, context.schoolId),
+        eq(teachers.status, "active"),
+        or(
+          eq(teachers.id, examClasses.classTeacherId!),
+          eq(teachers.id, classSections.classTeacherId!),
+        ),
+      ))
+      .innerJoin(staffMembers, and(
+        eq(staffMembers.id, teachers.staffMemberId!),
+        eq(staffMembers.schoolId, context.schoolId),
+        eq(staffMembers.linkedUserId, context.user.id),
+        eq(staffMembers.status, "active"),
+      ))
+      .where(and(
+        eq(examClasses.schoolId, context.schoolId),
+        or(
+          tokenMatch(examinations.name),
+          tokenMatch(classLevels.name),
+          fuzzyTextMatch(queryTokens, examinations.name, classLevels.name),
+        ),
+      ))
+      .orderBy(asc(examinations.startDate), asc(examinations.name), asc(classLevels.name))
+      .limit(30)
+    : [];
+  const existingExamClassSearchKeys = new Set(examRows.map((exam) => `${exam.id}:${exam.className}`));
+  for (const exam of appointedClassExamRows) {
+    if (existingExamClassSearchKeys.has(`${exam.id}:${exam.className}`)) continue;
+    results.push({
+      id: `appointed-class-exam-${exam.id}-${exam.classLevelId}`,
+      title: exam.name,
+      description: `${exam.className} · Class assessment · ${exam.status} · ${exam.startDate}`,
+      href: `/admin/examinations/${exam.id}?classLevelId=${exam.classLevelId}&pageSize=100#assessments`,
+      category: "Examinations",
+    });
+  }
   for (const exam of examRows) {
     results.push({
       id: `exam-${exam.id}`,

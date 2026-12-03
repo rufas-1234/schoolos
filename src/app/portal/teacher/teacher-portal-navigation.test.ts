@@ -12,15 +12,22 @@ describe("buildTeacherPortalNavigation", () => {
       "/portal/teacher",
       true,
     );
-    const hrefs = navigation.map((item) => item.href);
+    const examNavigation = navigation.find((item) => item.label === "Examinations");
+    const hrefs = [
+      ...navigation.map((item) => item.href),
+      ...(examNavigation?.children?.map((child) => child.href) ?? []),
+    ];
 
     expect(hrefs).toContain("/admin/students");
     expect(hrefs).toContain("/admin/calendar");
+    expect(hrefs).toContain("/portal/teacher?section=classes");
+    expect(hrefs).toContain("/portal/communications");
     expect(hrefs).toContain("/admin/students/behavior");
     expect(hrefs).toContain("/admin/library");
-    expect(hrefs).toContain("/admin/examinations");
     expect(hrefs).toContain("/portal/teacher?section=assessments");
     expect(hrefs).toContain("/portal/teacher?section=exam-attendance");
+    expect(hrefs).toContain("/admin/examinations/approval");
+    expect(examNavigation?.children?.map((child) => child.label)).toContain("Exam approvals");
     expect(hrefs).toContain("/portal/staff/leave");
     expect(hrefs).not.toContain("/admin/inventory");
   });
@@ -39,6 +46,20 @@ describe("buildTeacherPortalNavigation", () => {
     expect(hrefs).not.toContain("/portal/teacher?section=assessments");
     expect(hrefs).not.toContain("/portal/teacher?section=exam-attendance");
     expect(hrefs).not.toContain("/portal/staff/leave");
+  });
+
+  it("groups exam publication under the exams menu for results publishers", () => {
+    const navigation = buildTeacherPortalNavigation(
+      ["results.publish"],
+      "/admin/dashboard",
+      false,
+    );
+    const examNavigation = navigation.find((item) => item.label === "Examinations");
+
+    expect(examNavigation?.children?.map((child) => child.href)).toEqual([
+      "/admin/examinations/approval",
+      "/admin/examinations/publication",
+    ]);
   });
 
   it("shows other school modules only when the teacher has their assigned permissions", () => {

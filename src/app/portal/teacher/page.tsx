@@ -53,7 +53,7 @@ const weekdays = new Map([
 ]);
 
 const sectionTitles: Record<string, string> = {
-  classes: "My classes",
+  classes: "Class work",
   register: "Class register & attendance",
   assessments: "Examination work",
   "exam-attendance": "Exam attendance",
@@ -1132,7 +1132,7 @@ export default async function TeacherPortalPage({
                     <MobileQuickLink href="/portal/teacher?section=timetable" label="Timetable" icon={CalendarDays} />
                   </div>
                   <div className="hidden gap-3 sm:grid sm:grid-cols-2 xl:grid-cols-4">
-                    <QuickLink href="/portal/teacher?section=classes" label="My classes" detail={`${uniqueAssignments.length} subject assignments · ${classTeacherSections.length} appointed classes`} icon={UsersRound} />
+                    <QuickLink href="/portal/teacher?section=classes" label="Class work" detail={`${uniqueAssignments.length} subject assignments · ${classTeacherSections.length} appointed classes`} icon={UsersRound} />
                     <QuickLink href="/portal/teacher?section=register" label="Class register" detail={`${classTeacherSections.length} appointed classes`} icon={UsersRound} />
                     <QuickLink href="/portal/teacher?section=assessments" label="Examination work" detail={`${assessments.length} subject assessments · ${classTeacherExamRows.length} class exams`} icon={ClipboardCheck} />
                     <QuickLink href="/portal/teacher?section=timetable" label="My timetable" detail={`${routines.length} scheduled lessons`} icon={CalendarDays} />
@@ -1193,7 +1193,7 @@ export default async function TeacherPortalPage({
 
             {activeSection === "classes" && (
               <section id="classes" className="space-y-4">
-                <SectionHeading title="My classes" description="Your subject assignments and classes you are appointed to lead." />
+                <SectionHeading title="Class work" description="Your subject assignments and classes you are appointed to lead." />
                 <SectionFilter section="classes" search={search} />
                 {filteredClassTeacherSections.length > 0 && (
                   <section className="space-y-3">

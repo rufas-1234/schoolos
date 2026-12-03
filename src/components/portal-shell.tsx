@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import {
   CalendarDays,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   CircleHelp,
@@ -32,6 +33,7 @@ export type PortalNavigationItem = {
   href: string;
   label: string;
   icon: LucideIcon | "calendar" | "dashboard" | "key" | "megaphone" | "users";
+  children?: Array<{ href: string; label: string }>;
 };
 
 const portalNavigationIcons = {
@@ -86,14 +88,16 @@ export function PortalShell({
   const [primarySidebarExpanded, setPrimarySidebarExpanded] = useState(true);
   const [secondarySidebarExpanded, setSecondarySidebarExpanded] = useState(false);
   const [secondarySearch, setSecondarySearch] = useState("");
+  const [expandedNavigationGroups, setExpandedNavigationGroups] = useState<Record<string, boolean>>({});
   const logo = schoolLogoSource(schoolLogoUrl);
   const schoolMonogram = schoolName.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]).join("").toUpperCase() || "S";
 
   const activeNavigationItem = navigation
-    .filter((item) => isNavigationActive(item.href))
+    .filter((item) => isNavigationActive(item.href) || item.children?.some((child) => isNavigationActive(child.href)))
     .sort((left, right) => right.href.split("?")[0].length - left.href.split("?")[0].length)[0];
   const filteredSecondaryNavigation = navigation.filter((item) =>
-    item.label.toLocaleLowerCase().includes(secondarySearch.trim().toLocaleLowerCase()),
+    item.label.toLocaleLowerCase().includes(secondarySearch.trim().toLocaleLowerCase()) ||
+    item.children?.some((child) => child.label.toLocaleLowerCase().includes(secondarySearch.trim().toLocaleLowerCase())),
   );
 
   async function signOut() {
@@ -124,35 +128,81 @@ export function PortalShell({
 
   function renderNavigation(mobile = false, compact = false) {
     return <>
-      {navigation.map(({ href, label, icon }) => {
-      const Icon = typeof icon === "string" ? portalNavigationIcons[icon] : icon;
-      const target = navHref(href);
-      const active = href.startsWith("#")
-        ? activeAnchor === href
-        : isNavigationActive(href);
-      return (
-        <Link
-          key={href}
-          href={target}
-          onClick={() => {
-            setActiveAnchor(href.startsWith("#") ? href : "");
-            if (mobile) setMobileMenuOpen(false);
-          }}
-          aria-current={active ? "page" : undefined}
-          title={compact ? label : undefined}
-          className={cn(
-            "flex items-center gap-3 py-2.5 text-sm font-medium transition",
-            systemWorkspace ? "rounded-lg" : "rounded-xl",
-            compact ? "justify-center px-0" : "px-3",
-            active
-              ? systemWorkspace ? "bg-slate-100 text-slate-950" : "bg-white text-violet-800 shadow-sm"
-              : systemWorkspace ? "text-slate-700 hover:bg-slate-50 hover:text-slate-950" : "text-slate-700 hover:bg-white/80 hover:text-slate-950",
-          )}
-        >
-          <Icon size={18} aria-hidden="true" />
-          {!compact && label}
-        </Link>
-      );
+      {navigation.map((item) => {
+        const { href, label, icon, children = [] } = item;
+        const Icon = typeof icon === "string" ? portalNavigationIcons[icon] : icon;
+        const target = navHref(href);
+        const active = href.startsWith("#")
+          ? activeAnchor === href
+          : isNavigationActive(href) || children.some((child) => isNavigationActive(child.href));
+        const expanded = expandedNavigationGroups[href] ?? active;
+        return (
+          <div key={href}>
+            <div className="flex items-center gap-1">
+              <Link
+                href={target}
+                onClick={() => {
+                  setActiveAnchor(href.startsWith("#") ? href : "");
+                  if (mobile) setMobileMenuOpen(false);
+                  if (compact && children.length) setPrimarySidebarExpanded(true);
+                }}
+                aria-current={active && isNavigationActive(href) ? "page" : undefined}
+                title={compact ? label : undefined}
+                className={cn(
+                  "flex min-w-0 flex-1 items-center gap-3 py-2.5 text-sm font-medium transition",
+                  systemWorkspace ? "rounded-lg" : "rounded-xl",
+                  compact ? "justify-center px-0" : "px-3",
+                  active
+                    ? systemWorkspace ? "bg-slate-100 text-slate-950" : "bg-white text-violet-800 shadow-sm"
+                    : systemWorkspace ? "text-slate-700 hover:bg-slate-50 hover:text-slate-950" : "text-slate-700 hover:bg-white/80 hover:text-slate-950",
+                )}
+              >
+                <Icon size={18} aria-hidden="true" />
+                {!compact && label}
+              </Link>
+              {children.length > 0 && !compact && (
+                <button
+                  type="button"
+                  aria-label={`${expanded ? "Collapse" : "Expand"} ${label} pages`}
+                  aria-expanded={expanded}
+                  onClick={() => setExpandedNavigationGroups((groups) => ({
+                    ...groups,
+                    [href]: !(groups[href] ?? active),
+                  }))}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+                >
+                  <ChevronDown size={16} className={cn("transition-transform", expanded && "rotate-180")} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+            {children.length > 0 && expanded && !compact && (
+              <div className="ml-5 space-y-0.5 border-l border-slate-200 pl-3">
+                {children.map((child) => {
+                  const childActive = isNavigationActive(child.href);
+                  return (
+                    <Link
+                      key={child.href}
+                      href={navHref(child.href)}
+                      onClick={() => {
+                        setActiveAnchor("");
+                        if (mobile) setMobileMenuOpen(false);
+                      }}
+                      aria-current={childActive ? "page" : undefined}
+                      className={cn(
+                        "block rounded-md px-3 py-2 text-sm transition",
+                        childActive
+                          ? systemWorkspace ? "bg-slate-100 font-semibold text-slate-950" : "bg-white font-semibold text-violet-800"
+                          : "text-slate-600 hover:bg-slate-50 hover:text-slate-950",
+                      )}
+                    >
+                      {child.label}
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
       })}
       {!navigation.some((item) => item.href === "/account/security") && <Link
         href="/account/security"
@@ -544,23 +594,45 @@ export function PortalShell({
                 />
               </label>
               <nav aria-label="Workspace pages" className="min-h-0 flex-1 space-y-1 overflow-y-auto">
-                {filteredSecondaryNavigation.map(({ href, label, icon }) => {
+                {filteredSecondaryNavigation.map(({ href, label, icon, children = [] }) => {
                   const Icon = typeof icon === "string" ? portalNavigationIcons[icon] : icon;
-                  const active = isNavigationActive(href);
+                  const active = isNavigationActive(href) || children.some((child) => isNavigationActive(child.href));
                   return (
-                    <Link
-                      key={href}
-                      href={navHref(href)}
-                      onClick={() => setActiveAnchor("")}
-                      aria-current={active ? "page" : undefined}
-                      className={cn(
-                        "flex items-center gap-2 rounded-md px-2 py-2 text-sm transition",
-                        active ? "bg-slate-100 font-semibold text-slate-950" : "text-slate-700 hover:bg-slate-50",
+                    <div key={href}>
+                      <Link
+                        href={navHref(href)}
+                        onClick={() => setActiveAnchor("")}
+                        aria-current={active && isNavigationActive(href) ? "page" : undefined}
+                        className={cn(
+                          "flex items-center gap-2 rounded-md px-2 py-2 text-sm transition",
+                          active ? "bg-slate-100 font-semibold text-slate-950" : "text-slate-700 hover:bg-slate-50",
+                        )}
+                      >
+                        <Icon size={16} aria-hidden="true" />
+                        <span className="truncate">{label}</span>
+                      </Link>
+                      {children.length > 0 && (
+                        <div className="ml-5 mt-0.5 space-y-0.5 border-l border-slate-200 pl-2">
+                          {children.map((child) => {
+                            const childActive = isNavigationActive(child.href);
+                            return (
+                              <Link
+                                key={child.href}
+                                href={navHref(child.href)}
+                                onClick={() => setActiveAnchor("")}
+                                aria-current={childActive ? "page" : undefined}
+                                className={cn(
+                                  "block rounded-md px-2 py-1.5 text-xs transition",
+                                  childActive ? "bg-slate-100 font-semibold text-slate-950" : "text-slate-600 hover:bg-slate-50",
+                                )}
+                              >
+                                {child.label}
+                              </Link>
+                            );
+                          })}
+                        </div>
                       )}
-                    >
-                      <Icon size={16} aria-hidden="true" />
-                      <span className="truncate">{label}</span>
-                    </Link>
+                    </div>
                   );
                 })}
                 {!filteredSecondaryNavigation.length && <p className="px-2 py-3 text-xs text-slate-500">No matching pages.</p>}
@@ -590,7 +662,10 @@ export function PortalShell({
         >
           {mobileNavigation.map(({ href, label, icon }) => {
             const Icon = typeof icon === "string" ? portalNavigationIcons[icon] : icon;
-            const active = isNavigationActive(href);
+            const active = isNavigationActive(href) ||
+              label === "Exams" && navigation.some((item) =>
+                item.label === "Examinations" && item.children?.some((child) => isNavigationActive(child.href)),
+              );
             return (
               <Link
                 key={label}

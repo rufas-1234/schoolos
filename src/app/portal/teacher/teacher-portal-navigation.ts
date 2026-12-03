@@ -68,10 +68,8 @@ export function buildTeacherPortalNavigation(
       : []),
     ...(hasPermission("results.enter")
       ? [
-        { href: "/portal/teacher?section=classes", label: "My classes", icon: UsersRound },
+        { href: "/portal/teacher?section=classes", label: "Class work", icon: UsersRound },
         { href: "/portal/teacher?section=register", label: "Class register & attendance", icon: ClipboardList },
-        { href: "/portal/teacher?section=assessments", label: "Examination work", icon: ClipboardCheck },
-        { href: "/portal/teacher?section=exam-attendance", label: "Exam attendance", icon: CalendarDays },
         { href: "/portal/teacher?section=timetable", label: "My timetable", icon: CalendarDays },
       ]
       : []),
@@ -85,7 +83,25 @@ export function buildTeacherPortalNavigation(
       ? [{ href: "/admin/students/behavior", label: "Behavior", icon: ClipboardCheck }]
       : []),
     ...(hasPermission("examinations.create", "results.enter", "results.publish")
-      ? [{ href: "/admin/examinations", label: "Examinations", icon: BookOpenCheck }]
+      ? [{
+        href: hasPermission("results.enter") ? "/portal/teacher?section=assessments" : "/admin/examinations/overview",
+        label: "Examinations",
+        icon: BookOpenCheck,
+        children: [
+          ...(hasPermission("examinations.create")
+            ? [{ href: "/admin/examinations?section=setup", label: "Exam setup" }]
+            : []),
+          ...(hasPermission("results.enter")
+            ? [{ href: "/portal/teacher?section=exam-attendance", label: "Exam attendance" }]
+            : []),
+          ...(hasPermission("results.enter", "results.publish")
+            ? [{ href: "/admin/examinations/approval", label: "Exam approvals" }]
+            : []),
+          ...(hasPermission("results.publish")
+            ? [{ href: "/admin/examinations/publication", label: "Exam publication" }]
+            : []),
+        ],
+      }]
       : []),
     ...(hasPermission("school.settings.manage", "staff.manage", "roles.manage")
       ? [{ href: "/admin/hr", label: "Human resources", icon: BriefcaseBusiness }]

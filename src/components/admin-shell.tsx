@@ -127,6 +127,21 @@ const navigation: NavigationItem[] = [
         permission: "examinations.create",
         permissionAlternatives: ["results.publish"],
       },
+      {
+        id: "approvals",
+        label: "Exam Approvals",
+        href: "/admin/examinations/approval",
+        matchPath: "/admin/examinations/approval",
+        permission: "results.enter",
+        permissionAlternatives: ["results.publish"],
+      },
+      {
+        id: "publication",
+        label: "Exam Publication",
+        href: "/admin/examinations/publication",
+        matchPath: "/admin/examinations/publication",
+        permission: "results.publish",
+      },
       { id: "types", label: "Exam Type", href: "/admin/examinations?section=types", permission: "examinations.create", permissionAlternatives: ["results.enter", "results.publish"], matchQuery: { key: "section", value: "types" } },
       { id: "setup", label: "Exam Setup", href: "/admin/examinations?section=setup", permission: "examinations.create", permissionAlternatives: ["results.enter", "results.publish"], matchQuery: { key: "section", value: "setup" } },
       { id: "schedule", label: "Exam Schedule", href: "/admin/examinations?section=schedule", permission: "examinations.create", permissionAlternatives: ["results.enter", "results.publish"], matchQuery: { key: "section", value: "schedule" } },
@@ -672,6 +687,10 @@ export function AdminShell({
           ? "Account & profile"
         : pathname === "/admin/exam-analytics"
           ? "Exam Analytics"
+        : pathname === "/admin/examinations/approval"
+          ? "Exam Approvals"
+        : pathname === "/admin/examinations/publication"
+          ? "Exam Publication"
         : pathname === "/admin/examinations/overview"
           ? "Exams Overview"
       : visibleNavigation.find(

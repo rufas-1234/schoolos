@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  examinationWorkspacePageResults,
   feePaymentWorkspaceResult,
   getFuzzySearchNgrams,
   rankWorkspaceSearchResults,
@@ -14,6 +15,14 @@ const results = [
 ];
 
 describe("workspace search policy", () => {
+  it("shows approvals to authorized reviewers and publication only to publishers", () => {
+    expect(examinationWorkspacePageResults(false, false)).toEqual([]);
+    expect(examinationWorkspacePageResults(true, false).map((result) => result.href))
+      .toEqual(["/admin/examinations/approval"]);
+    expect(examinationWorkspacePageResults(true, true).map((result) => result.href))
+      .toEqual(["/admin/examinations/approval", "/admin/examinations/publication"]);
+  });
+
   it("generates bounded fuzzy-match n-grams only for useful query tokens", () => {
     expect(getFuzzySearchNgrams(["xy", "attendance"])).toEqual(["at", "te", "nd", "an", "ce"]);
     expect(getFuzzySearchNgrams([Array.from({ length: 120 }, (_, index) => String.fromCharCode(97 + index % 26)).join("")])).toHaveLength(8);
