@@ -228,6 +228,45 @@ export default async function ExaminationDetailPage({
   const visibleSubjects = allSubjects.filter((subject) =>
     canViewExamSubject(context.grantedPermissions, assignedIds === null || assignedIds.includes(subject.id)),
   );
+  const subjectTeacherOnly = !canConfigure && !canReview && classTeacherSubjects.length === 0;
+  if (subjectTeacherOnly) {
+    return (
+      <main className="mx-auto max-w-7xl space-y-6 p-6">
+        <header>
+          <Link href="/admin/examinations" className="text-sm font-semibold text-violet-700">← Examinations</Link>
+          <p className="mt-4 text-sm font-semibold text-violet-700">{context.schoolName} · {exam.yearName}</p>
+          <h1 className="mt-1 text-3xl font-bold text-slate-950">{exam.name}</h1>
+          <p className="mt-2 text-sm text-slate-600">
+            {exam.examTypeName ? `${exam.examTypeName} · ` : ""}{exam.branchName ?? "All branches"} · {exam.startDate} – {exam.endDate}
+          </p>
+        </header>
+        <section className="space-y-4">
+          <div>
+            <h2 className="text-xl font-bold text-slate-950">My assigned subject marks</h2>
+            <p className="mt-1 text-sm text-slate-600">Only assessments assigned to you are shown here.</p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {visibleSubjects.map((subject) => (
+              <article key={subject.id} className="rounded-2xl border border-slate-200 bg-white p-5">
+                <p className="text-xs font-medium text-slate-500">{subject.className} · {subject.examDate}</p>
+                <h3 className="mt-1 font-bold text-slate-950">
+                  {subject.subjectName} <span className="text-xs font-normal text-slate-500">({subject.subjectCode})</span>
+                </h3>
+                <p className="mt-2 text-sm text-slate-600">Maximum {subject.maxMarks} · Weight {subject.weight}</p>
+                {subject.reviewNote && <p className="mt-2 text-sm text-amber-800">Review note: {subject.reviewNote}</p>}
+                <Link
+                  href={`/admin/examinations/${exam.id}/subjects/${subject.id}`}
+                  className="mt-4 inline-flex min-h-10 items-center font-semibold text-violet-700 hover:text-violet-900"
+                >
+                  {exam.status === "published" ? "View results & report card" : "Enter / review my marks"}
+                </Link>
+              </article>
+            ))}
+          </div>
+        </section>
+      </main>
+    );
+  }
   const progressMarks = visibleSubjects.length
     ? await db.select({
       examSubjectId: examMarks.examSubjectId,
