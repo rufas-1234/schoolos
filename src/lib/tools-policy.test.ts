@@ -15,7 +15,6 @@ describe("tools policy", () => {
         orientation: "portrait",
         marginMm: 12,
         showSchoolLogo: true,
-        footerText: "School records",
         heading: { title: "School", subtitle: "Official documents" },
       },
       formats: [{
@@ -24,7 +23,6 @@ describe("tools policy", () => {
         orientation: "landscape",
         marginMm: 8,
         showSchoolLogo: false,
-        footerText: null,
         heading: null,
       }],
     });
@@ -34,7 +32,6 @@ describe("tools policy", () => {
       orientation: "landscape",
       marginMm: 8,
       showSchoolLogo: false,
-      footerText: "School records",
       heading: { title: "School", subtitle: "Official documents" },
     });
     expect(resolvePrintPreferences(config, "fee-structure").pageSize).toBe("A4");

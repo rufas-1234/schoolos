@@ -959,14 +959,6 @@ export function AdminShell({
             schoolMonogram={schoolMonogram}
           />
           {children}
-          <AdminPrintFooter
-            schoolName={schoolName}
-            schoolAddress={schoolAddress}
-            schoolPhone={schoolPhone}
-            schoolEmail={schoolEmail}
-            schoolLogo={schoolLogo}
-            schoolMonogram={schoolMonogram}
-          />
         </>
       </TeacherPortalShell>
     );
@@ -1008,30 +1000,6 @@ export function AdminShell({
         </div>
         <div className="admin-print-seal" aria-hidden="true">SCHOOL</div>
       </header>
-    );
-  }
-
-  function AdminPrintFooter({
-    schoolName,
-    schoolAddress,
-    schoolPhone,
-    schoolEmail,
-    schoolLogo,
-    schoolMonogram,
-  }: AdminPrintIdentityProps) {
-    return (
-      <footer className="admin-print-footer">
-        <span className="admin-print-footer-crest" aria-hidden="true">
-          {schoolLogo
-            ? <Image src={schoolLogo} unoptimized width={24} height={24} alt="" className="h-full w-full object-contain" />
-            : schoolMonogram}
-        </span>
-        <span className="admin-print-footer-contact">
-          <strong>{schoolName}</strong>
-          <span>{[schoolAddress, schoolPhone, schoolEmail].filter(Boolean).join("  •  ") || "School contact details not configured"}</span>
-        </span>
-        <span className="admin-print-footer-note">Official school record<br />Handle confidentially</span>
-      </footer>
     );
   }
 
@@ -1425,14 +1393,6 @@ export function AdminShell({
         </button>
       </aside>}
       </div>
-      <AdminPrintFooter
-        schoolName={schoolName}
-        schoolAddress={schoolAddress}
-        schoolPhone={schoolPhone}
-        schoolEmail={schoolEmail}
-        schoolLogo={schoolLogo}
-        schoolMonogram={schoolMonogram}
-      />
     </div>
   );
 }

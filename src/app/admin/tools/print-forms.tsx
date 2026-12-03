@@ -122,7 +122,6 @@ export function PrintSettingsForm({
     reportCardTemplate: ReportCardTemplate;
     marginMm: number;
     showSchoolLogo: boolean;
-    footerText: string;
   };
 }) {
   const [state, formAction, pending] = useActionState(savePrintSettings, initialState);
@@ -175,12 +174,6 @@ export function PrintSettingsForm({
           Include school logo on printouts
         </label>
       </div>
-      <label className="block text-sm font-medium text-slate-700">
-        Default print footer
-        <textarea name="footerText" maxLength={500} defaultValue={settings.footerText} rows={3}
-          placeholder="Optional note printed at the bottom of reports"
-          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800" />
-      </label>
       <ActionFeedback state={state} />
       <button type="submit" disabled={pending}
         className="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-violet-800 disabled:opacity-60">
@@ -243,7 +236,6 @@ export function PrintFormatForm({
     marginMm: number;
     headingId: number | null;
     showSchoolLogo: boolean;
-    footerText: string;
   };
   headings: Array<{ id: number; title: string }>;
 }) {
@@ -294,12 +286,6 @@ export function PrintFormatForm({
       <label className="flex items-center gap-3 text-sm font-medium text-slate-700">
         <input name="showSchoolLogo" type="checkbox" defaultChecked={format?.showSchoolLogo ?? true} className="h-4 w-4 accent-violet-700" />
         Include school logo
-      </label>
-      <label className="block text-sm font-medium text-slate-700">
-        Footer override
-        <textarea name="footerText" maxLength={500} defaultValue={format?.footerText ?? ""} rows={3}
-          placeholder="Leave blank to use the school default footer"
-          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800" />
       </label>
       <ActionFeedback state={state} />
       <button type="submit" disabled={pending}

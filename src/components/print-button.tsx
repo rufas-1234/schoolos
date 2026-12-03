@@ -70,7 +70,6 @@ export async function printCurrentPage(options: PrintOptions = {}) {
       orientation: "portrait" as const,
       marginMm: 12,
       showSchoolLogo: true,
-      footerText: null,
       heading: null,
     };
   const pageSize = options.pageSize ?? preferences.pageSize;
@@ -154,46 +153,6 @@ export async function printCurrentPage(options: PrintOptions = {}) {
       configuredHeading.append(subtitle);
     }
   }
-  const existingSystemFooter = target.querySelector<HTMLElement>(".admin-print-footer, .print-injected-system-footer, .platform-finance-print-footer");
-  const sourceFooter = document.querySelector<HTMLElement>(".admin-print-footer");
-  const injectedFooter = pageSize !== "ID-1" && !existingSystemFooter
-    ? sourceFooter
-      ? sourceFooter.cloneNode(true) as HTMLElement
-      : document.createElement("footer")
-    : null;
-  const hasPrintableFooter = pageSize !== "ID-1" && Boolean(
-    injectedFooter || target.querySelector(".print-injected-system-footer, .platform-finance-print-footer"),
-  );
-  if (injectedFooter) {
-    injectedFooter.classList.remove("admin-print-footer", "platform-finance-print-footer", "hidden");
-    injectedFooter.classList.add("print-injected-system-footer");
-    if (!sourceFooter) {
-      const identity = document.createElement("span");
-      identity.className = "admin-print-footer-contact";
-      const brand = document.createElement("strong");
-      brand.textContent = "SchoolOS Platform";
-      const detail = document.createElement("span");
-      detail.textContent = "Platform report · System generated";
-      identity.append(brand, detail);
-      const note = document.createElement("span");
-      note.className = "admin-print-footer-note";
-      note.textContent = "Confidential platform record";
-      injectedFooter.append(identity, note);
-    }
-    const footerNote = injectedFooter.querySelector<HTMLElement>(".admin-print-footer-note");
-    if (footerNote && preferences.footerText !== null) {
-      footerNote.textContent = preferences.footerText;
-    } else if (footerNote && sourceFooter) {
-      footerNote.replaceChildren("System generated · Official record", document.createElement("br"), "Handle confidentially");
-    }
-    const generated = document.createElement("span");
-    generated.className = "print-footer-generated-at";
-    generated.textContent = `Generated ${new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date())}`;
-    const contact = injectedFooter.querySelector<HTMLElement>(".admin-print-footer-contact");
-    (contact ?? injectedFooter).append(generated);
-    document.body.append(injectedFooter);
-    await Promise.all(Array.from(injectedFooter.querySelectorAll("img"), (image) => image.decode().catch(() => undefined)));
-  }
   const hiddenLetterheadDuplicates: Array<{ element: HTMLElement; previousValue: string | null }> = [];
   const hiddenPrintLogos: Array<{ element: HTMLElement; previousValue: string | null }> = [];
   if (!preferences.showSchoolLogo) {
@@ -237,7 +196,7 @@ export async function printCurrentPage(options: PrintOptions = {}) {
       letterheadHost.prepend(configuredHeading);
     }
   }
-  const retainedRoots = injectedFooter ? [target, injectedFooter] : [target];
+  const retainedRoots = [target];
   const changedAttributes: Array<{
     element: HTMLElement;
     hidden: string | null;
@@ -268,10 +227,7 @@ export async function printCurrentPage(options: PrintOptions = {}) {
   pageStyle.dataset.adminPrintPage = "true";
   const pageSizeRule = pageSize === "ID-1" ? "85.6mm 53.98mm" : `${pageSize} ${pageOrientation}`;
   const pageMargins = pageSize === "ID-1" ? "0" : isExamReport ? "5mm" : pageMargin;
-  const footerMargin = hasPrintableFooter
-    ? `margin-bottom: calc(${pageMargins} + 12mm);`
-    : "";
-  pageStyle.textContent = `@page { size: ${pageSizeRule}; margin: ${pageMargins}; ${footerMargin} }`;
+  pageStyle.textContent = `@page { size: ${pageSizeRule}; margin: ${pageMargins}; }`;
   document.head.append(pageStyle);
   document.documentElement.classList.remove("dark");
   document.body.classList.remove("dark");
@@ -326,7 +282,6 @@ export async function printCurrentPage(options: PrintOptions = {}) {
     window.removeEventListener("afterprint", restore);
     for (const stamp of qrStamps) stamp.remove();
     injectedHeader?.remove();
-    injectedFooter?.remove();
     configuredHeading?.remove();
     for (const { element, previousValue } of hiddenPrintLogos) {
       if (previousValue === null) element.removeAttribute("data-print-hide-school-logo");

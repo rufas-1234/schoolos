@@ -686,8 +686,7 @@
 }
 
 @media print {
-  :global(.admin-print-header),
-  :global(.admin-print-footer) {
+  :global(.admin-print-header) {
     display: none !important;
   }
 

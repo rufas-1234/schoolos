@@ -38,7 +38,6 @@ export async function AdminWorkspaceShell({ children, billingPage = false }: { c
       orientation: schoolPrintSettings.orientation,
       marginMm: schoolPrintSettings.marginMm,
       showSchoolLogo: schoolPrintSettings.showSchoolLogo,
-      footerText: schoolPrintSettings.footerText,
     }).from(schoolPrintSettings).where(eq(schoolPrintSettings.schoolId, context.schoolId)).limit(1),
     db.select({
       title: schoolPrintHeadings.title,
@@ -53,7 +52,6 @@ export async function AdminWorkspaceShell({ children, billingPage = false }: { c
       orientation: schoolPrintFormats.orientation,
       marginMm: schoolPrintFormats.marginMm,
       showSchoolLogo: schoolPrintFormats.showSchoolLogo,
-      footerText: schoolPrintFormats.footerText,
       headingTitle: schoolPrintHeadings.title,
       headingSubtitle: schoolPrintHeadings.subtitle,
     }).from(schoolPrintFormats).leftJoin(schoolPrintHeadings, and(
@@ -70,7 +68,6 @@ export async function AdminWorkspaceShell({ children, billingPage = false }: { c
       orientation: printSettings?.orientation ?? "portrait",
       marginMm: printSettings?.marginMm ?? 12,
       showSchoolLogo: printSettings?.showSchoolLogo ?? true,
-      footerText: printSettings?.footerText ?? null,
       heading: defaultHeading ? {
         title: defaultHeading.title,
         subtitle: defaultHeading.subtitle,
@@ -82,7 +79,6 @@ export async function AdminWorkspaceShell({ children, billingPage = false }: { c
       orientation: format.orientation,
       marginMm: format.marginMm,
       showSchoolLogo: format.showSchoolLogo,
-      footerText: format.footerText,
       heading: format.headingTitle ? {
         title: format.headingTitle,
         subtitle: format.headingSubtitle ?? "",

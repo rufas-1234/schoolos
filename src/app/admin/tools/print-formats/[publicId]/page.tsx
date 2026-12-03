@@ -42,7 +42,6 @@ export default async function EditPrintFormatPage({
     marginMm: schoolPrintFormats.marginMm,
     headingId: schoolPrintFormats.headingId,
     showSchoolLogo: schoolPrintFormats.showSchoolLogo,
-    footerText: schoolPrintFormats.footerText,
   }).from(schoolPrintFormats)
     .where(and(
       eq(schoolPrintFormats.schoolId, context.schoolId),
@@ -90,7 +89,6 @@ export default async function EditPrintFormatPage({
             documentType,
             pageSize,
             orientation,
-            footerText: format.footerText ?? "",
           }}
         />
         <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">

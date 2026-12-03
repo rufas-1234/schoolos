@@ -540,18 +540,6 @@ export function PortalShell({
           </div>
         </div>
         {children}
-        <footer className="admin-print-footer">
-          <span className="admin-print-footer-crest" aria-hidden="true">
-            {logo
-              ? <Image src={logo} unoptimized width={24} height={24} alt="" className="h-full w-full object-contain" />
-              : schoolMonogram}
-          </span>
-          <span className="admin-print-footer-contact">
-            <strong>{schoolName}</strong>
-            <span>{[schoolAddress, schoolPhone, schoolEmail].filter(Boolean).join("  •  ") || "School contact details not configured"}</span>
-          </span>
-          <span className="admin-print-footer-note">Official school record<br />Handle confidentially</span>
-        </footer>
       </div>
       {systemWorkspace && (
         <aside

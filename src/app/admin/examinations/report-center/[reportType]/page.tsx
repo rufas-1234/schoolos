@@ -1008,7 +1008,7 @@ export default async function ExaminationReportPage({
                   <ReportHeading schoolName={examDetails.schoolName} schoolLogoUrl={examDetails.schoolLogoUrl} schoolAddress={examDetails.schoolAddress} schoolPhone={examDetails.schoolPhone} schoolEmail={examDetails.schoolEmail} title={`${examDetails.name} · Merit List`} subtitle={`${examClass.className} · Sections: ${sectionSummary || "—"} · ${examDetails.yearName} · ${reportResults.filter((row) => row.complete).length} complete results`} />
                   {!examDetails.allowRanking && <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">Ranking is disabled for this grading scale. Students are listed alphabetically.</p>}
                   <table className="print-report-table w-full border-collapse text-left text-sm">
-                    <thead><tr><th>Position</th><th>Student</th><th>Section</th><th>Admission no.</th>{assessments.map((item) => <th key={item.id}>{item.name} / {item.maxMarks}</th>)}<th>Total</th><th>Average</th><th>Grade</th><th>Comments</th></tr></thead>
+                    <thead><tr><th>Position</th><th>Student</th><th>Section</th><th>Admission no.</th>{assessments.map((item) => <th key={item.id}>{item.name} / {item.maxMarks}</th>)}<th>Total</th><th>Average</th><th>Grade</th><th>Headteacher remarks</th></tr></thead>
                     <tbody>{meritResults.map((row) => (
                       <tr key={row.enrollmentId}>
                         <td>{examDetails.allowRanking ? ranking.get(row.enrollmentId) ?? "—" : "—"}</td>
@@ -1027,8 +1027,7 @@ export default async function ExaminationReportPage({
                         <td>{row.overall?.percentage.toFixed(2)}%</td>
                         <td>{row.grade?.grade ?? "—"} {row.grade?.description}</td>
                         <td className="exam-report-comment">
-                          <p><b>Class teacher&apos;s general remark:</b> {row.classRemark ?? "—"}</p>
-                          <p className="mt-1"><b>Headteacher:</b> {resolveExamReportRemark(examClass.principalRemark, row.grade, "headteacher", examRemarkVariantIndex(row.enrollmentId)) ?? "—"}</p>
+                          {resolveExamReportRemark(examClass.principalRemark, row.grade, "headteacher", examRemarkVariantIndex(row.enrollmentId)) ?? "—"}
                         </td>
                       </tr>
                     ))}</tbody>

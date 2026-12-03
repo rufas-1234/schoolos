@@ -26,7 +26,6 @@ const printPreferencesSchema = z.object({
   orientation: printOrientationSchema,
   marginMm: z.number().int().min(0).max(30),
   showSchoolLogo: z.boolean(),
-  footerText: z.string().max(500).nullable(),
   heading: printHeadingSchema.nullable(),
 });
 
@@ -82,7 +81,6 @@ export function resolvePrintPreferences(
     marginMm: format.marginMm,
     showSchoolLogo: format.showSchoolLogo,
     heading: format.heading ?? config.defaults.heading,
-    footerText: format.footerText ?? config.defaults.footerText,
   };
 }
 

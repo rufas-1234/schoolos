@@ -1018,7 +1018,6 @@ h6 {
 }
 
 .admin-print-header,
-.admin-print-footer,
 .admin-table-print-title {
   display: none;
 }
@@ -1721,8 +1720,8 @@ h6 {
 .academic-progress-position-banner {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
+  justify-content: flex-start;
+  gap: 0.55rem;
   border-left: 4px solid var(--report-accent);
   border-radius: 0.35rem;
   background: var(--report-soft);
@@ -2263,46 +2262,6 @@ h6 {
     letter-spacing: 0.15em;
   }
 
-  .admin-print-footer {
-    display: none !important;
-  }
-
-  .admin-print-footer-crest {
-    display: flex;
-    width: 7mm;
-    height: 7mm;
-    flex: 0 0 7mm;
-    align-items: center;
-    justify-content: center;
-    border: 0.25mm solid #cbd5e1;
-    border-radius: 50%;
-    color: #334155;
-    font-size: 6pt;
-    font-weight: 700;
-  }
-
-  .admin-print-footer-contact {
-    display: grid;
-    min-width: 0;
-    flex: 1;
-    gap: 0.4mm;
-  }
-
-  .admin-print-footer-contact strong {
-    color: #172033;
-    font-size: 6.5pt;
-  }
-
-  .admin-print-footer-contact span {
-    overflow-wrap: anywhere;
-  }
-
-  .admin-print-footer-note {
-    flex: none;
-    color: #475569;
-    text-align: right;
-  }
-
   body.print-target-active [data-print-hidden] {
     display: none !important;
   }
@@ -2530,14 +2489,11 @@ h6 {
   }
 
   body.print-target-active .admin-print-header,
-  body.print-target-active .admin-print-footer,
-  body.print-target-active .admin-print-header *,
-  body.print-target-active .admin-print-footer * {
+  body.print-target-active .admin-print-header * {
     visibility: visible !important;
   }
 
-  body.print-target-active:has(.exam-report-document) .admin-print-header,
-  body.print-target-active:has(.exam-report-document) .admin-print-footer {
+  body.print-target-active:has(.exam-report-document) .admin-print-header {
     display: none !important;
     visibility: hidden !important;
   }
@@ -3270,9 +3226,7 @@ h6 {
   }
 
   body.print-target-active:has(.fee-receipt-page) .admin-print-header,
-  body.print-target-active:has(.fee-receipt-page) .admin-print-footer,
-  body.print-target-active:has(.fee-receipt-page) .admin-print-header *,
-  body.print-target-active:has(.fee-receipt-page) .admin-print-footer * {
+  body.print-target-active:has(.fee-receipt-page) .admin-print-header * {
     visibility: visible !important;
   }
 
@@ -3291,9 +3245,7 @@ h6 {
   }
 
   body.print-target-active:has(.fee-invoice-page) .admin-print-header,
-  body.print-target-active:has(.fee-invoice-page) .admin-print-footer,
-  body.print-target-active:has(.fee-invoice-page) .admin-print-header *,
-  body.print-target-active:has(.fee-invoice-page) .admin-print-footer * {
+  body.print-target-active:has(.fee-invoice-page) .admin-print-header * {
     visibility: visible !important;
   }
 
@@ -3458,8 +3410,7 @@ h6 {
     visibility: visible !important;
   }
 
-  body.print-target-active:has(.student-profile-printing) .admin-print-header,
-  body.print-target-active:has(.student-profile-printing) .admin-print-footer {
+  body.print-target-active:has(.student-profile-printing) .admin-print-header {
     display: none !important;
     visibility: hidden !important;
   }
@@ -4143,68 +4094,6 @@ h6 {
     display: block;
     margin-right: auto !important;
     margin-left: auto !important;
-  }
-
-  body.print-target-active .platform-finance-print-footer {
-    position: fixed !important;
-    right: 0;
-    bottom: -12mm;
-    left: 0;
-    z-index: 10;
-    display: flex !important;
-    justify-content: space-between;
-    gap: 8mm;
-    width: 100%;
-    margin-top: 0;
-    border-top: 0.3mm solid #333;
-    padding-top: 2mm;
-    color: #000;
-    font-size: 7pt;
-    line-height: 1.35;
-    break-inside: avoid;
-  }
-
-  body.print-target-active .print-injected-system-footer {
-    position: fixed !important;
-    right: 0;
-    bottom: -12mm;
-    left: 0;
-    z-index: 10;
-    display: flex !important;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 4mm;
-    box-sizing: border-box;
-    width: 100%;
-    margin-top: 0;
-    border-top: 0.3mm solid #333;
-    padding: 2mm 0 0;
-    color: #000;
-    font-size: 7pt;
-    line-height: 1.3;
-    visibility: visible !important;
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-
-  body.print-target-active .print-injected-system-footer * {
-    visibility: visible !important;
-  }
-
-  .print-injected-system-footer .admin-print-footer-contact {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .print-footer-generated-at {
-    display: block;
-    margin-top: 0.7mm;
-    color: #333;
-    font-size: 6pt;
-  }
-
-  .platform-finance-print-footer-note {
-    text-align: right;
   }
 
   body.print-target-active[data-print-color-mode="monochrome"] [data-print-target] :is(.exam-report-school-logo, .academic-progress-logo, .student-admission-school-logo, .school-print-letterhead img, .communication-signature-image) {
