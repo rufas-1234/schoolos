@@ -22,7 +22,6 @@ import {
   examMarkAudits,
   examMarkCorrections,
   examMarks,
-  examStudentRemarks,
   examSubjects,
   examTypes,
   examinations,
@@ -910,7 +909,6 @@ export async function updateExamination(
   revalidatePath(`/admin/examinations/${outcome}`);
   return { success: true };
 }
-
 export async function deleteExamination(
   _previousState: ExaminationActionState,
   formData: FormData,
@@ -2505,59 +2503,61 @@ export async function saveClassTeacherRemark(
   const context = await requireSchoolPermission(["examinations.create", "results.enter"]);
   const parsed = z.object({
     examClassId: idField,
-    enrollmentId: idField,
     remark: z.string().trim().max(1000),
   }).safeParse({
     examClassId: value(formData, "examClassId"),
-    enrollmentId: value(formData, "enrollmentId"),
     remark: value(formData, "remark"),
   });
-  if (!parsed.success) return { error: "Enter a class teacher remark of at most 1,000 characters." };
-  const [row] = await db.select({
-    examClassId: examClasses.id,
+  if (!parsed.success) return { error: "Enter a class-wide teacher remark of at most 1,000 characters." };
+  const [examClass] = await db.select({
+    id: examClasses.id,
+    classLevelId: examClasses.classLevelId,
     examId: examinations.id,
+    academicYearId: examinations.academicYearId,
     examStatus: examinations.status,
-    sectionClassTeacherId: classSections.classTeacherId,
   }).from(examClasses).innerJoin(examinations, eq(examinations.id, examClasses.examinationId))
-    .innerJoin(studentEnrollments, and(
-      eq(studentEnrollments.academicYearId, examinations.academicYearId),
-      eq(studentEnrollments.schoolId, context.schoolId),
-      eq(studentEnrollments.id, parsed.data.enrollmentId),
+    .where(and(
+      eq(examClasses.id, parsed.data.examClassId),
+      eq(examClasses.schoolId, context.schoolId),
+      eq(examinations.schoolId, context.schoolId),
     ))
-    .innerJoin(classSections, and(
-      eq(classSections.id, studentEnrollments.classSectionId),
-      eq(classSections.classLevelId, examClasses.classLevelId),
-      eq(classSections.academicYearId, examinations.academicYearId),
-    ))
-    .where(and(eq(examClasses.id, parsed.data.examClassId), eq(examClasses.schoolId, context.schoolId)))
     .limit(1);
-  if (!row || row.examStatus !== "open") return { error: "Remarks can only be changed before results are published." };
+  if (!examClass || examClass.examStatus !== "open") return { error: "Class remarks can only be changed before results are published." };
   const canManage = context.grantedPermissions.includes("examinations.create");
   if (!canManage) {
-    const teacher = await db.select({ id: teachers.id }).from(teachers)
+    const teacherRows = await db.select({ id: teachers.id }).from(teachers)
       .innerJoin(staffMembers, and(
         eq(staffMembers.id, teachers.staffMemberId!),
         eq(staffMembers.linkedUserId, context.user.id),
         eq(staffMembers.schoolId, context.schoolId),
+        eq(staffMembers.status, "active"),
       ))
-      .where(and(
-        eq(teachers.id, row.sectionClassTeacherId!),
-        eq(teachers.schoolId, context.schoolId),
-        eq(teachers.status, "active"),
-      ))
-      .limit(1);
-    if (!teacher.length) return { error: "Only this class's assigned teacher or an examination administrator can edit class remarks." };
+      .where(and(eq(teachers.schoolId, context.schoolId), eq(teachers.status, "active")));
+    const teacherIds = teacherRows.map((teacher) => teacher.id);
+    const [assignedClass] = teacherIds.length
+      ? await db.select({ id: examClasses.id }).from(examClasses)
+        .leftJoin(classSections, and(
+          eq(classSections.classLevelId, examClasses.classLevelId),
+          eq(classSections.academicYearId, examClass.academicYearId),
+          eq(classSections.schoolId, context.schoolId),
+        ))
+        .where(and(
+          eq(examClasses.id, examClass.id),
+          eq(examClasses.schoolId, context.schoolId),
+          or(
+            inArray(examClasses.classTeacherId, teacherIds),
+            inArray(classSections.classTeacherId, teacherIds),
+          ),
+        ))
+        .limit(1)
+      : [];
+    if (!assignedClass) return { error: "Only this class's assigned teacher or an examination administrator can edit class remarks." };
   }
-  await db.insert(examStudentRemarks).values({
-    schoolId: context.schoolId,
-    examClassId: row.examClassId,
-    enrollmentId: parsed.data.enrollmentId,
-    classTeacherRemark: parsed.data.remark || null,
-    updatedBy: context.user.id,
-  }).onDuplicateKeyUpdate({
-    set: { classTeacherRemark: parsed.data.remark || null, updatedBy: context.user.id, updatedAt: new Date() },
-  });
-  revalidatePath(`/admin/examinations/${row.examId}`);
+  await db.update(examClasses)
+    .set({ classTeacherRemark: parsed.data.remark || null })
+    .where(and(eq(examClasses.id, examClass.id), eq(examClasses.schoolId, context.schoolId)));
+  revalidatePath(`/admin/examinations/${examClass.examId}`);
+  revalidatePath("/portal/student");
   return { success: true };
 }
 
@@ -2672,16 +2672,4 @@ export async function reviewMarkCorrection(
   if (outcome === null) return { error: "The correction is no longer pending or its published mark has changed." };
   revalidatePath(`/admin/examinations/${outcome}`);
   return { success: true };
-}
-
-export async function saveClassTeacherRemarkDirect(
-  examClassId: number,
-  enrollmentId: number,
-  remark: string,
-): Promise<ExaminationActionState> {
-  const formData = new FormData();
-  formData.set("examClassId", String(examClassId));
-  formData.set("enrollmentId", String(enrollmentId));
-  formData.set("remark", remark);
-  return saveClassTeacherRemark({}, formData);
 }

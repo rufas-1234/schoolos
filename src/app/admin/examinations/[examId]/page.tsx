@@ -33,6 +33,7 @@ import {
   hasCompleteExamAttendance,
 } from "@/lib/examination-policy";
 import {
+  ClassTeacherRemarkForm,
   PrincipalRemarkForm,
   PublishExamClassForm,
   ReviewCorrectionForm,
@@ -276,6 +277,7 @@ export default async function ExaminationDetailPage({
     id: examClasses.id,
     classLevelId: classLevels.id,
     className: classLevels.name,
+    classTeacherRemark: examClasses.classTeacherRemark,
     principalRemark: examClasses.principalRemark,
     classTeacherId: examClasses.classTeacherId,
     classTeacherFirstName: teachers.firstName,
@@ -591,6 +593,17 @@ export default async function ExaminationDetailPage({
                   </p>
                 </div>
               </div>
+              {exam.status === "open" && (canConfigure || isAssignedClassTeacher) ? (
+                <div className="border-b p-4">
+                  <p className="text-sm text-slate-600">This one comment applies to the whole class and appears on each student report card.</p>
+                  <ClassTeacherRemarkForm examClassId={classRow.id} remark={classRow.classTeacherRemark} />
+                </div>
+              ) : classRow.classTeacherRemark ? (
+                <div className="border-b p-4">
+                  <p className="text-xs font-semibold text-slate-500">Class-wide teacher comment</p>
+                  <p className="mt-1 text-sm text-slate-700">{classRow.classTeacherRemark}</p>
+                </div>
+              ) : null}
               {canReview && exam.status === "open" && <div className="p-4"><PrincipalRemarkForm examClassId={classRow.id} remark={classRow.principalRemark} /></div>}
               <div className="divide-y">
                 {subjectRows.map((subject) => (

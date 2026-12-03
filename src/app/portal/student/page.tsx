@@ -19,7 +19,6 @@ import {
   examGradeBands,
   examGradingScales,
   examMarks,
-  examStudentRemarks,
   examSubjects,
   examinations,
   feeGroups,
@@ -212,6 +211,7 @@ export default async function StudentPortalPage({
         admissionNumber: students.admissionNumber,
         termName: academicTerms.name,
         examClassId: examClasses.id,
+        classTeacherRemark: examClasses.classTeacherRemark,
         principalRemark: examClasses.principalRemark,
         gradingScaleId: examGradingScales.id,
         subjectName: subjects.name,
@@ -467,6 +467,7 @@ export default async function StudentPortalPage({
     admissionNumber: string | null;
     termName: string | null;
     examClassId: number;
+    classTeacherRemark: string | null;
     principalRemark: string | null;
     classTeacherId: number | null;
     gradingScaleId: number;
@@ -488,6 +489,7 @@ export default async function StudentPortalPage({
       admissionNumber: row.admissionNumber,
       termName: row.termName,
       examClassId: row.examClassId,
+      classTeacherRemark: row.classTeacherRemark,
       principalRemark: row.principalRemark,
       classTeacherId: row.classTeacherId,
       gradingScaleId: row.gradingScaleId,
@@ -528,22 +530,6 @@ export default async function StudentPortalPage({
     });
     gradesByScale.set(band.gradingScaleId, bands);
   }
-  const reportRemarks = completeReports.length
-    ? await db.select({
-      examClassId: examStudentRemarks.examClassId,
-      enrollmentId: examStudentRemarks.enrollmentId,
-      remark: examStudentRemarks.classTeacherRemark,
-    }).from(examStudentRemarks)
-      .where(and(
-        eq(examStudentRemarks.schoolId, context.schoolId),
-        inArray(examStudentRemarks.examClassId, [...new Set(completeReports.map((report) => report.examClassId))]),
-        inArray(examStudentRemarks.enrollmentId, [...new Set(completeReports.map((report) => report.enrollmentId))]),
-      ))
-    : [];
-  const remarksByReport = new Map(reportRemarks.map((remark) => [
-    `${remark.examClassId}:${remark.enrollmentId}`,
-    remark.remark,
-  ]));
   const reports = completeReports.map((report) => {
     const bands = gradesByScale.get(report.gradingScaleId) ?? [];
     const grade = gradeForPercentage(report.score.percentage, bands);
@@ -551,12 +537,7 @@ export default async function StudentPortalPage({
     return {
       ...report,
       grade,
-      classTeacherRemark: resolveExamReportRemark(
-        remarksByReport.get(`${report.examClassId}:${report.enrollmentId}`) ?? null,
-        grade,
-        "classTeacher",
-        remarkVariantIndex,
-      ),
+      classTeacherRemark: report.classTeacherRemark,
       principalRemark: resolveExamReportRemark(
         report.principalRemark,
         grade,

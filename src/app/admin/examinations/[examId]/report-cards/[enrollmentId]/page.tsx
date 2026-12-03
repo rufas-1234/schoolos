@@ -15,7 +15,6 @@ import {
   examGradingScales,
   examMarks,
   examReportSignatures,
-  examStudentRemarks,
   examSubjects,
   examinations,
   feePayments,
@@ -97,6 +96,7 @@ export default async function ReportCardPage({
     examClassId: examClasses.id,
     classLevelId: classLevels.id,
     className: classLevels.name,
+    classTeacherRemark: examClasses.classTeacherRemark,
     principalRemark: examClasses.principalRemark,
     enrollmentId: studentEnrollments.id,
     sectionId: classSections.id,
@@ -413,15 +413,8 @@ export default async function ReportCardPage({
     classRank = rankScores(scored).get(record.enrollmentId) ?? null;
     classSize = scored.length;
   }
-  const [classRemark] = await db.select({
-    remark: examStudentRemarks.classTeacherRemark,
-  }).from(examStudentRemarks).where(and(
-    eq(examStudentRemarks.schoolId, context.schoolId),
-    eq(examStudentRemarks.examClassId, record.examClassId),
-    eq(examStudentRemarks.enrollmentId, record.enrollmentId),
-  )).limit(1);
   const remarkVariantIndex = examRemarkVariantIndex(record.enrollmentId);
-  const classTeacherFeedback = resolveExamReportRemark(classRemark?.remark, overallGrade, "classTeacher", remarkVariantIndex);
+  const classTeacherFeedback = record.classTeacherRemark;
   const headteacherFeedback = resolveExamReportRemark(record.principalRemark, overallGrade, "headteacher", remarkVariantIndex);
   const photo = record.profilePhoto?.profilePhoto;
   const photoAllowed = context.grantedPermissions.includes("students.view");

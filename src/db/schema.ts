@@ -2083,6 +2083,7 @@ export const examClasses = mysqlTable(
       .references(() => classLevels.id),
     classTeacherId: bigint("classTeacherId", { mode: "number", unsigned: true })
       .references(() => teachers.id),
+    classTeacherRemark: varchar("classTeacherRemark", { length: 1000 }),
     principalRemark: varchar("principalRemark", { length: 1000 }),
     createdAt: createdAt(),
   },

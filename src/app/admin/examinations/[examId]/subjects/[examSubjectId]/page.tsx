@@ -16,7 +16,6 @@ import {
   examMarkAudits,
   examMarks,
   examReportSignatures,
-  examStudentRemarks,
   examSubjects,
   examinations,
   schools,
@@ -36,7 +35,6 @@ import { schoolLogoSource } from "@/lib/school-logo";
 import { PrintButton } from "@/components/print-button";
 import { ReportSignatureStrip } from "@/app/admin/examinations/signatures/report-signature-strip";
 import {
-  ClassTeacherRemarkForm,
   ReopenApprovedSubjectForm,
   SearchableStudentItems,
   SaveMarksForm,
@@ -173,7 +171,6 @@ export default async function SubjectMarksPage({
     attendanceStatus: examAttendance.status,
     sectionId: classSections.id,
     classTeacherId: classSections.classTeacherId,
-    classTeacherRemark: examStudentRemarks.classTeacherRemark,
   }).from(examMarks)
     .innerJoin(studentEnrollments, and(
       eq(studentEnrollments.id, examMarks.enrollmentId),
@@ -195,11 +192,6 @@ export default async function SubjectMarksPage({
       eq(studentElectiveSelections.studentEnrollmentId, studentEnrollments.id),
       eq(studentElectiveSelections.classSubjectId, subject.classSubjectId),
       eq(studentElectiveSelections.schoolId, context.schoolId),
-    ))
-    .leftJoin(examStudentRemarks, and(
-      eq(examStudentRemarks.examClassId, subject.examClassId),
-      eq(examStudentRemarks.enrollmentId, studentEnrollments.id),
-      eq(examStudentRemarks.schoolId, context.schoolId),
     ))
     .where(and(
       eq(examMarks.examSubjectId, subject.id),
@@ -443,8 +435,8 @@ export default async function SubjectMarksPage({
       )}
 
       <section className="rounded-2xl border border-slate-200 bg-white p-5">
-        <h2 className="text-lg font-bold text-slate-950">Class teacher remarks</h2>
-        <p className="mt-1 text-sm text-slate-600">These remarks appear on each student report card and can only be changed before publication.</p>
+        <h2 className="text-lg font-bold text-slate-950">Student mark history and report cards</h2>
+        <p className="mt-1 text-sm text-slate-600">Review individual mark changes or open a student&apos;s report card. Subject-teacher remarks are entered with marks above; class-teacher comments are managed once for the class.</p>
         <div className="mt-4">
           <SearchableStudentItems
             items={roster.map((row) => ({
@@ -453,9 +445,6 @@ export default async function SubjectMarksPage({
               admissionNumber: row.admissionNumber,
               content: <article className="rounded-xl border p-4">
                 <p className="font-semibold">{row.firstName} {row.lastName} <span className="text-xs font-normal text-slate-500">{row.admissionNumber}</span></p>
-                {subject.examStatus === "open" && (canConfigure || row.classTeacherId === myTeacher?.id) ? (
-                  <ClassTeacherRemarkForm examClassId={subject.examClassId} enrollmentId={row.enrollmentId} remark={row.classTeacherRemark} />
-                ) : <p className="mt-2 text-sm text-slate-600">{row.classTeacherRemark ?? "No class teacher remark."}</p>}
                 <div className="mt-3 space-y-1 border-t pt-3 text-xs text-slate-500">
                   {audits.filter((audit) => audit.examMarkId === row.markId).map((audit, index) => (
                     <p key={`${audit.examMarkId}-${index}`}>{audit.componentTitle ? `${audit.componentTitle} history` : "Total mark history"}: {audit.action} · {audit.previousMarks ?? "—"} → {audit.updatedMarks ?? "—"}{audit.reason ? ` · ${audit.reason}` : ""}</p>

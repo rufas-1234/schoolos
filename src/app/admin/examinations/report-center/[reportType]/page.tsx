@@ -18,7 +18,6 @@ import {
   examGradingScales,
   examMarks,
   examReportSignatures,
-  examStudentRemarks,
   examSubjects,
   examTypes,
   examinations,
@@ -226,7 +225,7 @@ function ProgressCard({
   last: boolean;
 }) {
   const overallGrade = row.overall ? gradeForPercentage(row.overall.percentage, bands) : null;
-  const teacherFeedback = resolveExamReportRemark(classRemark, overallGrade, "classTeacher", remarkVariantIndex);
+  const teacherFeedback = classRemark;
   const headteacherFeedback = resolveExamReportRemark(principalRemark, overallGrade, "headteacher", remarkVariantIndex);
   const strongestSubjects = exam.assessments
     .flatMap((assessment) => {
@@ -550,6 +549,7 @@ export default async function ExaminationReportPage({
     classLevelId: classLevels.id,
     className: classLevels.name,
     classBranchId: classLevels.branchId,
+    classTeacherRemark: examClasses.classTeacherRemark,
     principalRemark: examClasses.principalRemark,
   }).from(examClasses)
     .innerJoin(classLevels, and(
@@ -707,7 +707,7 @@ export default async function ExaminationReportPage({
     .filter((row) => !requestedEnrollmentId || row.enrollmentId === requestedEnrollmentId)
     .map((row) => row.sectionName))].join(", ");
   const canViewPhotos = context.grantedPermissions.includes("students.view");
-  const [markRows, attendanceRows, gradeRows, remarksRows] = resultRows.length && assessments.length
+  const [markRows, attendanceRows, gradeRows] = resultRows.length && assessments.length
     ? await Promise.all([
       db.select({
         enrollmentId: examMarks.enrollmentId,
@@ -736,16 +736,8 @@ export default async function ExaminationReportPage({
         performanceRemark: examGradeBands.performanceRemark,
       }).from(examGradeBands).where(eq(examGradeBands.gradingScaleId, examDetails!.scaleId))
         .orderBy(asc(examGradeBands.sortOrder)),
-      db.select({
-        enrollmentId: examStudentRemarks.enrollmentId,
-        remark: examStudentRemarks.classTeacherRemark,
-      }).from(examStudentRemarks).where(and(
-        eq(examStudentRemarks.schoolId, context.schoolId),
-        eq(examStudentRemarks.examClassId, examClass!.id),
-        inArray(examStudentRemarks.enrollmentId, resultRows.map((row) => row.enrollmentId)),
-      )),
     ])
-    : [[], [], [], []];
+    : [[], [], []];
   const bands = gradeBands(gradeRows);
   const marksByEnrollment = new Map<number, Map<number, number | null>>();
   const teacherRemarksByMark = new Map<string, string | null>();
@@ -761,7 +753,6 @@ export default async function ExaminationReportPage({
     statuses.set(attendance.examSubjectId, attendance.status);
     attendanceByEnrollment.set(attendance.enrollmentId, statuses);
   }
-  const classRemarkByEnrollment = new Map(remarksRows.map((row) => [row.enrollmentId, row.remark]));
   const results = resultRows.map((row) => {
     const marks = marksByEnrollment.get(row.enrollmentId) ?? new Map<number, number | null>();
     const attendanceStatuses = attendanceByEnrollment.get(row.enrollmentId) ?? new Map<number, string>();
@@ -803,7 +794,7 @@ export default async function ExaminationReportPage({
       overall,
       complete,
       grade: overall ? gradeForPercentage(overall.percentage, bands) : null,
-      classRemark: classRemarkByEnrollment.get(row.enrollmentId) ?? null,
+      classRemark: examClass?.classTeacherRemark ?? null,
     };
   });
   const ranking = examDetails?.allowRanking
@@ -1073,7 +1064,7 @@ export default async function ExaminationReportPage({
                         <td>{row.overall?.percentage.toFixed(2)}%</td>
                         <td>{row.grade?.grade ?? "—"} {row.grade?.description}</td>
                         <td className="exam-report-comment">
-                          <p><b>Class teacher:</b> {resolveExamReportRemark(row.classRemark, row.grade, "classTeacher", examRemarkVariantIndex(row.enrollmentId)) ?? "—"}</p>
+                          <p><b>Class teacher:</b> {row.classRemark ?? "—"}</p>
                           <p className="mt-1"><b>Headteacher:</b> {resolveExamReportRemark(examClass.principalRemark, row.grade, "headteacher", examRemarkVariantIndex(row.enrollmentId)) ?? "—"}</p>
                         </td>
                       </tr>

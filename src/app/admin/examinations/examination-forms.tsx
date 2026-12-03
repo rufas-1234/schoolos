@@ -883,22 +883,19 @@ export function PublishExamClassForm({
 
 export function ClassTeacherRemarkForm({
   examClassId,
-  enrollmentId,
   remark,
 }: {
   examClassId: number;
-  enrollmentId: number;
   remark: string | null;
 }) {
   const [state, action, pending] = useActionState<ExaminationActionState, FormData>(saveClassTeacherRemark, {});
   return (
     <form action={action} className="mt-2 print:hidden">
       <input type="hidden" name="examClassId" value={examClassId} />
-      <input type="hidden" name="enrollmentId" value={enrollmentId} />
-      <label className="block text-xs font-medium text-slate-600">Class teacher remark
+      <label className="block text-xs font-medium text-slate-600">Class-wide teacher comment
         <textarea name="remark" maxLength={1000} rows={2} defaultValue={remark ?? ""} className="mt-1 w-full max-w-2xl rounded-lg border border-slate-200 p-3 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100" />
       </label>
-      <button disabled={pending} className="mt-2 rounded-lg border px-3 py-2 text-xs font-semibold disabled:opacity-60">{pending ? "Saving..." : "Save remark"}</button>
+      <button disabled={pending} className="mt-2 rounded-lg border px-3 py-2 text-xs font-semibold disabled:opacity-60">{pending ? "Saving..." : "Save class comment"}</button>
       <Feedback state={state} />
     </form>
   );
