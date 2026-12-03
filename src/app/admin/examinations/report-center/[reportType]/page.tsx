@@ -246,6 +246,13 @@ function ProgressCard({
         ) : <div className="academic-progress-photo-placeholder">Student<br />photo</div>}
       </header>
 
+      {exam.allowRanking && (
+        <section className="academic-progress-position-banner" aria-label="Class position">
+          <span>Class position</span>
+          <strong>{position ?? "—"}</strong>
+        </section>
+      )}
+
       <section className="academic-progress-overview academic-progress-overview--compact">
         <div className="academic-progress-student">
           <h3>Student information</h3>
@@ -320,7 +327,6 @@ function ProgressCard({
           <p className="academic-progress-performance-description">
             {overallGrade?.description ?? "Review the subject results above for this examination."}
           </p>
-          {exam.allowRanking && <p className="academic-progress-class-position">Class position · {position ?? "—"}</p>}
         </article>
         {showFeeBalance && (
           <article className="exam-report-summary-card rounded-lg border border-amber-200 bg-amber-50 p-3">

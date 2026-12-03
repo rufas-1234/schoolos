@@ -1718,8 +1718,32 @@ h6 {
   display: none;
 }
 
-.academic-progress-performance-description,
-.academic-progress-class-position {
+.academic-progress-position-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-left: 4px solid var(--report-accent);
+  border-radius: 0.35rem;
+  background: var(--report-soft);
+  padding: 0.5rem 0.8rem;
+  color: var(--report-brand);
+}
+
+.academic-progress-position-banner span {
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.academic-progress-position-banner strong {
+  font-size: 1.65rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.academic-progress-performance-description {
   margin-top: 0.35rem;
   color: var(--report-muted);
   font-size: 0.68rem;
@@ -4281,8 +4305,20 @@ h6 {
     font-size: 7.5pt !important;
   }
 
-  body.print-exam-report[data-print-page-size="A4"] .academic-progress-performance-description,
-  body.print-exam-report[data-print-page-size="A4"] .academic-progress-class-position {
+  body.print-exam-report[data-print-page-size="A4"] .academic-progress-position-banner {
+    border-left-width: 1mm;
+    padding: 1.2mm 2mm;
+  }
+
+  body.print-exam-report[data-print-page-size="A4"] .academic-progress-position-banner span {
+    font-size: 8pt !important;
+  }
+
+  body.print-exam-report[data-print-page-size="A4"] .academic-progress-position-banner strong {
+    font-size: 16pt !important;
+  }
+
+  body.print-exam-report[data-print-page-size="A4"] .academic-progress-performance-description {
     margin-top: 0.6mm !important;
     font-size: 7pt !important;
   }
