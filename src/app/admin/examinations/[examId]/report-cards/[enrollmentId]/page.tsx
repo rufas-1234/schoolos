@@ -50,11 +50,6 @@ import {
   calculateOutstandingInvoiceBalance,
   parseMoneyToMinorUnits,
 } from "@/lib/fees-policy";
-import {
-  examRemarkVariantIndex,
-  resolveExamReportRemark,
-} from "@/lib/exam-report-remarks";
-
 export const dynamic = "force-dynamic";
 
 function todayInTimezone(timezone: string): string {
@@ -97,7 +92,6 @@ export default async function ReportCardPage({
     classLevelId: classLevels.id,
     className: classLevels.name,
     classTeacherRemark: examClasses.classTeacherRemark,
-    principalRemark: examClasses.principalRemark,
     enrollmentId: studentEnrollments.id,
     sectionId: classSections.id,
     studentId: students.id,
@@ -413,9 +407,7 @@ export default async function ReportCardPage({
     classRank = rankScores(scored).get(record.enrollmentId) ?? null;
     classSize = scored.length;
   }
-  const remarkVariantIndex = examRemarkVariantIndex(record.enrollmentId);
   const classTeacherFeedback = record.classTeacherRemark;
-  const headteacherFeedback = resolveExamReportRemark(record.principalRemark, overallGrade, "headteacher", remarkVariantIndex);
   const photo = record.profilePhoto?.profilePhoto;
   const photoAllowed = context.grantedPermissions.includes("students.view");
   const photoUrl = photoAllowed && photo?.objectKey && photo.fileName
@@ -483,9 +475,8 @@ export default async function ReportCardPage({
             </tfoot>
           </table>
         </section>
-        <section className="grid gap-4 sm:grid-cols-2">
+        <section className="grid gap-4">
           <div className="rounded-xl border p-4"><h3 className="font-bold">Class teacher&apos;s general remarks</h3><p className="mt-2 text-sm">{classTeacherFeedback ?? "—"}</p></div>
-          <div className="rounded-xl border p-4"><h3 className="font-bold">Headteacher&apos;s remarks</h3><p className="mt-2 text-sm">{headteacherFeedback ?? "—"}</p></div>
         </section>
         <section className="exam-report-summary-grid grid gap-2 sm:grid-cols-2">
           <article className="exam-report-summary-card rounded-xl bg-violet-800 p-3 text-white">

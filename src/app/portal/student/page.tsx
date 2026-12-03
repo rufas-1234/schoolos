@@ -61,10 +61,6 @@ import {
   formatFeeReportDate,
   parseMoneyToMinorUnits,
 } from "@/lib/fees-policy";
-import {
-  examRemarkVariantIndex,
-  resolveExamReportRemark,
-} from "@/lib/exam-report-remarks";
 import { getExamTeacherSignatures } from "@/lib/exam-report-signatures";
 import { schoolLogoSource } from "@/lib/school-logo";
 import {
@@ -212,7 +208,6 @@ export default async function StudentPortalPage({
         termName: academicTerms.name,
         examClassId: examClasses.id,
         classTeacherRemark: examClasses.classTeacherRemark,
-        principalRemark: examClasses.principalRemark,
         gradingScaleId: examGradingScales.id,
         subjectName: subjects.name,
         subjectCode: subjects.code,
@@ -468,7 +463,6 @@ export default async function StudentPortalPage({
     termName: string | null;
     examClassId: number;
     classTeacherRemark: string | null;
-    principalRemark: string | null;
     classTeacherId: number | null;
     gradingScaleId: number;
     rows: typeof resultRows;
@@ -490,7 +484,6 @@ export default async function StudentPortalPage({
       termName: row.termName,
       examClassId: row.examClassId,
       classTeacherRemark: row.classTeacherRemark,
-      principalRemark: row.principalRemark,
       classTeacherId: row.classTeacherId,
       gradingScaleId: row.gradingScaleId,
       rows: [row],
@@ -533,17 +526,10 @@ export default async function StudentPortalPage({
   const reports = completeReports.map((report) => {
     const bands = gradesByScale.get(report.gradingScaleId) ?? [];
     const grade = gradeForPercentage(report.score.percentage, bands);
-    const remarkVariantIndex = examRemarkVariantIndex(report.enrollmentId);
     return {
       ...report,
       grade,
       classTeacherRemark: report.classTeacherRemark,
-      principalRemark: resolveExamReportRemark(
-        report.principalRemark,
-        grade,
-        "headteacher",
-        remarkVariantIndex,
-      ),
       rows: report.rows.map((row) => {
         const percentage = Number(row.marks) / Number(row.maxMarks) * 100;
         return {
@@ -1152,9 +1138,8 @@ export default async function StudentPortalPage({
                           </table>
                           </div>
                         </section>
-                        <section className="grid gap-4 sm:grid-cols-2">
+                        <section className="grid gap-4">
                           <div className="rounded-xl border p-4"><h3 className="font-bold">Class teacher&apos;s general remarks</h3><p className="mt-2 text-sm">{report.classTeacherRemark || "—"}</p></div>
-                          <div className="rounded-xl border p-4"><h3 className="font-bold">Headteacher&apos;s remarks</h3><p className="mt-2 text-sm">{report.principalRemark || "—"}</p></div>
                         </section>
                         <ReportSignatureStrip
                           signatures={signatureRows}
