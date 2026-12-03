@@ -1,0 +1,128 @@
+import {
+  Award,
+  BedDouble,
+  BookMarked,
+  BookOpenCheck,
+  BriefcaseBusiness,
+  BusFront,
+  Calculator,
+  CalendarDays,
+  ChartNoAxesCombined,
+  ClipboardCheck,
+  ClipboardList,
+  GraduationCap,
+  LayoutDashboard,
+  Megaphone,
+  PackageOpen,
+  School,
+  Settings,
+  UsersRound,
+  Wrench,
+} from "lucide-react";
+import type { PortalNavigationItem } from "@/components/portal-shell";
+
+export function buildTeacherPortalNavigation(
+  permissions: readonly string[],
+  homeHref: string,
+  linkedStaffMember: boolean,
+): PortalNavigationItem[] {
+  const hasPermission = (...keys: string[]) => keys.some((key) => permissions.includes(key));
+
+  return [
+    { href: "/portal/communications", label: "School notices", icon: Megaphone },
+    { href: homeHref, label: "Dashboard", icon: LayoutDashboard },
+    ...(hasPermission(
+      "dashboard.view",
+      "academics.manage",
+      "school.settings.manage",
+      "examinations.create",
+      "results.enter",
+      "results.publish",
+      "communications.manage",
+      "roles.manage",
+    )
+      ? [{ href: "/admin/calendar", label: "Calendar", icon: CalendarDays }]
+      : []),
+    ...(hasPermission("communications.manage", "school.settings.manage", "roles.manage")
+      ? [{ href: "/admin/events", label: "Events", icon: CalendarDays }]
+      : []),
+    ...(hasPermission("results.enter")
+      ? [
+        { href: "/portal/teacher?section=classes", label: "My classes", icon: UsersRound },
+        { href: "/portal/teacher?section=register", label: "Class register & attendance", icon: ClipboardList },
+        { href: "/portal/teacher?section=assessments", label: "Examination work", icon: ClipboardCheck },
+        { href: "/portal/teacher?section=timetable", label: "My timetable", icon: CalendarDays },
+      ]
+      : []),
+    ...(hasPermission("academics.manage", "school.settings.manage")
+      ? [{ href: "/admin/academics/overview", label: "Academics", icon: CalendarDays }]
+      : []),
+    ...(hasPermission("students.view", "students.update")
+      ? [{ href: "/admin/students", label: "Students", icon: GraduationCap }]
+      : []),
+    ...(hasPermission("students.view", "students.update")
+      ? [{ href: "/admin/students/behavior", label: "Behavior", icon: ClipboardCheck }]
+      : []),
+    ...(hasPermission("examinations.create", "results.enter", "results.publish")
+      ? [{ href: "/admin/examinations", label: "Examinations", icon: BookOpenCheck }]
+      : []),
+    ...(hasPermission("school.settings.manage", "staff.manage", "roles.manage")
+      ? [{ href: "/admin/hr", label: "Human resources", icon: BriefcaseBusiness }]
+      : []),
+    ...(hasPermission("library.manage")
+      ? [{ href: "/admin/library", label: "Library", icon: BookMarked }]
+      : []),
+    ...(hasPermission("fees.manage", "payments.record", "accounts.manage")
+      ? [{ href: "/admin/finance", label: "Finance", icon: ChartNoAxesCombined }]
+      : []),
+    ...(hasPermission("accounts.manage")
+      ? [{ href: "/admin/accounts?section=profit", label: "Accounts", icon: Calculator }]
+      : []),
+    ...(hasPermission("fees.manage", "payments.record")
+      ? [{ href: "/admin/fees/overview", label: "Fees", icon: ChartNoAxesCombined }]
+      : []),
+    ...(hasPermission("staff.manage")
+      ? [{ href: "/admin/staff", label: "Staff", icon: BriefcaseBusiness }]
+      : []),
+    ...(hasPermission("students.view", "staff.manage", "academics.manage", "school.settings.manage")
+      ? [{ href: "/admin/certificates", label: "Certificates", icon: Award }]
+      : []),
+    ...(hasPermission("communications.manage", "school.settings.manage", "roles.manage")
+      ? [{ href: "/admin/communications", label: "Letters & notices", icon: Megaphone }]
+      : []),
+    ...(hasPermission(
+      "school.settings.manage",
+      "students.view",
+      "students.create",
+      "staff.manage",
+      "fees.manage",
+      "payments.record",
+    )
+      ? [{ href: "/admin/tools", label: "Tools", icon: Wrench }]
+      : []),
+    ...(hasPermission("roles.manage")
+      ? [{ href: "/admin/users/overview", label: "Users", icon: Settings }]
+      : []),
+    ...(hasPermission("school.settings.manage")
+      ? [
+        { href: "/admin/system/settings", label: "System", icon: Settings },
+        { href: "/admin/settings", label: "School profile", icon: School },
+      ]
+      : []),
+    ...(hasPermission("clubs.manage")
+      ? [{ href: "/admin/clubs", label: "Clubs", icon: UsersRound }]
+      : []),
+    ...(hasPermission("dormitories.manage")
+      ? [{ href: "/admin/dormitories", label: "Dormitories", icon: BedDouble }]
+      : []),
+    ...(hasPermission("transport.manage")
+      ? [{ href: "/admin/transport", label: "Transport", icon: BusFront }]
+      : []),
+    ...(hasPermission("inventory.manage")
+      ? [{ href: "/admin/inventory", label: "Inventory", icon: PackageOpen }]
+      : []),
+    ...(linkedStaffMember
+      ? [{ href: "/portal/staff/leave", label: "My leave", icon: CalendarDays }]
+      : []),
+  ];
+}

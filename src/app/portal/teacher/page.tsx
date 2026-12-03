@@ -762,6 +762,8 @@ export default async function TeacherPortalPage({
       teacherName={teacherName}
       schoolChoices={context.schoolChoices}
       currentSchoolPublicId={context.schoolPublicId}
+      permissions={context.grantedPermissions}
+      linkedStaffMember={teacherRecords.length > 0}
     >
       <main id="teacher-portal-print" className="mx-auto max-w-7xl space-y-5 px-3 py-5 sm:space-y-8 sm:px-6 sm:py-8 lg:px-8">
         {showOverview ? (

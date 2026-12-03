@@ -1,17 +1,7 @@
 "use client";
 
-import { CalendarDays, ClipboardCheck, ClipboardList, LayoutDashboard, Megaphone, UsersRound } from "lucide-react";
 import { PortalShell } from "@/components/portal-shell";
-
-const teacherNavigation = [
-  { href: "/portal/communications", label: "School notices", icon: Megaphone },
-  { href: "/portal/teacher", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/portal/teacher?section=classes", label: "My classes", icon: UsersRound },
-  { href: "/portal/teacher?section=register", label: "Class register & attendance", icon: ClipboardList },
-  { href: "/portal/teacher?section=assessments", label: "Examination work", icon: ClipboardCheck },
-  { href: "/portal/teacher?section=timetable", label: "My timetable", icon: CalendarDays },
-  { href: "/portal/staff/leave", label: "My leave", icon: CalendarDays },
-];
+import { buildTeacherPortalNavigation } from "./teacher-portal-navigation";
 
 export function TeacherPortalShell({
   children,
@@ -23,6 +13,9 @@ export function TeacherPortalShell({
   teacherName,
   schoolChoices,
   currentSchoolPublicId,
+  permissions,
+  linkedStaffMember,
+  homeHref = "/portal/teacher",
 }: {
   children: React.ReactNode;
   schoolName: string;
@@ -33,6 +26,9 @@ export function TeacherPortalShell({
   teacherName: string;
   schoolChoices: { schoolPublicId: string; schoolName: string; isPracticeWorkspace: boolean }[];
   currentSchoolPublicId: string;
+  permissions: readonly string[];
+  linkedStaffMember: boolean;
+  homeHref?: string;
 }) {
   return (
     <PortalShell
@@ -43,7 +39,7 @@ export function TeacherPortalShell({
       schoolEmail={schoolEmail}
       userName={teacherName}
       portalLabel="Teacher Portal"
-      navigation={teacherNavigation}
+      navigation={buildTeacherPortalNavigation(permissions, homeHref, linkedStaffMember)}
       searchScope="teaching"
       schoolChoices={schoolChoices}
       currentSchoolPublicId={currentSchoolPublicId}

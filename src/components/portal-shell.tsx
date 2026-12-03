@@ -95,7 +95,7 @@ export function PortalShell({
       const targetSection = new URLSearchParams(targetQuery ?? "").get("section");
       const active = href.startsWith("#")
         ? activeAnchor === href
-        : pathname === targetPath &&
+        : (pathname === targetPath || pathname.startsWith(`${targetPath}/`)) &&
           (searchParams.get("section") ?? "overview") === (targetSection ?? "overview");
       return (
         <Link

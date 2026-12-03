@@ -47,6 +47,7 @@ import { WorkspaceQuickSearch } from "@/components/workspace-quick-search";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { schoolLogoSource } from "@/lib/school-logo";
 import { selectSchool } from "@/app/select-school/actions";
+import { TeacherPortalShell } from "@/app/portal/teacher/teacher-portal-shell";
 
 type NavigationChild = {
   id: string;
@@ -463,7 +464,7 @@ export function AdminShell({
   roleNames: string[];
   permissions: string[];
   activeSchoolPublicId: string;
-  schoolChoices: { schoolPublicId: string; schoolName: string }[];
+  schoolChoices: { schoolPublicId: string; schoolName: string; isPracticeWorkspace: boolean }[];
   multiSchoolEnabled: boolean;
   workspaceIsPractice: boolean;
   isPlatformAdmin: boolean;
@@ -541,6 +542,7 @@ export function AdminShell({
     ? navigationView.moduleHref
     : routeModule?.href ?? null;
   const focusedModule = rightSidebarItems.find((item) => item.href === visibleModuleHref && item.children?.length) ?? null;
+  const focusedModuleHref = focusedModule?.href;
   const showAllModules = () => {
     setLeftSidebarQuery("");
     setNavigationView({ moduleHref: null, routeKey });
@@ -562,11 +564,11 @@ export function AdminShell({
     !leftSidebarQuery.trim() || section.label.toLocaleLowerCase().includes(leftSidebarQuery.trim().toLocaleLowerCase()),
   );
   useEffect(() => {
-    if (focusedModule && !desktopSidebarExpanded) {
+    if (focusedModuleHref && !desktopSidebarExpanded) {
       window.localStorage.setItem("schoolos-admin-sidebar", "expanded");
       setDesktopSidebarExpanded(true);
     }
-  }, [desktopSidebarExpanded, focusedModule?.href]);
+  }, [desktopSidebarExpanded, focusedModuleHref]);
   const mobilePrimaryNavigation = visibleNavigation.slice(0, 4);
   const mobileMoreNavigation = rightSidebarItems.slice(4);
   const mobileMoreActive = mobileMoreNavigation.some((item) => {
@@ -574,7 +576,12 @@ export function AdminShell({
     return pathname === itemPath || pathname.startsWith(`${itemPath}/`);
   });
   const roleLabel = roleNames.length === 1 ? roleNames[0] : "Multiple roles";
-  const homeHref = permissions.includes("dashboard.view")
+  const isTeacherPortalUser = roleNames.some((roleName) =>
+    roleName.trim().toLocaleLowerCase() === "teacher",
+  );
+  const homeHref = isTeacherPortalUser && permissions.includes("results.enter")
+    ? "/portal/teacher"
+    : permissions.includes("dashboard.view")
     ? "/admin/dashboard"
     : permissions.includes("roles.manage")
         ? "/admin/users/overview"
@@ -931,8 +938,62 @@ export function AdminShell({
     </aside>
   );
 
-  return (
-    <div className="school-ui-shell admin-shell-root min-h-dvh bg-[#f6f7f9]">
+  if (isTeacherPortalUser) {
+    return (
+      <TeacherPortalShell
+        schoolName={schoolName}
+        schoolLogoUrl={schoolLogoUrl}
+        schoolAddress={schoolAddress}
+        schoolPhone={schoolPhone}
+        schoolEmail={schoolEmail}
+        teacherName={userName}
+        schoolChoices={schoolChoices}
+        currentSchoolPublicId={activeSchoolPublicId}
+        permissions={permissions}
+        linkedStaffMember={linkedStaffMember}
+        homeHref={homeHref}
+      >
+        <>
+          <AdminPrintHeader
+            schoolName={schoolName}
+            schoolAddress={schoolAddress}
+            schoolPhone={schoolPhone}
+            schoolEmail={schoolEmail}
+            schoolLogo={schoolLogo}
+            schoolMonogram={schoolMonogram}
+          />
+          {children}
+          <AdminPrintFooter
+            schoolName={schoolName}
+            schoolAddress={schoolAddress}
+            schoolPhone={schoolPhone}
+            schoolEmail={schoolEmail}
+            schoolLogo={schoolLogo}
+            schoolMonogram={schoolMonogram}
+          />
+        </>
+      </TeacherPortalShell>
+    );
+  }
+
+  type AdminPrintIdentityProps = {
+    schoolName: string;
+    schoolAddress: string | null;
+    schoolPhone: string | null;
+    schoolEmail: string | null;
+    schoolLogo: string | null;
+    schoolMonogram: string;
+  };
+
+  function AdminPrintHeader({
+    schoolName,
+    schoolAddress,
+    schoolPhone,
+    schoolEmail,
+    schoolLogo,
+    schoolMonogram,
+  }: AdminPrintIdentityProps) {
+    return (
       <header className="admin-print-header" aria-label={`${schoolName} letterhead`}>
         <div className="admin-print-crest" aria-hidden="true">
           {schoolLogo
@@ -951,6 +1012,43 @@ export function AdminShell({
         </div>
         <div className="admin-print-seal" aria-hidden="true">SCHOOL</div>
       </header>
+    );
+  }
+
+  function AdminPrintFooter({
+    schoolName,
+    schoolAddress,
+    schoolPhone,
+    schoolEmail,
+    schoolLogo,
+    schoolMonogram,
+  }: AdminPrintIdentityProps) {
+    return (
+      <footer className="admin-print-footer">
+        <span className="admin-print-footer-crest" aria-hidden="true">
+          {schoolLogo
+            ? <Image src={schoolLogo} unoptimized width={24} height={24} alt="" className="h-full w-full object-contain" />
+            : schoolMonogram}
+        </span>
+        <span className="admin-print-footer-contact">
+          <strong>{schoolName}</strong>
+          <span>{[schoolAddress, schoolPhone, schoolEmail].filter(Boolean).join("  •  ") || "School contact details not configured"}</span>
+        </span>
+        <span className="admin-print-footer-note">Official school record<br />Handle confidentially</span>
+      </footer>
+    );
+  }
+
+  return (
+    <div className="school-ui-shell admin-shell-root min-h-dvh bg-[#f6f7f9]">
+      <AdminPrintHeader
+        schoolName={schoolName}
+        schoolAddress={schoolAddress}
+        schoolPhone={schoolPhone}
+        schoolEmail={schoolEmail}
+        schoolLogo={schoolLogo}
+        schoolMonogram={schoolMonogram}
+      />
       <div
         id="admin-left-sidebar"
         className={cn(
@@ -1331,18 +1429,14 @@ export function AdminShell({
         </button>
       </aside>}
       </div>
-      <footer className="admin-print-footer">
-        <span className="admin-print-footer-crest" aria-hidden="true">
-          {schoolLogo
-            ? <Image src={schoolLogo} unoptimized width={24} height={24} alt="" className="h-full w-full object-contain" />
-            : schoolMonogram}
-        </span>
-        <span className="admin-print-footer-contact">
-          <strong>{schoolName}</strong>
-          <span>{[schoolAddress, schoolPhone, schoolEmail].filter(Boolean).join("  •  ") || "School contact details not configured"}</span>
-        </span>
-        <span className="admin-print-footer-note">Official school record<br />Handle confidentially</span>
-      </footer>
+      <AdminPrintFooter
+        schoolName={schoolName}
+        schoolAddress={schoolAddress}
+        schoolPhone={schoolPhone}
+        schoolEmail={schoolEmail}
+        schoolLogo={schoolLogo}
+        schoolMonogram={schoolMonogram}
+      />
     </div>
   );
 }
