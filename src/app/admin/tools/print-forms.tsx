@@ -122,6 +122,7 @@ export function PrintSettingsForm({
     reportCardTemplate: ReportCardTemplate;
     marginMm: number;
     showSchoolLogo: boolean;
+    footerText: string;
   };
 }) {
   const [state, formAction, pending] = useActionState(savePrintSettings, initialState);
@@ -174,6 +175,20 @@ export function PrintSettingsForm({
           Include school logo on printouts
         </label>
       </div>
+      <label className="block text-sm font-medium text-slate-700">
+        Footer content
+        <textarea
+          name="footerText"
+          rows={3}
+          maxLength={500}
+          defaultValue={settings.footerText}
+          placeholder="Leave blank to use the standard school footer."
+          className="mt-1 min-h-24 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800"
+        />
+        <span className="mt-1 block text-xs font-normal text-slate-500">
+          Plain text added at the end of admin printouts. Maximum 500 characters; blank uses the standard school name and date.
+        </span>
+      </label>
       <ActionFeedback state={state} />
       <button type="submit" disabled={pending}
         className="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-violet-800 disabled:opacity-60">
@@ -236,6 +251,7 @@ export function PrintFormatForm({
     marginMm: number;
     headingId: number | null;
     showSchoolLogo: boolean;
+    footerText: string | null;
   };
   headings: Array<{ id: number; title: string }>;
 }) {
@@ -283,6 +299,20 @@ export function PrintFormatForm({
           </select>
         </label>
       </div>
+      <label className="block text-sm font-medium text-slate-700">
+        Footer content override (optional)
+        <textarea
+          name="footerText"
+          rows={3}
+          maxLength={500}
+          defaultValue={format?.footerText ?? ""}
+          placeholder="Use the school default footer."
+          className="mt-1 min-h-24 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800"
+        />
+        <span className="mt-1 block text-xs font-normal text-slate-500">
+          Leave blank to use the school-wide footer content.
+        </span>
+      </label>
       <label className="flex items-center gap-3 text-sm font-medium text-slate-700">
         <input name="showSchoolLogo" type="checkbox" defaultChecked={format?.showSchoolLogo ?? true} className="h-4 w-4 accent-violet-700" />
         Include school logo

@@ -70,6 +70,7 @@ export async function printCurrentPage(options: PrintOptions = {}) {
       orientation: "portrait" as const,
       marginMm: 12,
       showSchoolLogo: true,
+      footerText: null,
       heading: null,
     };
   const pageSize = options.pageSize ?? preferences.pageSize;
@@ -199,16 +200,22 @@ export async function printCurrentPage(options: PrintOptions = {}) {
   const printFooter = pageSize === "ID-1" ? null : document.createElement("footer");
   if (printFooter) {
     printFooter.className = "print-document-footer";
-    const printIdentity = document.createElement("span");
-    const schoolName = printHeader?.querySelector(".admin-print-identity h1")?.textContent?.trim()
-      ?? target.querySelector<HTMLElement>(".school-print-letterhead h1, .exam-report-school-name, .academic-progress-school p")?.textContent?.trim();
-    printIdentity.textContent = schoolName || "SchoolOS";
-    const generatedAt = document.createElement("span");
-    generatedAt.textContent = `Official school record - ${new Intl.DateTimeFormat("en", {
-      dateStyle: "medium",
-      timeStyle: "short",
-    }).format(new Date())}`;
-    printFooter.append(printIdentity, generatedAt);
+    if (preferences.footerText?.trim()) {
+      const content = document.createElement("span");
+      content.textContent = preferences.footerText.trim();
+      printFooter.append(content);
+    } else {
+      const printIdentity = document.createElement("span");
+      const schoolName = printHeader?.querySelector(".admin-print-identity h1")?.textContent?.trim()
+        ?? target.querySelector<HTMLElement>(".school-print-letterhead h1, .exam-report-school-name, .academic-progress-school p")?.textContent?.trim();
+      printIdentity.textContent = schoolName || "SchoolOS";
+      const generatedAt = document.createElement("span");
+      generatedAt.textContent = `Official school record - ${new Intl.DateTimeFormat("en", {
+        dateStyle: "medium",
+        timeStyle: "short",
+      }).format(new Date())}`;
+      printFooter.append(printIdentity, generatedAt);
+    }
     target.append(printFooter);
   }
   const retainedRoots = [target];

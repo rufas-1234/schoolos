@@ -15,6 +15,7 @@ describe("tools policy", () => {
         orientation: "portrait",
         marginMm: 12,
         showSchoolLogo: true,
+        footerText: "School-wide footer",
         heading: { title: "School", subtitle: "Official documents" },
       },
       formats: [{
@@ -23,6 +24,7 @@ describe("tools policy", () => {
         orientation: "landscape",
         marginMm: 8,
         showSchoolLogo: false,
+        footerText: "Receipt-specific footer",
         heading: null,
       }],
     });
@@ -32,9 +34,35 @@ describe("tools policy", () => {
       orientation: "landscape",
       marginMm: 8,
       showSchoolLogo: false,
+      footerText: "Receipt-specific footer",
       heading: { title: "School", subtitle: "Official documents" },
     });
     expect(resolvePrintPreferences(config, "fee-structure").pageSize).toBe("A4");
+    expect(resolvePrintPreferences(config, "fee-structure").footerText).toBe("School-wide footer");
+  });
+
+  it("inherits the school footer when a document format has no override", () => {
+    const config = printRuntimeConfigSchema.parse({
+      defaults: {
+        pageSize: "A4",
+        orientation: "portrait",
+        marginMm: 12,
+        showSchoolLogo: true,
+        footerText: "School-wide footer",
+        heading: null,
+      },
+      formats: [{
+        documentType: "fee-structure",
+        pageSize: "A4",
+        orientation: "portrait",
+        marginMm: 12,
+        showSchoolLogo: true,
+        footerText: null,
+        heading: null,
+      }],
+    });
+
+    expect(resolvePrintPreferences(config, "fee-structure").footerText).toBe("School-wide footer");
   });
 
   it("quotes CSV values and neutralizes spreadsheet formulas", () => {

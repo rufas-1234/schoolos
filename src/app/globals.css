@@ -1733,16 +1733,16 @@ h6 {
 }
 
 .academic-progress-position-banner span {
-  font-size: 0.76rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .academic-progress-position-banner strong {
-  font-size: 1.65rem;
-  font-weight: 900;
-  line-height: 1;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 .academic-progress-performance-description {
@@ -2295,6 +2295,12 @@ h6 {
   body.print-target-active [data-print-target] .print-document-footer > span:last-child {
     flex: 0 0 auto;
     text-align: right;
+  }
+
+  body.print-target-active [data-print-target] .print-document-footer > span:only-child {
+    flex: 1 1 auto;
+    text-align: left;
+    white-space: pre-wrap;
   }
 
   body.print-target-active [data-print-structure] {
@@ -4143,6 +4149,10 @@ h6 {
     align-items: start !important;
   }
 
+  body.print-exam-report .annual-progress-card .academic-progress-overview {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
   body.print-exam-report[data-print-page-size="A4"][data-print-orientation="landscape"] .academic-progress-support {
     display: grid !important;
     min-width: 0;
@@ -4231,11 +4241,12 @@ h6 {
   }
 
   body.print-exam-report[data-print-page-size="A4"] .academic-progress-position-banner span {
-    font-size: 8pt !important;
+    font-size: 7pt !important;
   }
 
   body.print-exam-report[data-print-page-size="A4"] .academic-progress-position-banner strong {
-    font-size: 16pt !important;
+    font-size: 8.5pt !important;
+    font-weight: 700 !important;
   }
 
   body.print-exam-report[data-print-page-size="A4"] .academic-progress-performance-description {
