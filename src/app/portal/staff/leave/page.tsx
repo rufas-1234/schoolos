@@ -2,6 +2,9 @@ import { and, asc, count, desc, eq, inArray, sum } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { CalendarDays, Check, Clock3, X } from "lucide-react";
 import { PortalShell } from "@/components/portal-shell";
+import { TeacherPortalShell } from "@/app/portal/teacher/teacher-portal-shell";
+import { getTeacherPortalAccess } from "@/app/portal/teacher/teacher-portal-access";
+import { getTeacherPortalHomeHref } from "@/app/portal/teacher/teacher-portal-navigation";
 import { db } from "@/db";
 import { staffLeaveBalances, staffLeaveRequests, staffLeaveTypes, staffMembers } from "@/db/schema";
 import { requireSchoolMember } from "@/lib/access-control";
@@ -100,23 +103,12 @@ export default async function MyStaffLeavePage() {
     leaveTypesById.set(balance.leaveTypeId, option);
   }
   const leaveTypes = [...leaveTypesById.values()];
+  const portalAccess = await getTeacherPortalAccess(context.schoolId, context.membershipId);
 
-  return (
-    <PortalShell
-      schoolName={context.schoolName}
-      schoolLogoUrl={context.schoolLogoUrl}
-      schoolAddress={context.schoolAddress}
-      schoolPhone={context.schoolPhone}
-      schoolEmail={context.schoolEmail}
-      userName={`${staff.firstName} ${staff.lastName}`}
-      portalLabel="Staff workspace"
-      navigation={[{ href: "/portal/staff/leave", label: "My leave", icon: "calendar" }]}
-      schoolChoices={context.schoolChoices}
-      currentSchoolPublicId={context.schoolPublicId}
-    >
-      <main className="space-y-6 p-4 sm:p-6 lg:p-8">
-        <header className="rounded-3xl border border-violet-100 bg-gradient-to-br from-white to-violet-50/80 p-6 shadow-sm sm:p-8">
-          <p className="text-sm font-semibold text-violet-700">Staff workspace{staff.employeeCode ? ` · ${staff.employeeCode}` : ""}</p>
+  const content = (
+    <main className="space-y-6 p-4 sm:p-6 lg:p-8">
+        <header className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+          <p className="text-sm font-semibold text-slate-600">Staff workspace{staff.employeeCode ? ` · ${staff.employeeCode}` : ""}</p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900">My leave</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Apply for leave and check your entitlements and request decisions.</p>
         </header>
@@ -177,14 +169,50 @@ export default async function MyStaffLeavePage() {
             </li>)}
           </ul> : <p className="p-7 text-center text-sm text-slate-500">You have not submitted a leave request yet.</p>}
         </section>
-      </main>
+    </main>
+  );
+
+  if (portalAccess.isTeacher) {
+    return (
+      <TeacherPortalShell
+        schoolName={context.schoolName}
+        schoolLogoUrl={context.schoolLogoUrl}
+        schoolAddress={context.schoolAddress}
+        schoolPhone={context.schoolPhone}
+        schoolEmail={context.schoolEmail}
+        teacherName={`${staff.firstName} ${staff.lastName}`}
+        schoolChoices={context.schoolChoices}
+        currentSchoolPublicId={context.schoolPublicId}
+        permissions={portalAccess.permissions}
+        linkedStaffMember
+        homeHref={getTeacherPortalHomeHref(portalAccess.permissions)}
+      >
+        {content}
+      </TeacherPortalShell>
+    );
+  }
+
+  return (
+    <PortalShell
+      schoolName={context.schoolName}
+      schoolLogoUrl={context.schoolLogoUrl}
+      schoolAddress={context.schoolAddress}
+      schoolPhone={context.schoolPhone}
+      schoolEmail={context.schoolEmail}
+      userName={`${staff.firstName} ${staff.lastName}`}
+      portalLabel="Staff workspace"
+      navigation={[{ href: "/portal/staff/leave", label: "My leave", icon: "calendar" }]}
+      schoolChoices={context.schoolChoices}
+      currentSchoolPublicId={context.schoolPublicId}
+    >
+      {content}
     </PortalShell>
   );
 }
 
 function SummaryCard({ label, value, icon }: { label: string; value: string; icon: React.ReactNode }) {
   return <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-    <div className="flex items-center justify-between gap-3 text-sm font-medium text-slate-600"><span>{label}</span><span className="text-violet-700">{icon}</span></div>
+    <div className="flex items-center justify-between gap-3 text-sm font-medium text-slate-600"><span>{label}</span><span className="text-slate-700">{icon}</span></div>
     <p className="mt-3 text-2xl font-bold tabular-nums text-slate-950">{value}</p>
   </article>;
 }

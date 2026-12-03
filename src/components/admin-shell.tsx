@@ -48,6 +48,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { schoolLogoSource } from "@/lib/school-logo";
 import { selectSchool } from "@/app/select-school/actions";
 import { TeacherPortalShell } from "@/app/portal/teacher/teacher-portal-shell";
+import { getTeacherPortalHomeHref } from "@/app/portal/teacher/teacher-portal-navigation";
 
 type NavigationChild = {
   id: string;
@@ -579,31 +580,7 @@ export function AdminShell({
   const isTeacherPortalUser = roleNames.some((roleName) =>
     roleName.trim().toLocaleLowerCase() === "teacher",
   );
-  const homeHref = isTeacherPortalUser && permissions.includes("results.enter")
-    ? "/portal/teacher"
-    : permissions.includes("dashboard.view")
-    ? "/admin/dashboard"
-    : permissions.includes("roles.manage")
-        ? "/admin/users/overview"
-      : permissions.includes("school.settings.manage")
-        ? "/admin/settings"
-      : permissions.includes("results.enter")
-        ? "/portal/teacher"
-      : permissions.includes("examinations.create") || permissions.includes("results.publish")
-        ? "/admin/examinations"
-      : permissions.includes("staff.manage")
-        ? "/admin/hr"
-      : permissions.includes("inventory.manage")
-        ? "/admin/inventory"
-      : permissions.includes("accounts.manage") || permissions.includes("fees.manage") || permissions.includes("payments.record")
-        ? "/admin/finance"
-      : permissions.includes("dormitories.manage")
-        ? "/portal/dormitories"
-      : permissions.includes("library.manage")
-        ? "/portal/library"
-      : permissions.includes("students.view")
-        ? "/admin/students"
-        : "/unauthorized";
+  const homeHref = getTeacherPortalHomeHref(permissions, isTeacherPortalUser);
   const schoolMonogram =
     schoolName
       .split(/\s+/)

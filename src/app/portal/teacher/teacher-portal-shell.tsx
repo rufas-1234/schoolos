@@ -1,7 +1,10 @@
 "use client";
 
 import { PortalShell } from "@/components/portal-shell";
-import { buildTeacherPortalNavigation } from "./teacher-portal-navigation";
+import {
+  buildTeacherPortalMobileNavigation,
+  buildTeacherPortalNavigation,
+} from "./teacher-portal-navigation";
 
 export function TeacherPortalShell({
   children,
@@ -40,6 +43,8 @@ export function TeacherPortalShell({
       userName={teacherName}
       portalLabel="Teacher Portal"
       navigation={buildTeacherPortalNavigation(permissions, homeHref, linkedStaffMember)}
+      mobileNavigation={buildTeacherPortalMobileNavigation(permissions, homeHref)}
+      systemWorkspace
       searchScope="teaching"
       schoolChoices={schoolChoices}
       currentSchoolPublicId={currentSchoolPublicId}

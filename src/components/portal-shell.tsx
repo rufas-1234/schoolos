@@ -4,7 +4,22 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { CalendarDays, CircleHelp, GraduationCap, KeyRound, LayoutDashboard, LogOut, Megaphone, Menu, UsersRound, X, type LucideIcon } from "lucide-react";
+import {
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  CircleHelp,
+  GraduationCap,
+  KeyRound,
+  LayoutDashboard,
+  LogOut,
+  Megaphone,
+  Menu,
+  Search,
+  UsersRound,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { setSelectedAcademicYear } from "@/app/admin/academic-year-actions";
 import { selectSchool } from "@/app/select-school/actions";
@@ -37,6 +52,8 @@ export function PortalShell({
   userName,
   portalLabel,
   navigation,
+  mobileNavigation,
+  systemWorkspace = false,
   searchScope,
   academicYears,
   selectedAcademicYearId,
@@ -52,6 +69,8 @@ export function PortalShell({
   userName: string;
   portalLabel: string;
   navigation: PortalNavigationItem[];
+  mobileNavigation?: PortalNavigationItem[];
+  systemWorkspace?: boolean;
   searchScope?: "teaching" | "student";
   academicYears?: { id: number; name: string }[];
   selectedAcademicYearId?: number | null;
@@ -64,8 +83,18 @@ export function PortalShell({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [signOutError, setSignOutError] = useState("");
   const [activeAnchor, setActiveAnchor] = useState("");
+  const [primarySidebarExpanded, setPrimarySidebarExpanded] = useState(true);
+  const [secondarySidebarExpanded, setSecondarySidebarExpanded] = useState(false);
+  const [secondarySearch, setSecondarySearch] = useState("");
   const logo = schoolLogoSource(schoolLogoUrl);
   const schoolMonogram = schoolName.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]).join("").toUpperCase() || "S";
+
+  const activeNavigationItem = navigation
+    .filter((item) => isNavigationActive(item.href))
+    .sort((left, right) => right.href.split("?")[0].length - left.href.split("?")[0].length)[0];
+  const filteredSecondaryNavigation = navigation.filter((item) =>
+    item.label.toLocaleLowerCase().includes(secondarySearch.trim().toLocaleLowerCase()),
+  );
 
   async function signOut() {
     setSignOutError("");
@@ -86,17 +115,21 @@ export function PortalShell({
     return href.startsWith("#") ? `${pathname}${href}` : href;
   }
 
-  function renderNavigation(mobile = false) {
+  function isNavigationActive(href: string) {
+    const [targetPath, targetQuery] = href.split("?");
+    const targetSection = new URLSearchParams(targetQuery ?? "").get("section");
+    return (pathname === targetPath || pathname.startsWith(`${targetPath}/`)) &&
+      (searchParams.get("section") ?? "overview") === (targetSection ?? "overview");
+  }
+
+  function renderNavigation(mobile = false, compact = false) {
     return <>
       {navigation.map(({ href, label, icon }) => {
       const Icon = typeof icon === "string" ? portalNavigationIcons[icon] : icon;
       const target = navHref(href);
-      const [targetPath, targetQuery] = href.split("?");
-      const targetSection = new URLSearchParams(targetQuery ?? "").get("section");
       const active = href.startsWith("#")
         ? activeAnchor === href
-        : (pathname === targetPath || pathname.startsWith(`${targetPath}/`)) &&
-          (searchParams.get("section") ?? "overview") === (targetSection ?? "overview");
+        : isNavigationActive(href);
       return (
         <Link
           key={href}
@@ -106,15 +139,18 @@ export function PortalShell({
             if (mobile) setMobileMenuOpen(false);
           }}
           aria-current={active ? "page" : undefined}
+          title={compact ? label : undefined}
           className={cn(
-            "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
+            "flex items-center gap-3 py-2.5 text-sm font-medium transition",
+            systemWorkspace ? "rounded-lg" : "rounded-xl",
+            compact ? "justify-center px-0" : "px-3",
             active
-              ? "bg-white text-violet-800 shadow-sm"
-              : "text-slate-700 hover:bg-white/80 hover:text-slate-950",
+              ? systemWorkspace ? "bg-slate-100 text-slate-950" : "bg-white text-violet-800 shadow-sm"
+              : systemWorkspace ? "text-slate-700 hover:bg-slate-50 hover:text-slate-950" : "text-slate-700 hover:bg-white/80 hover:text-slate-950",
           )}
         >
           <Icon size={18} aria-hidden="true" />
-          {label}
+          {!compact && label}
         </Link>
       );
       })}
@@ -125,15 +161,18 @@ export function PortalShell({
           if (mobile) setMobileMenuOpen(false);
         }}
         aria-current={pathname === "/account/security" ? "page" : undefined}
+        title={compact ? "Account & profile" : undefined}
         className={cn(
-          "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
+          "flex items-center gap-3 py-2.5 text-sm font-medium transition",
+          systemWorkspace ? "rounded-lg" : "rounded-xl",
+          compact ? "justify-center px-0" : "px-3",
           pathname === "/account/security"
-            ? "bg-white text-violet-800 shadow-sm"
-            : "text-slate-700 hover:bg-white/80 hover:text-slate-950",
+            ? systemWorkspace ? "bg-slate-100 text-slate-950" : "bg-white text-violet-800 shadow-sm"
+            : systemWorkspace ? "text-slate-700 hover:bg-slate-50 hover:text-slate-950" : "text-slate-700 hover:bg-white/80 hover:text-slate-950",
         )}
       >
         <KeyRound size={18} aria-hidden="true" />
-        Account &amp; profile
+        {!compact && <>Account &amp; profile</>}
       </Link>}
       <Link
         href="/guide"
@@ -142,53 +181,121 @@ export function PortalShell({
           if (mobile) setMobileMenuOpen(false);
         }}
         aria-current={pathname === "/guide" ? "page" : undefined}
+        title={compact ? "User guide" : undefined}
         className={cn(
-          "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
+          "flex items-center gap-3 py-2.5 text-sm font-medium transition",
+          systemWorkspace ? "rounded-lg" : "rounded-xl",
+          compact ? "justify-center px-0" : "px-3",
           pathname === "/guide"
-            ? "bg-white text-violet-800 shadow-sm"
-            : "text-slate-700 hover:bg-white/80 hover:text-slate-950",
+            ? systemWorkspace ? "bg-slate-100 text-slate-950" : "bg-white text-violet-800 shadow-sm"
+            : systemWorkspace ? "text-slate-700 hover:bg-slate-50 hover:text-slate-950" : "text-slate-700 hover:bg-white/80 hover:text-slate-950",
         )}
       >
         <CircleHelp size={18} aria-hidden="true" />
-        User guide
+        {!compact && "User guide"}
       </Link>
     </>;
   }
 
   return (
-    <div className="portal-shell-root min-h-dvh bg-slate-50 text-slate-900 md:grid md:grid-cols-[260px_minmax(0,1fr)]">
-      <aside className="hidden h-dvh flex-col border-r border-slate-200 bg-slate-100 px-5 py-6 md:sticky md:top-0 md:flex">
-        <Link href={navHref(navigation[0]?.href ?? "/")} className="mb-9 flex items-center gap-3 px-1">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white text-violet-800 shadow-sm">
+    <div className={cn(
+      "portal-shell-root min-h-dvh text-slate-900",
+      systemWorkspace ? "teacher-workspace-shell bg-white" : "bg-slate-50 md:grid md:grid-cols-[260px_minmax(0,1fr)]",
+    )}>
+      <aside className={cn(
+        "portal-primary-sidebar hidden h-dvh flex-col border-r border-slate-200 py-6",
+        systemWorkspace
+          ? cn(
+            "print:hidden fixed inset-y-0 left-0 z-30 overflow-hidden bg-white transition-[width,padding] duration-200 motion-reduce:transition-none lg:flex",
+            primarySidebarExpanded ? "w-[260px] px-4" : "w-[68px] items-center px-2",
+          )
+          : "bg-slate-100 px-5 md:sticky md:top-0 md:flex",
+      )}>
+        <Link
+          href={navHref(navigation[0]?.href ?? "/")}
+          title={!primarySidebarExpanded && systemWorkspace ? schoolName : undefined}
+          className={cn(
+            "flex items-center gap-3 px-1",
+            systemWorkspace ? "mb-5" : "mb-9",
+            systemWorkspace && !primarySidebarExpanded && "justify-center",
+          )}
+        >
+          <span className={cn(
+            "flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden bg-white",
+            systemWorkspace ? "rounded-xl" : "rounded-2xl",
+            systemWorkspace ? "border border-slate-200 text-slate-900" : "text-violet-800 shadow-sm",
+          )}>
             {logo
               ? <Image src={logo} unoptimized width={44} height={44} alt={`${schoolName} logo`} className="h-full w-full object-contain" />
               : <GraduationCap size={24} aria-hidden="true" />}
           </span>
-          <span className="min-w-0">
+          <span className={cn("min-w-0", systemWorkspace && !primarySidebarExpanded && "hidden")}>
             <span className="block truncate text-sm font-bold text-slate-950">{schoolName}</span>
             <span className="mt-0.5 block text-xs text-slate-600">{portalLabel}</span>
           </span>
         </Link>
-        <p className="mb-3 px-3 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">
-          Workspace
-        </p>
-        <nav aria-label={`${portalLabel} navigation`} className="min-h-0 flex-1 space-y-1 overflow-y-auto">
-          {renderNavigation()}
+        {systemWorkspace && (
+          <button
+            type="button"
+            title={primarySidebarExpanded ? "Collapse left sidebar" : "Expand left sidebar"}
+            aria-label={primarySidebarExpanded ? "Collapse left sidebar" : "Expand left sidebar"}
+            aria-controls="portal-primary-navigation"
+            aria-expanded={primarySidebarExpanded}
+            onClick={() => {
+              const next = !primarySidebarExpanded;
+              setPrimarySidebarExpanded(next);
+            }}
+            className={cn(
+              "mb-3 flex h-9 items-center rounded-md text-slate-600 transition hover:bg-slate-100",
+              primarySidebarExpanded ? "w-full justify-between px-3" : "w-9 justify-center",
+            )}
+          >
+            {primarySidebarExpanded && <span className="text-sm font-medium">Collapse sidebar</span>}
+            {primarySidebarExpanded ? <ChevronLeft size={17} /> : <ChevronRight size={17} />}
+          </button>
+        )}
+        {(!systemWorkspace || primarySidebarExpanded) && (
+          <p className="mb-3 px-3 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">
+            Workspace
+          </p>
+        )}
+        <nav
+          id="portal-primary-navigation"
+          aria-label={`${portalLabel} navigation`}
+          className={cn("min-h-0 flex-1 space-y-1 overflow-y-auto", systemWorkspace ? "w-full" : "")}
+        >
+          {renderNavigation(false, systemWorkspace && !primarySidebarExpanded)}
         </nav>
-        <div className="mt-5 border-t border-slate-200 pt-4">
-          <p className="truncate px-3 text-sm font-semibold text-slate-900">{userName}</p>
+        <div className={cn(
+          "mt-5 border-t border-slate-200 pt-4",
+          systemWorkspace && !primarySidebarExpanded && "flex flex-col items-center",
+        )}>
+          {(!systemWorkspace || primarySidebarExpanded) && <p className="truncate px-3 text-sm font-semibold text-slate-900">{userName}</p>}
           <button
             type="button"
             onClick={signOut}
-            className="mt-3 inline-flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-white/80"
+            title={systemWorkspace && !primarySidebarExpanded ? "Sign out" : undefined}
+            className={cn(
+              "mt-3 inline-flex w-full items-center gap-3 rounded-lg py-2.5 text-sm font-medium text-slate-700 transition",
+              systemWorkspace ? "hover:bg-slate-50" : "hover:bg-white/80",
+              systemWorkspace && !primarySidebarExpanded && "w-9 justify-center px-0",
+              (!systemWorkspace || primarySidebarExpanded) && "px-3",
+            )}
           >
             <LogOut size={18} aria-hidden="true" />
-            Sign out
+            {(!systemWorkspace || primarySidebarExpanded) && "Sign out"}
           </button>
         </div>
       </aside>
 
-      <div className="portal-shell-content min-w-0">
+      <div className={cn(
+        "portal-shell-content min-w-0",
+        systemWorkspace && cn(
+          primarySidebarExpanded ? "lg:pl-[260px]" : "lg:pl-[68px]",
+          secondarySidebarExpanded ? "2xl:pr-[260px]" : "2xl:pr-[68px]",
+          "pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-0 print:pl-0 print:pr-0 print:pb-0",
+        ),
+      )}>
         <header className="sticky top-0 z-30 border-b border-slate-200 bg-white text-slate-950 print:hidden">
           <div className="flex min-h-[4.5rem] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
@@ -197,17 +304,23 @@ export function PortalShell({
                 aria-label={mobileMenuOpen ? "Close navigation" : "Open navigation"}
                 aria-expanded={mobileMenuOpen}
                 onClick={() => setMobileMenuOpen((open) => !open)}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 md:hidden"
+                className={cn(
+                  "inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50",
+                  systemWorkspace ? "lg:hidden" : "md:hidden",
+                )}
               >
                 {mobileMenuOpen ? <X size={19} /> : <Menu size={19} />}
               </button>
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white text-violet-800 md:hidden">
+              <span className={cn(
+                "flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white",
+                systemWorkspace ? "text-slate-900 lg:hidden" : "text-violet-800 md:hidden",
+              )}>
                 {logo
                   ? <Image src={logo} unoptimized width={36} height={36} alt={`${schoolName} logo`} className="h-full w-full object-contain" />
                   : <GraduationCap size={20} aria-hidden="true" />}
               </span>
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-violet-800">{portalLabel}</p>
+                <p className={cn("truncate text-sm font-semibold", systemWorkspace ? "text-slate-900" : "text-violet-800")}>{portalLabel}</p>
                 <p className="hidden truncate text-xs text-slate-500 sm:block">{schoolName}</p>
               </div>
             </div>
@@ -227,7 +340,10 @@ export function PortalShell({
                     title="Switch school workspace"
                     defaultValue={currentSchoolPublicId}
                     onChange={(event) => event.currentTarget.form?.requestSubmit()}
-                    className="h-9 max-w-[34vw] rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 outline-none focus:border-violet-400 sm:max-w-52 sm:px-3 sm:text-sm"
+                    className={cn(
+                      "h-9 max-w-[34vw] rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 outline-none sm:max-w-52 sm:px-3 sm:text-sm",
+                      systemWorkspace ? "focus:border-slate-500" : "focus:border-violet-400",
+                    )}
                   >
                     {schoolChoices.map((choice) => (
                       <option key={choice.schoolPublicId} value={choice.schoolPublicId}>
@@ -249,7 +365,10 @@ export function PortalShell({
                     defaultValue={selectedAcademicYearId == null ? "" : String(selectedAcademicYearId)}
                     disabled={academicYears.length === 0}
                     onChange={(event) => event.currentTarget.form?.requestSubmit()}
-                    className="h-9 w-32 max-w-[34vw] appearance-none rounded-lg border border-slate-200 bg-white px-2 pr-7 text-xs font-medium text-slate-700 outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100 disabled:text-slate-400 sm:w-40 sm:max-w-none sm:px-3 sm:text-sm"
+                    className={cn(
+                      "h-9 w-32 max-w-[34vw] appearance-none rounded-lg border border-slate-200 bg-white px-2 pr-7 text-xs font-medium text-slate-700 outline-none transition disabled:text-slate-400 sm:w-40 sm:max-w-none sm:px-3 sm:text-sm",
+                      systemWorkspace ? "focus:border-slate-500 focus:ring-2 focus:ring-slate-100" : "focus:border-violet-400 focus:ring-2 focus:ring-violet-100",
+                    )}
                   >
                     {academicYears.map((year) => (
                       <option key={year.id} value={year.id}>{year.name}</option>
@@ -270,7 +389,10 @@ export function PortalShell({
               <button
                 type="button"
                 onClick={signOut}
-                className="hidden items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 sm:inline-flex md:hidden"
+                className={cn(
+                  "hidden items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 sm:inline-flex",
+                  systemWorkspace ? "lg:hidden" : "md:hidden",
+                )}
               >
                 <LogOut size={16} aria-hidden="true" />
                 Sign out
@@ -282,8 +404,59 @@ export function PortalShell({
               <WorkspaceQuickSearch scope={searchScope} instanceId="portal-search-mobile" />
             </div>
           )}
-          {mobileMenuOpen && (
-            <div className="max-h-[calc(100dvh-4.5rem)] overflow-y-auto border-t border-slate-200 bg-white px-4 py-4 md:hidden">
+          {mobileMenuOpen && systemWorkspace && (
+            <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label={`${portalLabel} navigation`}>
+              <button
+                type="button"
+                aria-label="Close navigation"
+                onClick={() => setMobileMenuOpen(false)}
+                className="absolute inset-0 bg-slate-950/30"
+              />
+              <aside className="relative flex h-dvh w-[min(300px,86vw)] flex-col border-r border-slate-200 bg-white px-4 py-5 shadow-xl">
+                <div className="mb-5 flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900">
+                      {logo
+                        ? <Image src={logo} unoptimized width={40} height={40} alt={`${schoolName} logo`} className="h-full w-full object-contain" />
+                        : <GraduationCap size={22} aria-hidden="true" />}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold text-slate-950">{schoolName}</span>
+                      <span className="block text-xs text-slate-500">{portalLabel}</span>
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Close navigation"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
+                <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Workspace</p>
+                <nav aria-label={`${portalLabel} navigation`} className="min-h-0 flex-1 space-y-1 overflow-y-auto">
+                  {renderNavigation(true)}
+                </nav>
+                <div className="border-t border-slate-200 pt-3">
+                  <p className="truncate px-3 text-sm font-semibold text-slate-900">{userName}</p>
+                  <button
+                    type="button"
+                    onClick={signOut}
+                    className="mt-2 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    <LogOut size={18} aria-hidden="true" />
+                    Sign out
+                  </button>
+                </div>
+              </aside>
+            </div>
+          )}
+          {mobileMenuOpen && !systemWorkspace && (
+            <div className={cn(
+              "max-h-[calc(100dvh-4.5rem)] overflow-y-auto border-t border-slate-200 bg-white px-4 py-4",
+              "md:hidden",
+            )}>
               <nav aria-label={`${portalLabel} navigation`} className="space-y-1">
                 {renderNavigation(true)}
               </nav>
@@ -330,6 +503,111 @@ export function PortalShell({
           <span className="admin-print-footer-note">Official school record<br />Handle confidentially</span>
         </footer>
       </div>
+      {systemWorkspace && (
+        <aside
+          id="portal-secondary-sidebar"
+          className={cn(
+            "portal-secondary-sidebar print:hidden fixed inset-y-0 right-0 z-20 hidden overflow-hidden border-l border-slate-200 bg-white transition-[width] duration-200 motion-reduce:transition-none 2xl:block",
+            secondarySidebarExpanded ? "w-[260px]" : "w-[68px]",
+          )}
+        >
+          {secondarySidebarExpanded ? (
+            <div className="flex h-full flex-col px-4 pb-5 pt-6">
+              <div className="mb-4 flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="truncate text-sm font-semibold text-slate-900">
+                    {activeNavigationItem ? `${activeNavigationItem.label} pages` : "Workspace pages"}
+                  </h2>
+                  <p className="mt-1 text-xs text-slate-500">Your available portal sections</p>
+                </div>
+                <button
+                  type="button"
+                  title="Collapse right sidebar"
+                  aria-label="Collapse right sidebar"
+                  aria-controls="portal-secondary-sidebar"
+                  aria-expanded={secondarySidebarExpanded}
+                  onClick={() => setSecondarySidebarExpanded(false)}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100"
+                >
+                  <ChevronRight size={17} />
+                </button>
+              </div>
+              <label className="relative mb-4 block">
+                <span className="sr-only">Search workspace pages</span>
+                <Search aria-hidden="true" size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="search"
+                  value={secondarySearch}
+                  onChange={(event) => setSecondarySearch(event.target.value)}
+                  placeholder="Search pages..."
+                  className="h-9 w-full rounded-md border border-slate-300 bg-white pl-9 pr-3 text-[13px] text-slate-800 outline-none placeholder:text-slate-500 focus:border-slate-500 focus:ring-2 focus:ring-slate-100"
+                />
+              </label>
+              <nav aria-label="Workspace pages" className="min-h-0 flex-1 space-y-1 overflow-y-auto">
+                {filteredSecondaryNavigation.map(({ href, label, icon }) => {
+                  const Icon = typeof icon === "string" ? portalNavigationIcons[icon] : icon;
+                  const active = isNavigationActive(href);
+                  return (
+                    <Link
+                      key={href}
+                      href={navHref(href)}
+                      onClick={() => setActiveAnchor("")}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "flex items-center gap-2 rounded-md px-2 py-2 text-sm transition",
+                        active ? "bg-slate-100 font-semibold text-slate-950" : "text-slate-700 hover:bg-slate-50",
+                      )}
+                    >
+                      <Icon size={16} aria-hidden="true" />
+                      <span className="truncate">{label}</span>
+                    </Link>
+                  );
+                })}
+                {!filteredSecondaryNavigation.length && <p className="px-2 py-3 text-xs text-slate-500">No matching pages.</p>}
+              </nav>
+            </div>
+          ) : (
+            <div className="flex h-full justify-center pt-6">
+              <button
+                type="button"
+                title="Expand right sidebar"
+                aria-label="Expand right sidebar"
+                aria-controls="portal-secondary-sidebar"
+                aria-expanded={secondarySidebarExpanded}
+                onClick={() => setSecondarySidebarExpanded(true)}
+                className="flex h-9 w-9 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100"
+              >
+                <ChevronLeft size={18} />
+              </button>
+            </div>
+          )}
+        </aside>
+      )}
+      {systemWorkspace && mobileNavigation && (
+        <nav
+          aria-label="Teacher quick navigation"
+          className="teacher-mobile-bottom-navigation print:hidden fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-[35] flex items-stretch justify-around rounded-2xl border border-slate-200 bg-white px-2 py-1.5 shadow-lg lg:hidden"
+        >
+          {mobileNavigation.map(({ href, label, icon }) => {
+            const Icon = typeof icon === "string" ? portalNavigationIcons[icon] : icon;
+            const active = isNavigationActive(href);
+            return (
+              <Link
+                key={label}
+                href={href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-semibold leading-tight",
+                  active ? "text-slate-950" : "text-slate-500 hover:text-slate-900",
+                )}
+              >
+                <Icon size={21} strokeWidth={active ? 2.4 : 1.9} aria-hidden="true" />
+                <span className="max-w-full truncate">{label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      )}
     </div>
   );
 }

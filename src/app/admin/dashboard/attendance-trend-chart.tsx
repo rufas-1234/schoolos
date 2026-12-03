@@ -16,6 +16,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { cn } from "@/lib/utils";
 
 export type AttendanceTrendPoint = {
   day: string;
@@ -32,14 +33,20 @@ const chartConfig = {
   excused: { label: "Excused", color: "#3d9b7a" },
 } satisfies ChartConfig;
 
-export function AttendanceTrendChart({ data }: { data: AttendanceTrendPoint[] }) {
+export function AttendanceTrendChart({
+  data,
+  className,
+}: {
+  data: AttendanceTrendPoint[];
+  className?: string;
+}) {
   const hasAttendance = data.some(
     (day) => day.present + day.absent + day.late + day.excused > 0,
   );
 
   if (!hasAttendance) {
     return (
-      <div className="flex h-64 flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-5 text-center">
+      <div className={cn("flex h-64 flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-white px-5 text-center", className)}>
         <span className="mb-3 flex size-10 items-center justify-center rounded-xl bg-white text-violet-600 shadow-sm">
           <Activity size={18} aria-hidden="true" />
         </span>
@@ -54,7 +61,7 @@ export function AttendanceTrendChart({ data }: { data: AttendanceTrendPoint[] })
   return (
     <ChartContainer
       config={chartConfig}
-      className="h-64 w-full aspect-auto"
+      className={cn("h-64 w-full aspect-auto", className)}
       role="img"
       aria-label="Student attendance counts by status over the last seven days"
     >

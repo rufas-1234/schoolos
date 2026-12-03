@@ -21,6 +21,26 @@ import {
 } from "lucide-react";
 import type { PortalNavigationItem } from "@/components/portal-shell";
 
+export function getTeacherPortalHomeHref(
+  permissions: readonly string[],
+  isTeacherPortalUser = true,
+): string {
+  const hasPermission = (...keys: string[]) => keys.some((key) => permissions.includes(key));
+  if (isTeacherPortalUser && hasPermission("results.enter")) return "/portal/teacher";
+  if (hasPermission("dashboard.view")) return "/admin/dashboard";
+  if (hasPermission("roles.manage")) return "/admin/users/overview";
+  if (hasPermission("school.settings.manage")) return "/admin/settings";
+  if (hasPermission("results.enter")) return "/portal/teacher";
+  if (hasPermission("examinations.create", "results.publish")) return "/admin/examinations";
+  if (hasPermission("staff.manage")) return "/admin/hr";
+  if (hasPermission("inventory.manage")) return "/admin/inventory";
+  if (hasPermission("accounts.manage", "fees.manage", "payments.record")) return "/admin/finance";
+  if (hasPermission("dormitories.manage")) return "/portal/dormitories";
+  if (hasPermission("library.manage")) return "/portal/library";
+  if (hasPermission("students.view")) return "/admin/students";
+  return "/unauthorized";
+}
+
 export function buildTeacherPortalNavigation(
   permissions: readonly string[],
   homeHref: string,
@@ -123,6 +143,38 @@ export function buildTeacherPortalNavigation(
       : []),
     ...(linkedStaffMember
       ? [{ href: "/portal/staff/leave", label: "My leave", icon: CalendarDays }]
+      : []),
+  ];
+}
+
+export function buildTeacherPortalMobileNavigation(
+  permissions: readonly string[],
+  homeHref: string,
+): PortalNavigationItem[] {
+  const hasPermission = (...keys: string[]) => keys.some((key) => permissions.includes(key));
+  const canEnterResults = hasPermission("results.enter");
+  const canManageAcademics = hasPermission("academics.manage", "school.settings.manage");
+  const canViewStudents = hasPermission("students.view", "students.update");
+  const canAccessExams = hasPermission("examinations.create", "results.enter", "results.publish");
+
+  return [
+    { href: homeHref, label: "Overview", icon: LayoutDashboard },
+    ...(canManageAcademics || canEnterResults
+      ? [{
+        href: canManageAcademics ? "/admin/academics/overview" : "/portal/teacher?section=classes",
+        label: "Academics",
+        icon: CalendarDays,
+      }]
+      : []),
+    ...(canViewStudents
+      ? [{ href: "/admin/students", label: "Students", icon: GraduationCap }]
+      : []),
+    ...(canAccessExams
+      ? [{
+        href: canEnterResults ? "/portal/teacher?section=assessments" : "/admin/examinations",
+        label: "Exams",
+        icon: BookOpenCheck,
+      }]
       : []),
   ];
 }

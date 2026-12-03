@@ -7,6 +7,9 @@ import { requireSchoolMember } from "@/lib/access-control";
 import { PortalShell, type PortalNavigationItem } from "@/components/portal-shell";
 import { capitalizeWords } from "@/lib/capitalize-words";
 import { CommunicationDocumentPrint } from "@/components/communication-document-print";
+import { TeacherPortalShell } from "@/app/portal/teacher/teacher-portal-shell";
+import { getTeacherPortalAccess } from "@/app/portal/teacher/teacher-portal-access";
+import { getTeacherPortalHomeHref } from "@/app/portal/teacher/teacher-portal-navigation";
 
 const categoryLabels: Record<string, string> = {
   letter: "FORMAL LETTER",
@@ -25,7 +28,7 @@ function displayDate(date: string, timezone: string) {
 
 export default async function PortalCommunicationsPage() {
   const context = await requireSchoolMember();
-  const [links, staff] = await Promise.all([
+  const [links, staff, portalAccess] = await Promise.all([
     db.select({ accessType: userStudentLinks.accessType }).from(userStudentLinks).where(and(
       eq(userStudentLinks.schoolId, context.schoolId),
       eq(userStudentLinks.userId, context.user.id),
@@ -34,6 +37,7 @@ export default async function PortalCommunicationsPage() {
       eq(staffMembers.schoolId, context.schoolId),
       eq(staffMembers.linkedUserId, context.user.id),
     )).limit(1),
+    getTeacherPortalAccess(context.schoolId, context.membershipId),
   ]);
   const audiences = [
     "all",
@@ -58,22 +62,10 @@ export default async function PortalCommunicationsPage() {
     eq(schoolCommunications.status, "published"),
     inArray(schoolCommunications.audience, audiences),
   )).orderBy(desc(schoolCommunications.issueDate), desc(schoolCommunications.publishedAt)).limit(100);
-  return (
-    <PortalShell
-      schoolName={context.schoolName}
-      schoolLogoUrl={context.schoolLogoUrl}
-      schoolAddress={context.schoolAddress}
-      schoolPhone={context.schoolPhone}
-      schoolEmail={context.schoolEmail}
-      userName={context.user.name}
-      portalLabel="School notices"
-      navigation={navigation}
-      schoolChoices={context.schoolChoices}
-      currentSchoolPublicId={context.schoolPublicId}
-    >
-      <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+  const content = (
+    <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
         <header>
-          <p className="text-sm font-semibold text-violet-700">{context.schoolName}</p>
+          <p className="text-sm font-semibold text-slate-600">{context.schoolName}</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">School letters and notices</h1>
           <p className="mt-2 text-sm text-slate-600">Official published messages for your school community.</p>
         </header>
@@ -81,7 +73,7 @@ export default async function PortalCommunicationsPage() {
           {documents.map((document) => <article key={document.publicId} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
             <div className="mb-3 flex flex-wrap items-start justify-between gap-3 print:hidden">
               <div>
-                <p className="text-xs font-semibold tracking-wide text-violet-700">{categoryLabels[document.category] ?? "School communication"} · {displayDate(document.issueDate, context.schoolTimezone)}</p>
+                <p className="text-xs font-semibold tracking-wide text-slate-600">{categoryLabels[document.category] ?? "School communication"} · {displayDate(document.issueDate, context.schoolTimezone)}</p>
                 <h2 className="mt-1 text-lg font-semibold text-slate-900">{capitalizeWords(document.title)}</h2>
               </div>
               <PrintButton label="Print / Save PDF" targetId={`portal-communication-${document.publicId}`} />
@@ -105,7 +97,43 @@ export default async function PortalCommunicationsPage() {
           <h2 className="mt-3 font-semibold text-slate-900">No published notices</h2>
           <p className="mt-1 text-sm text-slate-600">School announcements and notices for your audience will appear here.</p>
         </section>}
-      </main>
+    </main>
+  );
+
+  if (portalAccess.isTeacher) {
+    return (
+      <TeacherPortalShell
+        schoolName={context.schoolName}
+        schoolLogoUrl={context.schoolLogoUrl}
+        schoolAddress={context.schoolAddress}
+        schoolPhone={context.schoolPhone}
+        schoolEmail={context.schoolEmail}
+        teacherName={context.user.name}
+        schoolChoices={context.schoolChoices}
+        currentSchoolPublicId={context.schoolPublicId}
+        permissions={portalAccess.permissions}
+        linkedStaffMember={staff.length > 0}
+        homeHref={getTeacherPortalHomeHref(portalAccess.permissions)}
+      >
+        {content}
+      </TeacherPortalShell>
+    );
+  }
+
+  return (
+    <PortalShell
+      schoolName={context.schoolName}
+      schoolLogoUrl={context.schoolLogoUrl}
+      schoolAddress={context.schoolAddress}
+      schoolPhone={context.schoolPhone}
+      schoolEmail={context.schoolEmail}
+      userName={context.user.name}
+      portalLabel="School notices"
+      navigation={navigation}
+      schoolChoices={context.schoolChoices}
+      currentSchoolPublicId={context.schoolPublicId}
+    >
+      {content}
     </PortalShell>
   );
 }

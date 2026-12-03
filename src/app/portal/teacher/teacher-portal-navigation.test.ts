@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildTeacherPortalNavigation } from "./teacher-portal-navigation";
+import {
+  buildTeacherPortalMobileNavigation,
+  buildTeacherPortalNavigation,
+  getTeacherPortalHomeHref,
+} from "./teacher-portal-navigation";
 
 describe("buildTeacherPortalNavigation", () => {
   it("shows assigned admin modules inside the teacher portal navigation", () => {
@@ -64,5 +68,24 @@ describe("buildTeacherPortalNavigation", () => {
       "/admin/system/settings",
       "/admin/settings",
     ]));
+  });
+
+  it("uses the four teacher dashboard destinations for the mobile bottom bar", () => {
+    const navigation = buildTeacherPortalMobileNavigation(
+      ["dashboard.view", "academics.manage", "students.view", "results.enter"],
+      "/portal/teacher",
+    );
+
+    expect(navigation.map((item) => [item.label, item.href])).toEqual([
+      ["Overview", "/portal/teacher"],
+      ["Academics", "/admin/academics/overview"],
+      ["Students", "/admin/students"],
+      ["Exams", "/portal/teacher?section=assessments"],
+    ]);
+  });
+
+  it("uses the teacher dashboard only when the teacher can enter results", () => {
+    expect(getTeacherPortalHomeHref(["results.enter", "dashboard.view"])).toBe("/portal/teacher");
+    expect(getTeacherPortalHomeHref(["dashboard.view"])).toBe("/admin/dashboard");
   });
 });

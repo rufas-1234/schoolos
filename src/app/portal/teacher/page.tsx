@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, ne, or } from "drizzle-orm";
-import { BookOpenCheck, CalendarDays, ClipboardCheck, UsersRound } from "lucide-react";
+import { and, asc, count, eq, gte, inArray, isNotNull, isNull, lte, ne, or } from "drizzle-orm";
+import { BookOpenCheck, CalendarDays, ClipboardCheck, GraduationCap, UsersRound } from "lucide-react";
 import { db } from "@/db";
 import {
   academicYears,
@@ -27,6 +27,7 @@ import { requireSchoolPermission } from "@/lib/access-control";
 import { isCalendarDate } from "@/lib/academic-policy";
 import { isAttendanceStatus } from "@/lib/attendance-policy";
 import { matchesTeacherExamAssessment } from "@/lib/teacher-portal-policy";
+import { AttendanceTrendChart, type AttendanceTrendPoint } from "@/app/admin/dashboard/attendance-trend-chart";
 import { PrintButton } from "@/components/print-button";
 import { SmartFilterForm } from "@/components/smart-filter-form";
 import { WorkspaceQuickSearch } from "@/components/workspace-quick-search";
@@ -120,6 +121,7 @@ export default async function TeacherPortalPage({
   const [assignments, routines, assessmentRows, classTeacherSections] = teacherIds.length
     ? await Promise.all([
       showOverview || activeSection === "classes" ? db.select({
+        classSectionId: classSections.id,
         className: classLevels.name,
         sectionName: classSections.name,
         yearName: academicYears.name,
@@ -324,6 +326,7 @@ export default async function TeacherPortalPage({
 
   const sectionAssignments = teacherIds.length && (showOverview || activeSection === "classes")
     ? await db.select({
+      classSectionId: classSections.id,
       yearName: academicYears.name,
       className: classLevels.name,
       sectionName: classSections.name,
@@ -374,6 +377,63 @@ export default async function TeacherPortalPage({
       ))
       .orderBy(asc(classLevels.name), asc(classSections.name), asc(subjects.name))
     : [];
+  const attendanceSectionIds = [...new Set([
+    ...assignments.map((assignment) => assignment.classSectionId),
+    ...sectionAssignments.map((assignment) => assignment.classSectionId),
+    ...classTeacherSections.map((section) => section.id),
+  ])];
+  const today = new Date().toISOString().slice(0, 10);
+  const attendanceWeekStart = new Date(
+    Date.parse(`${today}T00:00:00Z`) - 6 * 86_400_000,
+  ).toISOString().slice(0, 10);
+  const attendanceRows = showOverview && attendanceSectionIds.length
+    ? await db.select({
+      attendanceDate: studentAttendance.attendanceDate,
+      status: studentAttendance.status,
+      total: count(),
+    }).from(studentAttendance)
+      .where(and(
+        eq(studentAttendance.schoolId, context.schoolId),
+        inArray(studentAttendance.classSectionId, attendanceSectionIds),
+        gte(studentAttendance.attendanceDate, attendanceWeekStart),
+        lte(studentAttendance.attendanceDate, today),
+      ))
+      .groupBy(studentAttendance.attendanceDate, studentAttendance.status)
+      .orderBy(asc(studentAttendance.attendanceDate), asc(studentAttendance.status))
+    : [];
+  const attendanceByDate = new Map<string, Omit<AttendanceTrendPoint, "day">>();
+  for (const row of attendanceRows) {
+    const totals = attendanceByDate.get(row.attendanceDate) ?? {
+      present: 0,
+      absent: 0,
+      late: 0,
+      excused: 0,
+    };
+    if (row.status === "present") totals.present += Number(row.total);
+    if (row.status === "absent") totals.absent += Number(row.total);
+    if (row.status === "late") totals.late += Number(row.total);
+    if (row.status === "excused") totals.excused += Number(row.total);
+    attendanceByDate.set(row.attendanceDate, totals);
+  }
+  const attendanceTrend: AttendanceTrendPoint[] = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(
+      Date.parse(`${today}T00:00:00Z`) - (6 - index) * 86_400_000,
+    ).toISOString().slice(0, 10);
+    return {
+      ...(attendanceByDate.get(date) ?? {
+        present: 0,
+        absent: 0,
+        late: 0,
+        excused: 0,
+      }),
+      day: new Intl.DateTimeFormat("en", {
+        weekday: "short",
+        day: "numeric",
+        timeZone: "UTC",
+      }).format(new Date(`${date}T12:00:00Z`)),
+    };
+  });
+  const todayAttendance = attendanceTrend[attendanceTrend.length - 1];
   const allSubjectAssignments = [...assignments, ...sectionAssignments];
 
   const classTeacherSubjects = classTeacherSections.length && (showOverview || activeSection === "classes")
@@ -779,7 +839,7 @@ export default async function TeacherPortalPage({
             </header>
             <header className="hidden items-end justify-between gap-4 border-b border-slate-200 pb-5 md:flex">
               <div>
-                <p className="text-sm font-medium text-violet-700">Teacher dashboard</p>
+                <p className="text-sm font-medium text-slate-600">Teacher dashboard</p>
                 <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
                   Welcome, {teacherName}
                 </h1>
@@ -796,7 +856,7 @@ export default async function TeacherPortalPage({
         ) : (
           <header className="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-end sm:justify-between sm:gap-4 sm:pb-5">
             <div>
-              <p className="text-sm font-medium text-violet-700">Teacher workspace</p>
+              <p className="text-sm font-medium text-slate-600">Teacher workspace</p>
               <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
                 {sectionTitles[activeSection]}
               </h1>
@@ -811,8 +871,8 @@ export default async function TeacherPortalPage({
         )}
 
         {!hasTeacherProfile ? (
-          <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
-            <h2 className="font-semibold">Teacher profile not linked</h2>
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-700">
+            <h2 className="font-semibold text-slate-900">Teacher profile not linked</h2>
             <p className="mt-1">
               Ask an admin to link your login to an active teacher profile.
             </p>
@@ -822,10 +882,39 @@ export default async function TeacherPortalPage({
             {activeSection === "overview" && (
               <>
                 <section aria-label="Teaching summary" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-                  <SummaryCard icon={UsersRound} label="Subject assignments" value={uniqueAssignments.length} />
-                  <SummaryCard icon={UsersRound} label="Appointed classes" value={classTeacherSections.length} />
+                  <SummaryCard icon={BookOpenCheck} label="Subject assignments" value={uniqueAssignments.length} />
+                  <SummaryCard icon={GraduationCap} label="Appointed classes" value={classTeacherSections.length} />
                   <SummaryCard icon={CalendarDays} label="Scheduled lessons" value={routines.length} />
                   <SummaryCard icon={ClipboardCheck} label="Active exam assessments" value={assessments.length} />
+                </section>
+
+                <section aria-label="Attendance tracking" className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
+                  <div className="mb-2 flex flex-wrap items-start justify-between gap-2 sm:mb-3">
+                    <div>
+                      <h2 className="text-sm font-semibold text-slate-900 sm:text-base">Attendance tracking</h2>
+                      <p className="mt-1 text-xs text-slate-500 sm:text-sm">Daily register totals for your assigned classes · last seven days</p>
+                    </div>
+                    <Link
+                      href="/portal/teacher?section=register"
+                      className="shrink-0 text-xs font-semibold text-slate-700 hover:underline sm:text-sm"
+                    >
+                      Open register
+                    </Link>
+                  </div>
+                  <div aria-label="Today's attendance totals" className="mb-3 grid grid-cols-4 divide-x divide-slate-200 rounded-xl border border-slate-200 py-2">
+                    {([
+                      ["Present", todayAttendance.present],
+                      ["Absent", todayAttendance.absent],
+                      ["Late", todayAttendance.late],
+                      ["Excused", todayAttendance.excused],
+                    ] as const).map(([label, total]) => (
+                      <div key={label} className="min-w-0 px-1 text-center">
+                        <p className="text-base font-bold tabular-nums text-slate-900 sm:text-lg">{total}</p>
+                        <p className="truncate text-[10px] text-slate-500 sm:text-xs">{label}</p>
+                      </div>
+                    ))}
+                  </div>
+                  <AttendanceTrendChart data={attendanceTrend} className="h-56 sm:h-64" />
                 </section>
 
                 <section aria-label="Portal sections" className="print:hidden">
@@ -904,8 +993,8 @@ export default async function TeacherPortalPage({
                     <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Classes you lead</h3>
                     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                       {filteredClassTeacherSections.map((section) => (
-                        <article key={section.id} className="rounded-2xl border border-violet-100 bg-white p-5 shadow-sm">
-                          <p className="text-xs font-semibold uppercase tracking-wide text-violet-700">
+                        <article key={section.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                          <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
                             {section.branchName} · {section.yearName}
                           </p>
                           <h4 className="mt-2 text-lg font-bold text-slate-950">
@@ -940,7 +1029,7 @@ export default async function TeacherPortalPage({
                           key={`${assignment.yearName}-${assignment.className}-${assignment.sectionName}-${assignment.subjectName}`}
                           className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
                         >
-                          <p className="text-xs font-semibold uppercase tracking-wide text-violet-700">
+                          <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
                             {assignment.branchName} · {assignment.yearName}
                           </p>
                           <h4 className="mt-2 text-lg font-bold text-slate-950">
@@ -1169,7 +1258,7 @@ function SummaryCard({
 }) {
   return (
     <article className="flex min-w-0 items-center gap-2.5 rounded-2xl border border-slate-100 bg-white p-3 shadow-sm sm:gap-4 sm:p-5">
-      <span className="shrink-0 rounded-xl bg-violet-50 p-2 text-violet-700 sm:p-3">
+      <span className="shrink-0 rounded-xl border border-slate-200 bg-white p-2 text-slate-700 sm:p-3">
         <Icon size={20} aria-hidden="true" />
       </span>
       <span className="min-w-0">
@@ -1192,9 +1281,9 @@ function MobileQuickLink({
   return (
     <Link
       href={href}
-      className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-violet-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
+      className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-slate-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
     >
-      <span className="flex size-6 items-center justify-center rounded-full bg-violet-50 text-violet-700">
+      <span className="flex size-6 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700">
         <Icon size={15} aria-hidden="true" />
       </span>
       {label}
@@ -1344,11 +1433,11 @@ function QuickLink({
   icon: typeof UsersRound;
 }) {
   return (
-    <Link href={href} className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-violet-200 hover:shadow-md">
-      <span className="inline-flex rounded-xl bg-violet-50 p-3 text-violet-700">
+    <Link href={href} className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-slate-400 hover:shadow-md">
+      <span className="inline-flex rounded-xl border border-slate-200 bg-white p-3 text-slate-700">
         <Icon size={20} aria-hidden="true" />
       </span>
-      <h2 className="mt-3 font-semibold text-slate-950 group-hover:text-violet-800">{label}</h2>
+      <h2 className="mt-3 font-semibold text-slate-950">{label}</h2>
       <p className="mt-1 text-sm text-slate-500">{detail}</p>
     </Link>
   );
