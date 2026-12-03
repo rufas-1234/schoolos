@@ -20,6 +20,30 @@ export type TeacherExamAssessmentFilters = {
   search: string;
 };
 
+export type TeacherMarkAttendanceRow = {
+  examSubjectId: number;
+  sectionId: number;
+  attendanceStatus: string | null;
+  isCompulsory: boolean;
+  electiveSelectionStatus: string | null;
+};
+
+export function getTeacherMarkAttendanceState(
+  assessmentId: number,
+  sectionIds: number[] | null | undefined,
+  rows: TeacherMarkAttendanceRow[],
+): { hasRoster: boolean; attendanceComplete: boolean } {
+  const roster = sectionIds === undefined ? [] : rows.filter((row) =>
+    row.examSubjectId === assessmentId &&
+    (row.isCompulsory || row.electiveSelectionStatus === "selected") &&
+    (sectionIds === null || sectionIds.includes(row.sectionId)),
+  );
+  return {
+    hasRoster: roster.length > 0,
+    attendanceComplete: roster.length > 0 && roster.every((row) => row.attendanceStatus !== null),
+  };
+}
+
 export function matchesTeacherExamAssessment(
   assessment: TeacherExamAssessment,
   filters: TeacherExamAssessmentFilters,

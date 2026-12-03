@@ -169,6 +169,7 @@ export default async function ExamAttendancePage({
         <SaveExamAttendanceForm
           examSubjectId={record.id}
           students={rosterStudents}
+          continueToMarksHref={`/admin/examinations/${record.examId}/subjects/${record.id}`}
           editable={canEditExamAttendance({
             examStatus: record.examStatus,
             assessmentStatus: record.subjectStatus,

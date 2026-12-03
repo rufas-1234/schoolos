@@ -11,10 +11,12 @@ import {
   classSectionSubjectTeachers,
   classSubjects,
   examClasses,
+  examAttendance,
   examMarks,
   examSubjects,
   examTypes,
   examinations,
+  studentElectiveSelections,
   schoolBranches,
   studentAttendance,
   studentEnrollments,
@@ -26,7 +28,8 @@ import {
 import { requireSchoolPermission } from "@/lib/access-control";
 import { isCalendarDate } from "@/lib/academic-policy";
 import { isAttendanceStatus } from "@/lib/attendance-policy";
-import { matchesTeacherExamAssessment } from "@/lib/teacher-portal-policy";
+import { getExamSubjectTeacherSectionScope } from "@/lib/exam-subject-teacher-scope";
+import { getTeacherMarkAttendanceState, matchesTeacherExamAssessment } from "@/lib/teacher-portal-policy";
 import { AttendanceTrendChart, type AttendanceTrendPoint } from "@/app/admin/dashboard/attendance-trend-chart";
 import { PrintButton } from "@/components/print-button";
 import { SmartFilterForm } from "@/components/smart-filter-form";
@@ -535,9 +538,76 @@ export default async function TeacherPortalPage({
       sectionNames: sections.map((section) => section.name),
     };
   });
-  const readyMarkAssessments = assessments.filter((assessment) =>
+  const draftMarkAssessments = showOverview ? assessments.filter((assessment) =>
     assessment.examStatus === "open" && assessment.assessmentStatus === "draft",
+  ) : [];
+  const markEntryScopes = await Promise.all(draftMarkAssessments.map(async (assessment) => ({
+    assessmentId: assessment.assessmentId,
+    sectionIds: (await getExamSubjectTeacherSectionScope(
+      assessment.assessmentId,
+      context.schoolId,
+      context.user.id,
+    ))?.sectionIds,
+  })));
+  const markEntryScopeByAssessmentId = new Map<number, number[] | null | undefined>(
+    markEntryScopes.map(({ assessmentId, sectionIds }) => [assessmentId, sectionIds] as const),
   );
+  const markEntryAttendanceRows = draftMarkAssessments.length
+    ? await db.select({
+      examSubjectId: examMarks.examSubjectId,
+      sectionId: classSections.id,
+      attendanceStatus: examAttendance.status,
+      isCompulsory: classSubjects.isCompulsory,
+      electiveSelectionStatus: studentElectiveSelections.status,
+    }).from(examMarks)
+      .innerJoin(examSubjects, and(
+        eq(examSubjects.id, examMarks.examSubjectId),
+        eq(examSubjects.schoolId, context.schoolId),
+      ))
+      .innerJoin(classSubjects, and(
+        eq(classSubjects.id, examSubjects.classSubjectId),
+        eq(classSubjects.schoolId, context.schoolId),
+      ))
+      .innerJoin(examClasses, and(
+        eq(examClasses.id, examSubjects.examClassId),
+        eq(examClasses.schoolId, context.schoolId),
+      ))
+      .innerJoin(examinations, and(
+        eq(examinations.id, examClasses.examinationId),
+        eq(examinations.schoolId, context.schoolId),
+      ))
+      .innerJoin(studentEnrollments, and(
+        eq(studentEnrollments.id, examMarks.enrollmentId),
+        eq(studentEnrollments.schoolId, context.schoolId),
+      ))
+      .innerJoin(classSections, and(
+        eq(classSections.id, studentEnrollments.classSectionId),
+        eq(classSections.schoolId, context.schoolId),
+        eq(classSections.classLevelId, examClasses.classLevelId),
+        eq(classSections.academicYearId, examinations.academicYearId),
+      ))
+      .leftJoin(studentElectiveSelections, and(
+        eq(studentElectiveSelections.studentEnrollmentId, studentEnrollments.id),
+        eq(studentElectiveSelections.classSubjectId, classSubjects.id),
+        eq(studentElectiveSelections.schoolId, context.schoolId),
+      ))
+      .leftJoin(examAttendance, and(
+        eq(examAttendance.examSubjectId, examMarks.examSubjectId),
+        eq(examAttendance.enrollmentId, studentEnrollments.id),
+        eq(examAttendance.schoolId, context.schoolId),
+      ))
+      .where(and(
+        eq(examMarks.schoolId, context.schoolId),
+        inArray(examMarks.examSubjectId, draftMarkAssessments.map((assessment) => assessment.assessmentId)),
+      ))
+    : [];
+  const readyMarkAssessments = draftMarkAssessments.map((assessment) => {
+    const sectionIds = markEntryScopeByAssessmentId.get(assessment.assessmentId);
+    return {
+      ...assessment,
+      ...getTeacherMarkAttendanceState(assessment.assessmentId, sectionIds, markEntryAttendanceRows),
+    };
+  });
 
   const classTeacherExamRows = teacherIds.length && (showOverview || activeSection === "assessments")
     ? await db.selectDistinct({
@@ -902,6 +972,8 @@ export default async function TeacherPortalPage({
                       className: assessment.className,
                       sectionNames: assessment.sectionNames,
                       subjectName: assessment.subjectName,
+                      hasRoster: assessment.hasRoster,
+                      attendanceComplete: assessment.attendanceComplete,
                     }))}
                   />
                 </section>

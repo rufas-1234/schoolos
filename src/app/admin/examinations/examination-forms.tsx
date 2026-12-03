@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCheck } from "lucide-react";
 import { AdminDeleteButton } from "@/components/admin-data-table";
@@ -433,10 +434,12 @@ export function SaveExamAttendanceForm({
   students,
   editable,
   approvedAssessment = false,
+  continueToMarksHref,
 }: {
   examSubjectId: number;
   editable: boolean;
   approvedAssessment?: boolean;
+  continueToMarksHref?: string;
   students: Array<{
     enrollmentId: number;
     name: string;
@@ -555,6 +558,14 @@ export function SaveExamAttendanceForm({
       </div>
       <SubmitButton pending={pending}>Save exam attendance</SubmitButton>
       <Feedback state={state} />
+      {state.success && continueToMarksHref && (
+        <Link
+          href={continueToMarksHref}
+          className="inline-flex min-h-10 items-center rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
+        >
+          Continue to marks
+        </Link>
+      )}
     </form>
   );
 }

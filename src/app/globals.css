@@ -3928,16 +3928,16 @@ h6 {
 
   body.print-target-active .print-qr-stamp img {
     display: block !important;
-    width: 18mm;
-    height: 18mm;
-    flex: 0 0 18mm;
+    width: 22mm;
+    height: 22mm;
+    flex: 0 0 22mm;
     object-fit: contain;
   }
 
   body.print-target-active [data-print-qr-header] > .print-qr-stamp {
     position: static !important;
     width: fit-content;
-    max-width: 36mm;
+    max-width: 44mm;
     margin: 0 !important;
     border: 0 !important;
     background: transparent !important;
@@ -3946,14 +3946,49 @@ h6 {
   }
 
   body.print-target-active [data-print-qr-header] > .print-qr-stamp img {
-    width: 14mm;
-    height: 14mm;
-    flex-basis: 14mm;
+    width: 18mm;
+    height: 18mm;
+    flex-basis: 18mm;
   }
 
   body.print-target-active [data-print-qr-header] > .print-qr-stamp span {
     max-width: 20mm;
     font-size: 6pt;
+  }
+
+  body.print-target-active .print-injected-school-letterhead.print-header-has-qr {
+    box-sizing: border-box !important;
+    padding-right: 24mm !important;
+  }
+
+  body.print-target-active .print-injected-school-letterhead > .print-qr-stamp-in-header,
+  body.print-target-active :is(.school-print-letterhead, .exam-report-heading, .print-report-heading):has(> .print-qr-stamp-in-header) > .print-qr-stamp-in-header {
+    position: absolute !important;
+    top: 0;
+    right: 0;
+    width: 22mm;
+    max-width: 22mm;
+    margin: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    padding: 0 !important;
+  }
+
+  body.print-target-active .print-injected-school-letterhead > .print-qr-stamp-in-header img,
+  body.print-target-active :is(.school-print-letterhead, .exam-report-heading, .print-report-heading):has(> .print-qr-stamp-in-header) > .print-qr-stamp-in-header img {
+    width: 22mm;
+    height: 22mm;
+    flex-basis: 22mm;
+  }
+
+  body.print-target-active .print-injected-school-letterhead > .print-qr-stamp-in-header span,
+  body.print-target-active :is(.school-print-letterhead, .exam-report-heading, .print-report-heading):has(> .print-qr-stamp-in-header) > .print-qr-stamp-in-header span {
+    display: none !important;
+  }
+
+  body.print-target-active :is(.school-print-letterhead, .exam-report-heading, .print-report-heading):has(> .print-qr-stamp-in-header) {
+    position: relative !important;
+    padding-right: 24mm !important;
   }
 
   body.print-target-active[data-print-page-size="ID-1"] [data-print-qr-host] > .print-qr-stamp {
@@ -3962,8 +3997,8 @@ h6 {
     right: 2mm;
     bottom: 1.5mm;
     display: grid !important;
-    width: 17mm;
-    height: 17mm;
+    width: 20mm;
+    height: 20mm;
     place-items: center;
     margin: 0;
     border: 0;
@@ -3973,9 +4008,9 @@ h6 {
   }
 
   body.print-target-active[data-print-page-size="ID-1"] [data-print-qr-host] > .print-qr-stamp img {
-    width: 16mm;
-    height: 16mm;
-    flex-basis: 16mm;
+    width: 19mm;
+    height: 19mm;
+    flex-basis: 19mm;
   }
 
   body.print-target-active[data-print-page-size="ID-1"] [data-print-qr-host] > .print-qr-stamp span {
@@ -3984,7 +4019,7 @@ h6 {
 
   body.print-target-active[data-print-page-size="ID-1"] [data-print-qr-card="student-id"] [data-print-qr-footer],
   body.print-target-active[data-print-page-size="ID-1"] [data-print-qr-card="exam-access"] [data-print-qr-footer] {
-    right: 20mm !important;
+    right: 22mm !important;
   }
 
   .fee-invoice-card[data-print-item-count="1"],
@@ -4043,10 +4078,16 @@ h6 {
   }
 
   body.print-target-active .platform-finance-print-footer {
+    position: fixed !important;
+    right: 0;
+    bottom: -12mm;
+    left: 0;
+    z-index: 10;
     display: flex !important;
     justify-content: space-between;
     gap: 8mm;
-    margin-top: 8mm;
+    width: 100%;
+    margin-top: 0;
     border-top: 0.3mm solid #333;
     padding-top: 2mm;
     color: #000;
@@ -4056,12 +4097,18 @@ h6 {
   }
 
   body.print-target-active .print-injected-system-footer {
+    position: fixed !important;
+    right: 0;
+    bottom: -12mm;
+    left: 0;
+    z-index: 10;
     display: flex !important;
     align-items: flex-end;
     justify-content: space-between;
     gap: 4mm;
+    box-sizing: border-box;
     width: 100%;
-    margin-top: 6mm;
+    margin-top: 0;
     border-top: 0.3mm solid #333;
     padding: 2mm 0 0;
     color: #000;

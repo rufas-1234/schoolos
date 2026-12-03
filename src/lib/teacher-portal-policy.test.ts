@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchesTeacherExamAssessment } from "./teacher-portal-policy";
+import { getTeacherMarkAttendanceState, matchesTeacherExamAssessment } from "./teacher-portal-policy";
 
 const assessment = {
   examId: 7,
@@ -43,5 +43,50 @@ describe("teacher examination filters", () => {
 
     expect(matchesTeacherExamAssessment(assessment, filters)).toBe(true);
     expect(matchesTeacherExamAssessment(assessment, { ...filters, search: "section b" })).toBe(false);
+  });
+});
+
+describe("teacher mark attendance readiness", () => {
+  const rows = [
+    { examSubjectId: 7, sectionId: 28, attendanceStatus: "present", isCompulsory: true, electiveSelectionStatus: null },
+    { examSubjectId: 7, sectionId: 29, attendanceStatus: null, isCompulsory: true, electiveSelectionStatus: null },
+    { examSubjectId: 7, sectionId: 28, attendanceStatus: null, isCompulsory: false, electiveSelectionStatus: "selected" },
+    { examSubjectId: 7, sectionId: 28, attendanceStatus: null, isCompulsory: false, electiveSelectionStatus: "not_selected" },
+    { examSubjectId: 8, sectionId: 28, attendanceStatus: null, isCompulsory: true, electiveSelectionStatus: null },
+  ];
+
+  it("checks the assigned section roster and selected optional subjects", () => {
+    const recordedForSelectedRoster = rows.map((row) =>
+      row.examSubjectId === 7 && (row.isCompulsory || row.electiveSelectionStatus === "selected")
+        ? { ...row, attendanceStatus: "present" }
+        : row,
+    );
+    expect(getTeacherMarkAttendanceState(7, [28], rows)).toEqual({
+      hasRoster: true,
+      attendanceComplete: false,
+    });
+    expect(getTeacherMarkAttendanceState(7, [28], recordedForSelectedRoster)).toEqual({
+      hasRoster: true,
+      attendanceComplete: true,
+    });
+    expect(getTeacherMarkAttendanceState(7, null, recordedForSelectedRoster)).toEqual({
+      hasRoster: true,
+      attendanceComplete: true,
+    });
+  });
+
+  it("handles class-wide scopes and empty rosters", () => {
+    expect(getTeacherMarkAttendanceState(7, null, rows)).toEqual({
+      hasRoster: true,
+      attendanceComplete: false,
+    });
+    expect(getTeacherMarkAttendanceState(7, [30], rows)).toEqual({
+      hasRoster: false,
+      attendanceComplete: false,
+    });
+    expect(getTeacherMarkAttendanceState(7, undefined, rows)).toEqual({
+      hasRoster: false,
+      attendanceComplete: false,
+    });
   });
 });

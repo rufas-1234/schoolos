@@ -77,6 +77,16 @@ export async function printCurrentPage(options: PrintOptions = {}) {
   const pageOrientation = options.pageOrientation ?? preferences.orientation;
   const pageMargin = options.pageMargin ?? `${preferences.marginMm}mm`;
 
+  const printHeader = document.querySelector<HTMLElement>(".admin-print-header");
+  const isExamReport = Boolean(target.closest(".exam-report-document"));
+  const targetHasLetterhead = Boolean(target.closest("[data-print-self-contained-letterhead]"));
+  const injectedHeader = !isExamReport && !targetHasLetterhead && printHeader
+    ? printHeader.cloneNode(true) as HTMLElement
+    : null;
+  if (!preferences.showSchoolLogo) {
+    injectedHeader?.querySelectorAll('img[alt*="logo" i]').forEach((image) => image.remove());
+  }
+
   const qrStamps: HTMLElement[] = [];
   const qrImages: HTMLImageElement[] = [];
   if (includeQrCode) {
@@ -86,7 +96,7 @@ export async function printCurrentPage(options: PrintOptions = {}) {
       qrDataUrl = await QRCode.toDataURL(qrValue, {
         errorCorrectionLevel: "M",
         margin: 1,
-        width: 256,
+        width: 512,
       });
     } catch (error) {
       console.error("Could not generate the print QR code.", error);
@@ -105,7 +115,14 @@ export async function printCurrentPage(options: PrintOptions = {}) {
         label.textContent = "Scan to open online";
         stamp.append(label);
       }
-      const qrHost = qrTarget.querySelector<HTMLElement>("[data-print-qr-header]") ?? qrTarget;
+      const qrHeader = qrTarget.querySelector<HTMLElement>("[data-print-qr-header]")
+        ?? (qrTarget === target ? injectedHeader : null)
+        ?? qrTarget.querySelector<HTMLElement>(".school-print-letterhead, .exam-report-heading, .print-report-heading");
+      const qrHost = qrHeader ?? qrTarget;
+      if (qrHeader && !qrHeader.matches("[data-print-qr-header]")) {
+        stamp.classList.add("print-qr-stamp-in-header");
+      }
+      if (qrHost === injectedHeader) injectedHeader?.classList.add("print-header-has-qr");
       qrHost.append(stamp);
       qrStamps.push(stamp);
       qrImages.push(image);
@@ -120,15 +137,6 @@ export async function printCurrentPage(options: PrintOptions = {}) {
     }
   }
 
-  const printHeader = document.querySelector<HTMLElement>(".admin-print-header");
-  const isExamReport = Boolean(target.closest(".exam-report-document"));
-  const targetHasLetterhead = Boolean(target.closest("[data-print-self-contained-letterhead]"));
-  const injectedHeader = !isExamReport && !targetHasLetterhead && printHeader
-    ? printHeader.cloneNode(true) as HTMLElement
-    : null;
-  if (!preferences.showSchoolLogo) {
-    injectedHeader?.querySelectorAll('img[alt*="logo" i]').forEach((image) => image.remove());
-  }
   const letterheadHost = target.matches(".print-report-content")
     ? target
     : target.querySelector<HTMLElement>(".print-report-content") ?? target;
@@ -153,6 +161,9 @@ export async function printCurrentPage(options: PrintOptions = {}) {
       ? sourceFooter.cloneNode(true) as HTMLElement
       : document.createElement("footer")
     : null;
+  const hasPrintableFooter = pageSize !== "ID-1" && Boolean(
+    injectedFooter || target.querySelector(".print-injected-system-footer, .platform-finance-print-footer"),
+  );
   if (injectedFooter) {
     injectedFooter.classList.remove("admin-print-footer", "platform-finance-print-footer", "hidden");
     injectedFooter.classList.add("print-injected-system-footer");
@@ -257,7 +268,10 @@ export async function printCurrentPage(options: PrintOptions = {}) {
   pageStyle.dataset.adminPrintPage = "true";
   const pageSizeRule = pageSize === "ID-1" ? "85.6mm 53.98mm" : `${pageSize} ${pageOrientation}`;
   const pageMargins = pageSize === "ID-1" ? "0" : isExamReport ? "5mm" : pageMargin;
-  pageStyle.textContent = `@page { size: ${pageSizeRule}; margin: ${pageMargins}; }`;
+  const footerMargin = hasPrintableFooter
+    ? `margin-bottom: calc(${pageMargins} + 12mm);`
+    : "";
+  pageStyle.textContent = `@page { size: ${pageSizeRule}; margin: ${pageMargins}; ${footerMargin} }`;
   document.head.append(pageStyle);
   document.documentElement.classList.remove("dark");
   document.body.classList.remove("dark");
