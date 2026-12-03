@@ -186,7 +186,6 @@ function ProgressCard({
   currency,
   feeBalanceMinor,
   showFeeBalance,
-  reportDate,
   last,
 }: {
   row: {
@@ -221,30 +220,14 @@ function ProgressCard({
   currency: string;
   feeBalanceMinor: number;
   showFeeBalance: boolean;
-  reportDate: string;
   last: boolean;
 }) {
   const overallGrade = row.overall ? gradeForPercentage(row.overall.percentage, bands) : null;
   const teacherFeedback = classRemark;
   const headteacherFeedback = resolveExamReportRemark(principalRemark, overallGrade, "headteacher", remarkVariantIndex);
-  const strongestSubjects = exam.assessments
-    .flatMap((assessment) => {
-      const mark = row.marks.get(assessment.id);
-      if (row.assessmentStates.get(assessment.id) !== "scored" || typeof mark !== "number") return [];
-      const percentage = mark / Number(assessment.maxMarks) * 100;
-      return [{
-        assessment,
-        percentage,
-        grade: gradeForPercentage(percentage, bands)?.grade ?? "—",
-      }];
-    })
-    .sort((a, b) => b.percentage - a.percentage || a.assessment.name.localeCompare(b.assessment.name))
-    .slice(0, 4);
-  const studentReference = row.admissionNumber || `Enrollment ${row.enrollmentId}`;
   const schoolLogo = schoolLogoSource(schoolLogoUrl);
-  const completedSubjectCount = exam.assessments.filter((assessment) => row.assessmentStates.get(assessment.id) === "scored").length;
   return (
-    <article className={`academic-progress-card a4-report-card${last ? " a4-report-card-last" : ""}`}>
+    <article data-print-qr-document className={`academic-progress-card a4-report-card${last ? " a4-report-card-last" : ""}`}>
       <header className="academic-progress-header">
         <div className="academic-progress-brand">
           {schoolLogo && <Image src={schoolLogo} unoptimized width={76} height={76} alt={`${schoolName} logo`} className="academic-progress-logo" />}
@@ -255,81 +238,19 @@ function ProgressCard({
         </div>
         <div className="academic-progress-title">
           <h2>Progress Report</h2>
-          <p>{exam.name} · {exam.termName ?? exam.yearName}</p>
-          <span>Academic performance report</span>
+          <p>{exam.name}{exam.termName ? ` · ${exam.termName}` : ""}</p>
+          <span>Academic year · {exam.yearName}</span>
         </div>
         {row.photoUrl ? (
           <Image src={row.photoUrl} unoptimized width={76} height={88} alt={`${row.name} photo`} className="academic-progress-photo" />
         ) : <div className="academic-progress-photo-placeholder">Student<br />photo</div>}
       </header>
 
-      <section className="academic-progress-overview">
+      <section className="academic-progress-overview academic-progress-overview--compact">
         <div className="academic-progress-student">
           <h3>Student information</h3>
           <ReportField label="Student name" value={row.name} />
-          <ReportField label="Student reference" value={studentReference} />
-          <ReportField label="Class / section" value={`${row.className} · ${row.sectionName}`} />
-          <ReportField label="Roll number" value={row.rollNumber ?? "—"} />
-          <ReportField label="Academic year" value={exam.yearName} />
-          <ReportField label="Examination" value={exam.name} />
-          <ReportField label="Subjects completed" value={`${completedSubjectCount} of ${exam.assessments.filter((assessment) => row.assessmentStates.get(assessment.id) !== "not-applicable").length}`} />
-          <ReportField label="Report date" value={reportDate} />
-        </div>
-
-        <div className="academic-progress-performance">
-          <div className="academic-progress-section-title">
-            <h3>Class performance profile</h3>
-            {exam.allowRanking && <span>Class position · {position ?? "—"}</span>}
-          </div>
-          <div className="academic-progress-strengths">
-            <h4>Subject performance profile</h4>
-            {strongestSubjects.map(({ assessment, percentage, grade }) => (
-              <div className="academic-progress-subject-score" key={assessment.id}>
-                <span className="academic-progress-subject-name">{assessment.name}</span>
-                <span className="academic-progress-subject-track" aria-hidden="true">
-                  <span style={{ width: `${Math.max(0, Math.min(100, percentage))}%` }} />
-                </span>
-                <strong>{percentage.toFixed(0)}%</strong>
-                <span className="academic-progress-subject-grade">{grade}</span>
-              </div>
-            ))}
-            {!strongestSubjects.length && <p className="academic-progress-empty">No published subject scores.</p>}
-          </div>
-        </div>
-        <div className="academic-progress-support">
-          {bands.length > 0 && (
-            <section className="academic-progress-grade-guide">
-              <h3>Grade guide</h3>
-              <div>
-                {bands.map((band) => (
-                  <article key={`${band.grade}-${band.minPercent}`}>
-                    <strong>{band.grade}</strong>
-                    <span>{band.minPercent}–{band.maxPercent}%</span>
-                    <small>{band.description}</small>
-                  </article>
-                ))}
-              </div>
-            </section>
-          )}
-          <section className="exam-report-summary-grid grid gap-2 sm:grid-cols-2">
-            <article className="exam-report-summary-card rounded-lg border border-slate-200 bg-white p-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Overall performance</p>
-              <strong className="mt-1 block text-xl text-slate-950">
-                {row.overall ? `${row.overall.percentage.toFixed(1)}%` : "Incomplete"}
-              </strong>
-              <p className="mt-1 text-xs text-slate-600">
-                {row.overall
-                  ? `${row.overall.totalMarks.toFixed(1)} / ${row.overall.maxMarks.toFixed(1)} marks · Grade ${overallGrade?.grade ?? "—"}`
-                  : "Published marks are incomplete"}
-              </p>
-            </article>
-            {showFeeBalance && (
-              <article className="exam-report-summary-card rounded-lg border border-amber-200 bg-amber-50 p-3">
-                <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">Outstanding fee balance</p>
-                <strong className="mt-1 block text-lg text-slate-950">{currency} {(feeBalanceMinor / 100).toFixed(2)}</strong>
-              </article>
-            )}
-          </section>
+          <ReportField label="Admission number" value={row.admissionNumber ?? "—"} />
         </div>
       </section>
 
@@ -371,21 +292,57 @@ function ProgressCard({
         </div>
       </section>
 
-      <section className="academic-progress-comments">
-        <article>
-          <h3>Class teacher&apos;s general remarks</h3>
-          <p>{teacherFeedback || "No teacher comment recorded."}</p>
+      {bands.length > 0 && (
+        <section className="academic-progress-grade-guide">
+          <h3>Grade guide</h3>
+          <div>
+            {bands.map((band) => (
+              <article key={`${band.grade}-${band.minPercent}`}>
+                <strong>{band.grade}</strong>
+                <span>{band.minPercent}–{band.maxPercent}%</span>
+                <small>{band.description}</small>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+      <section className={`academic-progress-summary-grid exam-report-summary-grid grid gap-2 sm:grid-cols-2${showFeeBalance ? "" : " academic-progress-summary-grid--single"}`}>
+        <article className="exam-report-summary-card rounded-lg border border-slate-200 bg-white p-3">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Overall performance</p>
+          <strong className="mt-1 block text-xl text-slate-950">
+            {row.overall ? `${row.overall.percentage.toFixed(1)}%` : "Incomplete"}
+          </strong>
+          <p className="mt-1 text-xs text-slate-600">
+            {row.overall
+              ? `${row.overall.totalMarks.toFixed(1)} / ${row.overall.maxMarks.toFixed(1)} marks · Grade ${overallGrade?.grade ?? "—"}`
+              : "Published marks are incomplete"}
+          </p>
+          <p className="academic-progress-performance-description">
+            {overallGrade?.description ?? "Review the subject results above for this examination."}
+          </p>
+          {exam.allowRanking && <p className="academic-progress-class-position">Class position · {position ?? "—"}</p>}
         </article>
+        {showFeeBalance && (
+          <article className="exam-report-summary-card rounded-lg border border-amber-200 bg-amber-50 p-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">Outstanding fee balance</p>
+            <strong className="mt-1 block text-lg text-slate-950">{currency} {(feeBalanceMinor / 100).toFixed(2)}</strong>
+          </article>
+        )}
+      </section>
+      <section className="academic-progress-comments academic-progress-comments--compact">
         <article>
-          <h3>Performance description</h3>
-          <p>{overallGrade?.description || "Review the subject results above for this examination."}</p>
+          <h3>Class teacher remarks</h3>
+          <p>{teacherFeedback || "No class teacher remark recorded."}</p>
         </article>
         <article>
           <h3>Headteacher&apos;s remarks</h3>
           <p>{headteacherFeedback || "No headteacher comment recorded."}</p>
         </article>
       </section>
-      <ReportSignatureStrip signatures={signatures} teacherSignatures={teacherSignatures} reportCard />
+      <div className="academic-progress-report-footer">
+        <ReportSignatureStrip signatures={signatures} teacherSignatures={teacherSignatures} reportCard />
+        <div className="academic-progress-qr-host" data-print-qr-header />
+      </div>
     </article>
   );
 }
@@ -1174,7 +1131,6 @@ export default async function ExaminationReportPage({
                       currency={examDetails.schoolCurrency}
                       feeBalanceMinor={feeBalanceByStudent.get(activeResult.studentId) ?? 0}
                       showFeeBalance={showFeeBalance}
-                      reportDate={todayInTimezone(examDetails.schoolTimezone)}
                       last
                     />
                   ) : (
@@ -1199,7 +1155,6 @@ export default async function ExaminationReportPage({
                         currency={examDetails.schoolCurrency}
                         feeBalanceMinor={feeBalanceByStudent.get(row.studentId) ?? 0}
                         showFeeBalance={showFeeBalance}
-                        reportDate={todayInTimezone(examDetails.schoolTimezone)}
                         last={index === completeRows.length - 1}
                       />
                     ))
