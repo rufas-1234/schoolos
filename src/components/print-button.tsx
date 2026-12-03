@@ -196,6 +196,21 @@ export async function printCurrentPage(options: PrintOptions = {}) {
       letterheadHost.prepend(configuredHeading);
     }
   }
+  const printFooter = pageSize === "ID-1" ? null : document.createElement("footer");
+  if (printFooter) {
+    printFooter.className = "print-document-footer";
+    const printIdentity = document.createElement("span");
+    const schoolName = printHeader?.querySelector(".admin-print-identity h1")?.textContent?.trim()
+      ?? target.querySelector<HTMLElement>(".school-print-letterhead h1, .exam-report-school-name, .academic-progress-school p")?.textContent?.trim();
+    printIdentity.textContent = schoolName || "SchoolOS";
+    const generatedAt = document.createElement("span");
+    generatedAt.textContent = `Official school record - ${new Intl.DateTimeFormat("en", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(new Date())}`;
+    printFooter.append(printIdentity, generatedAt);
+    target.append(printFooter);
+  }
   const retainedRoots = [target];
   const changedAttributes: Array<{
     element: HTMLElement;
@@ -282,6 +297,7 @@ export async function printCurrentPage(options: PrintOptions = {}) {
     window.removeEventListener("afterprint", restore);
     for (const stamp of qrStamps) stamp.remove();
     injectedHeader?.remove();
+    printFooter?.remove();
     configuredHeading?.remove();
     for (const { element, previousValue } of hiddenPrintLogos) {
       if (previousValue === null) element.removeAttribute("data-print-hide-school-logo");

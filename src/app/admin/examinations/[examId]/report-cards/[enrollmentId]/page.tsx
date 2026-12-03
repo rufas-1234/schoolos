@@ -452,8 +452,13 @@ export default async function ReportCardPage({
           <p><span className="font-semibold text-slate-500">Class / section</span><br />{record.className} · {record.sectionName}</p>
           <p><span className="font-semibold text-slate-500">Academic year</span><br />{record.yearName}</p>
           <p><span className="font-semibold text-slate-500">Term</span><br />{record.termName ?? "Not specified"}</p>
-          {record.allowRanking && <p><span className="font-semibold text-slate-500">Class position</span><br />{classRank ?? "—"} of {classSize}</p>}
         </section>
+        {record.allowRanking && (
+          <section className="academic-progress-position-banner" aria-label="Class position">
+            <span>Class position</span>
+            <strong>{classRank ?? "—"} out of {classSize}</strong>
+          </section>
+        )}
         <section className="print-report-panel overflow-x-auto rounded-xl border border-slate-200">
           <table className="print-report-table w-full min-w-[640px] border-collapse text-left text-sm">
             <thead className="bg-slate-50 text-xs uppercase text-slate-600"><tr><th className="p-3">Subject</th><th className="p-3">Subject code</th><th className="p-3">Marks</th><th className="p-3">Percentage</th><th className="p-3">Grade</th><th className="p-3">Teacher remark</th></tr></thead>

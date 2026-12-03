@@ -172,6 +172,7 @@ function ProgressCard({
   exam,
   bands,
   position,
+  positionCount,
   remarkVariantIndex,
   classRemark,
   principalRemark,
@@ -206,6 +207,7 @@ function ProgressCard({
   exam: { name: string; yearName: string; termName: string | null; allowRanking: boolean; assessments: ProgressAssessment[] };
   bands: GradeBand[];
   position: number | null;
+  positionCount: number;
   remarkVariantIndex: number;
   classRemark: string | null;
   principalRemark: string | null;
@@ -246,13 +248,6 @@ function ProgressCard({
         ) : <div className="academic-progress-photo-placeholder">Student<br />photo</div>}
       </header>
 
-      {exam.allowRanking && (
-        <section className="academic-progress-position-banner" aria-label="Class position">
-          <span>Class position</span>
-          <strong>{position ?? "—"}</strong>
-        </section>
-      )}
-
       <section className="academic-progress-overview academic-progress-overview--compact">
         <div className="academic-progress-student">
           <h3>Student information</h3>
@@ -260,6 +255,12 @@ function ProgressCard({
           <ReportField label="Admission number" value={row.admissionNumber ?? "—"} />
         </div>
       </section>
+      {exam.allowRanking && (
+        <section className="academic-progress-position-banner" aria-label="Class position">
+          <span>Class position</span>
+          <strong>{position ?? "—"} out of {positionCount}</strong>
+        </section>
+      )}
 
       <section className="academic-progress-assessment">
         <h3>Detailed assessment</h3>
@@ -1122,6 +1123,7 @@ export default async function ExaminationReportPage({
                       exam={{ name: examDetails.name, yearName: examDetails.yearName, termName: examDetails.termName, allowRanking: examDetails.allowRanking, assessments }}
                       bands={bands}
                       position={ranking.get(activeResult.enrollmentId) ?? null}
+                      positionCount={ranking.size}
                       remarkVariantIndex={examRemarkVariantIndex(activeResult.enrollmentId)}
                       classRemark={activeResult.classRemark}
                       principalRemark={examClass.principalRemark}
@@ -1146,6 +1148,7 @@ export default async function ExaminationReportPage({
                         exam={{ name: examDetails.name, yearName: examDetails.yearName, termName: examDetails.termName, allowRanking: examDetails.allowRanking, assessments }}
                         bands={bands}
                         position={ranking.get(row.enrollmentId) ?? null}
+                        positionCount={ranking.size}
                         remarkVariantIndex={examRemarkVariantIndex(row.enrollmentId)}
                         classRemark={row.classRemark}
                         principalRemark={examClass.principalRemark}
