@@ -2,16 +2,13 @@ import { and, asc, count, desc, eq, gte, lte } from "drizzle-orm";
 import type { ReactNode } from "react";
 import {
   ArrowUpRight,
-  BookOpen,
   BriefcaseBusiness,
   CalendarDays,
-  CircleDollarSign,
   CircleHelp,
   ClipboardList,
   GraduationCap,
   Users,
 } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { db } from "@/db";
 import {
@@ -33,6 +30,7 @@ import { WorkspaceQuickSearch } from "@/components/workspace-quick-search";
 import { getSchoolAcademicYearSelection } from "@/lib/academic-year-selection";
 import { getSchoolCalendarEvents } from "@/lib/school-calendar";
 import { AttendanceTrendChart, type AttendanceTrendPoint } from "./attendance-trend-chart";
+import { SchoolLaunchpad } from "./school-launchpad";
 
 export default async function DashboardPage() {
   const context = await requireSchoolPermission("dashboard.view");
@@ -206,32 +204,14 @@ export default async function DashboardPage() {
     .map((word) => word[0])
     .join("")
     .toLocaleUpperCase() || "S";
-  const quickAccess = [
-    context.grantedPermissions.includes("students.view") && {
-      href: "/admin/students",
-      label: "Students",
-      icon: <GraduationCap size={20} />,
-      color: "bg-violet-50 text-violet-700",
-    },
-    (context.grantedPermissions.includes("academics.manage") || context.grantedPermissions.includes("school.settings.manage")) && {
-      href: "/admin/academics/overview",
-      label: "Academics",
-      icon: <CalendarDays size={20} />,
-      color: "bg-sky-50 text-sky-700",
-    },
-    (context.grantedPermissions.includes("examinations.create") || context.grantedPermissions.includes("results.enter") || context.grantedPermissions.includes("results.publish")) && {
-      href: context.grantedPermissions.includes("results.enter") ? "/portal/teacher" : "/admin/examinations",
-      label: "Exams",
-      icon: <BookOpen size={20} />,
-      color: "bg-amber-50 text-amber-700",
-    },
-    (canManageFees || canRecordPayments) && {
-      href: canManageFees ? "/admin/fees" : "/admin/fees/collection",
-      label: "Fees",
-      icon: <CircleDollarSign size={20} />,
-      color: "bg-emerald-50 text-emerald-700",
-    },
-  ].filter((item) => item !== false);
+  const canViewExams = [
+    "examinations.create",
+    "results.enter",
+    "results.publish",
+  ].some((permission) => context.grantedPermissions.includes(permission));
+  const examsHref = context.grantedPermissions.includes("results.enter")
+    ? "/portal/teacher"
+    : "/admin/examinations";
 
   return (
     <div className="space-y-5 md:space-y-8">
@@ -333,24 +313,15 @@ export default async function DashboardPage() {
         </section>
       )}
 
-      {quickAccess.length > 0 && (
-        <section className="md:hidden">
-          <div className="flex gap-2 overflow-x-auto pb-1">
-            {quickAccess.map((item) => (
-              <Link
-                key={item.label}
-                href={item.href}
-                className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-sm transition active:scale-[0.98] hover:border-violet-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
-              >
-                <span className={`flex size-6 items-center justify-center rounded-full ${item.color}`}>
-                  {item.icon}
-                </span>
-                <span>{item.label}</span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
+      <SchoolLaunchpad
+        schoolName={context.schoolName}
+        schoolLogo={schoolLogo}
+        schoolMonogram={schoolMonogram}
+        canManageFees={canManageFees}
+        canRecordPayments={canRecordPayments}
+        canViewExams={canViewExams}
+        examsHref={examsHref}
+      />
 
       <section className="space-y-3">
         <h2 className="text-sm font-semibold text-slate-800 md:hidden">School at a glance</h2>
@@ -561,35 +532,7 @@ export default async function DashboardPage() {
         )}
       </section>
 
-      <div className="hidden gap-5 md:grid xl:grid-cols-[1.4fr_0.9fr]">
-        <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
-          <div className="flex items-start justify-between">
-            <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl bg-violet-50 text-xs font-bold text-violet-800" title={context.schoolName}>
-              {schoolLogo
-                ? <Image src={schoolLogo} unoptimized width={36} height={36} alt={`${context.schoolName} logo`} className="h-full w-full object-contain" />
-                : schoolMonogram}
-            </div>
-            <span className="rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-700">
-              {context.schoolName}
-            </span>
-          </div>
-          <div className="mt-6 space-y-4">
-            <SetupItem number="01" title="Academic structure" description="Manage school years, branches, classes, subjects, and timetables." href="/admin/academics/overview" />
-            <SetupItem number="02" title="Student directory" description="Review admissions and manage student records." href="/admin/students" />
-            <SetupItem number="03" title="Staff directory" description="Keep teaching and non-teaching staff details up to date." href="/admin/staff" />
-            <SetupItem number="04" title="School profile" description="Update contact information, currency, and timezone." href="/admin/settings" />
-            {(canManageFees || canRecordPayments) && (
-              <SetupItem
-                number="05"
-                title="Fees & payments"
-                description="Set up fee structures, collect payments, and review balances."
-                href={canManageFees ? "/admin/fees" : "/admin/fees/collection"}
-                icon={<CircleDollarSign size={19} />}
-              />
-            )}
-          </div>
-        </section>
-
+      <div className="hidden md:block">
         <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
           <h2 className="text-base font-semibold text-slate-900">Recent activity</h2>
           <p className="mt-1 text-sm text-slate-500">Latest updates recorded for your school.</p>
@@ -670,39 +613,4 @@ function formatActivity(action: string, resourceType: string) {
   const detail = action.split(".").slice(1).join(" ").replaceAll("_", " ");
   const resource = resourceType.replaceAll("_", " ");
   return `${resource} ${detail || "updated"}`;
-}
-
-function SetupItem({
-  number,
-  title,
-  description,
-  href,
-  icon,
-}: {
-  number: string;
-  title: string;
-  description: string;
-  href?: string;
-  icon?: ReactNode;
-}) {
-  const content = (
-    <>
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-xs font-bold text-violet-700">
-        {icon ?? number}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold text-slate-800">{title}</span>
-        <span className="mt-1 block text-xs leading-5 text-slate-500">{description}</span>
-      </span>
-      {href && <ArrowUpRight size={16} className="shrink-0 text-slate-400" />}
-    </>
-  );
-
-  return href ? (
-    <Link href={href} className="flex items-center gap-3 rounded-xl p-2 transition hover:bg-slate-50">
-      {content}
-    </Link>
-  ) : (
-    <div className="flex items-center gap-3 rounded-xl p-2">{content}</div>
-  );
 }
