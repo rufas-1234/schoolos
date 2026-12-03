@@ -329,13 +329,11 @@ function StudentProgressCard({
             <AnnualReportField label="Academic year" value={yearName} />
             <AnnualReportField label="Report date" value={reportDate} />
             <AnnualReportField label="Exams with results" value={`${examsWithResults} of ${exams.length}`} />
-            <AnnualReportField label="Annual average" value={percentageLabel(student.annualAverage)} />
             <AnnualReportField
               label="Annual grade"
               value={student.annualGrade ? `${student.annualGrade.grade} · ${student.annualGrade.description}` : "—"}
             />
             <AnnualReportField label="Performance remark" value={student.annualGrade?.performanceRemark ?? "—"} />
-            <AnnualReportField label="Progress change" value={changeLabel(student.change)} />
           </div>
         </div>
         <div className="academic-progress-performance print:hidden">
@@ -376,21 +374,6 @@ function StudentProgressCard({
           </div>
         </section>
       )}
-      <section className="exam-report-summary-grid grid gap-2 sm:grid-cols-2">
-        <article className="exam-report-summary-card rounded-lg border border-slate-200 bg-white p-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Annual average</p>
-          <strong className="mt-1 block text-xl text-slate-950">{percentageLabel(student.annualAverage)}</strong>
-          <p className="mt-1 text-sm font-semibold text-slate-800">
-            Grade {student.annualGrade?.grade ?? "—"} · {student.annualGrade?.description ?? "No grade"}
-          </p>
-          <p className="mt-1 text-xs text-slate-600">{student.annualGrade?.performanceRemark ?? "Across examinations with published results"}</p>
-        </article>
-        <article className="exam-report-summary-card rounded-lg border border-slate-200 bg-white p-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Progress change</p>
-          <strong className="mt-1 block text-lg text-slate-950">{changeLabel(student.change)}</strong>
-          <p className="mt-1 text-xs text-slate-600">From first to last published examination</p>
-        </article>
-      </section>
       <section className="academic-progress-assessment">
         <h3>Detailed annual assessment</h3>
         <div className="academic-progress-table-wrap">
@@ -456,6 +439,20 @@ function StudentProgressCard({
           </table>
         </div>
       </section>
+      <section className="annual-progress-final-summary" aria-label="Annual performance summary">
+        <div>
+          <article>
+            <p>Annual average</p>
+            <strong>{percentageLabel(student.annualAverage)}</strong>
+            <span>Grade {student.annualGrade?.grade ?? "—"} · {student.annualGrade?.description ?? "No grade"}</span>
+          </article>
+          <article>
+            <p>Progress change</p>
+            <strong>{changeLabel(student.change)}</strong>
+            <span>From first to last published examination</span>
+          </article>
+        </div>
+      </section>
       <section className="academic-progress-comments annual-progress-summaries print:hidden">
         {exams.map((exam) => (
           <article key={exam.key}>
@@ -467,10 +464,6 @@ function StudentProgressCard({
             }</p>
           </article>
         ))}
-        <article>
-          <h3>Progress change</h3>
-          <p>{changeLabel(student.change)} from first to last published exam.</p>
-        </article>
       </section>
       <ReportSignatureStrip signatures={signatures} teacherSignatures={teacherSignatures} reportCard />
     </article>

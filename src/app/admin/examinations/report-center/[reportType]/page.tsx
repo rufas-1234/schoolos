@@ -253,6 +253,7 @@ function ProgressCard({
           <h3>Student information</h3>
           <ReportField label="Student name" value={row.name} />
           <ReportField label="Admission number" value={row.admissionNumber ?? "—"} />
+          <ReportField label="Class / section" value={`${row.className} · ${row.sectionName}`} />
         </div>
       </section>
       {exam.allowRanking && (

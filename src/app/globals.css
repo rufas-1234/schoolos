@@ -1699,6 +1699,44 @@ h6 {
   break-inside: avoid;
 }
 
+.annual-progress-final-summary {
+  break-inside: avoid;
+  border: 1px solid var(--report-border);
+  padding: 0.6rem;
+}
+
+.annual-progress-final-summary > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.annual-progress-final-summary article {
+  min-width: 0;
+  background: transparent;
+}
+
+.annual-progress-final-summary p {
+  margin: 0;
+  color: var(--report-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.annual-progress-final-summary strong {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--report-ink);
+  font-size: 1rem;
+}
+
+.annual-progress-final-summary span {
+  display: block;
+  color: var(--report-muted);
+  font-size: 0.7rem;
+}
+
 .exam-report-summary-card {
   min-width: 0;
   line-height: 1.35;
@@ -2706,6 +2744,21 @@ h6 {
 
   .exam-report-document .exam-report-summary-grid {
     gap: 2mm !important;
+  }
+
+  .exam-report-document .annual-progress-final-summary {
+    break-inside: avoid !important;
+    background: transparent !important;
+    padding: 1.5mm !important;
+  }
+
+  .exam-report-document .annual-progress-final-summary p,
+  .exam-report-document .annual-progress-final-summary span {
+    font-size: 7pt !important;
+  }
+
+  .exam-report-document .annual-progress-final-summary strong {
+    font-size: 10pt !important;
   }
 
   .exam-report-document .exam-report-summary-card {
