@@ -270,6 +270,7 @@ function StudentProgressCard({
   schoolPhone,
   yearName,
   className,
+  classLabel,
   signatures,
   teacherSignatures,
   reportCardTemplate,
@@ -284,6 +285,7 @@ function StudentProgressCard({
   schoolPhone: string | null;
   yearName: string;
   className: string;
+  classLabel: string;
   signatures: Array<{ role: string; updatedAt: Date }>;
   teacherSignatures: Awaited<ReturnType<typeof getExamTeacherSignatures>>;
   reportCardTemplate: ReportCardTemplate;
@@ -309,7 +311,7 @@ function StudentProgressCard({
         </div>
         <div className="academic-progress-title">
           <h2>Annual Progress Report</h2>
-          <p>{yearName} · {className}</p>
+          <p>{yearName} · {classLabel}</p>
           <span>Academic performance report</span>
         </div>
         {student.photoUrl ? (
@@ -321,8 +323,7 @@ function StudentProgressCard({
           <h3>Student information</h3>
           <AnnualReportField label="Student name" value={student.name} />
           <AnnualReportField label="Admission number" value={student.admissionNumber ?? "—"} />
-          <AnnualReportField label="Class" value={className} />
-          <AnnualReportField label="Section" value={student.sectionName} />
+          <AnnualReportField label="Class / section" value={`${className} · ${student.sectionName}`} />
           <div className="contents print:hidden">
             <AnnualReportField label="Roll number" value={student.rollNumber ?? "—"} />
             <AnnualReportField label="Academic year" value={yearName} />
@@ -574,7 +575,11 @@ export default async function AnnualProgressCardPage({
     : [];
   const classOptions = [...new Map(classRows.map((row) => [
     row.classLevelId,
-    { id: row.classLevelId, label: `${row.branchName} · ${row.className}` },
+    {
+      id: row.classLevelId,
+      className: row.className,
+      label: `${row.branchName} · ${row.className}`,
+    },
   ])).values()];
   const requestedClassId = validId(first(query.classLevelId));
   const selectedClass = classOptions.find((item) => item.id === requestedClassId) ?? classOptions[0] ?? null;
@@ -815,7 +820,8 @@ export default async function AnnualProgressCardPage({
               schoolEmail={school?.email ?? null}
               schoolPhone={school?.phone ?? null}
               yearName={selectedYear.name}
-              className={selectedClass.label}
+              className={selectedClass.className}
+              classLabel={selectedClass.label}
               signatures={signatures}
               teacherSignatures={classTeacherSignatures.filter((signature) => signature.teacherId === student.classTeacherId)}
               reportCardTemplate={reportCardTemplate}
