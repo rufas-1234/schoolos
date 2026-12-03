@@ -20,6 +20,7 @@ describe("buildTeacherPortalNavigation", () => {
     expect(hrefs).toContain("/admin/library");
     expect(hrefs).toContain("/admin/examinations");
     expect(hrefs).toContain("/portal/teacher?section=assessments");
+    expect(hrefs).toContain("/portal/teacher?section=exam-attendance");
     expect(hrefs).toContain("/portal/staff/leave");
     expect(hrefs).not.toContain("/admin/inventory");
   });
@@ -36,6 +37,7 @@ describe("buildTeacherPortalNavigation", () => {
     expect(hrefs).not.toContain("/admin/students");
     expect(hrefs).not.toContain("/admin/library");
     expect(hrefs).not.toContain("/portal/teacher?section=assessments");
+    expect(hrefs).not.toContain("/portal/teacher?section=exam-attendance");
     expect(hrefs).not.toContain("/portal/staff/leave");
   });
 

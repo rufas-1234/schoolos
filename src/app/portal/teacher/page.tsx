@@ -28,6 +28,8 @@ import {
 import { requireSchoolPermission } from "@/lib/access-control";
 import { isCalendarDate } from "@/lib/academic-policy";
 import { isAttendanceStatus } from "@/lib/attendance-policy";
+import { getElectiveAttendanceDefault, isElectiveSelectionStatus } from "@/lib/elective-selection-policy";
+import { canEditExamAttendance } from "@/lib/examination-policy";
 import { getExamSubjectTeacherSectionScope } from "@/lib/exam-subject-teacher-scope";
 import { getTeacherMarkAttendanceState, matchesTeacherExamAssessment } from "@/lib/teacher-portal-policy";
 import { AttendanceTrendChart, type AttendanceTrendPoint } from "@/app/admin/dashboard/attendance-trend-chart";
@@ -38,7 +40,7 @@ import { TeacherPortalShell } from "./teacher-portal-shell";
 import { TeacherMarksEntryPicker } from "./teacher-marks-entry-picker";
 import type { TeacherMarkAssessmentOption } from "./teacher-marks-entry-picker";
 import { TeacherClassAttendance } from "./teacher-class-attendance";
-import { ReviewSubjectForm } from "@/app/admin/examinations/examination-forms";
+import { ReviewSubjectForm, SaveExamAttendanceForm } from "@/app/admin/examinations/examination-forms";
 
 export const dynamic = "force-dynamic";
 
@@ -54,6 +56,7 @@ const sectionTitles: Record<string, string> = {
   classes: "My classes",
   register: "Class register & attendance",
   assessments: "Examination work",
+  "exam-attendance": "Exam attendance",
   timetable: "My timetable",
 };
 
@@ -69,12 +72,13 @@ export default async function TeacherPortalPage({
     classLevelId?: string | string[];
     classSectionId?: string | string[];
     attendanceDate?: string | string[];
+    examSubjectId?: string | string[];
   }>;
 }) {
   const context = await requireSchoolPermission("results.enter");
   const params = await searchParams;
   const sectionParam = typeof params.section === "string" ? params.section : "overview";
-  const activeSection = ["overview", "classes", "register", "assessments", "timetable"].includes(sectionParam)
+  const activeSection = ["overview", "classes", "register", "assessments", "exam-attendance", "timetable"].includes(sectionParam)
     ? sectionParam
     : "overview";
   const showOverview = activeSection === "overview";
@@ -99,6 +103,11 @@ export default async function TeacherPortalPage({
   const requestedDate = typeof params.attendanceDate === "string" && isCalendarDate(params.attendanceDate)
     ? params.attendanceDate
     : new Date().toISOString().slice(0, 10);
+  const requestedExamSubjectId = typeof params.examSubjectId === "string" &&
+    /^\d+$/.test(params.examSubjectId) &&
+    Number.isSafeInteger(Number(params.examSubjectId))
+    ? Number(params.examSubjectId)
+    : null;
   const teacherRecords = await db.select({
     id: teachers.id,
     firstName: teachers.firstName,
@@ -232,10 +241,12 @@ export default async function TeacherPortalPage({
           ),
         ))
         .orderBy(asc(classRoutines.dayOfWeek), asc(classRoutines.startsAt)) : Promise.resolve([]),
-      showOverview || activeSection === "assessments" ? db.selectDistinct({
+      showOverview || activeSection === "assessments" || activeSection === "exam-attendance" ? db.selectDistinct({
         examId: examinations.id,
         examClassId: examClasses.id,
         assessmentId: examSubjects.id,
+        classSubjectId: classSubjects.id,
+        isCompulsory: classSubjects.isCompulsory,
         examName: examinations.name,
         examTypeId: examTypes.id,
         examTypeName: examTypes.name,
@@ -243,6 +254,7 @@ export default async function TeacherPortalPage({
         assessmentStatus: examSubjects.status,
         examDate: examSubjects.examDate,
         classLevelId: classLevels.id,
+        academicYearId: examinations.academicYearId,
         className: classLevels.name,
         subjectName: subjects.name,
         yearName: academicYears.name,
@@ -536,6 +548,84 @@ export default async function TeacherPortalPage({
       ...assessment,
       sectionIds: sections.map((section) => section.id),
       sectionNames: sections.map((section) => section.name),
+    };
+  });
+  const selectedAttendanceAssessment = activeSection === "exam-attendance" && requestedExamSubjectId !== null
+    ? assessments.find((assessment) => assessment.assessmentId === requestedExamSubjectId)
+    : undefined;
+  const selectedAttendanceScope = selectedAttendanceAssessment
+    ? await getExamSubjectTeacherSectionScope(
+      selectedAttendanceAssessment.assessmentId,
+      context.schoolId,
+      context.user.id,
+    )
+    : undefined;
+  const selectedAttendanceEditable = Boolean(
+    selectedAttendanceAssessment &&
+    selectedAttendanceScope &&
+    canEditExamAttendance({
+      examStatus: selectedAttendanceAssessment.examStatus,
+      assessmentStatus: selectedAttendanceAssessment.assessmentStatus,
+      isSuperAdmin: false,
+    }),
+  );
+  const selectedAttendanceRows = selectedAttendanceAssessment && selectedAttendanceScope && selectedAttendanceEditable
+    ? await db.select({
+      enrollmentId: studentEnrollments.id,
+      firstName: students.firstName,
+      lastName: students.lastName,
+      admissionNumber: students.admissionNumber,
+      status: examAttendance.status,
+      note: examAttendance.note,
+      selectionStatus: studentElectiveSelections.status,
+    }).from(studentEnrollments)
+      .innerJoin(classSections, and(
+        eq(classSections.id, studentEnrollments.classSectionId),
+        eq(classSections.schoolId, context.schoolId),
+        eq(classSections.classLevelId, selectedAttendanceAssessment.classLevelId),
+        eq(classSections.academicYearId, selectedAttendanceAssessment.academicYearId),
+      ))
+      .innerJoin(students, and(
+        eq(students.id, studentEnrollments.studentId),
+        eq(students.schoolId, context.schoolId),
+      ))
+      .leftJoin(examAttendance, and(
+        eq(examAttendance.examSubjectId, selectedAttendanceAssessment.assessmentId),
+        eq(examAttendance.enrollmentId, studentEnrollments.id),
+        eq(examAttendance.schoolId, context.schoolId),
+      ))
+      .leftJoin(studentElectiveSelections, and(
+        eq(studentElectiveSelections.studentEnrollmentId, studentEnrollments.id),
+        eq(studentElectiveSelections.classSubjectId, selectedAttendanceAssessment.classSubjectId),
+        eq(studentElectiveSelections.schoolId, context.schoolId),
+      ))
+      .where(and(
+        eq(studentEnrollments.schoolId, context.schoolId),
+        eq(studentEnrollments.academicYearId, selectedAttendanceAssessment.academicYearId),
+        eq(studentEnrollments.status, "enrolled"),
+        ne(students.status, "disabled"),
+        ...(selectedAttendanceScope.sectionIds
+          ? [inArray(classSections.id, selectedAttendanceScope.sectionIds)]
+          : []),
+      ))
+      .orderBy(asc(students.lastName), asc(students.firstName))
+    : [];
+  const selectedAttendanceStudents = selectedAttendanceRows.map((student) => {
+    if (student.selectionStatus !== null && !isElectiveSelectionStatus(student.selectionStatus)) {
+      throw new Error(`Unknown elective selection status: ${student.selectionStatus}`);
+    }
+    const selectionStatus = selectedAttendanceAssessment?.isCompulsory
+      ? "not_required" as const
+      : student.selectionStatus ?? "pending";
+    return {
+      enrollmentId: student.enrollmentId,
+      name: `${student.firstName} ${student.lastName}`,
+      admissionNumber: student.admissionNumber,
+      selectionStatus,
+      status: selectionStatus === "not_required"
+        ? student.status
+        : getElectiveAttendanceDefault(student.selectionStatus, student.status),
+      note: student.note,
     };
   });
   const draftMarkAssessments = showOverview ? assessments.filter((assessment) =>
@@ -847,6 +937,21 @@ export default async function TeacherPortalPage({
     assessments
       .map((assessment) => [assessment.examId, assessment.examName]),
   )].sort((a, b) => a[1].localeCompare(b[1]));
+  const attendanceAssessments = filteredAssessments.filter((assessment) =>
+    assessment.examStatus === "open" &&
+    (assessment.assessmentStatus === "draft" || assessment.assessmentStatus === "submitted"),
+  );
+  const attendanceListParams = new URLSearchParams({ section: "exam-attendance" });
+  if (search) attendanceListParams.set("q", search);
+  if (assessmentTitleFilter) attendanceListParams.set("examTitle", assessmentTitleFilter);
+  if (assessmentSectionFilter !== null) attendanceListParams.set("sectionId", String(assessmentSectionFilter));
+  if (assessmentClassFilter !== null) attendanceListParams.set("classLevelId", String(assessmentClassFilter));
+  const attendanceListHref = `/portal/teacher?${attendanceListParams.toString()}`;
+  const attendanceDetailHref = (assessmentId: number) => {
+    const query = new URLSearchParams(attendanceListParams);
+    query.set("examSubjectId", String(assessmentId));
+    return `/portal/teacher?${query.toString()}`;
+  };
   const routinesWithRoles = routines.map((routine) => {
     const isSubjectTeacher =
       (routine.subjectTeacherId !== null && teacherIds.includes(routine.subjectTeacherId)) ||
@@ -1286,6 +1391,75 @@ export default async function TeacherPortalPage({
                 </section>
               )}
             </section>}
+
+            {activeSection === "exam-attendance" && (
+              <section id="exam-attendance" className="space-y-4">
+                <SectionHeading
+                  title="Exam attendance"
+                  description="Record or correct attendance for your assigned exam subjects while the examination is open."
+                />
+                <SectionFilter
+                  section="exam-attendance"
+                  search={search}
+                  examTitle={assessmentTitleFilter}
+                  examTitles={assessmentTitles}
+                  sectionId={assessmentSectionFilter === null ? "" : String(assessmentSectionFilter)}
+                  sections={assessmentSections}
+                  classLevelId={assessmentClassFilter === null ? "" : String(assessmentClassFilter)}
+                  classes={assessmentClasses}
+                />
+                {attendanceAssessments.length ? (
+                  <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    {attendanceAssessments.map((assessment) => (
+                      <article key={assessment.assessmentId} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                        <p className="text-xs font-medium text-slate-500">{assessment.yearName} · {assessment.examDate}</p>
+                        <h3 className="mt-1 font-bold text-slate-950">{assessment.examName}</h3>
+                        <p className="mt-2 text-sm text-slate-700">{assessment.className} · {assessment.sectionNames.join(", ") || "Assigned sections"}</p>
+                        <p className="mt-1 text-sm text-slate-600">{assessment.subjectName}</p>
+                        <p className="mt-2 text-xs capitalize text-slate-500">{assessment.assessmentStatus.replaceAll("_", " ")}</p>
+                        <Link
+                          href={attendanceDetailHref(assessment.assessmentId)}
+                          className="mt-4 inline-flex min-h-10 items-center rounded-lg border border-violet-200 px-3 py-2 text-sm font-semibold text-violet-800 hover:bg-violet-50"
+                        >
+                          {assessment.assessmentStatus === "submitted" ? "Correct attendance" : "Mark / update attendance"}
+                        </Link>
+                      </article>
+                    ))}
+                  </div>
+                ) : (
+                  <EmptyState>
+                    {search || assessmentTitleFilter || assessmentSectionFilter !== null || assessmentClassFilter !== null
+                      ? "No open exam attendance sittings match these filters."
+                      : "No draft or submitted exam sittings are currently open for your assigned subjects."}
+                  </EmptyState>
+                )}
+                {selectedAttendanceAssessment && (
+                  <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-wide text-violet-700">{selectedAttendanceAssessment.examDate} · {selectedAttendanceAssessment.className}</p>
+                        <h2 className="mt-1 text-lg font-bold text-slate-950">{selectedAttendanceAssessment.examName} · {selectedAttendanceAssessment.subjectName}</h2>
+                      </div>
+                      <Link href={attendanceListHref} className="text-sm font-semibold text-violet-700 hover:text-violet-900">
+                        Back to exam attendance
+                      </Link>
+                    </div>
+                    {selectedAttendanceEditable ? (
+                      <SaveExamAttendanceForm
+                        examSubjectId={selectedAttendanceAssessment.assessmentId}
+                        students={selectedAttendanceStudents}
+                        editable
+                        submittedAssessment={selectedAttendanceAssessment.assessmentStatus === "submitted"}
+                      />
+                    ) : (
+                      <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+                        Attendance is not editable here. Approved or published results require a system superadmin, and this sitting must still be assigned to you.
+                      </p>
+                    )}
+                  </section>
+                )}
+              </section>
+            )}
 
             {activeSection === "timetable" && <section id="timetable" className="space-y-4">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">

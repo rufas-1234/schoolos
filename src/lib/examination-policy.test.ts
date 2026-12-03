@@ -42,6 +42,11 @@ describe("examination policy", () => {
     })).toBe(true);
     expect(canEditExamAttendance({
       examStatus: "open",
+      assessmentStatus: "submitted",
+      isSuperAdmin: false,
+    })).toBe(true);
+    expect(canEditExamAttendance({
+      examStatus: "open",
       assessmentStatus: "approved",
       isSuperAdmin: false,
     })).toBe(false);
@@ -52,8 +57,8 @@ describe("examination policy", () => {
     })).toBe(true);
     expect(canEditExamAttendance({
       examStatus: "closed",
-      assessmentStatus: "approved",
-      isSuperAdmin: true,
+      assessmentStatus: "submitted",
+      isSuperAdmin: false,
     })).toBe(false);
   });
 

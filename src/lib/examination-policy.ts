@@ -44,6 +44,7 @@ export function canEditExamAttendance(input: {
 }): boolean {
   return input.examStatus === "open" &&
     (input.assessmentStatus === "draft" ||
+      input.assessmentStatus === "submitted" ||
       input.assessmentStatus === "approved" && input.isSuperAdmin);
 }
 

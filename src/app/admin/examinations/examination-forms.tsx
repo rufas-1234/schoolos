@@ -438,11 +438,13 @@ export function SaveExamAttendanceForm({
   students,
   editable,
   approvedAssessment = false,
+  submittedAssessment = false,
   continueToMarksHref,
 }: {
   examSubjectId: number;
   editable: boolean;
   approvedAssessment?: boolean;
+  submittedAssessment?: boolean;
   continueToMarksHref?: string;
   students: Array<{
     enrollmentId: number;
@@ -462,11 +464,12 @@ export function SaveExamAttendanceForm({
   const visibleCount = students.filter((student) =>
     `${student.name} ${student.admissionNumber ?? ""}`.toLocaleLowerCase().includes(normalizedSearch),
   ).length;
-  if (!editable) return <p className="text-sm text-slate-600">Attendance can be changed while this assessment is a draft and the examination is open. Only system superadmins can change attendance on approved results while the examination is open.</p>;
+  if (!editable) return <p className="text-sm text-slate-600">Attendance can be entered or corrected while the examination is open and the assessment is in draft or awaiting review. Approved results require a system superadmin.</p>;
   return (
     <form action={action} className="space-y-4">
       <input type="hidden" name="examSubjectId" value={examSubjectId} />
       {approvedAssessment && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">Superadmin attendance correction: saving changes attendance only and does not reopen or edit the approved marks.</p>}
+      {submittedAssessment && <p className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-950">Attendance correction only: submitted marks stay locked and are not changed.</p>}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <label className="block w-full max-w-md space-y-1.5 text-sm font-medium text-slate-700">
           Quick search students
@@ -496,9 +499,6 @@ export function SaveExamAttendanceForm({
       </div>
       <p className="text-xs text-slate-500" aria-live="polite">
         Showing {visibleCount} of {students.length} students
-      </p>
-      <p className="text-sm text-slate-600">
-        Save marked rows as you go. Blank attendance is left unchanged and remains unresolved if not previously recorded; students not taking an optional subject are recorded as not applicable. Complete all attendance and resolve pending elective choices before submitting marks.
       </p>
       <div className="overflow-x-auto rounded-xl border border-slate-200">
         <table className="w-full min-w-[640px] text-left text-sm">

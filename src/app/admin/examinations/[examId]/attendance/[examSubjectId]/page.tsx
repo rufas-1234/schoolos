@@ -176,6 +176,7 @@ export default async function ExamAttendancePage({
             isSuperAdmin,
           }) && (isSuperAdmin || canManage || assignedTeacher)}
           approvedAssessment={record.subjectStatus === "approved"}
+          submittedAssessment={record.subjectStatus === "submitted"}
         />
       </section>
     </main>

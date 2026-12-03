@@ -1727,7 +1727,7 @@ export async function saveExamAttendance(
     assessmentStatus: subject.status,
     isSuperAdmin,
   })) {
-    return { error: "Attendance can be changed on draft assessments while the examination is open. Only system superadmins can change attendance on approved results." };
+    return { error: "Attendance can be entered or corrected while the examination is open and the assessment is in draft or awaiting review. Approved results require a system superadmin." };
   }
   const canManage = context.grantedPermissions.includes("examinations.create") ||
     context.grantedPermissions.includes("results.publish");
@@ -1912,6 +1912,7 @@ export async function saveExamAttendance(
   revalidatePath(`/admin/examinations/${subject.examId}/attendance/${subject.id}`);
   revalidatePath(`/admin/examinations/${subject.examId}/subjects/${subject.id}`);
   revalidatePath(`/admin/examinations/${subject.examId}`);
+  revalidatePath("/portal/teacher");
   return { success: true };
 }
 
