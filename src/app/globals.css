@@ -2266,6 +2266,10 @@ h6 {
     display: none !important;
   }
 
+  body.print-target-active [data-print-target] footer {
+    display: none !important;
+  }
+
   body.print-target-active [data-print-structure] {
     display: contents !important;
     overflow: visible !important;
@@ -3645,8 +3649,8 @@ h6 {
       color: var(--report-ink) !important;
     }
 
-  .exam-report-document .academic-progress-card footer {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  .exam-report-document .academic-progress-card .report-signature-strip--report-card {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   }
 
   .exam-report-document .academic-progress-student,

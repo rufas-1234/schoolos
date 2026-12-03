@@ -65,7 +65,7 @@ export default async function PrintFormatsPage() {
           Build reusable page layouts for general printouts and supported fee and student documents. One format can be assigned to each document type, and formats can override the default print settings.
         </p>
         <p className="mt-2 max-w-3xl text-xs leading-5 text-slate-500">
-          Student ID cards keep their CR80 / ID-1 paper size; their format controls the heading, logo, and footer.
+          Student ID cards keep their CR80 / ID-1 paper size; their format controls the heading and logo.
         </p>
       </header>
       <PrintFormatForm headings={headings} />

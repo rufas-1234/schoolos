@@ -390,7 +390,7 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
     addPage("school-profile", "School profile", "School details and configuration", "/admin/settings", ["settings", "school settings"]);
     addPage("system-settings", "System Settings", "Configure school profile, student settings, staff settings, and role access", "/admin/system/settings", ["system", "configuration"]);
     addPage("school-tools", "Tools", "Configure printing and manage school data import and export", "/admin/tools", ["print tools", "data tools"]);
-    addPage("print-settings", "Print Settings", "Set default paper, orientation, margins, logo, and footer", "/admin/tools/print-settings", ["printing configuration"]);
+    addPage("print-settings", "Print Settings", "Set default paper, orientation, margins, and logo", "/admin/tools/print-settings", ["printing configuration"]);
     addPage("print-format-builder", "Print Format Builder", "Create reusable layouts for printable school records", "/admin/tools/print-formats", ["print format"]);
     addPage("print-headings", "Print Headings", "Create reusable headings and subtitles for printouts", "/admin/tools/print-headings", ["letterhead"]);
     addPage("user-logs", "User Logs", "Review school-scoped user and system activity logs", "/admin/system/user-logs", ["audit log", "activity log", "user activity", "history"]);
