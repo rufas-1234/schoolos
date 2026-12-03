@@ -738,7 +738,12 @@ export default async function TeacherPortalPage({
           isNotNull(classSections.id),
         ),
       ))
-      .orderBy(asc(examinations.startDate), asc(classLevels.name))
+      .orderBy(
+        asc(examinations.name),
+        asc(examinations.startDate),
+        asc(classLevels.name),
+        asc(examClasses.id),
+      )
     : [];
   const classTeacherExamClassIds = classTeacherExamRows.map((row) => row.examClassId);
   const classTeacherSubjectStatuses = classTeacherExamClassIds.length
