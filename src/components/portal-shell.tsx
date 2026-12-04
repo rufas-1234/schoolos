@@ -287,7 +287,6 @@ export function PortalShell({
         {systemWorkspace && (
           <button
             type="button"
-            title={primarySidebarExpanded ? "Collapse left sidebar" : "Expand left sidebar"}
             aria-label={primarySidebarExpanded ? "Collapse left sidebar" : "Expand left sidebar"}
             aria-controls="portal-primary-navigation"
             aria-expanded={primarySidebarExpanded}
@@ -295,13 +294,9 @@ export function PortalShell({
               const next = !primarySidebarExpanded;
               setPrimarySidebarExpanded(next);
             }}
-            className={cn(
-              "mb-3 flex h-9 items-center rounded-md text-slate-600 transition hover:bg-slate-100",
-              primarySidebarExpanded ? "w-full justify-between px-3" : "w-9 justify-center",
-            )}
+            className="mb-3 flex h-9 w-9 items-center justify-center rounded-md text-slate-600 transition hover:bg-slate-100"
           >
-            {primarySidebarExpanded && <span className="text-sm font-medium">Collapse sidebar</span>}
-            {primarySidebarExpanded ? <ChevronLeft size={17} /> : <ChevronRight size={17} />}
+            {primarySidebarExpanded ? <ChevronLeft size={17} aria-hidden="true" /> : <ChevronRight size={17} aria-hidden="true" />}
           </button>
         )}
         {(!systemWorkspace || primarySidebarExpanded) && (

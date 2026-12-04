@@ -64,7 +64,7 @@ export function GuideContent({ platform = false }: { platform?: boolean }) {
               <ol className="space-y-3">
                 <Step n={1}>Ask your school administrator to create your login and tell you which identifier to use.</Step>
                 <Step n={2}>Sign in. If you belong to more than one school, choose the correct school workspace from the account menu.</Step>
-                <Step n={3}>Use the left navigation to open a module. On a phone, open the menu with the menu button.</Step>
+                <Step n={3}>Use the left navigation to open a module. Arrow buttons expand or collapse the sidebar; in the administration workspace, the left arrow above a focused module returns to the full module list. On a phone, open the menu with the menu button.</Step>
                 <Step n={4}>Use the quick search in the top bar to find supported records and modules. Use each page’s filters to narrow lists and reports.</Step>
               </ol>
               <h3 className="font-semibold text-slate-900">Use the dashboard and navigation</h3>

@@ -103,12 +103,12 @@ export function PlatformShell({
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f38020] text-white shadow-sm"><School size={23}/></span>
             <span className={cn("min-w-0", !leftExpanded && "hidden")}><span className="block truncate text-sm font-semibold text-slate-900">SchoolOS</span><span className="mt-0.5 block text-xs text-slate-500">Platform administration</span></span>
           </Link>
-          <button type="button" title={leftExpanded ? "Collapse left sidebar" : "Expand left sidebar"} aria-label={leftExpanded ? "Collapse left sidebar" : "Expand left sidebar"} aria-controls="platform-left-sidebar" aria-expanded={leftExpanded} onClick={() => setLeftExpanded((expanded) => {
+          <button type="button" aria-label={leftExpanded ? "Collapse left sidebar" : "Expand left sidebar"} aria-controls="platform-left-sidebar" aria-expanded={leftExpanded} onClick={() => setLeftExpanded((expanded) => {
             const next = !expanded;
             window.localStorage.setItem("schoolos-platform-left-sidebar", next ? "expanded" : "collapsed");
             return next;
-          })} className={cn("mb-3 flex h-9 items-center rounded-md text-slate-500 transition hover:bg-slate-100", leftExpanded ? "w-full justify-between px-3" : "w-9 justify-center")}>
-            {leftExpanded && <span className="text-sm font-medium">Collapse sidebar</span>}{leftExpanded ? <ChevronLeft size={17}/> : <ChevronRight size={17}/>}
+          })} className="mb-3 flex h-9 w-9 items-center justify-center rounded-md text-slate-500 transition hover:bg-slate-100">
+            {leftExpanded ? <ChevronLeft size={17} aria-hidden="true" /> : <ChevronRight size={17} aria-hidden="true" />}
           </button>
           {leftExpanded ? <label className="relative mb-3 block">
             <span className="sr-only">Search platform navigation</span><Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>

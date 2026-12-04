@@ -1241,7 +1241,7 @@ export function AdminShell({
               </div>
               <div className="space-y-3 pt-2">
                 {focusedModule ? <>
-                  <button type="button" onClick={showAllModules} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"><ChevronLeft size={16}/>All modules</button>
+                  <button type="button" aria-label="Show all modules" onClick={showAllModules} className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-50"><ChevronLeft size={16} aria-hidden="true" /></button>
                   <div className="grid gap-0.5">
                     {visibleFocusedModuleSections.map((section) => section.href
                       ? <Link key={section.id} href={section.href} onClick={() => setMobileMoreOpen(false)} aria-current={(section.id.endsWith("-home") ? pathname === section.href.split("?")[0] && !searchParams.toString() : isNavigationChildActive(section, pathname, searchParams)) ? "page" : undefined} className={cn("rounded-md px-3 py-2 text-sm", (section.id.endsWith("-home") ? pathname === section.href.split("?")[0] && !searchParams.toString() : isNavigationChildActive(section, pathname, searchParams)) ? "bg-violet-50 font-semibold text-violet-800" : "text-slate-600 hover:bg-slate-50")}>{section.label}</Link>
