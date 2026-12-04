@@ -106,15 +106,16 @@ export default async function PublicAdmissionPage({
     <PublicPlatformShell
       title="Online student registration"
       schoolName={school.name}
+      activeHref={`/admission/${school.publicId}`}
       navigation={[
         { href: `/admission/${school.publicId}`, label: "Student admission" },
         { href: `/staff-registration/${school.publicId}`, label: "Staff registration" },
         { href: "/guide", label: "User guide" },
       ]}
     >
-    <main className="min-h-screen bg-slate-100 px-4 py-8 sm:px-6">
+    <main className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6">
       <div className="mx-auto max-w-5xl space-y-5">
-        <header className="border border-slate-300 bg-white p-5 sm:p-7">
+        <header className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
           <div className="flex items-center gap-4">
             {schoolLogo && <Image src={schoolLogo} unoptimized width={72} height={72} alt={`${school.name} logo`} className="h-16 w-16 shrink-0 object-contain" />}
             <div className="min-w-0">
@@ -140,7 +141,7 @@ export default async function PublicAdmissionPage({
             categories={categories}
           />
         ) : (
-          <section className="border border-slate-300 bg-white p-6 text-sm text-slate-700">
+          <section className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-700 shadow-sm">
             Online registration is not available yet. Please contact the school for help.
           </section>
         )}
