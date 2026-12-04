@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowUpRight, GraduationCap } from "lucide-react";
 
 type MarketingHeaderProps = {
-  activePage?: "home" | "pricing";
+  activePage?: "home" | "pricing" | "contact";
 };
 
 export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
@@ -11,6 +11,7 @@ export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
     { href: activePage === "home" ? "#features" : "/#features", label: "Features" },
     { href: "/pricing", label: "Pricing" },
     { href: "/guide", label: "User guide" },
+    { href: "/contact", label: "Contact" },
   ];
 
   return (
@@ -28,7 +29,12 @@ export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
             <Link
               key={label}
               href={href}
-              aria-current={activePage === "pricing" && label === "Pricing" ? "page" : undefined}
+              aria-current={
+                (activePage === "pricing" && label === "Pricing") ||
+                (activePage === "contact" && label === "Contact")
+                  ? "page"
+                  : undefined
+              }
               className="text-sm font-medium text-slate-600 transition hover:text-violet-800"
             >
               {label}
@@ -57,9 +63,15 @@ export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
           <Link
             key={label}
             href={href}
-            aria-current={activePage === "pricing" && label === "Pricing" ? "page" : undefined}
+            aria-current={
+              (activePage === "pricing" && label === "Pricing") ||
+              (activePage === "contact" && label === "Contact")
+                ? "page"
+                : undefined
+            }
             className={`shrink-0 text-xs font-semibold transition ${
-              activePage === "pricing" && label === "Pricing"
+              (activePage === "pricing" && label === "Pricing") ||
+              (activePage === "contact" && label === "Contact")
                 ? "text-violet-800"
                 : "text-slate-600 hover:text-violet-800"
             }`}

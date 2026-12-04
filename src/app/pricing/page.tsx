@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { asc, eq } from "drizzle-orm";
-import { ArrowRight, Check, ShieldCheck, Sparkles } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
 import { MarketingHeader } from "@/components/marketing-header";
 import { db } from "@/db";
 import { subscriptionPlans } from "@/db/schema";
@@ -20,6 +26,18 @@ const moduleLabels = new Map<string, string>(
   subscriptionModules.map(({ key, label }) => [key, label]),
 );
 
+type PublicPlan = {
+  id: number;
+  name: string;
+  interval: string;
+  pricingModel: string;
+  currency: string;
+  amount: string;
+  studentLimit: number | null;
+  branchLimit: number | null;
+  includedModules: string[];
+};
+
 function formatPrice(amount: string, currency: string) {
   const value = Number(amount);
   if (value === 0) return "No charge";
@@ -35,6 +53,136 @@ function billingLabel(interval: string) {
   if (interval === "termly") return "term";
   if (interval === "yearly") return "year";
   return "month";
+}
+
+function billingCycleLabel(interval: string) {
+  if (interval === "termly") return "Termly · 3 months";
+  if (interval === "yearly") return "Yearly";
+  return "Monthly";
+}
+
+function PlanComparisonTable({ plans }: { plans: PublicPlan[] }) {
+  const rows: { label: string; value: (plan: PublicPlan) => string }[] = [
+    {
+      label: "Price",
+      value: (plan) =>
+        `${formatPrice(plan.amount, plan.currency)} ${
+          plan.pricingModel === "per_student" ? "per student / " : "per "
+        }${billingLabel(plan.interval)}`,
+    },
+    { label: "Billing cycle", value: (plan) => billingCycleLabel(plan.interval) },
+    {
+      label: "Student limit",
+      value: (plan) =>
+        plan.studentLimit === null
+          ? "Unlimited"
+          : `Up to ${plan.studentLimit.toLocaleString()}`,
+    },
+    {
+      label: "Branch limit",
+      value: (plan) =>
+        plan.branchLimit === null
+          ? "Unlimited"
+          : plan.branchLimit.toLocaleString(),
+    },
+  ];
+
+  return (
+    <section
+      id="comparison"
+      aria-labelledby="comparison-heading"
+      className="mx-auto max-w-[1240px] px-5 pb-16 sm:px-8 sm:pb-20 lg:px-10"
+    >
+      <div className="mb-6">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-700">
+          Side by side
+        </p>
+        <h2
+          id="comparison-heading"
+          className="mt-2 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl"
+        >
+          Compare plans at a glance
+        </h2>
+        <p className="mt-2 text-sm leading-6 text-slate-600">
+          See the limits, billing cycle, and included modules for each active
+          plan.
+        </p>
+      </div>
+      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <table className="w-full min-w-[760px] border-collapse text-left text-sm">
+          <caption className="sr-only">
+            Comparison of SchoolOS plan prices, limits, and included modules
+          </caption>
+          <thead className="bg-[#f7f4ff]">
+            <tr>
+              <th
+                scope="col"
+                className="sticky left-0 z-10 min-w-48 bg-[#f7f4ff] px-4 py-4 font-semibold text-slate-700"
+              >
+                Plan details
+              </th>
+              {plans.map((plan) => (
+                <th
+                  key={plan.id}
+                  scope="col"
+                  className="min-w-40 px-4 py-4 font-bold text-violet-800"
+                >
+                  {plan.name}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {rows.map((row) => (
+              <tr key={row.label}>
+                <th
+                  scope="row"
+                  className="sticky left-0 z-10 bg-white px-4 py-3.5 font-semibold text-slate-800"
+                >
+                  {row.label}
+                </th>
+                {plans.map((plan) => (
+                  <td key={plan.id} className="px-4 py-3.5 text-slate-600">
+                    {row.value(plan)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+            {subscriptionModules.map(({ key, label }) => (
+              <tr key={key}>
+                <th
+                  scope="row"
+                  className="sticky left-0 z-10 bg-white px-4 py-3.5 font-medium text-slate-700"
+                >
+                  {label}
+                </th>
+                {plans.map((plan) => {
+                  const included =
+                    plan.includedModules.includes("all") ||
+                    plan.includedModules.includes(key);
+                  return (
+                    <td key={plan.id} className="px-4 py-3.5">
+                      {included ? (
+                        <span className="font-semibold text-emerald-700">
+                          Included
+                        </span>
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-3 text-xs leading-5 text-slate-500">
+        All plans include student records and core workspace settings. Module
+        access follows the active plan assigned to each school.
+      </p>
+    </section>
+  );
 }
 
 export default async function PricingPage() {
@@ -211,35 +359,87 @@ export default async function PricingPage() {
           )}
         </section>
 
+        {plans.length > 0 && <PlanComparisonTable plans={plans} />}
+
         <section className="border-y border-slate-200/80 bg-white/70">
-          <div className="mx-auto grid max-w-[1240px] gap-8 px-5 py-10 sm:px-8 md:grid-cols-3 lg:px-10">
-            <div>
-              <h2 className="text-sm font-semibold text-slate-900">
-                How is the total calculated?
+          <div className="mx-auto max-w-[1240px] px-5 py-12 sm:px-8 sm:py-16 lg:px-10">
+            <div className="mx-auto max-w-3xl text-center">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-700">
+                Good to know
+              </p>
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">
+                Pricing questions, answered
               </h2>
-              <p className="mt-2 text-sm leading-6 text-slate-600">
-                Per-student plans use your enrolled student count for each
-                billing cycle. Flat plans have one price for the whole cycle.
+            </div>
+            <div className="mt-7 grid gap-3 md:grid-cols-2">
+              <details className="group rounded-2xl border border-slate-200 bg-white p-5">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-slate-900 marker:hidden">
+                  <span>How is the student count calculated?</span>
+                  <ChevronDown size={16} className="shrink-0 text-violet-700 transition group-open:rotate-180" aria-hidden="true" />
+                </summary>
+                <p className="mt-3 text-sm leading-6 text-slate-600">
+                  For per-student plans, the invoice uses the number of distinct
+                  students with an enrolled status when the invoice is created.
+                  The plan&apos;s per-student rate is multiplied by that count.
+                  The calculator is an estimate; enrollment changes before
+                  invoicing can change the total.
+                </p>
+              </details>
+              <details className="group rounded-2xl border border-slate-200 bg-white p-5">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-slate-900 marker:hidden">
+                  <span>What happens when the free trial ends?</span>
+                  <ChevronDown size={16} className="shrink-0 text-violet-700 transition group-open:rotate-180" aria-hidden="true" />
+                </summary>
+                <p className="mt-3 text-sm leading-6 text-slate-600">
+                  {trialDays > 0
+                    ? `Your ${trialDays}-day trial gives your school time to explore SchoolOS. Arrange a paid plan before it ends to avoid interruption. If the trial expires first, workspace access may pause until a plan is active; your school data is retained.`
+                    : "Arrange a paid plan before your trial ends to avoid interruption. If the trial expires first, workspace access may pause until a plan is active; your school data is retained."}
+                </p>
+              </details>
+              <details className="group rounded-2xl border border-slate-200 bg-white p-5">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-slate-900 marker:hidden">
+                  <span>Can we change plans later?</span>
+                  <ChevronDown size={16} className="shrink-0 text-violet-700 transition group-open:rotate-180" aria-hidden="true" />
+                </summary>
+                <p className="mt-3 text-sm leading-6 text-slate-600">
+                  Yes. Plan changes are arranged by a SchoolOS platform
+                  administrator. Talk to us about your student and branch
+                  requirements, and we&apos;ll review the available options and
+                  timing with your school.
+                </p>
+              </details>
+              <details className="group rounded-2xl border border-slate-200 bg-white p-5">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-slate-900 marker:hidden">
+                  <span>How often are invoices issued?</span>
+                  <ChevronDown size={16} className="shrink-0 text-violet-700 transition group-open:rotate-180" aria-hidden="true" />
+                </summary>
+                <p className="mt-3 text-sm leading-6 text-slate-600">
+                  Each plan shows its billing cycle. A termly cycle covers three
+                  months. Invoices are handled by the SchoolOS team and include
+                  payment instructions and a due date.
+                </p>
+              </details>
+            </div>
+          </div>
+        </section>
+
+        <section className="px-5 py-12 sm:px-8 sm:py-16 lg:px-10">
+          <div className="mx-auto flex max-w-[1080px] flex-col items-start justify-between gap-6 rounded-[28px] border border-violet-100 bg-gradient-to-br from-[#fff5e9] via-[#f5efff] to-white px-6 py-8 sm:flex-row sm:items-center sm:px-9 sm:py-10">
+            <div>
+              <h2 className="text-2xl font-semibold tracking-tight text-slate-950">
+                Need help choosing?
+              </h2>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
+                Tell us about your school and we can walk you through a demo or
+                help compare plans.
               </p>
             </div>
-            <div>
-              <h2 className="text-sm font-semibold text-slate-900">
-                Can our school change plans?
-              </h2>
-              <p className="mt-2 text-sm leading-6 text-slate-600">
-                Yes. Your SchoolOS platform administrator can help review a plan
-                that better fits your school&apos;s size and needs.
-              </p>
-            </div>
-            <div>
-              <h2 className="text-sm font-semibold text-slate-900">
-                How do payments work?
-              </h2>
-              <p className="mt-2 text-sm leading-6 text-slate-600">
-                Billing is handled by invoice. Payment details are confirmed
-                through SchoolOS before payment is due.
-              </p>
-            </div>
+            <Link
+              href="/contact"
+              className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-violet-700 px-5 text-sm font-semibold text-white transition hover:bg-violet-800"
+            >
+              Talk to us <ArrowRight size={15} />
+            </Link>
           </div>
         </section>
 
@@ -248,6 +448,9 @@ export default async function PricingPage() {
           <div className="flex items-center gap-5 font-semibold">
             <Link href="/guide" className="transition hover:text-violet-800">
               User guide
+            </Link>
+            <Link href="/contact" className="transition hover:text-violet-800">
+              Contact
             </Link>
             <Link href="/login" className="transition hover:text-violet-800">
               Sign in
