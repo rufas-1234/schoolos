@@ -254,17 +254,30 @@ function ProgressCard({
       <section className="academic-progress-overview academic-progress-overview--compact">
         <div className="academic-progress-student">
           <h3>Student information</h3>
-          <ReportField label="Student name" value={row.name} />
-          <ReportField label="Admission number" value={row.admissionNumber ?? "—"} />
-          <ReportField label="Class / section" value={`${row.className} · ${row.sectionName}`} />
+          <table className="print-report-table w-full border-collapse text-left">
+            <tbody>
+              <tr>
+                <th scope="row">Student name</th>
+                <td>{row.name}</td>
+                <th scope="row">Admission number</th>
+                <td>{row.admissionNumber ?? "—"}</td>
+              </tr>
+              <tr>
+                <th scope="row">Class / section</th>
+                <td>{row.className} · {row.sectionName}</td>
+                {exam.allowRanking ? (
+                  <>
+                    <th scope="row">Class position</th>
+                    <td>{position ?? "—"} out of {positionCount}</td>
+                  </>
+                ) : (
+                  <td colSpan={2} />
+                )}
+              </tr>
+            </tbody>
+          </table>
         </div>
       </section>
-      {exam.allowRanking && (
-        <section className="academic-progress-position-banner" aria-label="Class position">
-          <span>Class position</span>
-          <strong>{position ?? "—"} out of {positionCount}</strong>
-        </section>
-      )}
 
       <section className="academic-progress-assessment">
         <h3>Detailed assessment</h3>
@@ -307,67 +320,63 @@ function ProgressCard({
       {bands.length > 0 && (
         <section className="academic-progress-grade-guide">
           <h3>Grade guide</h3>
-          <div>
-            {bands.map((band) => (
-              <article key={`${band.grade}-${band.minPercent}`}>
-                <strong>{band.grade}</strong>
-                <span>{band.minPercent}–{band.maxPercent}%</span>
-                <small>{band.description}</small>
-              </article>
-            ))}
-          </div>
+          <table className="print-report-table w-full border-collapse text-left">
+            <thead>
+              <tr><th>Grade</th><th>Range</th><th>Description</th></tr>
+            </thead>
+            <tbody>{bands.map((band) => (
+              <tr key={`${band.grade}-${band.minPercent}`}>
+                <td>{band.grade}</td>
+                <td>{band.minPercent}–{band.maxPercent}%</td>
+                <td>{band.description || "—"}</td>
+              </tr>
+            ))}</tbody>
+          </table>
         </section>
       )}
-      <section className={`academic-progress-summary-grid exam-report-summary-grid grid gap-2 sm:grid-cols-2${showFeeBalance ? "" : " academic-progress-summary-grid--single"}`}>
-        <article className="exam-report-summary-card rounded-lg border border-slate-200 bg-white p-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Overall performance</p>
-          <strong className="mt-1 block text-xl text-slate-950">
-            {row.overall ? `${row.overall.percentage.toFixed(1)}%` : "Incomplete"}
-          </strong>
-          <p className="mt-1 text-xs text-slate-600">
-            {row.overall
-              ? `${row.overall.totalMarks.toFixed(1)} / ${row.overall.maxMarks.toFixed(1)} marks · Grade ${overallGrade?.grade ?? "—"}`
-              : "Published marks are incomplete"}
-          </p>
-          <p className="academic-progress-performance-description">
-            {overallGrade?.description ?? "Review the subject results above for this examination."}
-          </p>
-        </article>
-        {showFeeBalance && (
-          <article className="exam-report-summary-card rounded-lg border border-amber-200 bg-amber-50 p-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">Outstanding fee balance</p>
-            <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-lg text-slate-950">
-              {feeBalances.map(({ currency, balanceMinor }) => (
-                <li key={currency}>{currency} {(balanceMinor / 100).toFixed(2)}</li>
-              ))}
-            </ul>
-          </article>
-        )}
+      <section className="academic-progress-summary-grid exam-report-summary-grid">
+        <table className="print-report-table w-full border-collapse text-left">
+          <tbody>
+            <tr>
+              <th scope="row">Overall performance</th>
+              <td>{row.overall ? `${row.overall.percentage.toFixed(1)}%` : "Incomplete"}</td>
+              <th scope="row">Marks / grade</th>
+              <td>{row.overall
+                ? `${row.overall.totalMarks.toFixed(1)} / ${row.overall.maxMarks.toFixed(1)} marks · Grade ${overallGrade?.grade ?? "—"}`
+                : "Published marks are incomplete"}</td>
+            </tr>
+            <tr>
+              <th scope="row">Performance remark</th>
+              <td colSpan={3}>{overallGrade?.description ?? "Review the subject results above for this examination."}</td>
+            </tr>
+            {showFeeBalance && feeBalances.map(({ currency, balanceMinor }) => (
+              <tr key={currency}>
+                <th scope="row">Outstanding fee balance</th>
+                <td colSpan={3}>{currency} {(balanceMinor / 100).toFixed(2)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </section>
       <section className="academic-progress-comments academic-progress-comments--compact">
-        <article>
-          <h3>Class teacher remarks</h3>
-          <p>{teacherFeedback || "No class teacher remark recorded."}</p>
-        </article>
-        <article>
-          <h3>Headteacher&apos;s remarks</h3>
-          <p>{headteacherFeedback || "No headteacher comment recorded."}</p>
-        </article>
+        <table className="print-report-table w-full border-collapse text-left">
+          <tbody>
+            <tr>
+              <th scope="row">Class teacher remarks</th>
+              <td>{teacherFeedback || "No class teacher remark recorded."}</td>
+            </tr>
+            <tr>
+              <th scope="row">Headteacher&apos;s remarks</th>
+              <td>{headteacherFeedback || "No headteacher comment recorded."}</td>
+            </tr>
+          </tbody>
+        </table>
       </section>
       <div className="academic-progress-report-footer">
         <ReportSignatureStrip signatures={signatures} teacherSignatures={teacherSignatures} reportCard />
         <div className="academic-progress-qr-host" data-print-qr-header />
       </div>
     </article>
-  );
-}
-
-function ReportField({ label, value }: { label: string; value: string }) {
-  return (
-    <p className="academic-progress-field">
-      <span>{label}</span>
-      <strong>{value}</strong>
-    </p>
   );
 }
 

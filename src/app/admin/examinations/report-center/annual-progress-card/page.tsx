@@ -19,7 +19,6 @@ import {
   examSubjects,
   examinations,
   schoolBranches,
-  schoolPrintSettings,
   schools,
   studentEnrollments,
   students,
@@ -38,11 +37,6 @@ import {
 import { getExamTeacherSignatures } from "@/lib/exam-report-signatures";
 import { schoolLogoSource } from "@/lib/school-logo";
 import { ReportSignatureStrip } from "@/app/admin/examinations/signatures/report-signature-strip";
-import {
-  defaultReportCardTemplate,
-  reportCardTemplateSchema,
-  type ReportCardTemplate,
-} from "@/lib/tools-policy";
 
 type Query = Record<string, string | string[] | undefined>;
 
@@ -277,7 +271,6 @@ function StudentProgressCard({
   classLabel,
   signatures,
   teacherSignatures,
-  reportCardTemplate,
   last,
 }: {
   student: StudentProgress;
@@ -292,7 +285,6 @@ function StudentProgressCard({
   classLabel: string;
   signatures: Array<{ role: string; updatedAt: Date }>;
   teacherSignatures: Awaited<ReturnType<typeof getExamTeacherSignatures>>;
-  reportCardTemplate: ReportCardTemplate;
   last: boolean;
 }) {
   const logo = schoolLogoSource(schoolLogoUrl);
@@ -304,7 +296,7 @@ function StudentProgressCard({
   const annualBands = exams.at(-1)?.gradingBands ?? [];
   const reportDate = new Date().toISOString().slice(0, 10);
   return (
-    <article data-report-card-template={reportCardTemplate} className={`academic-progress-card annual-progress-card a4-report-card${last ? " a4-report-card-last" : ""}`}>
+    <article className={`academic-progress-card annual-progress-card a4-report-card${last ? " a4-report-card-last" : ""}`}>
       <header className="academic-progress-header">
         <div className="academic-progress-brand">
           {logo && <Image src={logo} unoptimized width={76} height={76} alt={`${schoolName} logo`} className="academic-progress-logo" />}
@@ -325,20 +317,23 @@ function StudentProgressCard({
       <section className="academic-progress-overview">
         <div className="academic-progress-student">
           <h3>Student information</h3>
-          <AnnualReportField label="Student name" value={student.name} />
-          <AnnualReportField label="Admission number" value={student.admissionNumber ?? "—"} />
-          <AnnualReportField label="Class / section" value={`${className} · ${student.sectionName}`} />
-          <div className="contents print:hidden">
-            <AnnualReportField label="Roll number" value={student.rollNumber ?? "—"} />
-            <AnnualReportField label="Academic year" value={yearName} />
-            <AnnualReportField label="Report date" value={reportDate} />
-            <AnnualReportField label="Exams with results" value={`${examsWithResults} of ${exams.length}`} />
-            <AnnualReportField
-              label="Annual grade"
-              value={student.annualGrade ? `${student.annualGrade.grade} · ${student.annualGrade.description}` : "—"}
-            />
-            <AnnualReportField label="Performance remark" value={student.annualGrade?.performanceRemark ?? "—"} />
-          </div>
+          <table className="print-report-table w-full border-collapse text-left">
+            <tbody>
+              <AnnualReportField label="Student name" value={student.name} />
+              <AnnualReportField label="Admission number" value={student.admissionNumber ?? "—"} />
+              <AnnualReportField label="Class / section" value={`${className} · ${student.sectionName}`} />
+              <AnnualReportField className="print:hidden" label="Roll number" value={student.rollNumber ?? "—"} />
+              <AnnualReportField className="print:hidden" label="Academic year" value={yearName} />
+              <AnnualReportField className="print:hidden" label="Report date" value={reportDate} />
+              <AnnualReportField className="print:hidden" label="Exams with results" value={`${examsWithResults} of ${exams.length}`} />
+              <AnnualReportField
+                className="print:hidden"
+                label="Annual grade"
+                value={student.annualGrade ? `${student.annualGrade.grade} · ${student.annualGrade.description}` : "—"}
+              />
+              <AnnualReportField className="print:hidden" label="Performance remark" value={student.annualGrade?.performanceRemark ?? "—"} />
+            </tbody>
+          </table>
         </div>
         <div className="academic-progress-performance print:hidden">
           <div className="academic-progress-section-title">
@@ -456,30 +451,42 @@ function StudentProgressCard({
         ))}
       </section>
       <ReportSignatureStrip signatures={signatures} teacherSignatures={teacherSignatures} reportCard />
-      <section className="annual-progress-final-summary" aria-label="Annual performance summary">
-        <div>
-          <article>
-            <p>Annual average</p>
-            <strong>{percentageLabel(student.annualAverage)}</strong>
-            <span>Grade {student.annualGrade?.grade ?? "—"} · {student.annualGrade?.description ?? "No grade"}</span>
-          </article>
-          <article>
-            <p>Progress change</p>
-            <strong>{changeLabel(student.change)}</strong>
-            <span>From first to last published examination</span>
-          </article>
-        </div>
+      <section aria-label="Annual performance summary">
+        <table className="print-report-table w-full border-collapse text-left">
+          <tbody>
+            <tr>
+              <th scope="row">Annual average</th>
+              <td>{percentageLabel(student.annualAverage)}</td>
+              <th scope="row">Annual grade</th>
+              <td>{student.annualGrade?.grade ?? "—"} · {student.annualGrade?.description ?? "No grade"}</td>
+            </tr>
+            <tr>
+              <th scope="row">Progress change</th>
+              <td>{changeLabel(student.change)}</td>
+              <th scope="row">Comparison period</th>
+              <td>From first to last published examination</td>
+            </tr>
+          </tbody>
+        </table>
       </section>
     </article>
   );
 }
 
-function AnnualReportField({ label, value }: { label: string; value: string }) {
+function AnnualReportField({
+  label,
+  value,
+  className,
+}: {
+  label: string;
+  value: string;
+  className?: string;
+}) {
   return (
-    <p className="academic-progress-field">
-      <span>{label}</span>
-      <strong>{value}</strong>
-    </p>
+    <tr className={className}>
+      <th scope="row">{label}</th>
+      <td>{value}</td>
+    </tr>
   );
 }
 
@@ -515,9 +522,7 @@ export default async function AnnualProgressCardPage({
       address: schools.address,
       email: schools.email,
       phone: schools.phone,
-      reportCardTemplate: schoolPrintSettings.reportCardTemplate,
     }).from(schools)
-      .leftJoin(schoolPrintSettings, eq(schoolPrintSettings.schoolId, schools.id))
       .where(eq(schools.id, context.schoolId))
       .then((rows) => rows[0]),
     db.select({ role: examReportSignatures.role, updatedAt: examReportSignatures.updatedAt })
@@ -527,9 +532,6 @@ export default async function AnnualProgressCardPage({
         inArray(examReportSignatures.role, ["headteacher", "director_of_studies"]),
       )),
   ]);
-  const reportCardTemplate = reportCardTemplateSchema.parse(
-    school?.reportCardTemplate ?? defaultReportCardTemplate,
-  );
   const requestedYearId = validId(first(query.academicYearId));
   const selectedYear = years.find((year) => year.id === requestedYearId) ??
     years.find((year) => year.status === "active") ??
@@ -821,7 +823,6 @@ export default async function AnnualProgressCardPage({
               classLabel={selectedClass.label}
               signatures={signatures}
               teacherSignatures={classTeacherSignatures.filter((signature) => signature.teacherId === student.classTeacherId)}
-              reportCardTemplate={reportCardTemplate}
               last={index === visibleProgress.length - 1}
             />
           ))}

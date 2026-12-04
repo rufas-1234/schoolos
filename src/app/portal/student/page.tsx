@@ -36,7 +36,6 @@ import {
   studentEnrollments,
   studentFeeInvoices,
   schoolBranches,
-  schoolPrintSettings,
   schools,
   students,
   subjects,
@@ -63,10 +62,6 @@ import {
 } from "@/lib/fees-policy";
 import { getExamTeacherSignatures } from "@/lib/exam-report-signatures";
 import { schoolLogoSource } from "@/lib/school-logo";
-import {
-  defaultReportCardTemplate,
-  reportCardTemplateSchema,
-} from "@/lib/tools-policy";
 import { FamilyPortalShell } from "../family-portal-shell";
 
 export const dynamic = "force-dynamic";
@@ -631,14 +626,9 @@ export default async function StudentPortalPage({
     address: schools.address,
     phone: schools.phone,
     email: schools.email,
-    reportCardTemplate: schoolPrintSettings.reportCardTemplate,
   }).from(schools)
-    .leftJoin(schoolPrintSettings, eq(schoolPrintSettings.schoolId, schools.id))
     .where(eq(schools.id, context.schoolId))
     .limit(1);
-  const reportCardTemplate = reportCardTemplateSchema.parse(
-    schoolDetails[0]?.reportCardTemplate ?? defaultReportCardTemplate,
-  );
   const schoolLogo = schoolLogoSource(context.schoolLogoUrl);
 
   const paymentRows = invoices.length
@@ -957,8 +947,7 @@ export default async function StudentPortalPage({
                         <article
                           key={`${progress.studentId}-${progress.yearName}`}
                           id={printId}
-                          data-report-card-template={reportCardTemplate}
-                          className="exam-report-document a4-report-card a4-report-card-last print-report-content space-y-4 rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-sm sm:p-7"
+                          className="exam-report-document a4-report-card a4-report-card-last print-report-content space-y-4 text-slate-900"
                         >
                           <header className="print:hidden flex flex-wrap items-center justify-between gap-3">
                             <div>
@@ -969,10 +958,10 @@ export default async function StudentPortalPage({
                           </header>
                           <header className="print-report-heading flex items-center gap-4">
                             {schoolLogo && (
-                              <Image src={schoolLogo} unoptimized width={64} height={64} alt={`${context.schoolName} logo`} className="exam-report-school-logo h-16 w-16 rounded-lg object-contain" />
+                              <Image src={schoolLogo} unoptimized width={64} height={64} alt={`${context.schoolName} logo`} className="exam-report-school-logo h-16 w-16 object-contain" />
                             )}
                             <div className="min-w-0 flex-1">
-                              <p className="exam-report-school-name text-sm font-semibold uppercase tracking-wide text-violet-700">{schoolDetails[0]?.name ?? context.schoolName}</p>
+                              <p className="exam-report-school-name text-sm font-semibold uppercase tracking-wide">{schoolDetails[0]?.name ?? context.schoolName}</p>
                               <p className="exam-report-school-contact mt-0.5 text-xs text-slate-600">
                                 {[schoolDetails[0]?.address, schoolDetails[0]?.phone, schoolDetails[0]?.email].filter(Boolean).join(" · ")}
                               </p>
@@ -980,63 +969,67 @@ export default async function StudentPortalPage({
                               <p className="mt-1 text-sm text-slate-600">{progress.yearName}</p>
                             </div>
                           </header>
-                          <section className="exam-report-student-details grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm min-[400px]:grid-cols-2">
-                            <p><span className="font-semibold text-slate-500">Student</span><br />{student ? `${student.firstName} ${student.lastName}` : "—"}</p>
-                            <p><span className="font-semibold text-slate-500">Admission number</span><br />{student?.admissionNumber ?? "—"}</p>
-                            <p><span className="font-semibold text-slate-500">Class / section</span><br />{latestExam?.className} · {latestExam?.sectionName}</p>
-                            <p><span className="font-semibold text-slate-500">Annual average</span><br />{progress.annualAverage === null ? "—" : `${progress.annualAverage.toFixed(2)}%`}</p>
-                          </section>
-                          <section className="print-report-panel overflow-hidden rounded-xl border border-slate-200 print:overflow-visible">
-                            <p className="border-b border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 sm:hidden print:hidden">
-                              Swipe horizontally to compare results across exams.
-                            </p>
-                            <div
-                              className="overflow-x-auto overscroll-x-contain focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-600"
-                              tabIndex={0}
-                              aria-label="Annual results table. Swipe horizontally to view every exam."
-                            >
-                            <table className="print-report-table w-full min-w-[640px] border-collapse text-left text-sm">
-                              <thead className="bg-slate-50 text-xs uppercase text-slate-600">
+                          <section aria-label="Student information">
+                            <table className="print-report-table w-full border-collapse text-left text-sm">
+                              <tbody>
                                 <tr>
-                                  <th className="sticky left-0 z-10 bg-slate-50 p-3">Subject</th>
+                                  <th scope="row">Student</th>
+                                  <td>{student ? `${student.firstName} ${student.lastName}` : "—"}</td>
+                                  <th scope="row">Admission number</th>
+                                  <td>{student?.admissionNumber ?? "—"}</td>
+                                </tr>
+                                <tr>
+                                  <th scope="row">Class / section</th>
+                                  <td>{latestExam?.className} · {latestExam?.sectionName}</td>
+                                  <th scope="row">Annual average</th>
+                                  <td>{progress.annualAverage === null ? "—" : `${progress.annualAverage.toFixed(2)}%`}</td>
+                                </tr>
+                              </tbody>
+                            </table>
+                          </section>
+                          <section>
+                            <div className="overflow-x-auto" tabIndex={0} aria-label="Annual results table. Scroll horizontally to view every exam.">
+                            <table className="print-report-table w-full min-w-[640px] border-collapse text-left text-sm">
+                              <thead>
+                                <tr>
+                                  <th>Subject</th>
                                   {progress.exams.map((exam) => (
-                                    <th key={exam.examId} className="p-3">{exam.examName}<span className="block font-normal normal-case">{exam.termName ?? progress.yearName}</span></th>
+                                    <th key={exam.examId}>{exam.examName}<span className="block font-normal normal-case">{exam.termName ?? progress.yearName}</span></th>
                                   ))}
-                                  <th className="p-3">Annual average</th>
+                                  <th>Annual average</th>
                                 </tr>
                               </thead>
                               <tbody>
                                 {progress.subjects.map((subject) => (
                                   <tr key={subject.name} className="border-t border-slate-200">
-                                    <td className="sticky left-0 z-10 bg-white p-3 font-medium">{subject.name} {subject.code && <span className="text-xs text-slate-500">{subject.code}</span>}</td>
+                                    <td className="font-medium">{subject.name} {subject.code && <span className="text-xs text-slate-500">{subject.code}</span>}</td>
                                     {progress.exams.map((exam) => {
                                       const percentage = subject.examPercentages.get(exam.examId);
-                                      return <td key={exam.examId} className="p-3">{percentage === undefined || percentage === null ? "—" : `${percentage.toFixed(2)}%`}</td>;
+                                      return <td key={exam.examId}>{percentage === undefined || percentage === null ? "—" : `${percentage.toFixed(2)}%`}</td>;
                                     })}
-                                    <td className="p-3 font-semibold">{subject.annualPercentage === null ? "—" : `${subject.annualPercentage.toFixed(2)}%`}</td>
+                                    <td className="font-semibold">{subject.annualPercentage === null ? "—" : `${subject.annualPercentage.toFixed(2)}%`}</td>
                                   </tr>
                                 ))}
-                                <tr className="border-t-2 border-slate-300 bg-slate-50 font-semibold">
-                                  <td className="sticky left-0 z-10 bg-slate-50 p-3">Overall average</td>
-                                  {progress.exams.map((exam) => <td key={exam.examId} className="p-3">{exam.score.percentage.toFixed(2)}%</td>)}
-                                  <td className="p-3">{progress.annualAverage === null ? "—" : `${progress.annualAverage.toFixed(2)}%`}</td>
+                                <tr className="font-semibold">
+                                  <td>Overall average</td>
+                                  {progress.exams.map((exam) => <td key={exam.examId}>{exam.score.percentage.toFixed(2)}%</td>)}
+                                  <td>{progress.annualAverage === null ? "—" : `${progress.annualAverage.toFixed(2)}%`}</td>
                                 </tr>
                               </tbody>
                             </table>
                             </div>
                           </section>
-                          <section className="grid gap-3 sm:grid-cols-2">
-                            <article className="rounded-xl border border-violet-200 bg-violet-50 p-4">
-                              <p className="text-xs font-semibold uppercase tracking-wide text-violet-800">Progress change</p>
-                              <p className="mt-1 text-2xl font-bold text-slate-950">
-                                {progress.change === null ? "—" : `${progress.change > 0 ? "+" : ""}${progress.change.toFixed(2)} percentage points`}
-                              </p>
-                              <p className="mt-1 text-sm text-slate-600">First to last published exam</p>
-                            </article>
-                            <article className="rounded-xl border border-slate-200 p-4">
-                              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Exams included</p>
-                              <p className="mt-1 text-sm font-semibold text-slate-900">{progress.exams.map((exam) => `${exam.examName}${exam.termName ? ` · ${exam.termName}` : ""}`).join(" → ")}</p>
-                            </article>
+                          <section aria-label="Annual summary">
+                            <table className="print-report-table w-full border-collapse text-left text-sm">
+                              <tbody>
+                                <tr>
+                                  <th scope="row">Progress change</th>
+                                  <td>{progress.change === null ? "—" : `${progress.change > 0 ? "+" : ""}${progress.change.toFixed(2)} percentage points`}</td>
+                                  <th scope="row">Exams included</th>
+                                  <td>{progress.exams.map((exam) => `${exam.examName}${exam.termName ? ` · ${exam.termName}` : ""}`).join(" · ")}</td>
+                                </tr>
+                              </tbody>
+                            </table>
                           </section>
                           <footer className="flex flex-wrap justify-between gap-2 border-t pt-3 text-xs text-slate-500">
                             <span>{context.schoolName}</span><span>{progress.yearName} · Annual progress report</span>
@@ -1056,8 +1049,7 @@ export default async function StudentPortalPage({
                       <article
                         key={`${report.examId}-${report.enrollmentId}`}
                         id={`student-report-${report.examId}-${report.enrollmentId}`}
-                        data-report-card-template={reportCardTemplate}
-                        className="exam-report-document a4-report-card a4-report-card-last print-report-content space-y-5 rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-sm sm:p-7"
+                        className="exam-report-document a4-report-card a4-report-card-last print-report-content space-y-5 text-slate-900"
                       >
                         <header className="print:hidden flex items-center justify-between gap-3">
                           <p className="text-sm font-semibold text-slate-700">Published report card</p>
@@ -1065,10 +1057,10 @@ export default async function StudentPortalPage({
                         </header>
                         <header className="print-report-heading flex items-center gap-4">
                           {schoolLogo && (
-                            <Image src={schoolLogo} unoptimized width={64} height={64} alt={`${context.schoolName} logo`} className="exam-report-school-logo h-16 w-16 rounded-lg object-contain" />
+                            <Image src={schoolLogo} unoptimized width={64} height={64} alt={`${context.schoolName} logo`} className="exam-report-school-logo h-16 w-16 object-contain" />
                           )}
                           <div className="min-w-0 flex-1">
-                            <p className="exam-report-school-name text-sm font-semibold uppercase tracking-wide text-violet-700">{schoolDetails[0]?.name ?? context.schoolName}</p>
+                            <p className="exam-report-school-name text-sm font-semibold uppercase tracking-wide">{schoolDetails[0]?.name ?? context.schoolName}</p>
                             <p className="exam-report-school-contact mt-0.5 text-xs text-slate-600">
                               {[schoolDetails[0]?.address, schoolDetails[0]?.phone, schoolDetails[0]?.email].filter(Boolean).join(" · ")}
                             </p>
@@ -1076,70 +1068,76 @@ export default async function StudentPortalPage({
                             <p className="mt-1 text-sm text-slate-600">{report.examName} · {report.termName ?? report.yearName}</p>
                           </div>
                         </header>
-                        <section className="exam-report-student-details grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm min-[400px]:grid-cols-2">
-                          <p><span className="font-semibold text-slate-500">Student</span><br />{student ? `${student.firstName} ${student.lastName}` : "—"}</p>
-                          <p><span className="font-semibold text-slate-500">Admission number</span><br />{report.admissionNumber ?? "—"}</p>
-                          <p><span className="font-semibold text-slate-500">Class / section</span><br />{report.className} · {report.sectionName}</p>
-                          <p><span className="font-semibold text-slate-500">Academic year</span><br />{report.yearName}</p>
-                          <p><span className="font-semibold text-slate-500">Term</span><br />{report.termName ?? "Not specified"}</p>
-                          {report.rollNumber && <p><span className="font-semibold text-slate-500">Roll number</span><br />{report.rollNumber}</p>}
+                        <section aria-label="Student information">
+                          <table className="print-report-table w-full border-collapse text-left text-sm">
+                            <tbody>
+                              <tr>
+                                <th scope="row">Student</th>
+                                <td>{student ? `${student.firstName} ${student.lastName}` : "—"}</td>
+                                <th scope="row">Admission number</th>
+                                <td>{report.admissionNumber ?? "—"}</td>
+                              </tr>
+                              <tr>
+                                <th scope="row">Class / section</th>
+                                <td>{report.className} · {report.sectionName}</td>
+                                <th scope="row">Academic year</th>
+                                <td>{report.yearName}</td>
+                              </tr>
+                              <tr>
+                                <th scope="row">Term</th>
+                                <td>{report.termName ?? "Not specified"}</td>
+                                {report.rollNumber ? (
+                                  <>
+                                    <th scope="row">Roll number</th>
+                                    <td>{report.rollNumber}</td>
+                                  </>
+                                ) : <td colSpan={2} />}
+                              </tr>
+                            </tbody>
+                          </table>
                         </section>
-                        <section className="grid gap-3 sm:grid-cols-2">
-                          <article className="rounded-xl border border-slate-200 bg-white p-4">
-                            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Overall performance</p>
-                            <p className="mt-1 text-3xl font-bold text-slate-900">{report.score.percentage.toFixed(2)}%</p>
-                            <p className="mt-1 text-sm text-slate-600">{report.score.totalMarks.toFixed(2)} of {report.score.maxMarks.toFixed(2)} · Grade {report.grade?.grade ?? "—"}{report.grade?.description ? ` · ${report.grade.description}` : ""}</p>
-                          </article>
+                        <section aria-label="Report summary">
+                          <table className="print-report-table w-full border-collapse text-left text-sm">
+                            <tbody>
+                              <tr>
+                                <th scope="row">Overall performance</th>
+                                <td>{report.score.percentage.toFixed(2)}%</td>
+                                <th scope="row">Marks / grade</th>
+                                <td>{report.score.totalMarks.toFixed(2)} of {report.score.maxMarks.toFixed(2)} · Grade {report.grade?.grade ?? "—"}{report.grade?.description ? ` · ${report.grade.description}` : ""}</td>
+                              </tr>
+                            </tbody>
+                          </table>
                         </section>
-                        <section className="print-report-panel overflow-hidden rounded-xl border border-slate-200 print:overflow-visible">
-                          <div className="space-y-2 p-3 sm:hidden print:hidden">
-                            {report.rows.map((row, index) => (
-                              <article key={`${row.subjectName}-${row.examDate}-${index}`} className="rounded-xl border border-slate-200 bg-white p-3">
-                                <header className="flex items-start justify-between gap-3">
-                                  <h3 className="min-w-0 font-semibold text-slate-900">
-                                    {row.subjectName}
-                                    {row.subjectCode && <span className="ml-1 text-xs font-normal text-slate-500">{row.subjectCode}</span>}
-                                  </h3>
-                                  <span className="shrink-0 rounded-full bg-violet-50 px-2.5 py-1 text-sm font-bold text-violet-800">
-                                    {row.grade?.grade ?? "—"}
-                                  </span>
-                                </header>
-                                <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
-                                  <div><dt className="text-xs text-slate-500">Marks</dt><dd className="mt-0.5 font-medium">{row.marks} / {row.maxMarks}</dd></div>
-                                  <div><dt className="text-xs text-slate-500">Percentage</dt><dd className="mt-0.5 font-medium">{row.percentage.toFixed(2)}%</dd></div>
-                                  <div className="col-span-2"><dt className="text-xs text-slate-500">Teacher remark</dt><dd className="mt-0.5 break-words">{row.teacherRemark || row.grade?.performanceRemark || "—"}</dd></div>
-                                </dl>
-                              </article>
-                            ))}
-                            <article className="rounded-xl border-2 border-slate-300 bg-slate-50 p-3">
-                              <h3 className="font-bold text-slate-900">Overall result</h3>
-                              <p className="mt-1 text-lg font-bold">{report.score.totalMarks.toFixed(2)} / {report.score.maxMarks.toFixed(2)} · {report.score.percentage.toFixed(2)}%</p>
-                              <p className="mt-1 text-sm text-slate-700">Grade {report.grade?.grade ?? "—"} {report.grade?.description}</p>
-                              {report.grade?.performanceRemark && <p className="mt-1 text-sm text-slate-600">{report.grade.performanceRemark}</p>}
-                            </article>
-                          </div>
-                          <div className="hidden overflow-x-auto sm:block print:block">
+                        <section>
+                          <div className="overflow-x-auto">
                           <table className="print-report-table w-full min-w-[640px] border-collapse text-left text-sm">
-                            <thead className="bg-slate-50 text-xs uppercase text-slate-600">
-                              <tr><th className="p-3">Subject</th><th className="p-3">Marks</th><th className="p-3">Percentage</th><th className="p-3">Grade</th><th className="p-3">Teacher remark</th></tr>
+                            <thead>
+                              <tr><th>Subject</th><th>Marks</th><th>Percentage</th><th>Grade</th><th>Teacher remark</th></tr>
                             </thead>
                             <tbody>{report.rows.map((row, index) => (
                               <tr key={`${row.subjectName}-${row.examDate}-${index}`} className="border-t border-slate-200">
-                                <td className="p-3 font-medium">{row.subjectName} {row.subjectCode && <span className="text-xs text-slate-500">{row.subjectCode}</span>}</td>
-                                <td className="p-3">{row.marks} / {row.maxMarks}</td>
-                                <td className="p-3">{row.percentage.toFixed(2)}%</td>
-                                <td className="p-3">{row.grade?.grade ?? "—"}{row.grade && <span className="ml-1 text-xs text-slate-500">{row.grade.description}</span>}</td>
-                                <td className="p-3">{row.teacherRemark || row.grade?.performanceRemark || "—"}</td>
+                                <td className="font-medium">{row.subjectName} {row.subjectCode && <span className="text-xs text-slate-500">{row.subjectCode}</span>}</td>
+                                <td>{row.marks} / {row.maxMarks}</td>
+                                <td>{row.percentage.toFixed(2)}%</td>
+                                <td>{row.grade?.grade ?? "—"}{row.grade && <span className="ml-1 text-xs text-slate-500">{row.grade.description}</span>}</td>
+                                <td>{row.teacherRemark || row.grade?.performanceRemark || "—"}</td>
                               </tr>
                             ))}</tbody>
-                            <tfoot className="border-t-2 border-slate-300 bg-slate-50 font-semibold">
-                              <tr><td className="p-3">Overall</td><td className="p-3">{report.score.totalMarks.toFixed(2)} / {report.score.maxMarks.toFixed(2)}</td><td className="p-3">{report.score.percentage.toFixed(2)}%</td><td className="p-3">{report.grade?.grade ?? "—"} {report.grade?.description}</td><td className="p-3">{report.grade?.performanceRemark ?? ""}</td></tr>
+                            <tfoot className="font-semibold">
+                              <tr><td>Overall</td><td>{report.score.totalMarks.toFixed(2)} / {report.score.maxMarks.toFixed(2)}</td><td>{report.score.percentage.toFixed(2)}%</td><td>{report.grade?.grade ?? "—"} {report.grade?.description}</td><td>{report.grade?.performanceRemark ?? ""}</td></tr>
                             </tfoot>
                           </table>
                           </div>
                         </section>
-                        <section className="grid gap-4">
-                          <div className="rounded-xl border p-4"><h3 className="font-bold">Class teacher&apos;s general remarks</h3><p className="mt-2 text-sm">{report.classTeacherRemark || "—"}</p></div>
+                        <section aria-label="Teacher remarks">
+                          <table className="print-report-table w-full border-collapse text-left text-sm">
+                            <tbody>
+                              <tr>
+                                <th scope="row">Class teacher&apos;s general remarks</th>
+                                <td>{report.classTeacherRemark || "—"}</td>
+                              </tr>
+                            </tbody>
+                          </table>
                         </section>
                         <ReportSignatureStrip
                           signatures={signatureRows}

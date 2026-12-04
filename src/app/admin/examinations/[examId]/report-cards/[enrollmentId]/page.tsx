@@ -20,7 +20,6 @@ import {
   feePayments,
   schoolCurrencies,
   schools,
-  schoolPrintSettings,
   staffMembers,
   studentEnrollments,
   studentElectiveSelections,
@@ -47,10 +46,6 @@ import {
   rankScores,
   type GradeBand,
 } from "@/lib/examination-policy";
-import {
-  defaultReportCardTemplate,
-  reportCardTemplateSchema,
-} from "@/lib/tools-policy";
 import {
   calculateOutstandingInvoiceBalance,
   parseMoneyToMinorUnits,
@@ -115,7 +110,6 @@ export default async function ReportCardPage({
     schoolEmail: schools.email,
     schoolCurrency: schools.currency,
     schoolTimezone: schools.timezone,
-    reportCardTemplate: schoolPrintSettings.reportCardTemplate,
   }).from(examinations)
     .innerJoin(academicYears, and(eq(academicYears.id, examinations.academicYearId), eq(academicYears.schoolId, context.schoolId)))
     .leftJoin(academicTerms, and(eq(academicTerms.id, examinations.academicTermId!), eq(academicTerms.schoolId, context.schoolId)))
@@ -136,7 +130,6 @@ export default async function ReportCardPage({
     ))
     .innerJoin(students, and(eq(students.id, studentEnrollments.studentId), eq(students.schoolId, context.schoolId)))
     .innerJoin(schools, eq(schools.id, context.schoolId))
-    .leftJoin(schoolPrintSettings, eq(schoolPrintSettings.schoolId, schools.id))
     .where(and(
       eq(examinations.id, examId),
       eq(examinations.schoolId, context.schoolId),
@@ -146,9 +139,6 @@ export default async function ReportCardPage({
   const canManage = context.grantedPermissions.includes("examinations.create") ||
     context.grantedPermissions.includes("results.publish");
   if (!record || record.branchId !== null && record.branchId !== record.studentBranchId) notFound();
-  const reportCardTemplate = reportCardTemplateSchema.parse(
-    record.reportCardTemplate ?? defaultReportCardTemplate,
-  );
   const draftPreview = canPreviewDraftTestReport({
     requested: query.preview === "test",
     examName: record.examinationName,
@@ -442,78 +432,103 @@ export default async function ReportCardPage({
         </div>
         <PrintButton label="Print / save A4 PDF" targetId="student-report-card" pageOrientation="landscape" orientationSelector pageSize="A4" />
       </header>
-      <article id="student-report-card" data-report-card-template={reportCardTemplate} className="a4-report-card a4-report-card-last print-report-content space-y-5 rounded-2xl border border-slate-200 bg-white p-7 text-slate-900 print:rounded-none print:border-0 print:p-0">
-        {draftPreview && <div className="rounded-lg border-2 border-amber-500 bg-amber-50 p-3 text-center text-sm font-bold uppercase tracking-wide text-amber-950 print:border-2">Draft test preview — not official; scores are synthetic</div>}
+      <article id="student-report-card" className="a4-report-card a4-report-card-last print-report-content space-y-5 text-slate-900">
+        {draftPreview && <p className="border-b border-black pb-1 text-center text-sm font-bold uppercase tracking-wide">Draft test preview — not official; scores are synthetic</p>}
         <header className="print-report-heading flex items-center gap-4">
-          {schoolLogo && <Image src={schoolLogo} unoptimized width={64} height={64} alt={`${record.schoolName} logo`} className="exam-report-school-logo h-16 w-16 rounded-lg object-contain" />}
+          {schoolLogo && <Image src={schoolLogo} unoptimized width={64} height={64} alt={`${record.schoolName} logo`} className="exam-report-school-logo h-16 w-16 object-contain" />}
           <div className="min-w-0 flex-1">
-            <p className="exam-report-school-name text-sm font-semibold uppercase tracking-wide text-violet-700">{record.schoolName}</p>
+            <p className="exam-report-school-name text-sm font-semibold uppercase tracking-wide">{record.schoolName}</p>
             <p className="exam-report-school-contact mt-0.5 text-xs text-slate-600">
               {[record.schoolAddress, record.schoolPhone, record.schoolEmail].filter(Boolean).join(" · ")}
             </p>
             <h2 className="mt-1 text-2xl font-bold">Statement of Marks</h2>
             <p className="mt-1 text-sm text-slate-600">{record.examinationName} · {record.termName ?? record.yearName}</p>
           </div>
-          {photoUrl && <Image src={photoUrl} unoptimized width={80} height={80} alt={`${record.studentFirstName} ${record.studentLastName}`} className="exam-report-student-photo h-20 w-20 rounded-xl object-cover" />}
+          {photoUrl && <Image src={photoUrl} unoptimized width={80} height={80} alt={`${record.studentFirstName} ${record.studentLastName}`} className="exam-report-student-photo h-20 w-20 object-cover" />}
         </header>
-        <section className="exam-report-student-details grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm sm:grid-cols-2">
-          <p><span className="font-semibold text-slate-500">Student</span><br />{record.studentFirstName} {record.studentLastName}</p>
-          <p><span className="font-semibold text-slate-500">Admission number</span><br />{record.admissionNumber ?? "—"}</p>
-          <p><span className="font-semibold text-slate-500">Class / section</span><br />{record.className} · {record.sectionName}</p>
-          <p><span className="font-semibold text-slate-500">Academic year</span><br />{record.yearName}</p>
-          <p><span className="font-semibold text-slate-500">Term</span><br />{record.termName ?? "Not specified"}</p>
+        <section aria-label="Student information">
+          <table className="print-report-table w-full border-collapse text-left text-sm">
+            <tbody>
+              <tr>
+                <th scope="row">Student</th>
+                <td>{record.studentFirstName} {record.studentLastName}</td>
+                <th scope="row">Admission number</th>
+                <td>{record.admissionNumber ?? "—"}</td>
+              </tr>
+              <tr>
+                <th scope="row">Class / section</th>
+                <td>{record.className} · {record.sectionName}</td>
+                <th scope="row">Academic year</th>
+                <td>{record.yearName}</td>
+              </tr>
+              <tr>
+                <th scope="row">Term</th>
+                <td>{record.termName ?? "Not specified"}</td>
+                {record.allowRanking ? (
+                  <>
+                    <th scope="row">Class position</th>
+                    <td>{classRank ?? "—"} out of {classSize}</td>
+                  </>
+                ) : (
+                  <td colSpan={2} />
+                )}
+              </tr>
+            </tbody>
+          </table>
         </section>
-        {record.allowRanking && (
-          <section className="academic-progress-position-banner" aria-label="Class position">
-            <span>Class position</span>
-            <strong>{classRank ?? "—"} out of {classSize}</strong>
-          </section>
-        )}
-        <section className="print-report-panel overflow-x-auto rounded-xl border border-slate-200">
+        <section className="overflow-x-auto">
           <table className="print-report-table w-full min-w-[640px] border-collapse text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase text-slate-600"><tr><th className="p-3">Subject</th><th className="p-3">Subject code</th><th className="p-3">Marks</th><th className="p-3">Percentage</th><th className="p-3">Grade</th><th className="p-3">Teacher remark</th></tr></thead>
+            <thead><tr><th>Subject</th><th>Subject code</th><th>Marks</th><th>Percentage</th><th>Grade</th><th>Teacher remark</th></tr></thead>
             <tbody>{outcomes.map((item) => (
               <tr key={item.markId} className="border-t border-slate-200">
-                <td className="p-3 font-medium">{item.subjectName}</td>
-                <td className="p-3">{item.subjectCode || "—"}</td>
-                <td className="p-3">{item.resultState === "scored" ? `${item.marks} / ${item.maxMarks}`
+                <td className="font-medium">{item.subjectName}</td>
+                <td>{item.subjectCode || "—"}</td>
+                <td>{item.resultState === "scored" ? `${item.marks} / ${item.maxMarks}`
                   : item.attendanceStatus === "not_applicable" ? "Not taking"
                   : item.attendanceStatus === "x" ? `X · Absent${item.attendanceNote ? ` · ${item.attendanceNote}` : ""}`
                   : item.attendanceStatus === "y" ? `Y · Nullified (malpractice)${item.attendanceNote ? ` · ${item.attendanceNote}` : ""}`
                   : item.attendanceStatus === "absent" ? "Absent"
                   : item.attendanceStatus === "excused" ? "Excused"
                   : "Missing mark"}</td>
-                <td className="p-3">{item.percentage === null ? "—" : `${item.percentage.toFixed(2)}%`}</td>
-                <td className="p-3">{item.grade?.grade ?? "—"}{item.grade && <span className="ml-1 text-xs text-slate-500">{item.grade.description}</span>}</td>
-                <td className="p-3">{item.teacherRemark || item.grade?.performanceRemark || "—"}</td>
+                <td>{item.percentage === null ? "—" : `${item.percentage.toFixed(2)}%`}</td>
+                <td>{item.grade?.grade ?? "—"}{item.grade && <span className="ml-1 text-xs text-slate-500">{item.grade.description}</span>}</td>
+                <td>{item.teacherRemark || item.grade?.performanceRemark || "—"}</td>
               </tr>
             ))}</tbody>
-            <tfoot className="border-t-2 border-slate-300 bg-slate-50 font-semibold">
-              <tr><td className="p-3">Overall</td><td className="p-3">—</td><td className="p-3">{overall ? `${overall.totalMarks.toFixed(2)} / ${overall.maxMarks.toFixed(2)}` : "Incomplete"}</td><td className="p-3">{overall ? `${overall.percentage.toFixed(2)}%` : "—"}</td><td className="p-3">{overallGrade?.grade ?? "—"} {overallGrade?.description}</td><td className="p-3">{overallGrade?.performanceRemark ?? ""}</td></tr>
+            <tfoot className="font-semibold">
+              <tr><td>Overall</td><td>—</td><td>{overall ? `${overall.totalMarks.toFixed(2)} / ${overall.maxMarks.toFixed(2)}` : "Incomplete"}</td><td>{overall ? `${overall.percentage.toFixed(2)}%` : "—"}</td><td>{overallGrade?.grade ?? "—"} {overallGrade?.description}</td><td>{overallGrade?.performanceRemark ?? ""}</td></tr>
             </tfoot>
           </table>
         </section>
-        <section className="grid gap-4">
-          <div className="rounded-xl border p-4"><h3 className="font-bold">Class teacher&apos;s general remarks</h3><p className="mt-2 text-sm">{classTeacherFeedback ?? "—"}</p></div>
+        <section aria-label="Teacher remarks">
+          <table className="print-report-table w-full border-collapse text-left text-sm">
+            <tbody>
+              <tr>
+                <th scope="row">Class teacher&apos;s general remarks</th>
+                <td>{classTeacherFeedback ?? "—"}</td>
+              </tr>
+            </tbody>
+          </table>
         </section>
-        <section className="exam-report-summary-grid grid gap-2 sm:grid-cols-2">
-          <article className="exam-report-summary-card rounded-xl bg-violet-800 p-3 text-white">
-            <p className="text-xs font-semibold uppercase tracking-wide text-violet-100">Overall performance</p>
-            <p className="mt-1 text-2xl font-bold">{overall ? `${overall.percentage.toFixed(2)}%` : "—"}</p>
-            <p className="mt-1 text-xs text-violet-100">{overall
-              ? `${overall.totalMarks.toFixed(2)} of ${overall.maxMarks.toFixed(2)} · Grade ${overallGrade?.grade ?? "—"}${overallGrade?.description ? ` · ${overallGrade.description}` : ""}`
-              : "Incomplete or no numeric results"}</p>
-          </article>
-          {canViewFeeBalance && (
-            <article className="exam-report-summary-card rounded-xl border border-amber-200 bg-amber-50 p-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">Outstanding fee balance</p>
-              <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xl font-bold text-slate-950">
-                {feeBalances.map(({ currency, balanceMinor }) => (
-                  <li key={currency}>{currency} {(balanceMinor / 100).toFixed(2)}</li>
-                ))}
-              </ul>
-            </article>
-          )}
+        <section aria-label="Report summary">
+          <table className="print-report-table w-full border-collapse text-left text-sm">
+            <tbody>
+              <tr>
+                <th scope="row">Overall performance</th>
+                <td>{overall ? `${overall.percentage.toFixed(2)}%` : "Incomplete or no numeric results"}</td>
+                <th scope="row">Marks / grade</th>
+                <td>{overall
+                  ? `${overall.totalMarks.toFixed(2)} of ${overall.maxMarks.toFixed(2)} · Grade ${overallGrade?.grade ?? "—"}${overallGrade?.description ? ` · ${overallGrade.description}` : ""}`
+                  : "—"}</td>
+              </tr>
+              {canViewFeeBalance && feeBalances.map(({ currency, balanceMinor }) => (
+                <tr key={currency}>
+                  <th scope="row">Outstanding fee balance</th>
+                  <td colSpan={3}>{currency} {(balanceMinor / 100).toFixed(2)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </section>
         <ReportSignatureStrip signatures={signatureRows} teacherSignatures={teacherSignatures} reportCard />
         <footer className="flex flex-wrap justify-between gap-2 border-t pt-3 text-xs text-slate-500">

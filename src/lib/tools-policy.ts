@@ -48,27 +48,6 @@ export type PrintPreferences = z.infer<typeof printPreferencesSchema>;
 export type PrintRuntimeConfig = z.infer<typeof printRuntimeConfigSchema>;
 
 export const defaultReportCardTemplate: ReportCardTemplate = "minimal-editorial";
-export const reportCardTemplateOptions: ReadonlyArray<{
-  value: ReportCardTemplate;
-  label: string;
-  description: string;
-}> = [
-  {
-    value: "minimal-editorial",
-    label: "Minimal Editorial",
-    description: "Clean typography, generous white space, and an ink-friendly finish.",
-  },
-  {
-    value: "heritage-signature",
-    label: "Heritage Signature",
-    description: "A formal crest-led design with forest green and subtle gold details.",
-  },
-  {
-    value: "modern-progress",
-    label: "Modern Progress",
-    description: "A bold academic dashboard with blue-teal accents and clear score panels.",
-  },
-];
 
 export function resolvePrintPreferences(
   config: PrintRuntimeConfig,

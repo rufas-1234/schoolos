@@ -1065,102 +1065,37 @@ h6 {
 
 .exam-report-document .print-report-content,
 .exam-report-document .a4-report-card {
-  border: 1px solid var(--report-border);
+  border: 0;
+  border-radius: 0;
   background-color: #fff;
+  box-shadow: none;
 }
 
 .exam-report-document {
-  --report-brand: #3f3a3a;
-  --report-accent: #3f3a3a;
-  --report-ink: #222;
-  --report-muted: #5f5a59;
-  --report-border: #c9c6c4;
-  --report-soft: #f1f0ef;
+  --report-brand: #000;
+  --report-accent: #000;
+  --report-ink: #000;
+  --report-muted: #333;
+  --report-border: #333;
+  --report-soft: #fff;
 }
 
-.a4-report-card[data-report-card-template="minimal-editorial"] {
-  --report-brand: #383442;
-  --report-accent: #6253a4;
-  --report-ink: #20202a;
-  --report-muted: #626271;
-  --report-border: #dedde5;
-  --report-soft: #f6f5f8;
+.a4-report-card .print-report-table,
+.exam-report-document .print-report-content .print-report-table {
+  width: 100%;
+  border-collapse: collapse;
 }
 
-.a4-report-card[data-report-card-template="heritage-signature"] {
-  --report-brand: #174437;
-  --report-accent: #a47b35;
-  --report-ink: #1d2b24;
-  --report-muted: #59695e;
-  --report-border: #d8d1bd;
-  --report-soft: #f7f3e8;
-  border: 1px solid var(--report-border) !important;
-  border-top: 5px solid var(--report-accent) !important;
+.a4-report-card .print-report-table :is(th, td),
+.exam-report-document .print-report-content .print-report-table :is(th, td) {
+  border: 1px solid #333;
+  background: #fff;
+  color: #000;
+  padding: 0.45rem 0.55rem;
 }
 
-.a4-report-card[data-report-card-template="modern-progress"] {
-  --report-brand: #173c70;
-  --report-accent: #087f8c;
-  --report-ink: #17243a;
-  --report-muted: #5c6e83;
-  --report-border: #d4dfeb;
-  --report-soft: #eef5fa;
-  border: 1px solid var(--report-border) !important;
-  border-top: 5px solid var(--report-accent) !important;
-}
-
-.a4-report-card[data-report-card-template="heritage-signature"] .exam-report-student-details,
-.a4-report-card[data-report-card-template="heritage-signature"] .academic-progress-student,
-.a4-report-card[data-report-card-template="heritage-signature"] .academic-progress-performance {
-  background-color: var(--report-soft) !important;
-}
-
-.a4-report-card[data-report-card-template="heritage-signature"] .print-report-heading h2,
-.a4-report-card[data-report-card-template="heritage-signature"] .academic-progress-title h2 {
-  font-family: Georgia, "Times New Roman", serif !important;
-  letter-spacing: 0.04em;
-}
-
-.a4-report-card[data-report-card-template="modern-progress"] .exam-report-student-details,
-.a4-report-card[data-report-card-template="modern-progress"] .academic-progress-student,
-.a4-report-card[data-report-card-template="modern-progress"] .academic-progress-performance {
-  border-radius: 0.85rem;
-  background-color: var(--report-soft) !important;
-}
-
-.a4-report-card[data-report-card-template="modern-progress"] .exam-report-summary-grid > article:first-child {
-  border-left: 4px solid var(--report-accent);
-  background-color: var(--report-brand) !important;
-}
-
-.a4-report-card[data-report-card-template="minimal-editorial"] .exam-report-summary-grid > article:first-child {
-  background-color: var(--report-brand) !important;
-}
-
-.a4-report-card[data-report-card-template="heritage-signature"] .exam-report-summary-grid > article:first-child {
-  border: 1px solid var(--report-accent);
-  background-color: var(--report-brand) !important;
-}
-
-.a4-report-card[data-report-card-template] .exam-report-summary-grid > article:first-child > * {
-  color: #f8fafc !important;
-}
-
-.a4-report-card[data-report-card-template="heritage-signature"] .print-report-table thead th,
-.a4-report-card[data-report-card-template="modern-progress"] .print-report-table thead th {
-  border-bottom: 2px solid var(--report-accent) !important;
-  background-color: var(--report-soft) !important;
-  color: var(--report-brand) !important;
-}
-
-.a4-report-card[data-report-card-template="heritage-signature"] .academic-progress-header,
-.a4-report-card[data-report-card-template="modern-progress"] .academic-progress-header {
-  border-bottom-color: var(--report-accent);
-}
-
-.a4-report-card[data-report-card-template="heritage-signature"] .report-signature-strip,
-.a4-report-card[data-report-card-template="modern-progress"] .report-signature-strip {
-  border-color: var(--report-border);
+.a4-report-card .print-report-table tbody tr:nth-child(even) {
+  background: #fff;
 }
 
 .exam-report-document .print-report-heading,
@@ -1170,7 +1105,7 @@ h6 {
   min-height: 5.5rem;
   align-items: center;
   justify-content: center;
-  border-bottom: 2px solid var(--report-brand);
+  border-bottom: 1px solid #333;
   padding: 0.75rem 4.5rem 1rem;
   text-align: center;
 }
@@ -1223,8 +1158,8 @@ h6 {
 }
 
 .exam-report-document .exam-report-student-details {
-  border: 1px solid var(--report-border);
-  background: #fff;
+  border: 0;
+  background: transparent;
 }
 
 .exam-report-document .print-report-content table,
@@ -1289,14 +1224,22 @@ h6 {
 }
 
 .a4-report-card {
-  border-color: var(--report-border);
+  --report-brand: #000;
+  --report-accent: #000;
+  --report-ink: #000;
+  --report-muted: #333;
+  --report-border: #333;
+  --report-soft: #fff;
+  border: 0;
+  border-radius: 0;
+  background: #fff;
+  box-shadow: none;
 }
 
 .academic-progress-card {
   display: grid;
   gap: 1rem;
-  border: 1px solid var(--report-border);
-  border-top: 1px solid var(--report-border);
+  border: 0;
   border-radius: 0;
   padding: 1.25rem;
   color: var(--report-ink);
@@ -1309,7 +1252,7 @@ h6 {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto;
   align-items: center;
   gap: 1rem;
-  border-bottom: 2px solid var(--report-brand);
+  border-bottom: 1px solid #000;
   padding-bottom: 0.85rem;
 }
 
@@ -1379,16 +1322,12 @@ h6 {
 .academic-progress-photo-placeholder {
   width: 4.25rem;
   height: 4.9rem;
-  border: 1px solid var(--report-border);
+  border: 0;
   object-fit: cover;
 }
 
 .academic-progress-photo-placeholder {
-  display: grid;
-  place-content: center;
-  color: var(--report-muted);
-  font-size: 0.62rem;
-  text-align: center;
+  display: none;
 }
 
 .academic-progress-overview {
@@ -1422,13 +1361,9 @@ h6 {
 .academic-progress-student,
 .academic-progress-performance {
   min-width: 0;
-  border: 1px solid var(--report-border);
-  border-radius: 0.45rem;
-  padding: 0.8rem;
-}
-
-.academic-progress-student {
-  border-top: 3px solid var(--report-brand);
+  border: 0;
+  border-radius: 0;
+  padding: 0;
 }
 
 .academic-progress-student h3,
@@ -1593,7 +1528,7 @@ h6 {
 }
 
 .academic-progress-grade-guide {
-  border-top: 2px solid var(--report-brand);
+  border-top: 0;
   padding-top: 0.6rem;
 }
 
@@ -1608,9 +1543,9 @@ h6 {
   grid-template-columns: auto 1fr;
   align-items: baseline;
   gap: 0.25rem 0.4rem;
-  border: 1px solid var(--report-border);
-  border-radius: 0.3rem;
-  padding: 0.35rem 0.45rem;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
 }
 
 .academic-progress-grade-guide article strong {
@@ -1677,10 +1612,9 @@ h6 {
 
 .academic-progress-comments article {
   min-width: 0;
-  border: 1px solid var(--report-border);
-  border-top: 2px solid var(--report-brand);
-  border-radius: 0.35rem;
-  padding: 0.55rem;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
 }
 
 .academic-progress-comments h3 {
@@ -4382,6 +4316,61 @@ h6 {
 
   body.print-exam-report[data-print-page-size="A4"] .academic-progress-qr-host > .print-qr-stamp span {
     display: none !important;
+  }
+
+  body.print-exam-report .exam-report-document .print-report-content,
+  body.print-exam-report .exam-report-document .a4-report-card,
+  body.print-exam-report .a4-report-card {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    color: #000 !important;
+  }
+
+  body.print-exam-report .exam-report-document .print-report-content :is(article, section, div),
+  body.print-exam-report .exam-report-document .a4-report-card :is(article, section, div),
+  body.print-exam-report .a4-report-card :is(article, section, div) {
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #000 !important;
+  }
+
+  body.print-exam-report .exam-report-document .print-report-content .print-report-table,
+  body.print-exam-report .exam-report-document .a4-report-card .print-report-table,
+  body.print-exam-report .a4-report-card .print-report-table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    color: #000 !important;
+  }
+
+  body.print-exam-report .exam-report-document .print-report-content .print-report-table :is(th, td),
+  body.print-exam-report .exam-report-document .a4-report-card .print-report-table :is(th, td),
+  body.print-exam-report .a4-report-card .print-report-table :is(th, td) {
+    border: 0.25mm solid #333 !important;
+    background: #fff !important;
+    color: #000 !important;
+    padding: 1.2mm 1.5mm !important;
+  }
+
+  body.print-exam-report .exam-report-document .print-report-content .print-report-table tbody tr:nth-child(even),
+  body.print-exam-report .exam-report-document .a4-report-card .print-report-table tbody tr:nth-child(even),
+  body.print-exam-report .a4-report-card .print-report-table tbody tr:nth-child(even) {
+    background: #fff !important;
+  }
+
+  body.print-exam-report .academic-progress-header {
+    border-bottom: 0.25mm solid #333 !important;
+  }
+
+  body.print-exam-report .academic-progress-student,
+  body.print-exam-report .academic-progress-performance,
+  body.print-exam-report .academic-progress-grade-guide article,
+  body.print-exam-report .academic-progress-comments article {
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
   }
 }
 

@@ -49,7 +49,7 @@ export async function savePrintSettings(
     footerText: readString(formData, "footerText"),
     showFooterLogo: formData.get("showFooterLogo") === "on",
   });
-  if (!parsed.success) return { error: "Check the report-card design, page size, orientation, margin, and footer (up to 500 characters)." };
+  if (!parsed.success) return { error: "Check the page size, orientation, margin, and footer (up to 500 characters)." };
 
   const showSchoolLogo = formData.get("showSchoolLogo") === "on";
   await db.transaction(async (tx) => {
@@ -84,7 +84,7 @@ export async function savePrintSettings(
   });
 
   refreshTools();
-  return { success: "Print settings saved. Refresh open report cards to see the selected design." };
+  return { success: "Print settings saved. Refresh open report cards to see the plain table layout." };
 }
 
 const headingSchema = z.object({
