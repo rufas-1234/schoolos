@@ -1,7 +1,18 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { AdminActionDialog } from "@/components/admin-data-table";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import {
   archiveSchool,
   permanentlyDeleteSchool,
@@ -45,29 +56,52 @@ export function SchoolManagementControls({
   const [editState, editAction, editPending] = useActionState<SchoolManagementState, FormData>(updateSchool, {});
   const [archiveState, archiveAction, archivePending] = useActionState<SchoolManagementState, FormData>(archiveSchool, {});
   const [permanentDeleteState, permanentDeleteAction, permanentDeletePending] = useActionState<SchoolManagementState, FormData>(permanentlyDeleteSchool, {});
+  const [approvalConfirmationOpen, setApprovalConfirmationOpen] = useState(false);
   const canReview = !archived && !deleted && (status === "pending" || status === "rejected" || canReopenSchoolReview(status));
 
   return (
     <div className="w-full space-y-3">
+      {canReview && (status === "pending" || status === "rejected") && (
+        <AlertDialog open={approvalConfirmationOpen && !reviewState.success} onOpenChange={setApprovalConfirmationOpen}>
+          <AlertDialogTrigger asChild>
+            <button
+              type="button"
+              disabled={reviewPending}
+              className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
+            >
+              Approve
+            </button>
+          </AlertDialogTrigger>
+          <AlertDialogContent className="max-w-lg gap-5 p-6">
+            <AlertDialogHeader>
+              <AlertDialogTitle>Do you want to approve {name}?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Approval activates this school workspace. If the administrator email is unverified, it will also be confirmed in Supabase so the administrator can sign in. Continue only after verifying the school request through an independent channel.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <form action={reviewAction} className="space-y-4">
+              <input type="hidden" name="schoolPublicId" value={schoolPublicId} />
+              <input type="hidden" name="decision" value="approve" />
+              <ActionMessage state={reviewState} />
+              <AlertDialogFooter>
+                <AlertDialogCancel disabled={reviewPending}>Cancel</AlertDialogCancel>
+                <AlertDialogAction asChild>
+                  <button
+                    type="submit"
+                    disabled={reviewPending}
+                    className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
+                  >
+                    {reviewPending ? "Approving…" : "Approve school"}
+                  </button>
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </form>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
       {canReview && (
         <form action={reviewAction} className="flex flex-wrap gap-2">
           <input type="hidden" name="schoolPublicId" value={schoolPublicId} />
-          {(status === "pending" || status === "rejected") && (
-            <button
-              type="submit"
-              name="decision"
-              value="approve"
-              disabled={reviewPending}
-              onClick={(event) => {
-                if (!window.confirm("Approve this school? If its administrator email is unverified, approval will confirm it in Supabase so the administrator can sign in. Continue only after checking the school request through an independent channel.")) {
-                  event.preventDefault();
-                }
-              }}
-              className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
-            >
-              {reviewPending ? "Saving…" : "Approve"}
-            </button>
-          )}
           {status === "pending" && (
             <button
               type="submit"
