@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { MarketingHeader } from "@/components/marketing-header";
 import {
   ArrowDown,
   ArrowRight,
@@ -221,32 +222,7 @@ export default function Home() {
         className="pointer-events-none absolute inset-x-0 top-0 -z-0 h-[760px] bg-[radial-gradient(ellipse_at_68%_30%,rgba(233,222,255,0.72),transparent_42%),radial-gradient(ellipse_at_11%_12%,rgba(255,235,211,0.72),transparent_35%)]"
       />
       <div className="relative">
-        <header className="mx-auto flex max-w-[1240px] items-center justify-between px-5 py-5 sm:px-8 lg:px-10">
-          <Link href="/" aria-label="SchoolOS home" className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-[14px] bg-[#f38020] text-white shadow-[0_7px_18px_-8px_rgba(243,128,32,0.85)]">
-              <GraduationCap size={23} />
-            </span>
-            <span className="text-[19px] font-extrabold tracking-[-0.06em] text-slate-950">SchoolOS</span>
-          </Link>
-
-          <nav aria-label="Main navigation" className="hidden items-center gap-8 md:flex">
-            <Link href="#platform" className="text-sm font-medium text-slate-600 transition hover:text-violet-800">Platform</Link>
-            <Link href="#features" className="text-sm font-medium text-slate-600 transition hover:text-violet-800">Features</Link>
-            <Link href="/guide" className="text-sm font-medium text-slate-600 transition hover:text-violet-800">User guide</Link>
-          </nav>
-
-          <div className="flex items-center gap-3">
-            <Link href="/login" className="hidden px-3 py-2 text-sm font-semibold text-slate-700 transition hover:text-violet-800 sm:inline-flex">
-              Sign in
-            </Link>
-            <Link
-              href="/login"
-              className="inline-flex h-10 items-center gap-2 rounded-full bg-slate-950 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-violet-800 sm:h-11 sm:px-5 sm:text-sm"
-            >
-              Open your workspace <ArrowUpRight size={15} />
-            </Link>
-          </div>
-        </header>
+        <MarketingHeader />
 
         <section id="platform" className="mx-auto grid max-w-[1240px] items-center gap-14 px-5 pb-24 pt-12 sm:px-8 sm:pb-28 sm:pt-16 lg:grid-cols-[0.9fr_1.1fr] lg:gap-10 lg:px-10 lg:pb-32 lg:pt-20">
           <div className="relative z-10 mx-auto max-w-[560px] lg:mx-0">
