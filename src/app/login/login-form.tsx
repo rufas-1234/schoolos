@@ -118,7 +118,7 @@ export function LoginForm() {
               autoComplete="username"
               className="h-12 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 text-sm outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100"
               name="identifier"
-              placeholder="Email, phone, admission number, or staff number"
+              placeholder="Enter your school login ID"
               required
               type="text"
             />
