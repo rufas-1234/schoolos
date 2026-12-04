@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { ArrowUpRight, GraduationCap } from "lucide-react";
+import { isMultiSchoolEnabled } from "@/lib/school-context-policy";
 
 type MarketingHeaderProps = {
   activePage?: "home" | "pricing" | "contact";
 };
 
 export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
+  const canCreateSchool =
+    Boolean(process.env.DATABASE_URL?.trim()) && isMultiSchoolEnabled();
   const links = [
     { href: activePage === "home" ? "#platform" : "/#platform", label: "Platform" },
     { href: activePage === "home" ? "#features" : "/#features", label: "Features" },
@@ -24,7 +27,7 @@ export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
           <span className="text-[19px] font-extrabold tracking-[-0.06em] text-slate-950">SchoolOS</span>
         </Link>
 
-        <nav aria-label="Main navigation" className="hidden items-center gap-8 md:flex">
+        <nav aria-label="Main navigation" className="hidden items-center gap-6 lg:flex">
           {links.map(({ href, label }) => (
             <Link
               key={label}
@@ -46,6 +49,14 @@ export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
           <Link href="/login" className="hidden px-3 py-2 text-sm font-semibold text-slate-700 transition hover:text-violet-800 sm:inline-flex">
             Sign in
           </Link>
+          {canCreateSchool && (
+            <Link
+              href="/signup"
+              className="hidden h-10 items-center rounded-full border border-violet-200 bg-white px-3 text-xs font-semibold text-violet-800 transition hover:border-violet-300 hover:bg-violet-50 lg:inline-flex sm:h-11 sm:px-4 sm:text-sm"
+            >
+              Create your school
+            </Link>
+          )}
           <Link
             href="/login"
             className="inline-flex h-10 items-center gap-2 rounded-full bg-slate-950 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-violet-800 sm:h-11 sm:px-5 sm:text-sm"
@@ -57,7 +68,7 @@ export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
 
       <nav
         aria-label="Mobile main navigation"
-        className="mx-auto flex max-w-[1240px] gap-6 overflow-x-auto px-5 pb-3 sm:px-8 md:hidden"
+        className="mx-auto flex max-w-[1240px] gap-6 overflow-x-auto px-5 pb-3 sm:px-8 lg:hidden"
       >
         {links.map(({ href, label }) => (
           <Link
@@ -79,6 +90,20 @@ export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
             {label}
           </Link>
         ))}
+        <Link
+          href="/login"
+          className="shrink-0 py-1.5 text-xs font-semibold text-slate-600 transition hover:text-violet-800 sm:hidden"
+        >
+          Sign in
+        </Link>
+        {canCreateSchool && (
+          <Link
+            href="/signup"
+            className="shrink-0 rounded-full bg-violet-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-violet-800"
+          >
+            Create your school
+          </Link>
+        )}
       </nav>
     </>
   );
