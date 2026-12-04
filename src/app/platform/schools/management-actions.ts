@@ -18,6 +18,11 @@ import {
 } from "@/db/schema";
 import { isDuplicateEntryError } from "@/lib/db-errors";
 import {
+  confirmSupabaseAdministratorEmail,
+  SupabaseAdministratorEmailError,
+} from "@/lib/supabase/administrator-email-confirmation";
+import { selectSchoolApprovalAdministrator } from "@/lib/school-approval-policy";
+import {
   canApproveSchool,
   canRejectSchool,
   canReopenSchoolReview,
@@ -78,56 +83,6 @@ async function writeSchoolAudit(
   });
 }
 
-async function confirmSupabaseAdministratorEmail(
-  localUserId: string,
-  email: string,
-): Promise<"confirmed" | "already-confirmed" | "missing"> {
-  try {
-    const admin = createSupabaseAdminClient();
-    const normalizedEmail = email.trim().toLowerCase();
-    for (let page = 1; ; page += 1) {
-      const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
-      if (error) throw error;
-      const identityByLocalId = data.users.find(
-        (candidate) => candidate.app_metadata?.schoolos_user_id === localUserId,
-      );
-      if (identityByLocalId && identityByLocalId.email?.trim().toLowerCase() !== normalizedEmail) {
-        throw new SchoolManagementError(
-          "The administrator email in Supabase does not match the school account. Reconcile the addresses before approval.",
-        );
-      }
-      const identity = identityByLocalId ?? data.users.find(
-        (candidate) => candidate.email?.trim().toLowerCase() === normalizedEmail,
-      );
-      if (identity) {
-        if (
-          identity.app_metadata?.schoolos_user_id
-          && identity.app_metadata.schoolos_user_id !== localUserId
-        ) {
-          throw new SchoolManagementError(
-            "The Supabase identity is linked to a different SchoolOS account. Resolve the account link before approval.",
-          );
-        }
-        if (!identity.email_confirmed_at) {
-          const { error: updateError } = await admin.auth.admin.updateUserById(identity.id, {
-            email_confirm: true,
-          });
-          if (updateError) throw updateError;
-          return "confirmed";
-        }
-        return "already-confirmed";
-      }
-      if (data.users.length < 1000) return "missing";
-    }
-  } catch (error) {
-    if (error instanceof SchoolManagementError) throw error;
-    console.error("Supabase email confirmation for school approval failed.", error);
-    throw new SchoolManagementError(
-      "Supabase could not prepare administrator sign-in. Check the Supabase Auth admin configuration and retry.",
-    );
-  }
-}
-
 export async function reviewSchool(
   _previousState: SchoolManagementState,
   formData: FormData,
@@ -168,15 +123,23 @@ export async function reviewSchool(
           eq(schoolMemberships.status, "active"),
           eq(roles.name, "School administrator"),
         ));
-      const administrator = administrators.find((candidate) => candidate.emailVerified) ?? administrators[0];
+      const administrator = selectSchoolApprovalAdministrator(administrators);
       if (!administrator) {
         throw new SchoolManagementError("An active school administrator is required before approving this workspace.");
       }
       if (!administrator.emailVerified) {
-        supabaseEmailConfirmation = await confirmSupabaseAdministratorEmail(
-          administrator.id,
-          administrator.email,
-        );
+        try {
+          supabaseEmailConfirmation = await confirmSupabaseAdministratorEmail(
+            administrator.id,
+            administrator.email,
+            createSupabaseAdminClient,
+          );
+        } catch (error) {
+          if (error instanceof SupabaseAdministratorEmailError) {
+            throw new SchoolManagementError(error.message);
+          }
+          throw error;
+        }
         manuallyConfirmedAdministratorId = administrator.id;
         if (supabaseEmailConfirmation === "missing") {
           const [credential] = await db.select({ password: account.password })
