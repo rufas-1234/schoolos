@@ -89,6 +89,10 @@ function percentageLabel(value: number | null): string {
   return value === null ? "—" : `${value.toFixed(1)}%`;
 }
 
+function markValueLabel(value: number): string {
+  return Number.isInteger(value) ? String(value) : value.toFixed(1);
+}
+
 function changeLabel(value: number | null): string {
   if (value === null) return "—";
   return `${value > 0 ? "+" : ""}${value.toFixed(1)} pp`;
@@ -397,7 +401,7 @@ function StudentProgressCard({
                     return (
                       <td key={exam.key}>
                         {score
-                          ? score.totalMarks.toFixed(1)
+                          ? `${markValueLabel(score.totalMarks)} / ${markValueLabel(score.maxMarks)}`
                           : status === "not_applicable" ? "—"
                           : status === "x" ? "X · Absent"
                           : status === "y" ? "Y · Nullified (malpractice)"
@@ -439,6 +443,19 @@ function StudentProgressCard({
           </table>
         </div>
       </section>
+      <section className="academic-progress-comments annual-progress-summaries print:hidden">
+        {exams.map((exam) => (
+          <article key={exam.key}>
+            <h3>{exam.label}</h3>
+            <p>{percentageLabel(student.examAverages.get(exam.key) ?? null)} average · Grade {
+              typeof student.examAverages.get(exam.key) === "number"
+                ? gradeForPercentage(student.examAverages.get(exam.key)!, exam.gradingBands)?.grade ?? "—"
+                : "—"
+            }</p>
+          </article>
+        ))}
+      </section>
+      <ReportSignatureStrip signatures={signatures} teacherSignatures={teacherSignatures} reportCard />
       <section className="annual-progress-final-summary" aria-label="Annual performance summary">
         <div>
           <article>
@@ -453,19 +470,6 @@ function StudentProgressCard({
           </article>
         </div>
       </section>
-      <section className="academic-progress-comments annual-progress-summaries print:hidden">
-        {exams.map((exam) => (
-          <article key={exam.key}>
-            <h3>{exam.label}</h3>
-            <p>{percentageLabel(student.examAverages.get(exam.key) ?? null)} average · Grade {
-              typeof student.examAverages.get(exam.key) === "number"
-                ? gradeForPercentage(student.examAverages.get(exam.key)!, exam.gradingBands)?.grade ?? "—"
-                : "—"
-            }</p>
-          </article>
-        ))}
-      </section>
-      <ReportSignatureStrip signatures={signatures} teacherSignatures={teacherSignatures} reportCard />
     </article>
   );
 }
