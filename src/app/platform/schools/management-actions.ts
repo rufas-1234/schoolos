@@ -4,7 +4,15 @@ import { and, eq, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
-import { auditLogs, roles, schoolMemberships, schools, user, userRoles } from "@/db/schema";
+import {
+  auditLogs,
+  roles,
+  schoolMemberships,
+  schoolPlanRequests,
+  schools,
+  user,
+  userRoles,
+} from "@/db/schema";
 import { isDuplicateEntryError } from "@/lib/db-errors";
 import {
   canApproveSchool,
@@ -102,7 +110,12 @@ export async function reviewSchool(
           approvedAt: new Date(),
           approvedBy: actor.id,
         }).where(eq(schools.id, school.id));
-        await createTrialSubscriptionForSchool(tx, school.id, actor.id);
+        const [planRequest] = await tx.select({
+          planId: schoolPlanRequests.planId,
+        }).from(schoolPlanRequests)
+          .where(eq(schoolPlanRequests.schoolId, school.id))
+          .limit(1);
+        await createTrialSubscriptionForSchool(tx, school.id, actor.id, planRequest?.planId);
         await writeSchoolAudit(tx, actor.id, school.id, school.publicId, "school.approved", [
           "status",
           "approvedAt",

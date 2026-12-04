@@ -6,7 +6,7 @@ import { verifySupabasePassword } from "@/lib/supabase/password";
 import { and, eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { account, user } from "@/db/schema";
+import { account, subscriptionPlans, user } from "@/db/schema";
 import { db } from "@/db";
 import { isDuplicateEntryError } from "@/lib/db-errors";
 import { consumePublicSchoolSignupRateLimit } from "@/lib/public-admission-rate-limit";
@@ -49,8 +49,37 @@ export async function signupSchool(
   const values = parsed.data;
   const email = values.adminEmail;
   let newAdministratorUserId: string | null = null;
+  let requestedPlanName: string | null = null;
+  let requestedPlanId: number | undefined;
+  let requestedTrialDays = 0;
   try {
     await db.transaction(async (tx) => {
+      if (values.planPublicId) {
+        const [plan] = await tx.select({
+          id: subscriptionPlans.id,
+          name: subscriptionPlans.name,
+        }).from(subscriptionPlans)
+          .where(and(
+            eq(subscriptionPlans.publicId, values.planPublicId),
+            eq(subscriptionPlans.isActive, true),
+            eq(subscriptionPlans.isTrial, false),
+          ))
+          .for("share")
+          .limit(1);
+        if (!plan) throw new SchoolSignupError("That plan is no longer available. Return to pricing and choose an active plan.");
+        requestedPlanId = plan.id;
+        requestedPlanName = plan.name;
+        const [trialPlan] = await tx.select({
+          trialDays: subscriptionPlans.trialDays,
+        }).from(subscriptionPlans)
+          .where(and(
+            eq(subscriptionPlans.isActive, true),
+            eq(subscriptionPlans.isTrial, true),
+          ))
+          .limit(1);
+        requestedTrialDays = trialPlan ? Math.max(trialPlan.trialDays, 1) : 0;
+      }
+
       const [existingUser] = await tx.select({
         id: user.id,
         isActive: user.isActive,
@@ -110,6 +139,7 @@ export async function signupSchool(
         address: values.schoolAddress || null,
         administratorUserId,
         actorUserId: administratorUserId,
+        requestedPlanId,
         status: schoolWorkspaceStatuses.pending,
       });
     });
@@ -159,8 +189,8 @@ export async function signupSchool(
   revalidatePath("/login");
   return {
     success: newAdministratorUserId
-      ? `We sent a verification link to ${email}. Verify that address before the school application can be approved.`
-      : `${values.schoolName} was submitted for platform review. School access will be available after approval.`,
+      ? `We sent a verification link to ${email}. Verify that address before the school application${requestedPlanName ? ` with the ${requestedPlanName} plan request` : ""} can be approved. ${requestedPlanName ? requestedTrialDays > 0 ? `Your ${requestedTrialDays}-day trial starts after approval. No payment is collected during signup.` : "No payment is collected during signup; the SchoolOS team will contact you about billing after approval." : ""}`
+      : `${values.schoolName} was submitted for platform review${requestedPlanName ? ` with a request for the ${requestedPlanName} plan` : ""}. ${requestedPlanName ? requestedTrialDays > 0 ? `Your ${requestedTrialDays}-day trial starts after approval. The platform team will confirm the amount before manual billing; no automatic charge is made.` : "The platform team will contact you about billing after approval; no payment is collected during signup." : "School access will be available after approval."}`,
     verificationEmail: newAdministratorUserId ? email : undefined,
   };
 }

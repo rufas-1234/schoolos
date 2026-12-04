@@ -193,6 +193,24 @@ export const subscriptionPlans = mysqlTable(
   ],
 );
 
+export const schoolPlanRequests = mysqlTable(
+  "school_plan_requests",
+  {
+    id: id(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true })
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    planId: bigint("planId", { mode: "number", unsigned: true })
+      .notNull()
+      .references(() => subscriptionPlans.id),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    uniqueIndex("school_plan_requests_school_uq").on(table.schoolId),
+    index("school_plan_requests_plan_idx").on(table.planId),
+  ],
+);
+
 export const schoolSubscriptions = mysqlTable(
   "school_subscriptions",
   {

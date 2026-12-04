@@ -589,6 +589,13 @@
       "when": 1796389500000,
       "tag": "0083_subscription_plan_module_coverage",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "5",
+      "when": 1796394796485,
+      "tag": "0084_perpetual_shotgun",
+      "breakpoints": true
     }
   ]
 }

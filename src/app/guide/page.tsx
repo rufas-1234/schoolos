@@ -81,10 +81,11 @@ export function GuideContent({ platform = false }: { platform?: boolean }) {
             <GuideSection id="setup" title="2. Set up a school workspace">
               <h3 className="font-semibold text-slate-900">Create and activate a school</h3>
               <ol className="space-y-3">
-                <Step n={1}>A school owner can select <strong>Create a school workspace</strong> on the sign-in page when public signup is enabled.</Step>
-                <Step n={2}>Enter the school and administrator details. Use an email address the administrator controls and keep the new password private.</Step>
-                <Step n={3}>Submit the application. The workspace is pending and cannot be used until a platform operator reviews and approves it.</Step>
-                <Step n={4}>After approval, sign in and complete the school profile and academic setup below.</Step>
+                <Step n={1}>A school owner can select <strong>Get started</strong> on a plan at Pricing, or select <strong>Create a school workspace</strong> on the sign-in page when public signup is enabled. A chosen plan is carried into the application.</Step>
+                <Step n={2}>Review the selected plan, limits, modules, and billing rate. Enter the school and administrator details, use an email address the administrator controls, and keep the new password private. Signup does not collect payment.</Step>
+                <Step n={3}>Verify the administrator email if prompted. The application stays pending and the workspace cannot be used until a platform operator reviews and approves it.</Step>
+                <Step n={4}>Approval activates the workspace and starts the selected-plan trial, if one is configured. The platform team confirms manual billing before the trial ends; there is no automatic charge.</Step>
+                <Step n={5}>After approval, sign in and complete the school profile and academic setup below.</Step>
               </ol>
               <p>New school workspaces start with a main campus, a default currency, standard roles, a chart of accounts, and the first school administrator. Platform operators can also create workspaces directly. School signup may be disabled by the installation.</p>
               <h3 className="font-semibold text-slate-900">Recommended first-time setup order</h3>

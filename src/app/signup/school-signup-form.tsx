@@ -8,7 +8,22 @@ import { ResendConfirmationEmailForm } from "@/components/resend-confirmation-em
 
 const fieldClass = "h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100";
 
-export function SchoolSignupForm() {
+export type SelectedSignupPlan = {
+  publicId: string;
+  name: string;
+  price: string;
+  billingLabel: string;
+  studentLimit: string;
+  branchLimit: string;
+  includedModules: string[];
+  trialDays: number;
+};
+
+export function SchoolSignupForm({
+  selectedPlan,
+}: {
+  selectedPlan: SelectedSignupPlan | null;
+}) {
   const [state, action, pending] = useActionState<SchoolSignupState, FormData>(signupSchool, {});
 
   if (state.success) {
@@ -29,6 +44,28 @@ export function SchoolSignupForm() {
 
   return (
     <form action={action} className="mt-7 space-y-6">
+      {selectedPlan && (
+        <>
+          <input type="hidden" name="planPublicId" value={selectedPlan.publicId} />
+          <section aria-labelledby="selected-plan-heading" className="space-y-3 border-b border-slate-100 pb-5">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-violet-700">Selected plan</p>
+              <h2 id="selected-plan-heading" className="mt-1 text-lg font-semibold text-slate-950">{selectedPlan.name}</h2>
+              <p className="mt-1 text-sm text-slate-700">{selectedPlan.price} {selectedPlan.billingLabel}</p>
+            </div>
+            <div className="grid gap-2 text-sm text-slate-600 sm:grid-cols-2">
+              <p>{selectedPlan.studentLimit}</p>
+              <p>{selectedPlan.branchLimit}</p>
+              <p className="sm:col-span-2">{selectedPlan.includedModules.join(" · ")}</p>
+            </div>
+            <p className="text-xs leading-5 text-slate-600">
+              {selectedPlan.trialDays > 0
+                ? `No payment is collected now. Your ${selectedPlan.trialDays}-day trial on this plan starts after the SchoolOS team approves your verified application. Before the trial ends, the platform team will arrange manual billing; no automatic charge is made.`
+                : "No payment is collected during signup. The SchoolOS team will review your requested plan and arrange billing after approval."}
+            </p>
+          </section>
+        </>
+      )}
       <section className="space-y-4">
         <h2 className="flex items-center gap-2.5 text-sm font-semibold text-slate-900">
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-orange-50 text-xs font-bold text-orange-700">
@@ -93,7 +130,7 @@ export function SchoolSignupForm() {
         {pending ? "Creating your school…" : "Create school workspace"}
       </button>
       <p className="text-center text-xs leading-5 text-slate-500">
-        A platform administrator must approve the school before its workspace can be accessed.
+        A platform administrator must approve the school before its workspace can be accessed. No payment is taken during signup.
       </p>
     </form>
   );

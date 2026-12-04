@@ -11,6 +11,7 @@ import {
   schoolBranches,
   schoolCurrencies,
   schoolMemberships,
+  schoolPlanRequests,
   schoolSubscriptions,
   schools,
   subscriptionPlans,
@@ -26,20 +27,22 @@ export async function createTrialSubscriptionForSchool(
   tx: SchoolTransaction,
   schoolId: number,
   actorUserId: string,
+  requestedPlanId?: number,
 ) {
   const [existing] = await tx.select({ id: schoolSubscriptions.id }).from(schoolSubscriptions)
     .where(eq(schoolSubscriptions.schoolId, schoolId)).limit(1);
   if (existing) return;
-  const [plan] = await tx.select({ id: subscriptionPlans.id, trialDays: subscriptionPlans.trialDays })
+  const [trialPlan] = await tx.select({ id: subscriptionPlans.id, trialDays: subscriptionPlans.trialDays })
     .from(subscriptionPlans).where(and(
       eq(subscriptionPlans.isTrial, true),
       eq(subscriptionPlans.isActive, true),
     )).limit(1);
-  if (!plan) return;
+  if (!trialPlan) return;
+  const planId = requestedPlanId ?? trialPlan.id;
   const now = new Date();
-  const trialEndsAt = new Date(now.getTime() + Math.max(plan.trialDays, 1) * 86_400_000);
+  const trialEndsAt = new Date(now.getTime() + Math.max(trialPlan.trialDays, 1) * 86_400_000);
   await tx.insert(schoolSubscriptions).values({
-    publicId: randomUUID(), schoolId, planId: plan.id, status: "trialing",
+    publicId: randomUUID(), schoolId, planId, status: "trialing",
     billingMode: "manual", currentPeriodStart: now, currentPeriodEnd: trialEndsAt,
     trialEndsAt, createdBy: actorUserId,
   });
@@ -54,6 +57,7 @@ export async function provisionSchoolWorkspace(
     address,
     administratorUserId,
     actorUserId,
+    requestedPlanId,
     status = schoolWorkspaceStatuses.active,
     currency = "USD",
     timezone = "UTC",
@@ -67,6 +71,7 @@ export async function provisionSchoolWorkspace(
     address: string | null;
     administratorUserId: string;
     actorUserId: string;
+    requestedPlanId?: number;
     status?: SchoolWorkspaceStatus;
     currency?: string;
     timezone?: string;
@@ -98,8 +103,14 @@ export async function provisionSchoolWorkspace(
   const [school] = await tx.select({ id: schools.id }).from(schools)
     .where(eq(schools.publicId, schoolPublicId)).limit(1);
   if (!school) throw new Error("The new school record could not be loaded.");
+  if (requestedPlanId !== undefined) {
+    await tx.insert(schoolPlanRequests).values({
+      schoolId: school.id,
+      planId: requestedPlanId,
+    });
+  }
   if (isApproved && !isPracticeWorkspace) {
-    await createTrialSubscriptionForSchool(tx, school.id, actorUserId);
+    await createTrialSubscriptionForSchool(tx, school.id, actorUserId, requestedPlanId);
   }
   const currencyRows = currencies?.length
     ? currencies
@@ -183,7 +194,14 @@ export async function provisionSchoolWorkspace(
     action: "school.provisioned",
     resourceType: "school",
     resourcePublicId: schoolPublicId,
-    changedFields: ["name", "email", "phone", "address", "administrator"],
+    changedFields: [
+      "name",
+      "email",
+      "phone",
+      "address",
+      "administrator",
+      ...(requestedPlanId === undefined ? [] : ["requestedPlan"]),
+    ],
   });
 
   return { schoolPublicId };

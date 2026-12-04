@@ -27,6 +27,7 @@ const moduleKeys = new Set<string>(
 
 type PublicPlan = {
   id: number;
+  publicId: string;
   name: string;
   description: string | null;
   interval: string;
@@ -204,6 +205,7 @@ export default async function PricingPage() {
   const availablePlans = await db
     .select({
       id: subscriptionPlans.id,
+      publicId: subscriptionPlans.publicId,
       name: subscriptionPlans.name,
       description: subscriptionPlans.description,
       interval: subscriptionPlans.billingInterval,
@@ -342,7 +344,7 @@ export default async function PricingPage() {
                     </div>
 
                     <Link
-                      href="/login"
+                      href={`/signup?plan=${encodeURIComponent(plan.publicId)}`}
                       className="mt-5 inline-flex h-11 items-center justify-center gap-2 rounded-full bg-violet-700 px-3 text-xs font-semibold text-white transition hover:bg-violet-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 sm:px-5 sm:text-sm"
                     >
                       Get started <ArrowRight size={15} />
@@ -422,7 +424,7 @@ export default async function PricingPage() {
                 </summary>
                 <p className="mt-3 text-sm leading-6 text-slate-600">
                   {trialDays > 0
-                    ? `Your ${trialDays}-day trial gives your school time to explore SchoolOS. Arrange a paid plan before it ends to avoid interruption. If the trial expires first, workspace access may pause until a plan is active; your school data is retained.`
+                    ? `Your ${trialDays}-day trial starts after your school application is approved and gives your school time to explore the selected plan. The platform team will confirm the amount and arrange manual billing before it ends. There is no automatic charge. If the trial expires first, workspace access may pause until billing is arranged; your school data is retained.`
                     : "Arrange a paid plan before your trial ends to avoid interruption. If the trial expires first, workspace access may pause until a plan is active; your school data is retained."}
                 </p>
               </details>

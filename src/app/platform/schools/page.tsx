@@ -2,7 +2,7 @@ import { asc, count, countDistinct, eq } from "drizzle-orm";
 import Link from "next/link";
 import { ArrowRight, Building2, Check, Clock3, GraduationCap, Plus, Users, Trash2 } from "lucide-react";
 import { db } from "@/db";
-import { academicYears, classLevels, schoolBranches, schoolSubscriptions, schools, staffMembers, studentEnrollments, subscriptionPlans } from "@/db/schema";
+import { academicYears, classLevels, schoolBranches, schoolPlanRequests, schoolSubscriptions, schools, staffMembers, studentEnrollments, subscriptionPlans } from "@/db/schema";
 import { requirePlatformAdmin } from "@/lib/platform-access";
 import { getSchoolDisplayStatus } from "@/lib/school-lifecycle-policy";
 import { CreateSchoolForm } from "./create-school-form";
@@ -26,7 +26,7 @@ export default async function PlatformSchoolsPage({ searchParams }: { searchPara
   const selectedStatus = first(params.status) || "all";
   const selectedType = first(params.type) || "all";
   const onboardingOnly = first(params.onboarding) === "1";
-  const [schoolList, branches, years, classes, students, staff, subscriptions] = await Promise.all([
+  const [schoolList, branches, years, classes, students, staff, subscriptions, planRequests] = await Promise.all([
     db.select({ id: schools.id, name: schools.name, email: schools.email, phone: schools.phone, address: schools.address, publicId: schools.publicId, createdAt: schools.createdAt, status: schools.status, archivedAt: schools.archivedAt, deletedAt: schools.deletedAt, isPracticeWorkspace: schools.isPracticeWorkspace })
       .from(schools).orderBy(asc(schools.name), asc(schools.id)),
     db.select({ schoolId: schoolBranches.schoolId, total: count() }).from(schoolBranches).groupBy(schoolBranches.schoolId),
@@ -35,6 +35,17 @@ export default async function PlatformSchoolsPage({ searchParams }: { searchPara
     db.select({ schoolId: studentEnrollments.schoolId, total: countDistinct(studentEnrollments.studentId) }).from(studentEnrollments).where(eq(studentEnrollments.status, "enrolled")).groupBy(studentEnrollments.schoolId),
     db.select({ schoolId: staffMembers.schoolId, total: count() }).from(staffMembers).where(eq(staffMembers.status, "active")).groupBy(staffMembers.schoolId),
     db.select({ schoolId: schoolSubscriptions.schoolId, status: schoolSubscriptions.status, trialEndsAt: schoolSubscriptions.trialEndsAt, plan: subscriptionPlans.name }).from(schoolSubscriptions).innerJoin(subscriptionPlans, eq(subscriptionPlans.id, schoolSubscriptions.planId)),
+    db.select({
+      schoolId: schoolPlanRequests.schoolId,
+      plan: subscriptionPlans.name,
+      amount: subscriptionPlans.amount,
+      currency: subscriptionPlans.currency,
+      interval: subscriptionPlans.billingInterval,
+      pricingModel: subscriptionPlans.pricingModel,
+      studentLimit: subscriptionPlans.studentLimit,
+      branchLimit: subscriptionPlans.branchLimit,
+    }).from(schoolPlanRequests)
+      .innerJoin(subscriptionPlans, eq(subscriptionPlans.id, schoolPlanRequests.planId)),
   ]);
   const branchCount = numberMap(branches);
   const yearCount = numberMap(years);
@@ -42,6 +53,7 @@ export default async function PlatformSchoolsPage({ searchParams }: { searchPara
   const studentCount = numberMap(students);
   const staffCount = numberMap(staff);
   const subscriptionBySchool = new Map(subscriptions.map((subscription) => [subscription.schoolId, subscription]));
+  const requestedPlanBySchool = new Map(planRequests.map((request) => [request.schoolId, request]));
   const workspaceRecords = schoolList.map((school) => {
     const steps = [
       { label: "Contact details", done: Boolean(school.email || school.phone) },
@@ -56,7 +68,17 @@ export default async function PlatformSchoolsPage({ searchParams }: { searchPara
     const haystack = `${school.name} ${school.email ?? ""} ${school.phone ?? ""} ${school.address ?? ""} ${school.publicId} ${displayStatus} ${school.isPracticeWorkspace ? "practice" : "live school"}`.toLocaleLowerCase();
     const matchesStatus = selectedStatus === "deleted" ? Boolean(school.deletedAt) : selectedStatus === "all" ? !school.deletedAt : selectedStatus === "archived" ? Boolean(school.archivedAt) && !school.deletedAt : !school.archivedAt && school.status === selectedStatus;
     const matchesType = selectedType === "all" || (selectedType === "practice" ? school.isPracticeWorkspace : !school.isPracticeWorkspace);
-    return { ...school, steps, completed, displayStatus, haystack, matchesStatus, matchesType, subscription: subscriptionBySchool.get(school.id) };
+    return {
+      ...school,
+      steps,
+      completed,
+      displayStatus,
+      haystack,
+      matchesStatus,
+      matchesType,
+      subscription: subscriptionBySchool.get(school.id),
+      requestedPlan: requestedPlanBySchool.get(school.id),
+    };
   });
   const orderedWorkspaces = [...workspaceRecords].sort((a, b) => {
     const pendingOrder = Number(b.status === "pending" && !b.archivedAt && !b.deletedAt) - Number(a.status === "pending" && !a.archivedAt && !a.deletedAt);
@@ -97,8 +119,8 @@ export default async function PlatformSchoolsPage({ searchParams }: { searchPara
           const statusTone = archived ? "bg-slate-100 text-slate-700" : school.status === "pending" ? "bg-amber-100 text-amber-900" : school.status === "active" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800";
           return <article id={school.publicId} key={school.publicId} className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
             <div className="flex min-w-0 items-start gap-3"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-700"><Building2 size={21}/></span><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="min-w-0 break-words text-lg font-bold text-slate-900">{school.name}</h3><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusTone}`}>{school.displayStatus}</span><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">{school.isPracticeWorkspace ? "Practice" : "Live school"}</span></div><p className="mt-1 break-all text-xs text-slate-500">Workspace ID: {school.publicId}</p></div></div>
-            {school.status === "pending" && !archived && !deleted && <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3"><p className="text-sm font-semibold text-amber-950">Application awaiting approval</p><p className="mt-1 text-xs leading-5 text-amber-900">Approving activates this workspace and starts its free trial.</p></div>}
-            <div className="mt-5 grid gap-2 text-sm text-slate-600 sm:grid-cols-2"><p className="min-w-0 break-words"><span className="font-semibold text-slate-800">Email:</span> {school.email || "Not provided"}</p><p><span className="font-semibold text-slate-800">Phone:</span> {school.phone || "Not provided"}</p><p><span className="font-semibold text-slate-800">Created:</span> {new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(school.createdAt)}</p><p className="min-w-0 break-words"><span className="font-semibold text-slate-800">Subscription:</span> {school.subscription ? `${school.subscription.plan} · ${school.subscription.status.replaceAll("_", " ")}` : "No plan assigned"}</p></div>
+            {school.status === "pending" && !archived && !deleted && <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3"><p className="text-sm font-semibold text-amber-950">Application awaiting approval</p><p className="mt-1 text-xs leading-5 text-amber-900">{school.requestedPlan ? `Requested plan: ${school.requestedPlan.plan} · ${school.requestedPlan.currency} ${Number(school.requestedPlan.amount).toLocaleString()}${school.requestedPlan.pricingModel === "per_student" ? " / student" : ""} / ${school.requestedPlan.interval === "yearly" ? "year" : school.requestedPlan.interval === "termly" ? "term" : "month"}. ` : ""}Approving activates this workspace and starts its trial. No payment was collected during signup.</p></div>}
+            <div className="mt-5 grid gap-2 text-sm text-slate-600 sm:grid-cols-2"><p className="min-w-0 break-words"><span className="font-semibold text-slate-800">Email:</span> {school.email || "Not provided"}</p><p><span className="font-semibold text-slate-800">Phone:</span> {school.phone || "Not provided"}</p><p><span className="font-semibold text-slate-800">Created:</span> {new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(school.createdAt)}</p>{school.requestedPlan && !school.subscription && <p className="min-w-0 break-words"><span className="font-semibold text-slate-800">Plan requested:</span> {school.requestedPlan.plan} · {school.requestedPlan.currency} {Number(school.requestedPlan.amount).toLocaleString()}{school.requestedPlan.pricingModel === "per_student" ? " / student" : ""} / {school.requestedPlan.interval === "yearly" ? "year" : school.requestedPlan.interval === "termly" ? "term" : "month"}</p>}<p className="min-w-0 break-words"><span className="font-semibold text-slate-800">Subscription:</span> {school.subscription ? `${school.subscription.plan} · ${school.subscription.status.replaceAll("_", " ")}` : "No plan assigned"}</p></div>
             <section className="mt-5 rounded-xl bg-slate-50 p-4"><div className="flex items-center justify-between gap-3"><div><h4 className="text-sm font-semibold text-slate-900">Onboarding progress</h4><p className="mt-0.5 text-xs text-slate-500">{school.completed} of {school.steps.length} setup steps</p></div><span className="text-lg font-bold text-violet-800">{progress}%</span></div><div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-violet-600 transition-all" style={{ width: `${progress}%` }}/></div><div className="mt-4 grid gap-x-4 gap-y-2 sm:grid-cols-2">{school.steps.map((step) => <p key={step.label} className={`flex min-w-0 items-center gap-2 text-xs ${step.done ? "text-slate-700" : "text-slate-400"}`}>{step.done ? <Check size={14} className="shrink-0 text-emerald-600"/> : <span className="h-3.5 w-3.5 shrink-0 rounded-full border border-slate-300"/>}<span className="truncate">{step.label}</span></p>)}</div></section>
             <div className="mt-5 border-t border-slate-100 pt-4"><SchoolManagementControls schoolPublicId={school.publicId} name={school.name} email={school.email} phone={school.phone} address={school.address} status={school.status} archived={archived} deleted={deleted}/></div>
           </article>;

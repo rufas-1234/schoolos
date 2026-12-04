@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { and, eq } from "drizzle-orm";
 import {
   ArrowLeft,
   BookOpen,
@@ -8,7 +9,10 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
+import { db } from "@/db";
+import { subscriptionPlans } from "@/db/schema";
 import { isMultiSchoolEnabled } from "@/lib/school-context-policy";
+import { subscriptionModules } from "@/lib/subscription-policy";
 import { SchoolSignupForm } from "./school-signup-form";
 
 export const metadata: Metadata = {
@@ -23,7 +27,76 @@ const signupSteps = [
   { icon: ShieldCheck, label: "Review and approval", tone: "bg-emerald-50 text-emerald-700" },
 ];
 
-export default function SignupPage() {
+type SignupSearchParams = { plan?: string | string[] };
+
+function first(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+function formatPrice(amount: string, currency: string) {
+  return new Intl.NumberFormat("en", {
+    style: "currency",
+    currency,
+    maximumFractionDigits: 2,
+  }).format(Number(amount));
+}
+
+export default async function SignupPage({
+  searchParams,
+}: {
+  searchParams: Promise<SignupSearchParams>;
+}) {
+  const params = await searchParams;
+  const requestedPlanPublicId = first(params.plan);
+  const [selectedPlans, trialPlans] = await Promise.all([
+    requestedPlanPublicId
+      ? db.select({
+          publicId: subscriptionPlans.publicId,
+          name: subscriptionPlans.name,
+          pricingModel: subscriptionPlans.pricingModel,
+          interval: subscriptionPlans.billingInterval,
+          currency: subscriptionPlans.currency,
+          amount: subscriptionPlans.amount,
+          studentLimit: subscriptionPlans.studentLimit,
+          branchLimit: subscriptionPlans.branchLimit,
+          includedModules: subscriptionPlans.includedModules,
+        }).from(subscriptionPlans)
+          .where(and(
+            eq(subscriptionPlans.publicId, requestedPlanPublicId),
+            eq(subscriptionPlans.isActive, true),
+            eq(subscriptionPlans.isTrial, false),
+          ))
+          .limit(1)
+      : Promise.resolve([]),
+    db.select({ trialDays: subscriptionPlans.trialDays }).from(subscriptionPlans)
+      .where(and(
+        eq(subscriptionPlans.isTrial, true),
+        eq(subscriptionPlans.isActive, true),
+      ))
+      .limit(1),
+  ]);
+  const selectedPlanRow = selectedPlans[0];
+  const selectedPlan = selectedPlanRow
+    ? {
+        publicId: selectedPlanRow.publicId,
+        name: selectedPlanRow.name,
+        price: formatPrice(selectedPlanRow.amount, selectedPlanRow.currency),
+        billingLabel: selectedPlanRow.pricingModel === "per_student"
+          ? `per student / ${selectedPlanRow.interval.replace("ly", "")}`
+          : `per ${selectedPlanRow.interval.replace("ly", "")}`,
+        studentLimit: selectedPlanRow.studentLimit === null
+          ? "No student limit"
+          : `Up to ${selectedPlanRow.studentLimit.toLocaleString()} students`,
+        branchLimit: selectedPlanRow.branchLimit === null
+          ? "No branch limit"
+          : `${selectedPlanRow.branchLimit.toLocaleString()} ${selectedPlanRow.branchLimit === 1 ? "branch" : "branches"}`,
+        includedModules: selectedPlanRow.includedModules.includes("all")
+          ? ["All SchoolOS modules"]
+          : selectedPlanRow.includedModules
+              .map((key) => subscriptionModules.find((module) => module.key === key)?.label ?? key),
+        trialDays: trialPlans[0] ? Math.max(trialPlans[0].trialDays, 1) : 0,
+      }
+    : null;
   const enabled =
     isMultiSchoolEnabled() && Boolean(process.env.DATABASE_URL?.trim());
 
@@ -72,6 +145,12 @@ export default function SignupPage() {
               you submit the application, the SchoolOS team reviews it before
               access is enabled.
             </p>
+            {requestedPlanPublicId && !selectedPlan && (
+              <p role="status" className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900">
+                That plan is no longer available. You can still submit a school application without a plan, or choose another active plan from{" "}
+                <Link href="/pricing" className="font-semibold underline">pricing</Link>.
+              </p>
+            )}
 
             <div className="mt-8 grid gap-2.5 sm:grid-cols-3 lg:max-w-[590px]">
               {signupSteps.map(({ icon: Icon, label, tone }) => (
@@ -141,7 +220,7 @@ export default function SignupPage() {
                   SchoolOS support.
                 </div>
               ) : (
-                <SchoolSignupForm />
+                <SchoolSignupForm selectedPlan={selectedPlan} />
               )}
 
               <div className="mt-6 border-t border-slate-100 pt-5">

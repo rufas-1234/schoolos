@@ -31,6 +31,21 @@ describe("school signup policy", () => {
     }).success).toBe(false);
   });
 
+  it("accepts an optional selected plan public ID", () => {
+    const planPublicId = "8bb7c8f5-6d3e-4e51-9a9d-163107b2b763";
+    expect(schoolSignupInputSchema.safeParse({
+      ...validInput,
+      planPublicId,
+    })).toMatchObject({ success: true, data: { planPublicId } });
+  });
+
+  it("rejects malformed selected plan IDs", () => {
+    expect(schoolSignupInputSchema.safeParse({
+      ...validInput,
+      planPublicId: "starter-plan",
+    }).success).toBe(false);
+  });
+
   it("requires strong long passwords for new school administrators", () => {
     expect(getNewSchoolAdminPasswordError("short")).toContain("12 characters");
     expect(getNewSchoolAdminPasswordError("longbutweakpassword")).toContain("uppercase");

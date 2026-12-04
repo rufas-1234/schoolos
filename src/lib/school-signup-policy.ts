@@ -5,6 +5,10 @@ import { optionalPhoneField } from "./phone-number-policy";
 const emptyToUndefined = z.preprocess((value) => value === "" ? undefined : value, z.string().trim().optional());
 
 export const schoolSignupInputSchema = z.object({
+  planPublicId: z.preprocess(
+    (value) => value === "" || value == null ? undefined : value,
+    z.string().uuid().optional(),
+  ),
   schoolName: z.string().trim().min(2).max(255),
   schoolEmail: emptyToUndefined.pipe(z.string().email().max(320).optional()),
   schoolPhone: optionalPhoneField,
