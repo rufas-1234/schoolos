@@ -324,20 +324,20 @@ export default function Home() {
         </section>
 
         <section className="px-5 pb-20 sm:px-8 sm:pb-28 lg:px-10">
-          <div className="relative mx-auto grid max-w-[1240px] overflow-hidden rounded-[32px] bg-[#221634] px-7 py-12 text-white sm:px-12 sm:py-16 lg:grid-cols-[1fr_0.85fr] lg:items-center lg:gap-16 lg:px-16 lg:py-20">
-            <div className="pointer-events-none absolute -right-28 -top-32 h-96 w-96 rounded-full border border-white/[0.08]" />
-            <div className="pointer-events-none absolute -right-8 -top-12 h-64 w-64 rounded-full border border-white/[0.08]" />
+          <div className="relative mx-auto grid max-w-[1240px] overflow-hidden rounded-[32px] border border-violet-100/80 bg-gradient-to-br from-[#fff5e9] via-[#f5efff] to-[#fffdf9] px-7 py-12 text-slate-950 shadow-[0_30px_90px_-60px_rgba(112,39,184,0.35)] sm:px-12 sm:py-16 lg:grid-cols-[1fr_0.85fr] lg:items-center lg:gap-16 lg:px-16 lg:py-20">
+            <div className="pointer-events-none absolute -right-28 -top-32 h-96 w-96 rounded-full border border-violet-200/50" />
+            <div className="pointer-events-none absolute -right-8 -top-12 h-64 w-64 rounded-full border border-orange-200/50" />
             <div className="relative">
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.07] px-3 py-1.5 text-[11px] font-semibold text-violet-200">
-                <Sparkles size={13} /> One school. One shared view.
+              <span className="inline-flex items-center gap-2 rounded-full border border-violet-100 bg-white/80 px-3 py-1.5 text-[11px] font-semibold text-violet-800">
+                <Sparkles size={13} className="text-orange-600" /> One school. One shared view.
               </span>
-              <h2 className="!normal-case mt-6 max-w-xl text-3xl font-semibold leading-tight tracking-[-0.05em] sm:text-5xl">
+              <h2 className="!normal-case mt-6 max-w-xl text-3xl font-semibold leading-tight tracking-[-0.05em] text-slate-950 sm:text-5xl">
                 Built around the real rhythm of school life.
               </h2>
-              <p className="mt-4 max-w-lg text-sm leading-7 text-violet-100/75 sm:text-base">
+              <p className="mt-4 max-w-lg text-sm leading-7 text-slate-600 sm:text-base">
                 From the first student record to the end-of-term report, SchoolOS helps each part of your school stay in step.
               </p>
-              <Link href="/guide" className="mt-7 inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-[#281b39] transition hover:bg-orange-100">
+              <Link href="/guide" className="mt-7 inline-flex h-11 items-center gap-2 rounded-full bg-violet-700 px-5 text-sm font-semibold text-white transition hover:bg-violet-800">
                 See what SchoolOS can do <ArrowRight size={15} />
               </Link>
             </div>
@@ -348,13 +348,13 @@ export default function Home() {
                 ["02", "Teach & assess", "Classes, examinations, marks, and reports."],
                 ["03", "Manage & communicate", "Finance, attendance, events, and school life."],
               ].map(([number, title, description]) => (
-                <div key={number} className="flex items-start gap-4 rounded-2xl border border-white/10 bg-white/[0.055] p-4 sm:p-5">
-                  <span className="pt-0.5 text-xs font-bold tracking-wider text-orange-300">{number}</span>
+                <div key={number} className="flex items-start gap-4 rounded-2xl border border-violet-100 bg-white/80 p-4 shadow-sm sm:p-5">
+                  <span className="pt-0.5 text-xs font-bold tracking-wider text-orange-700">{number}</span>
                   <span>
-                    <span className="block text-sm font-semibold text-white">{title}</span>
-                    <span className="mt-1 block text-xs leading-5 text-violet-100/65">{description}</span>
+                    <span className="block text-sm font-semibold text-slate-900">{title}</span>
+                    <span className="mt-1 block text-xs leading-5 text-slate-600">{description}</span>
                   </span>
-                  <Check size={16} className="ml-auto mt-0.5 shrink-0 text-emerald-300" />
+                  <ArrowRight size={16} className="ml-auto mt-0.5 shrink-0 text-violet-600" />
                 </div>
               ))}
             </div>
