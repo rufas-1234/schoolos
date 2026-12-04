@@ -6,6 +6,7 @@ import { MarketingHeader } from "@/components/marketing-header";
 import { db } from "@/db";
 import { subscriptionPlans } from "@/db/schema";
 import { subscriptionModules } from "@/lib/subscription-policy";
+import { PricingCalculator } from "./pricing-calculator";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +40,7 @@ function billingLabel(interval: string) {
 export default async function PricingPage() {
   const availablePlans = await db
     .select({
-      code: subscriptionPlans.code,
+      id: subscriptionPlans.id,
       name: subscriptionPlans.name,
       description: subscriptionPlans.description,
       interval: subscriptionPlans.billingInterval,
@@ -58,6 +59,17 @@ export default async function PricingPage() {
 
   const plans = availablePlans.filter((plan) => !plan.isTrial);
   const trialDays = availablePlans.find((plan) => plan.isTrial)?.trialDays ?? 0;
+  const calculatorPlans = plans.map(
+    ({ id, name, interval, pricingModel, currency, amount, studentLimit }) => ({
+      id,
+      name,
+      interval,
+      pricingModel,
+      currency,
+      amount,
+      studentLimit,
+    }),
+  );
 
   return (
     <main className="min-h-dvh overflow-hidden bg-[#fffdf9] text-slate-950">
@@ -88,8 +100,18 @@ export default async function PricingPage() {
                 Explore SchoolOS with a {trialDays}-day free trial.
               </p>
             )}
+            {plans.length > 0 && (
+              <Link
+                href="#calculator"
+                className="mx-auto mt-6 inline-flex h-11 items-center gap-2 rounded-full bg-violet-700 px-5 text-sm font-semibold text-white transition hover:bg-violet-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2"
+              >
+                Estimate your costs <ArrowRight size={15} />
+              </Link>
+            )}
           </div>
         </section>
+
+        {plans.length > 0 && <PricingCalculator plans={calculatorPlans} />}
 
         <section
           id="plans"
@@ -112,7 +134,7 @@ export default async function PricingPage() {
 
                 return (
                   <article
-                    key={plan.code}
+                    key={plan.id}
                     className="flex flex-col rounded-[26px] border border-violet-100 bg-white p-5 shadow-[0_20px_60px_-45px_rgba(54,34,91,0.45)] sm:p-6"
                   >
                     <div className="flex-1">
