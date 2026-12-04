@@ -22,6 +22,7 @@ import {
   examTypes,
   examinations,
   feePayments,
+  schoolCurrencies,
   schools,
   staffMembers,
   studentEnrollments,
@@ -33,6 +34,10 @@ import {
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { schoolLogoSource } from "@/lib/school-logo";
+import {
+  groupFeeBalancesByCurrency,
+  type FeeCurrencyBalance,
+} from "@/lib/fee-currency-balances";
 import { ReportSignatureStrip } from "@/app/admin/examinations/signatures/report-signature-strip";
 import {
   canViewExamSubject,
@@ -184,8 +189,7 @@ function ProgressCard({
   schoolPhone,
   schoolEmail,
   signatures,
-  currency,
-  feeBalanceMinor,
+  feeBalances,
   showFeeBalance,
   last,
 }: {
@@ -219,8 +223,7 @@ function ProgressCard({
   schoolPhone: string | null;
   schoolEmail: string | null;
   signatures: { role: string; updatedAt: Date }[];
-  currency: string;
-  feeBalanceMinor: number;
+  feeBalances: FeeCurrencyBalance[];
   showFeeBalance: boolean;
   last: boolean;
 }) {
@@ -333,7 +336,11 @@ function ProgressCard({
         {showFeeBalance && (
           <article className="exam-report-summary-card rounded-lg border border-amber-200 bg-amber-50 p-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">Outstanding fee balance</p>
-            <strong className="mt-1 block text-lg text-slate-950">{currency} {(feeBalanceMinor / 100).toFixed(2)}</strong>
+            <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-lg text-slate-950">
+              {feeBalances.map(({ currency, balanceMinor }) => (
+                <li key={currency}>{currency} {(balanceMinor / 100).toFixed(2)}</li>
+              ))}
+            </ul>
           </article>
         )}
       </section>
@@ -780,11 +787,12 @@ export default async function ExaminationReportPage({
   const showFeeBalance = context.grantedPermissions.includes("fees.balance.view") ||
     context.grantedPermissions.includes("payments.record") ||
     context.grantedPermissions.includes("fees.manage");
-  const feeBalanceByStudent = new Map<number, number>();
+  const feeBalanceByStudent = new Map<number, FeeCurrencyBalance[]>();
   if (showFeeBalance && canPrintBulkCards && results.length && examDetails) {
     const invoices = await db.select({
       id: studentFeeInvoices.id,
       studentId: studentFeeInvoices.studentId,
+      currency: studentFeeInvoices.currency,
       amount: studentFeeInvoices.amount,
       discountAmount: studentFeeInvoices.discountAmount,
       fineType: studentFeeInvoices.fineType,
@@ -794,6 +802,11 @@ export default async function ExaminationReportPage({
       eq(studentFeeInvoices.schoolId, context.schoolId),
       inArray(studentFeeInvoices.studentId, [...new Set(results.map((row) => row.studentId))]),
     ));
+    const configuredCurrencies = await db.select({
+      code: schoolCurrencies.code,
+    }).from(schoolCurrencies)
+      .where(eq(schoolCurrencies.schoolId, context.schoolId))
+      .orderBy(asc(schoolCurrencies.code));
     const paymentRows = invoices.length
       ? await db.select({
         invoiceId: feePayments.invoiceId,
@@ -816,6 +829,7 @@ export default async function ExaminationReportPage({
       paidByInvoice.set(payment.invoiceId, netPaid);
     }
     const today = todayInTimezone(examDetails.schoolTimezone);
+    const invoiceBalancesByStudent = new Map<number, FeeCurrencyBalance[]>();
     for (const invoice of invoices) {
       const balance = calculateOutstandingInvoiceBalance({
         ...invoice,
@@ -823,9 +837,19 @@ export default async function ExaminationReportPage({
         today,
       });
       if (balance === null) throw new Error("Stored fee invoice balance is invalid.");
-      const total = (feeBalanceByStudent.get(invoice.studentId) ?? 0) + balance;
-      if (!Number.isSafeInteger(total)) throw new Error("Outstanding fee balance exceeds the supported range.");
-      feeBalanceByStudent.set(invoice.studentId, total);
+      const studentBalances = invoiceBalancesByStudent.get(invoice.studentId) ?? [];
+      studentBalances.push({ currency: invoice.currency, balanceMinor: balance });
+      invoiceBalancesByStudent.set(invoice.studentId, studentBalances);
+    }
+    const definedCurrencies = [
+      examDetails.schoolCurrency,
+      ...configuredCurrencies.map((currency) => currency.code),
+    ];
+    for (const studentId of new Set(results.map((row) => row.studentId))) {
+      feeBalanceByStudent.set(
+        studentId,
+        groupFeeBalancesByCurrency(invoiceBalancesByStudent.get(studentId) ?? [], definedCurrencies),
+      );
     }
   }
   const routineRows = reportType === "exam-routine" ? assessments : [];
@@ -1133,8 +1157,7 @@ export default async function ExaminationReportPage({
                       schoolEmail={examDetails.schoolEmail}
                       signatures={configuredSignatures}
                       teacherSignatures={classTeacherSignatureForStudent(activeResult)}
-                      currency={examDetails.schoolCurrency}
-                      feeBalanceMinor={feeBalanceByStudent.get(activeResult.studentId) ?? 0}
+                      feeBalances={feeBalanceByStudent.get(activeResult.studentId) ?? []}
                       showFeeBalance={showFeeBalance}
                       last
                     />
@@ -1158,8 +1181,7 @@ export default async function ExaminationReportPage({
                         schoolEmail={examDetails.schoolEmail}
                         signatures={configuredSignatures}
                         teacherSignatures={classTeacherSignatureForStudent(row)}
-                        currency={examDetails.schoolCurrency}
-                        feeBalanceMinor={feeBalanceByStudent.get(row.studentId) ?? 0}
+                        feeBalances={feeBalanceByStudent.get(row.studentId) ?? []}
                         showFeeBalance={showFeeBalance}
                         last={index === completeRows.length - 1}
                       />

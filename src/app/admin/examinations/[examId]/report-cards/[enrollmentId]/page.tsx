@@ -18,6 +18,7 @@ import {
   examSubjects,
   examinations,
   feePayments,
+  schoolCurrencies,
   schools,
   schoolPrintSettings,
   staffMembers,
@@ -31,6 +32,10 @@ import {
 import { PrintButton } from "@/components/print-button";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { schoolLogoSource } from "@/lib/school-logo";
+import {
+  groupFeeBalancesByCurrency,
+  type FeeCurrencyBalance,
+} from "@/lib/fee-currency-balances";
 import { ReportSignatureStrip } from "@/app/admin/examinations/signatures/report-signature-strip";
 import { getExamTeacherSignatures } from "@/lib/exam-report-signatures";
 import {
@@ -170,10 +175,11 @@ export default async function ReportCardPage({
   const canViewFeeBalance = context.grantedPermissions.includes("fees.balance.view") ||
     context.grantedPermissions.includes("payments.record") ||
     context.grantedPermissions.includes("fees.manage");
-  let feeBalanceMinor = 0;
+  let feeBalances: FeeCurrencyBalance[] = [];
   if (canViewFeeBalance) {
     const invoices = await db.select({
       id: studentFeeInvoices.id,
+      currency: studentFeeInvoices.currency,
       amount: studentFeeInvoices.amount,
       discountAmount: studentFeeInvoices.discountAmount,
       fineType: studentFeeInvoices.fineType,
@@ -183,6 +189,11 @@ export default async function ReportCardPage({
       eq(studentFeeInvoices.schoolId, context.schoolId),
       eq(studentFeeInvoices.studentId, record.studentId),
     ));
+    const configuredCurrencies = await db.select({
+      code: schoolCurrencies.code,
+    }).from(schoolCurrencies)
+      .where(eq(schoolCurrencies.schoolId, context.schoolId))
+      .orderBy(asc(schoolCurrencies.code));
     const payments = invoices.length
       ? await db.select({
         invoiceId: feePayments.invoiceId,
@@ -205,6 +216,7 @@ export default async function ReportCardPage({
       paidByInvoice.set(payment.invoiceId, netPaid);
     }
     const today = todayInTimezone(record.schoolTimezone);
+    const invoiceBalances: FeeCurrencyBalance[] = [];
     for (const invoice of invoices) {
       const invoiceBalance = calculateOutstandingInvoiceBalance({
         ...invoice,
@@ -212,9 +224,15 @@ export default async function ReportCardPage({
         today,
       });
       if (invoiceBalance === null) throw new Error("Stored fee invoice balance is invalid.");
-      feeBalanceMinor += invoiceBalance;
-      if (!Number.isSafeInteger(feeBalanceMinor)) throw new Error("Outstanding fee balance exceeds the supported range.");
+      invoiceBalances.push({
+        currency: invoice.currency,
+        balanceMinor: invoiceBalance,
+      });
     }
+    feeBalances = groupFeeBalancesByCurrency(
+      invoiceBalances,
+      [record.schoolCurrency, ...configuredCurrencies.map((currency) => currency.code)],
+    );
   }
 
   if (!canManage) {
@@ -489,7 +507,11 @@ export default async function ReportCardPage({
           {canViewFeeBalance && (
             <article className="exam-report-summary-card rounded-xl border border-amber-200 bg-amber-50 p-3">
               <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">Outstanding fee balance</p>
-              <p className="mt-1 text-xl font-bold text-slate-950">{record.schoolCurrency} {(feeBalanceMinor / 100).toFixed(2)}</p>
+              <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xl font-bold text-slate-950">
+                {feeBalances.map(({ currency, balanceMinor }) => (
+                  <li key={currency}>{currency} {(balanceMinor / 100).toFixed(2)}</li>
+                ))}
+              </ul>
             </article>
           )}
         </section>
