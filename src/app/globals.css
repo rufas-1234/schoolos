@@ -9,6 +9,14 @@
   text-transform: capitalize !important;
 }
 
+.marketing-mobile-nav {
+  scrollbar-width: none;
+}
+
+.marketing-mobile-nav::-webkit-scrollbar {
+  display: none;
+}
+
 /* Preserve configured school names and the capitalization entered by users. */
 .admin-print-identity h1,
 .student-admission-school-name {
