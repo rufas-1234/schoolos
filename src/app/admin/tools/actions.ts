@@ -33,6 +33,7 @@ const settingsSchema = z.object({
   reportCardTemplate: reportCardTemplateSchema,
   marginMm: z.coerce.number().int().min(0).max(30),
   footerText: z.string().trim().max(500),
+  showFooterLogo: z.boolean(),
 });
 
 export async function savePrintSettings(
@@ -46,6 +47,7 @@ export async function savePrintSettings(
     reportCardTemplate: readString(formData, "reportCardTemplate"),
     marginMm: readString(formData, "marginMm"),
     footerText: readString(formData, "footerText"),
+    showFooterLogo: formData.get("showFooterLogo") === "on",
   });
   if (!parsed.success) return { error: "Check the report-card design, page size, orientation, margin, and footer (up to 500 characters)." };
 
@@ -59,6 +61,7 @@ export async function savePrintSettings(
       marginMm: parsed.data.marginMm,
       showSchoolLogo,
       footerText: parsed.data.footerText || null,
+      showFooterLogo: parsed.data.showFooterLogo,
     }).onDuplicateKeyUpdate({
       set: {
         pageSize: parsed.data.pageSize,
@@ -67,6 +70,7 @@ export async function savePrintSettings(
         marginMm: parsed.data.marginMm,
         showSchoolLogo,
         footerText: parsed.data.footerText || null,
+        showFooterLogo: parsed.data.showFooterLogo,
       },
     });
     await tx.insert(auditLogs).values({
@@ -75,7 +79,7 @@ export async function savePrintSettings(
       action: "school.print_settings.updated",
       resourceType: "school_print_settings",
       resourcePublicId: context.schoolPublicId,
-      changedFields: ["pageSize", "orientation", "reportCardTemplate", "marginMm", "showSchoolLogo", "footerText"],
+      changedFields: ["pageSize", "orientation", "reportCardTemplate", "marginMm", "showSchoolLogo", "footerText", "showFooterLogo"],
     });
   });
 
@@ -197,6 +201,7 @@ const formatSchema = z.object({
   marginMm: z.coerce.number().int().min(0).max(30),
   headingId: z.string().regex(/^\d*$/),
   footerText: z.string().trim().max(500),
+  showFooterLogo: z.enum(["default", "include", "exclude"]),
 });
 
 export async function savePrintFormat(
@@ -213,6 +218,7 @@ export async function savePrintFormat(
     marginMm: readString(formData, "marginMm"),
     headingId: readString(formData, "headingId"),
     footerText: readString(formData, "footerText"),
+    showFooterLogo: readString(formData, "showFooterLogo") || "default",
   });
   if (!parsed.success) return { error: "Check the format name, document type, page size, orientation, margin, and footer (up to 500 characters)." };
 
@@ -265,6 +271,9 @@ export async function savePrintFormat(
       headingId,
       showSchoolLogo: formData.get("showSchoolLogo") === "on",
       footerText: parsed.data.footerText || null,
+      showFooterLogo: parsed.data.showFooterLogo === "default"
+        ? null
+        : parsed.data.showFooterLogo === "include",
       status: "active",
     };
     if (existing) {
@@ -286,7 +295,7 @@ export async function savePrintFormat(
       action: existing ? "school.print_format.updated" : "school.print_format.created",
       resourceType: "school_print_format",
       resourcePublicId,
-      changedFields: ["name", "documentType", "pageSize", "orientation", "marginMm", "headingId", "showSchoolLogo", "footerText"],
+      changedFields: ["name", "documentType", "pageSize", "orientation", "marginMm", "headingId", "showSchoolLogo", "footerText", "showFooterLogo"],
     });
   });
 

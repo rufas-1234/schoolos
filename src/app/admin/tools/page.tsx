@@ -32,7 +32,7 @@ export default async function ToolsPage() {
       {
         href: "/admin/tools/print-settings",
         title: "Print Settings",
-        description: "Set paper size, orientation, margins, logo, and footer content.",
+        description: "Set paper size, orientation, margins, and whether the school logo appears in headers or footers.",
         icon: Settings2,
       },
       {

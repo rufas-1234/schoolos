@@ -71,6 +71,7 @@ export async function printCurrentPage(options: PrintOptions = {}) {
       marginMm: 12,
       showSchoolLogo: true,
       footerText: null,
+      showFooterLogo: false,
       heading: null,
     };
   const pageSize = options.pageSize ?? preferences.pageSize;
@@ -200,6 +201,19 @@ export async function printCurrentPage(options: PrintOptions = {}) {
   const printFooter = pageSize === "ID-1" ? null : document.createElement("footer");
   if (printFooter) {
     printFooter.className = "print-document-footer";
+    if (preferences.showFooterLogo) {
+      const schoolLogo = printHeader?.querySelector<HTMLImageElement>(".admin-print-crest img")
+        ?? target.querySelector<HTMLImageElement>(".school-print-letterhead img");
+      const logoSource = schoolLogo?.currentSrc || schoolLogo?.src;
+      if (logoSource) {
+        const footerLogo = document.createElement("img");
+        footerLogo.className = "print-document-footer-logo";
+        footerLogo.src = logoSource;
+        footerLogo.alt = "School logo";
+        footerLogo.loading = "eager";
+        printFooter.append(footerLogo);
+      }
+    }
     if (preferences.footerText?.trim()) {
       const content = document.createElement("span");
       content.textContent = preferences.footerText.trim();

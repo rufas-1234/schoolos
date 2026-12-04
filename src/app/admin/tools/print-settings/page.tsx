@@ -22,6 +22,7 @@ export default async function PrintSettingsPage() {
     marginMm: schoolPrintSettings.marginMm,
     showSchoolLogo: schoolPrintSettings.showSchoolLogo,
     footerText: schoolPrintSettings.footerText,
+    showFooterLogo: schoolPrintSettings.showFooterLogo,
   }).from(schoolPrintSettings)
     .where(eq(schoolPrintSettings.schoolId, context.schoolId))
     .limit(1);
@@ -45,6 +46,7 @@ export default async function PrintSettingsPage() {
         marginMm: settings?.marginMm ?? 12,
         showSchoolLogo: settings?.showSchoolLogo ?? true,
         footerText: settings?.footerText ?? "",
+        showFooterLogo: settings?.showFooterLogo ?? false,
       }} />
       <p className="text-xs leading-5 text-slate-500">
         ID cards keep their CR80 / ID-1 paper size. Refresh an already-open print page after changing these defaults.

@@ -2326,8 +2326,16 @@ h6 {
     line-height: 1.2;
   }
 
-  body.print-target-active [data-print-target] .print-document-footer > span:first-child {
+  body.print-target-active [data-print-target] .print-document-footer > span:first-of-type {
     overflow-wrap: anywhere;
+  }
+
+  body.print-target-active [data-print-target] .print-document-footer-logo {
+    display: block;
+    flex: 0 0 auto;
+    max-width: 20mm;
+    max-height: 10mm;
+    object-fit: contain;
   }
 
   body.print-target-active [data-print-target] .print-document-footer > span:last-child {
@@ -2335,7 +2343,7 @@ h6 {
     text-align: right;
   }
 
-  body.print-target-active [data-print-target] .print-document-footer > span:only-child {
+  body.print-target-active [data-print-target] .print-document-footer > span:first-of-type:last-of-type {
     flex: 1 1 auto;
     text-align: left;
     white-space: pre-wrap;

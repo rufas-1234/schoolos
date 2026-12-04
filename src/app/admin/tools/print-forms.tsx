@@ -123,6 +123,7 @@ export function PrintSettingsForm({
     marginMm: number;
     showSchoolLogo: boolean;
     footerText: string;
+    showFooterLogo: boolean;
   };
 }) {
   const [state, formAction, pending] = useActionState(savePrintSettings, initialState);
@@ -189,6 +190,10 @@ export function PrintSettingsForm({
           Plain text added at the end of admin printouts. Maximum 500 characters; blank uses the standard school name and date.
         </span>
       </label>
+      <label className="flex items-center gap-3 text-sm font-medium text-slate-700">
+        <input name="showFooterLogo" type="checkbox" defaultChecked={settings.showFooterLogo} className="h-4 w-4 accent-violet-700" />
+        Include school logo in the footer
+      </label>
       <ActionFeedback state={state} />
       <button type="submit" disabled={pending}
         className="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-violet-800 disabled:opacity-60">
@@ -252,6 +257,7 @@ export function PrintFormatForm({
     headingId: number | null;
     showSchoolLogo: boolean;
     footerText: string | null;
+    showFooterLogo: boolean | null;
   };
   headings: Array<{ id: number; title: string }>;
 }) {
@@ -311,6 +317,21 @@ export function PrintFormatForm({
         />
         <span className="mt-1 block text-xs font-normal text-slate-500">
           Leave blank to use the school-wide footer content.
+        </span>
+      </label>
+      <label className="block text-sm font-medium text-slate-700">
+        School logo in footer
+        <select
+          name="showFooterLogo"
+          defaultValue={format?.showFooterLogo == null ? "default" : format.showFooterLogo ? "include" : "exclude"}
+          className={inputClass()}
+        >
+          <option value="default">Use school default</option>
+          <option value="include">Include logo</option>
+          <option value="exclude">Do not include logo</option>
+        </select>
+        <span className="mt-1 block text-xs font-normal text-slate-500">
+          This format can override the school-wide footer logo setting.
         </span>
       </label>
       <label className="flex items-center gap-3 text-sm font-medium text-slate-700">

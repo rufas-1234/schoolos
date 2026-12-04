@@ -43,6 +43,7 @@ export default async function EditPrintFormatPage({
     headingId: schoolPrintFormats.headingId,
     showSchoolLogo: schoolPrintFormats.showSchoolLogo,
     footerText: schoolPrintFormats.footerText,
+    showFooterLogo: schoolPrintFormats.showFooterLogo,
   }).from(schoolPrintFormats)
     .where(and(
       eq(schoolPrintFormats.schoolId, context.schoolId),

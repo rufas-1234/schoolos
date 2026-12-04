@@ -27,6 +27,7 @@ const printPreferencesSchema = z.object({
   marginMm: z.number().int().min(0).max(30),
   showSchoolLogo: z.boolean(),
   footerText: z.string().max(500).nullable().default(null),
+  showFooterLogo: z.boolean().default(false),
   heading: printHeadingSchema.nullable(),
 });
 
@@ -34,6 +35,7 @@ export const printRuntimeConfigSchema = z.object({
   defaults: printPreferencesSchema,
   formats: z.array(printPreferencesSchema.extend({
     documentType: printDocumentTypeSchema,
+    showFooterLogo: z.boolean().nullable().default(null),
   })),
 });
 
@@ -82,6 +84,7 @@ export function resolvePrintPreferences(
     marginMm: format.marginMm,
     showSchoolLogo: format.showSchoolLogo,
     footerText: format.footerText ?? config.defaults.footerText,
+    showFooterLogo: format.showFooterLogo ?? config.defaults.showFooterLogo,
     heading: format.heading ?? config.defaults.heading,
   };
 }
