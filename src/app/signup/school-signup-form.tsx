@@ -31,7 +31,10 @@ export function SchoolSignupForm({
       <div role="status" className="mt-7 rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
         <h2 className="font-semibold text-emerald-950">School application submitted</h2>
         <p className="mt-2 text-sm leading-6 text-emerald-900">{state.success}</p>
-        {state.verificationEmail && <ResendConfirmationEmailForm defaultEmail={state.verificationEmail} className="mt-4" />}
+        {state.verificationEmail && <>
+          <p className="mt-4 text-xs text-emerald-900">Email confirmation is optional for school approval. You can resend the link if you want to confirm the address now.</p>
+          <ResendConfirmationEmailForm defaultEmail={state.verificationEmail} className="mt-2" />
+        </>}
         <Link
           href="/login"
           className="mt-4 inline-flex h-11 items-center justify-center rounded-xl bg-violet-700 px-5 text-sm font-semibold text-white transition hover:bg-violet-800"
@@ -60,7 +63,7 @@ export function SchoolSignupForm({
             </div>
             <p className="text-xs leading-5 text-slate-600">
               {selectedPlan.trialDays > 0
-                ? `No payment is collected now. Your ${selectedPlan.trialDays}-day trial on this plan starts after the SchoolOS team approves your verified application. Before the trial ends, the platform team will arrange manual billing; no automatic charge is made.`
+                ? `No payment is collected now. Your ${selectedPlan.trialDays}-day trial on this plan starts after the SchoolOS team approves your application. Before the trial ends, the platform team will arrange manual billing; no automatic charge is made.`
                 : "No payment is collected during signup. The SchoolOS team will review your requested plan and arrange billing after approval."}
             </p>
           </section>

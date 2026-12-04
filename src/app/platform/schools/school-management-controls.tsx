@@ -58,6 +58,11 @@ export function SchoolManagementControls({
               name="decision"
               value="approve"
               disabled={reviewPending}
+              onClick={(event) => {
+                if (!window.confirm("Approve this school? If its administrator email is unverified, approval will confirm it in Supabase so the administrator can sign in. Continue only after checking the school request through an independent channel.")) {
+                  event.preventDefault();
+                }
+              }}
               className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
             >
               {reviewPending ? "Saving…" : "Approve"}

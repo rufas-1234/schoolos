@@ -153,6 +153,7 @@ export async function signupSchool(
     throw error;
   }
 
+  let verificationNotice: string | null = null;
   if (newAdministratorUserId) {
     const siteUrl = process.env.BETTER_AUTH_URL?.trim() || requestHeaders.get("origin") || "http://localhost:3000";
     const emailRedirectTo = new URL("/auth/callback?type=email-confirmation", siteUrl).toString();
@@ -164,32 +165,26 @@ export async function signupSchool(
         options: { emailRedirectTo, data: { name: values.adminName } },
       });
       if (error || !data.user) {
-        return {
-          error: "The school application is saved, but we could not start email verification. Try resending the confirmation email or contact support.",
-          verificationEmail: email,
-        };
+        console.error("Could not start Supabase email confirmation for school signup.", error);
+        verificationNotice = "We could not start email confirmation.";
+      } else {
+        await db.update(account).set({ password: null })
+          .where(and(eq(account.userId, newAdministratorUserId), eq(account.providerId, "credential")));
+        if (data.session) {
+          await supabase.auth.signOut();
+          verificationNotice = "Supabase email confirmation is disabled.";
+        }
       }
-      await db.update(account).set({ password: null })
-        .where(and(eq(account.userId, newAdministratorUserId), eq(account.providerId, "credential")));
-      if (data.session) {
-        await supabase.auth.signOut();
-        return {
-          error: "Email confirmation is disabled in Supabase. Enable email confirmations before administrators can verify and activate school workspaces.",
-          verificationEmail: email,
-        };
-      }
-    } catch {
-      return {
-        error: "The school application is saved, but email verification could not be started. Configure Supabase email delivery, then resend the confirmation email.",
-        verificationEmail: email,
-      };
+    } catch (error) {
+      console.error("Supabase email confirmation for school signup failed.", error);
+      verificationNotice = "Email confirmation could not be started.";
     }
   }
 
   revalidatePath("/login");
   return {
     success: newAdministratorUserId
-      ? `We sent a verification link to ${email}. Verify that address before the school application${requestedPlanName ? ` with the ${requestedPlanName} plan request` : ""} can be approved. ${requestedPlanName ? requestedTrialDays > 0 ? `Your ${requestedTrialDays}-day trial starts after approval. No payment is collected during signup.` : "No payment is collected during signup; the SchoolOS team will contact you about billing after approval." : ""}`
+      ? `${verificationNotice ? `Your school application was saved. ${verificationNotice}` : `We requested a verification link for ${email}.`} Email verification is not required for platform approval; after independently reviewing the request, an operator can confirm administrator sign-in. ${requestedPlanName ? requestedTrialDays > 0 ? `Your ${requestedTrialDays}-day trial starts after approval. No payment is collected during signup.` : "No payment is collected during signup; the SchoolOS team will contact you about billing after approval." : ""}`
       : `${values.schoolName} was submitted for platform review${requestedPlanName ? ` with a request for the ${requestedPlanName} plan` : ""}. ${requestedPlanName ? requestedTrialDays > 0 ? `Your ${requestedTrialDays}-day trial starts after approval. The platform team will confirm the amount before manual billing; no automatic charge is made.` : "The platform team will contact you about billing after approval; no payment is collected during signup." : "School access will be available after approval."}`,
     verificationEmail: newAdministratorUserId ? email : undefined,
   };

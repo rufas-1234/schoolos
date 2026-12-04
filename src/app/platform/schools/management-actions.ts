@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
 import {
+  account,
   auditLogs,
   platformSchoolDeletionAudits,
   roles,
@@ -27,6 +28,7 @@ import { createTrialSubscriptionForSchool } from "@/lib/school-provisioning";
 import { getPermanentSchoolDeletionBlockReason } from "@/lib/school-lifecycle-policy";
 import { deleteSchoolWorkspaceRows } from "@/lib/school-workspace-deletion";
 import { getObjectStorage, isObjectStorageConfigured } from "@/lib/storage";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { optionalPhoneField } from "@/lib/phone-number-policy";
 
 export type SchoolManagementState = { error?: string; success?: string };
@@ -76,6 +78,56 @@ async function writeSchoolAudit(
   });
 }
 
+async function confirmSupabaseAdministratorEmail(
+  localUserId: string,
+  email: string,
+): Promise<"confirmed" | "already-confirmed" | "missing"> {
+  try {
+    const admin = createSupabaseAdminClient();
+    const normalizedEmail = email.trim().toLowerCase();
+    for (let page = 1; ; page += 1) {
+      const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+      if (error) throw error;
+      const identityByLocalId = data.users.find(
+        (candidate) => candidate.app_metadata?.schoolos_user_id === localUserId,
+      );
+      if (identityByLocalId && identityByLocalId.email?.trim().toLowerCase() !== normalizedEmail) {
+        throw new SchoolManagementError(
+          "The administrator email in Supabase does not match the school account. Reconcile the addresses before approval.",
+        );
+      }
+      const identity = identityByLocalId ?? data.users.find(
+        (candidate) => candidate.email?.trim().toLowerCase() === normalizedEmail,
+      );
+      if (identity) {
+        if (
+          identity.app_metadata?.schoolos_user_id
+          && identity.app_metadata.schoolos_user_id !== localUserId
+        ) {
+          throw new SchoolManagementError(
+            "The Supabase identity is linked to a different SchoolOS account. Resolve the account link before approval.",
+          );
+        }
+        if (!identity.email_confirmed_at) {
+          const { error: updateError } = await admin.auth.admin.updateUserById(identity.id, {
+            email_confirm: true,
+          });
+          if (updateError) throw updateError;
+          return "confirmed";
+        }
+        return "already-confirmed";
+      }
+      if (data.users.length < 1000) return "missing";
+    }
+  } catch (error) {
+    if (error instanceof SchoolManagementError) throw error;
+    console.error("Supabase email confirmation for school approval failed.", error);
+    throw new SchoolManagementError(
+      "Supabase could not prepare administrator sign-in. Check the Supabase Auth admin configuration and retry.",
+    );
+  }
+}
+
 export async function reviewSchool(
   _previousState: SchoolManagementState,
   formData: FormData,
@@ -84,8 +136,65 @@ export async function reviewSchool(
   const parsed = reviewSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: "Select a valid school and review decision." };
   const { schoolPublicId, decision } = parsed.data;
+  let manuallyConfirmedAdministratorId: string | null = null;
+  let supabaseEmailConfirmation: "confirmed" | "already-confirmed" | "missing" | null = null;
 
   try {
+    if (decision === "approve") {
+      const [preflightSchool] = await db.select({
+        id: schools.id,
+        status: schools.status,
+        archivedAt: schools.archivedAt,
+        deletedAt: schools.deletedAt,
+      }).from(schools).where(eq(schools.publicId, schoolPublicId)).limit(1);
+      if (!preflightSchool) throw new SchoolManagementError("That school workspace no longer exists.");
+      if (preflightSchool.archivedAt || preflightSchool.deletedAt) {
+        throw new SchoolManagementError("Restore the archived or deleted school before reviewing it.");
+      }
+      if (!canApproveSchool(preflightSchool.status)) {
+        throw new SchoolManagementError("Only pending or rejected school applications can be approved.");
+      }
+
+      const administrators = await db.select({
+        id: user.id,
+        email: user.email,
+        emailVerified: user.emailVerified,
+      }).from(schoolMemberships)
+        .innerJoin(user, eq(user.id, schoolMemberships.userId))
+        .innerJoin(userRoles, eq(userRoles.membershipId, schoolMemberships.id))
+        .innerJoin(roles, eq(roles.id, userRoles.roleId))
+        .where(and(
+          eq(schoolMemberships.schoolId, preflightSchool.id),
+          eq(schoolMemberships.status, "active"),
+          eq(roles.name, "School administrator"),
+        ));
+      const administrator = administrators.find((candidate) => candidate.emailVerified) ?? administrators[0];
+      if (!administrator) {
+        throw new SchoolManagementError("An active school administrator is required before approving this workspace.");
+      }
+      if (!administrator.emailVerified) {
+        supabaseEmailConfirmation = await confirmSupabaseAdministratorEmail(
+          administrator.id,
+          administrator.email,
+        );
+        manuallyConfirmedAdministratorId = administrator.id;
+        if (supabaseEmailConfirmation === "missing") {
+          const [credential] = await db.select({ password: account.password })
+            .from(account)
+            .where(and(
+              eq(account.userId, administrator.id),
+              eq(account.providerId, "credential"),
+            ))
+            .limit(1);
+          if (!credential?.password) {
+            throw new SchoolManagementError(
+              "No Supabase sign-in or saved password was found for this administrator. Restore the sign-in identity before approving the school.",
+            );
+          }
+        }
+      }
+    }
+
     await db.transaction(async (tx) => {
       const [school] = await tx.select({
         id: schools.id,
@@ -101,7 +210,10 @@ export async function reviewSchool(
         if (!canApproveSchool(school.status)) {
           throw new SchoolManagementError("Only pending or rejected school applications can be approved.");
         }
-        const [verifiedAdministrator] = await tx.select({ id: user.id })
+        const administrators = await tx.select({
+          id: user.id,
+          emailVerified: user.emailVerified,
+        })
           .from(schoolMemberships)
           .innerJoin(user, eq(user.id, schoolMemberships.userId))
           .innerJoin(userRoles, eq(userRoles.membershipId, schoolMemberships.id))
@@ -110,10 +222,17 @@ export async function reviewSchool(
             eq(schoolMemberships.schoolId, school.id),
             eq(schoolMemberships.status, "active"),
             eq(roles.name, "School administrator"),
-            eq(user.emailVerified, true),
-          )).limit(1);
+          ));
+        const verifiedAdministrator = administrators.find((administrator) => administrator.emailVerified);
         if (!verifiedAdministrator) {
-          throw new SchoolManagementError("Verify a school administrator email before approving this workspace.");
+          const overrideAdministrator = administrators.find(
+            (administrator) => administrator.id === manuallyConfirmedAdministratorId,
+          );
+          if (!overrideAdministrator) {
+            throw new SchoolManagementError("An active school administrator is required before approving this workspace. Reload and retry.");
+          }
+          await tx.update(user).set({ emailVerified: true })
+            .where(eq(user.id, overrideAdministrator.id));
         }
         await tx.update(schools).set({
           status: schoolWorkspaceStatuses.active,
@@ -130,6 +249,7 @@ export async function reviewSchool(
           "status",
           "approvedAt",
           "approvedBy",
+          ...(manuallyConfirmedAdministratorId ? ["administratorEmailVerificationOverridden"] : []),
         ]);
       } else if (decision === "reject") {
         if (!canRejectSchool(school.status)) {
@@ -170,7 +290,13 @@ export async function reviewSchool(
   revalidatePath("/select-school");
   return {
     success: decision === "approve"
-      ? "School approved."
+      ? manuallyConfirmedAdministratorId
+        ? supabaseEmailConfirmation === "confirmed"
+          ? "School approved. The administrator email was confirmed in Supabase for sign-in."
+          : supabaseEmailConfirmation === "already-confirmed"
+            ? "School approved. The administrator's existing Supabase email confirmation was applied to the workspace account."
+          : "School approved without email verification. The administrator can sign in using their existing SchoolOS password."
+        : "School approved."
       : decision === "reject"
         ? "School application rejected."
         : "School returned to pending review; access is disabled until approval.",

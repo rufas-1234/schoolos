@@ -83,7 +83,7 @@ export function GuideContent({ platform = false }: { platform?: boolean }) {
               <ol className="space-y-3">
                 <Step n={1}>A school owner can select <strong>Get started</strong> on a plan at Pricing, or select <strong>Create a school workspace</strong> on the sign-in page when public signup is enabled. A chosen plan is carried into the application.</Step>
                 <Step n={2}>Review the selected plan, limits, modules, and billing rate. Enter the school and administrator details, use an email address the administrator controls, and keep the new password private. Signup does not collect payment.</Step>
-                <Step n={3}>Verify the administrator email if prompted. The application stays pending and the workspace cannot be used until a platform operator reviews and approves it.</Step>
+                <Step n={3}>Verify the administrator email if the link arrives. If it does not, the application can still be reviewed; a platform operator may confirm the administrator's email for sign-in after independently checking the school request.</Step>
                 <Step n={4}>Approval activates the workspace and starts the selected-plan trial, if one is configured. The platform team confirms manual billing before the trial ends; there is no automatic charge.</Step>
                 <Step n={5}>After approval, sign in and complete the school profile and academic setup below.</Step>
               </ol>
@@ -276,7 +276,7 @@ export function GuideContent({ platform = false }: { platform?: boolean }) {
               <p>This area is for trusted SchoolOS platform operators, not ordinary school users. Open <strong>Platform schools</strong> to review signup applications, manage workspaces, and open Account Recovery.</p>
               <ol className="space-y-3">
                 <Step n={1}>Open <strong>Platform schools</strong> and search/filter workspaces by pending review, approved, rejected, archived, or deleted status.</Step>
-                <Step n={2}>Review the school identity and contacts. Approve a legitimate pending application to enable its workspace, or reject it when it should not be activated.</Step>
+                <Step n={2}>Review the school identity and contacts. Approving a pending application can manually confirm an unverified administrator email in Supabase. Verify the request through an independent channel before approving; reject applications that should not be activated.</Step>
                 <Step n={3}>Edit school details as authorized. Archive a workspace to disable access without deleting tenant data; restore it only after confirming the request.</Step>
                 <Step n={4}>To permanently remove a workspace, first move it to <strong>Deleted</strong>. In the Deleted filter, choose <strong>Permanently delete</strong> and type the exact workspace name. This removes its school records, school audit history, and stored files and cannot be undone. Login accounts are retained, and linked practice workspaces must be deleted first.</Step>
                 <Step n={5}>Return an approved school to pending review only when access must be paused for a documented review. Check the resulting status before leaving the page.</Step>
