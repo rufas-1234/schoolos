@@ -1,60 +1,171 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { GraduationCap, ShieldCheck } from "lucide-react";
+import {
+  ArrowLeft,
+  BookOpen,
+  Building2,
+  GraduationCap,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
 import { isMultiSchoolEnabled } from "@/lib/school-context-policy";
 import { SchoolSignupForm } from "./school-signup-form";
 
+export const metadata: Metadata = {
+  title: "Create your school | SchoolOS",
+  description:
+    "Set up your SchoolOS school workspace and submit it for platform review.",
+};
+
+const signupSteps = [
+  { icon: Building2, label: "School details", tone: "bg-orange-50 text-orange-700" },
+  { icon: Users, label: "Administrator account", tone: "bg-violet-50 text-violet-700" },
+  { icon: ShieldCheck, label: "Review and approval", tone: "bg-emerald-50 text-emerald-700" },
+];
+
 export default function SignupPage() {
-  const enabled = isMultiSchoolEnabled() && Boolean(process.env.DATABASE_URL?.trim());
+  const enabled =
+    isMultiSchoolEnabled() && Boolean(process.env.DATABASE_URL?.trim());
 
   return (
-    <main className="auth-entry-page signup-entry-page flex min-h-dvh items-center justify-center px-3 py-8 sm:px-4 sm:py-10">
-      <div className="grid w-full max-w-5xl overflow-hidden rounded-[28px] border border-slate-100 bg-white shadow-[0_24px_80px_-34px_rgba(54,34,84,0.28)] md:grid-cols-[0.85fr_1.15fr]">
-        <section className="relative hidden min-h-[680px] flex-col justify-between overflow-hidden bg-violet-800 p-10 text-white md:flex">
-          <div className="absolute -right-24 -top-20 h-80 w-80 rounded-full border border-white/10" />
-          <div className="absolute -bottom-28 -left-20 h-96 w-96 rounded-full border border-white/10" />
-          <div className="relative flex items-center gap-3">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15">
-              <GraduationCap size={27} />
+    <main className="relative min-h-dvh overflow-hidden bg-[#fffdf9] text-slate-950">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[760px] bg-[radial-gradient(ellipse_at_68%_30%,rgba(233,222,255,0.72),transparent_42%),radial-gradient(ellipse_at_11%_12%,rgba(255,235,211,0.72),transparent_35%)]"
+      />
+      <div className="relative mx-auto flex min-h-dvh max-w-[1440px] flex-col px-5 sm:px-8 lg:px-10">
+        <header className="flex items-center justify-between gap-4 py-5 sm:py-6">
+          <Link
+            href="/"
+            aria-label="SchoolOS home"
+            className="flex items-center gap-2.5"
+          >
+            <span className="flex h-10 w-10 items-center justify-center rounded-[14px] bg-[#f38020] text-white shadow-[0_7px_18px_-8px_rgba(243,128,32,0.85)]">
+              <GraduationCap size={23} />
             </span>
-            <span className="text-lg font-bold tracking-tight">SchoolOS</span>
-          </div>
-          <div className="relative max-w-md">
-            <p className="mb-4 text-sm font-semibold uppercase tracking-[0.18em] text-violet-200">School workspace</p>
-            <h1 className="text-4xl font-semibold leading-tight tracking-tight">Manage your school in one place.</h1>
-          </div>
-          <div className="relative flex items-center gap-2 text-sm text-violet-100/80">
-            <ShieldCheck size={17} />
-            Private to your school
-          </div>
-        </section>
-
-        <section className="px-5 py-8 sm:px-10 sm:py-10">
-          <div className="mb-6 flex items-center justify-between gap-4 md:hidden">
-            <span className="flex items-center gap-2 text-lg font-bold text-slate-900">
-              <GraduationCap size={24} className="text-violet-700" />
+            <span className="text-[19px] font-extrabold tracking-[-0.06em] text-slate-950">
               SchoolOS
             </span>
-            <Link href="/login" className="text-sm font-semibold text-violet-700 hover:text-violet-900">Sign in</Link>
-          </div>
-          <h1 className="text-3xl font-semibold tracking-tight text-slate-900">Create your school workspace</h1>
+          </Link>
+          <Link
+            href="/login"
+            className="inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-white hover:text-violet-800"
+          >
+            <ArrowLeft size={15} />
+            <span className="hidden sm:inline">Already have an account? Sign in</span>
+            <span className="sm:hidden">Sign in</span>
+          </Link>
+        </header>
 
-          {!enabled ? (
-            <div role="alert" className="mt-7 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900">
-              School signup is currently unavailable. Please contact SchoolOS support.
+        <div className="grid flex-1 items-start gap-8 pb-10 pt-3 sm:pb-12 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-14 lg:py-10 2xl:gap-20">
+          <section className="order-2 mx-auto w-full max-w-[610px] pb-2 lg:order-1 lg:mx-0">
+            <div className="inline-flex items-center gap-2 rounded-full border border-violet-100 bg-white/80 px-3.5 py-2 text-[11px] font-semibold text-violet-800 shadow-sm sm:text-xs">
+              <span className="h-2 w-2 rounded-full bg-[#f38020]" />
+              Start with your school
             </div>
-          ) : (
-            <SchoolSignupForm />
-          )}
+            <h1 className="!normal-case mt-6 text-[clamp(2.8rem,5.3vw,5.25rem)] font-semibold leading-[1.02] tracking-[-0.07em] text-slate-950">
+              <span className="block">Your school,</span>
+              <span className="block text-violet-700">in clear view.</span>
+            </h1>
+            <p className="mt-5 max-w-[520px] text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
+              Create a workspace for your school and its administrator. After
+              you submit the application, the SchoolOS team reviews it before
+              access is enabled.
+            </p>
 
-          <p className="mt-6 text-center text-sm text-slate-500">
-            Already have an account? <Link href="/login" className="font-semibold text-violet-700 hover:text-violet-900">Sign in</Link>
-          </p>
-          <p className="mt-3 text-center text-sm">
-            <Link href="/guide" className="font-medium text-violet-700 underline underline-offset-4 hover:text-violet-900">
-              Read the SchoolOS user guide
-            </Link>
-          </p>
-        </section>
+            <div className="mt-8 grid gap-2.5 sm:grid-cols-3 lg:max-w-[590px]">
+              {signupSteps.map(({ icon: Icon, label, tone }) => (
+                <div
+                  key={label}
+                  className="flex items-center gap-2.5 rounded-2xl border border-white/80 bg-white/75 px-3 py-3 shadow-sm sm:flex-col sm:items-start sm:gap-3 sm:p-4"
+                >
+                  <span
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tone}`}
+                  >
+                    <Icon size={18} />
+                  </span>
+                  <span className="text-xs font-semibold text-slate-700 sm:text-[11px]">
+                    {label}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-8 flex items-center gap-2 border-t border-slate-200/80 pt-5 text-xs font-medium text-slate-500">
+              <ShieldCheck size={16} className="text-violet-700" />
+              Your school stays pending until an administrator approves it.
+            </div>
+          </section>
+
+          <div className="order-1 mx-auto w-full max-w-[690px] lg:order-2 lg:ml-auto">
+            <section
+              aria-labelledby="signup-title"
+              className="rounded-[28px] border border-violet-100/90 bg-white/95 p-5 shadow-[0_30px_90px_-42px_rgba(80,51,129,0.34)] backdrop-blur-xl sm:rounded-[32px] sm:p-8 lg:p-9"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-[14px] bg-[#f38020] text-white shadow-sm">
+                    <GraduationCap size={22} />
+                  </span>
+                  <span className="text-sm font-bold tracking-tight text-slate-950">
+                    SchoolOS
+                  </span>
+                </div>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-100 bg-violet-50/80 px-2.5 py-1.5 text-[10px] font-semibold text-violet-800 sm:text-[11px]">
+                  <ShieldCheck size={12} />
+                  School application
+                </span>
+              </div>
+
+              <div className="mt-6 sm:mt-7">
+                <p className="text-[10px] font-bold uppercase tracking-[0.19em] text-orange-700">
+                  Create a workspace
+                </p>
+                <h2
+                  id="signup-title"
+                  className="!normal-case mt-2 text-2xl font-semibold tracking-[-0.05em] text-slate-950 sm:text-3xl"
+                >
+                  Create your school workspace
+                </h2>
+                <p className="mt-2 text-sm leading-6 text-slate-600">
+                  Enter your school and administrator details to get started.
+                </p>
+              </div>
+
+              {!enabled ? (
+                <div
+                  role="alert"
+                  className="mt-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900"
+                >
+                  School signup is currently unavailable. Please contact
+                  SchoolOS support.
+                </div>
+              ) : (
+                <SchoolSignupForm />
+              )}
+
+              <div className="mt-6 border-t border-slate-100 pt-5">
+                <Link
+                  href="/guide"
+                  className="inline-flex items-center gap-2 text-sm font-medium text-violet-700 underline decoration-violet-200 underline-offset-4 transition hover:text-violet-900"
+                >
+                  <BookOpen size={15} />
+                  Read the SchoolOS user guide
+                </Link>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <footer className="flex flex-col gap-2 border-t border-slate-200/80 py-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+          <span>SchoolOS · A thoughtful workspace for the work of school.</span>
+          <Link
+            href="/"
+            className="font-semibold text-violet-700 underline decoration-violet-200 underline-offset-4 hover:text-violet-900"
+          >
+            Back to SchoolOS
+          </Link>
+        </footer>
       </div>
     </main>
   );

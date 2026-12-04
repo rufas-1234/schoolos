@@ -28,9 +28,14 @@ export function SchoolSignupForm() {
   }
 
   return (
-    <form action={action} className="mt-7 space-y-5">
+    <form action={action} className="mt-7 space-y-6">
       <section className="space-y-4">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-violet-800">School details</h2>
+        <h2 className="flex items-center gap-2.5 text-sm font-semibold text-slate-900">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-orange-50 text-xs font-bold text-orange-700">
+            01
+          </span>
+          School details
+        </h2>
         <label className="block space-y-1.5 text-sm font-medium text-slate-700">
           School name
           <input name="schoolName" required minLength={2} maxLength={255} autoComplete="organization" className={fieldClass} />
@@ -40,7 +45,7 @@ export function SchoolSignupForm() {
             School email (optional)
             <input name="schoolEmail" type="email" maxLength={320} autoComplete="email" className={fieldClass} />
           </label>
-          <label className="block space-y-1.5 text-sm font-medium text-slate-700">
+          <label className="block space-y-1.5 text-sm font-medium text-slate-700 sm:col-span-2">
             School phone (optional)
             <PhoneNumberInput name="schoolPhone" className={fieldClass} />
           </label>
@@ -52,7 +57,12 @@ export function SchoolSignupForm() {
       </section>
 
       <section className="space-y-4 border-t border-slate-100 pt-5">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-violet-800">Administrator details</h2>
+        <h2 className="flex items-center gap-2.5 text-sm font-semibold text-slate-900">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-50 text-xs font-bold text-violet-700">
+            02
+          </span>
+          Administrator details
+        </h2>
         <label className="block space-y-1.5 text-sm font-medium text-slate-700">
           Administrator name
           <input name="adminName" required minLength={2} maxLength={255} autoComplete="name" className={fieldClass} />
@@ -78,7 +88,7 @@ export function SchoolSignupForm() {
       <button
         type="submit"
         disabled={pending}
-        className="h-12 w-full rounded-xl bg-violet-700 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-60"
+        className="h-12 w-full rounded-xl bg-violet-700 px-5 text-sm font-semibold text-white shadow-[0_8px_20px_-8px_rgba(80,51,129,0.55)] transition hover:bg-violet-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {pending ? "Creating your school…" : "Create school workspace"}
       </button>
