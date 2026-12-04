@@ -1,15 +1,82 @@
 export const subscriptionModules = [
-  { key: "students", label: "Student records", permissions: ["students.view", "students.create", "students.update"] },
-  { key: "academics", label: "Academics", permissions: ["academics.manage", "academics.delete", "results.enter", "results.approve", "results.publish"] },
-  { key: "examinations", label: "Examinations and reports", permissions: ["examinations.create", "examinations.delete", "results.enter", "results.approve", "results.publish"] },
-  { key: "staff", label: "Staff and HR", permissions: ["staff.manage", "staff.payroll.pay"] },
-  { key: "fees", label: "Fees", permissions: ["fees.manage", "payments.record"] },
-  { key: "accounts", label: "Finance and accounts", permissions: ["accounts.manage"] },
-  { key: "inventory", label: "Inventory", permissions: ["inventory.manage"] },
-  { key: "library", label: "Library", permissions: ["library.manage"] },
-  { key: "dormitories", label: "Dormitories", permissions: ["dormitories.manage"] },
-  { key: "transport", label: "Transport", permissions: ["transport.manage"] },
-  { key: "clubs", label: "Clubs", permissions: ["clubs.manage"] },
+  {
+    key: "students",
+    label: "Student records",
+    description: "Admissions, student groups, behaviour, attendance reports, and student IDs.",
+    permissions: ["students.view", "students.create", "students.update"],
+  },
+  {
+    key: "academics",
+    label: "Academics",
+    description: "Subjects, academic setup, timetables, routines, calendar, and student certificates.",
+    permissions: ["academics.manage", "academics.delete", "results.enter", "results.approve", "results.publish"],
+  },
+  {
+    key: "examinations",
+    label: "Examinations and reports",
+    description: "Exam setup, marks, approvals, publication, report cards, and exam analytics.",
+    permissions: ["examinations.create", "examinations.delete", "results.enter", "results.approve", "results.publish"],
+  },
+  {
+    key: "staff",
+    label: "Staff and HR",
+    description: "Staff directory, applications, attendance, leave, payroll, and staff certificates.",
+    permissions: ["staff.manage", "staff.payroll.pay"],
+  },
+  {
+    key: "fees",
+    label: "Fees",
+    description: "Fee structures, student balances, collection, scholarships, discounts, and reports.",
+    permissions: ["fees.manage", "payments.record"],
+  },
+  {
+    key: "accounts",
+    label: "Finance and accounts",
+    description: "Budgets, ledger, income and expenses, reconciliations, transfers, and financial reports.",
+    permissions: ["accounts.manage"],
+  },
+  {
+    key: "inventory",
+    label: "Inventory",
+    description: "Stock register, movements, setup, and inventory reports.",
+    permissions: ["inventory.manage"],
+  },
+  {
+    key: "library",
+    label: "Library",
+    description: "Book catalog, circulation, member records, and library reports.",
+    permissions: ["library.manage"],
+  },
+  {
+    key: "dormitories",
+    label: "Dormitories",
+    description: "Dormitory setup, rooms and beds, student assignments, and reports.",
+    permissions: ["dormitories.manage"],
+  },
+  {
+    key: "transport",
+    label: "Transport",
+    description: "Routes, pickup points, drivers, student assignments, and reports.",
+    permissions: ["transport.manage"],
+  },
+  {
+    key: "clubs",
+    label: "Clubs",
+    description: "Club registers, memberships, leadership, and club reports.",
+    permissions: ["clubs.manage"],
+  },
+  {
+    key: "communications",
+    label: "Communications and events",
+    description: "School letters, notices, event planning, and related communications.",
+    permissions: ["communications.manage"],
+  },
+  {
+    key: "user-management",
+    label: "Users and access management",
+    description: "User accounts, school roles, and permission assignments.",
+    permissions: ["roles.manage"],
+  },
 ] as const;
 
 export type SubscriptionModuleKey = (typeof subscriptionModules)[number]["key"];

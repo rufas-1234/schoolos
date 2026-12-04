@@ -41,9 +41,9 @@ export function PlanForm({ plan }: { plan?: PlanFormValue }) {
     <fieldset className="space-y-2">
       <legend className="text-sm font-semibold">Included modules</legend>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        {subscriptionModules.map((module) => <label key={module.key} className="flex items-center gap-2 rounded-lg border border-slate-200 p-2.5 text-sm">{module.key==="students"&&<input type="hidden" name="modules" value="students"/>}<input type="checkbox" name="modules" value={module.key} disabled={module.key==="students"} defaultChecked={module.key==="students"||(plan ? plan.includedModules?.includes(module.key) : true)} />{module.label}{module.key==="students"&&<span className="ml-auto text-xs text-slate-500">Always included</span>}</label>)}
+        {subscriptionModules.map((module) => <label key={module.key} className="flex items-start gap-2 rounded-lg border border-slate-200 p-2.5 text-sm">{module.key==="students"&&<input type="hidden" name="modules" value="students"/>}<input className="mt-1" type="checkbox" name="modules" value={module.key} disabled={module.key==="students"} defaultChecked={module.key==="students"||(plan ? plan.includedModules?.includes(module.key) : true)} /><span><span className="block font-medium">{module.label}{module.key==="students"&&<span className="ml-2 text-xs font-normal text-slate-500">Always included</span>}</span><span className="mt-1 block text-xs font-normal leading-5 text-slate-500">{module.description}</span></span></label>)}
       </div>
-      <p className="text-xs text-slate-500">Student records and core workspace settings remain available on every plan.</p>
+      <p className="text-xs text-slate-500">Student records and core workspace tools remain available on every plan.</p>
     </fieldset>
     <input type="hidden" name="isActive" value="false" />
     <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="isActive" value="true" defaultChecked={plan?.isActive ?? true} />Available for new subscriptions</label>

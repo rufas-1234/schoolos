@@ -109,7 +109,7 @@ function PlanComparisonTable({ plans }: { plans: PublicPlan[] }) {
               Compare plans at a glance
             </h2>
             <p className="mt-1 text-sm leading-6 text-slate-600">
-              See prices, limits, billing cycles, and every included module.
+              Compare prices, limits, and every module with the features it covers.
             </p>
           </div>
           <ChevronDown
@@ -158,13 +158,16 @@ function PlanComparisonTable({ plans }: { plans: PublicPlan[] }) {
                   ))}
                 </tr>
               ))}
-              {subscriptionModules.map(({ key, label }) => (
+              {subscriptionModules.map(({ key, label, description }) => (
                 <tr key={key}>
                   <th
                     scope="row"
                     className="sticky left-0 z-10 bg-white px-4 py-3.5 font-medium text-slate-700"
                   >
-                    {label}
+                    <span className="block">{label}</span>
+                    <span className="mt-1 block max-w-sm text-xs font-normal leading-5 text-slate-500">
+                      {description}
+                    </span>
                   </th>
                   {plans.map((plan) => {
                     const included =
@@ -188,8 +191,9 @@ function PlanComparisonTable({ plans }: { plans: PublicPlan[] }) {
           </table>
         </div>
         <p className="px-5 py-4 text-xs leading-5 text-slate-500 sm:px-6">
-          All plans include student records and core workspace settings. Module
-          access follows the active plan assigned to each school.
+          Every plan includes student records, the core dashboard, school
+          settings, and workspace tools. Other module access follows the active
+          plan assigned to each school.
         </p>
       </details>
     </section>
