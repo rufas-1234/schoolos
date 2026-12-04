@@ -24,7 +24,7 @@ import {
 import { requireSchoolPermission } from "@/lib/access-control";
 import { isMultiSchoolEnabled, activeSchoolCookieName } from "@/lib/school-context-policy";
 import { isSchoolAvailable, schoolWorkspaceStatuses } from "@/lib/school-lifecycle-policy";
-import { deletePracticeWorkspaceRows } from "@/lib/practice-workspace-deletion";
+import { deletePracticeWorkspaceRows } from "@/lib/school-workspace-deletion";
 import { getObjectStorage, isObjectStorageConfigured } from "@/lib/storage";
 import {
   provisionSchoolWorkspace,

@@ -26,3 +26,9 @@ export function getSchoolDisplayStatus(status: string, archivedAt: Date | null, 
   if (deletedAt) return "deleted";
   return archivedAt ? "archived" : status;
 }
+
+export function getPermanentSchoolDeletionBlockReason(isDeleted: boolean, hasPracticeChildren: boolean) {
+  if (!isDeleted) return "Move this workspace to Deleted before permanently deleting it.";
+  if (hasPracticeChildren) return "Permanently delete this school's linked practice workspaces first.";
+  return null;
+}

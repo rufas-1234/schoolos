@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { getTableConfig } from "drizzle-orm/mysql-core";
 import * as schema from "../db/schema";
-import { getPracticeWorkspaceDeletionOrder } from "./practice-workspace-deletion";
+import { getSchoolWorkspaceDeletionOrder } from "./school-workspace-deletion";
 
-describe("practice workspace deletion order", () => {
+describe("school workspace deletion order", () => {
   it("deletes every schema table after its foreign-key parents", () => {
-    const order = getPracticeWorkspaceDeletionOrder();
+    const order = getSchoolWorkspaceDeletionOrder();
     const positions = new Map(order.map((name, index) => [name, index]));
 
     expect(order).toHaveLength(Object.values(schema).length);
@@ -19,8 +19,8 @@ describe("practice workspace deletion order", () => {
     }
   });
 
-  it("includes practice-owned files and memberships in the deletion graph", () => {
-    const order = getPracticeWorkspaceDeletionOrder();
+  it("includes school-owned files and memberships in the deletion graph", () => {
+    const order = getSchoolWorkspaceDeletionOrder();
     const positions = new Map(order.map((name, index) => [name, index]));
 
     expect(positions.get("schools")!).toBeLessThan(positions.get("uploaded_files")!);

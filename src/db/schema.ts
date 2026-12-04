@@ -2775,6 +2775,21 @@ export const auditLogs = mysqlTable(
   ],
 );
 
+export const platformSchoolDeletionAudits = mysqlTable(
+  "platform_school_deletion_audits",
+  {
+    id: id(),
+    schoolPublicId: varchar("schoolPublicId", { length: 36 }).notNull(),
+    schoolName: varchar("schoolName", { length: 255 }).notNull(),
+    deletedBy: varchar("deletedBy", { length: 36 }).notNull().references(() => user.id),
+    deletedAt: timestamp("deletedAt").notNull().defaultNow(),
+  },
+  (table) => [
+    index("platform_school_deletion_audits_school_idx").on(table.schoolPublicId),
+    index("platform_school_deletion_audits_deleted_at_idx").on(table.deletedAt),
+  ],
+);
+
 export const inventoryCategories = mysqlTable(
   "inventory_categories",
   {

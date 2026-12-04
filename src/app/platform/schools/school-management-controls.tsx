@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { AdminActionDialog } from "@/components/admin-data-table";
 import {
   archiveSchool,
+  permanentlyDeleteSchool,
   reviewSchool,
   updateSchool,
   type SchoolManagementState,
@@ -43,6 +44,7 @@ export function SchoolManagementControls({
   const [reviewState, reviewAction, reviewPending] = useActionState<SchoolManagementState, FormData>(reviewSchool, {});
   const [editState, editAction, editPending] = useActionState<SchoolManagementState, FormData>(updateSchool, {});
   const [archiveState, archiveAction, archivePending] = useActionState<SchoolManagementState, FormData>(archiveSchool, {});
+  const [permanentDeleteState, permanentDeleteAction, permanentDeletePending] = useActionState<SchoolManagementState, FormData>(permanentlyDeleteSchool, {});
   const canReview = !archived && !deleted && (status === "pending" || status === "rejected" || canReopenSchoolReview(status));
 
   return (
@@ -146,7 +148,7 @@ export function SchoolManagementControls({
             ? "rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
             : "rounded-lg border border-amber-200 bg-white px-3 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-50 disabled:opacity-60"}
         >
-          {archivePending ? "Saving…" : archived ? "Restore school" : "Archive school"}
+          {archivePending ? "Saving…" : deleted ? "Restore deleted workspace" : archived ? "Restore school" : "Archive school"}
         </button>
         {!archived && <span className="text-xs text-slate-500">Preserves data; access is disabled.</span>}
         <ActionMessage state={archiveState} />
@@ -163,6 +165,33 @@ export function SchoolManagementControls({
             <button type="submit" disabled={archivePending} className="rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-800 disabled:opacity-60">{archivePending ? "Moving to Deleted…" : "Confirm delete"}</button>
           </form>
           <ActionMessage state={archiveState} />
+        </div>
+      </AdminActionDialog>}
+      {deleted && <AdminActionDialog label="Permanently delete" title={`Permanently delete ${name}?`} className="w-[min(94vw,34rem)]">
+        <div className="space-y-5">
+          <div className="rounded-xl border border-rose-300 bg-rose-50 p-4 text-sm leading-6 text-rose-950">
+            <p className="font-semibold">This cannot be undone.</p>
+            <p className="mt-1">This permanently removes the workspace, its school records, audit history, and stored files. Login accounts are retained. Any linked practice workspaces must be deleted first.</p>
+          </div>
+          <form action={permanentDeleteAction} className="space-y-4">
+            <input type="hidden" name="schoolPublicId" value={schoolPublicId} />
+            <label className="block space-y-1.5 text-xs font-medium text-slate-700">
+              Type <span className="font-bold">{name}</span> to confirm
+              <input
+                name="confirmation"
+                required
+                maxLength={255}
+                autoComplete="off"
+                className={fieldClass}
+              />
+            </label>
+            <div className="flex flex-wrap items-center justify-end gap-3">
+              <button type="submit" disabled={permanentDeletePending} className="rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-800 disabled:opacity-60">
+                {permanentDeletePending ? "Permanently deleting…" : "Permanently delete workspace"}
+              </button>
+            </div>
+            <ActionMessage state={permanentDeleteState} />
+          </form>
         </div>
       </AdminActionDialog>}
     </div>

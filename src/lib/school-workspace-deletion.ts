@@ -1,9 +1,9 @@
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { getTableConfig, type AnyMySqlTable } from "drizzle-orm/mysql-core";
 import type { db } from "../db";
 import * as schema from "../db/schema";
 
-type PracticeTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+type WorkspaceTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type TableConfig = ReturnType<typeof getTableConfig>;
 type Column = TableConfig["columns"][number];
 type KeyValue = number | string;
@@ -110,7 +110,7 @@ function inValues(column: Column, values: readonly KeyValue[]) {
 }
 
 async function selectValues(
-  tx: PracticeTransaction,
+  tx: WorkspaceTransaction,
   table: AnyMySqlTable,
   selectedColumn: Column,
   filteredColumn: Column,
@@ -129,26 +129,10 @@ async function selectValues(
   return [...selected];
 }
 
-export async function deletePracticeWorkspaceRows(
-  tx: PracticeTransaction,
-  parentSchoolId: number,
-  requestedPracticeSchoolIds: number[],
+async function deleteWorkspaceRows(
+  tx: WorkspaceTransaction,
+  rootRows: { id: number }[],
 ): Promise<number[]> {
-  if (!requestedPracticeSchoolIds.length) return [];
-
-  const rootRows = await tx.select({
-    id: schema.schools.id,
-    isPracticeWorkspace: schema.schools.isPracticeWorkspace,
-    practiceParentSchoolId: schema.schools.practiceParentSchoolId,
-  }).from(schema.schools)
-    .where(inValues(schema.schools.id, requestedPracticeSchoolIds))
-    .for("update");
-
-  for (const row of rootRows) {
-    if (!row.isPracticeWorkspace || row.practiceParentSchoolId !== parentSchoolId) {
-      throw new Error("Refusing to delete a workspace that is not a child practice workspace.");
-    }
-  }
   if (!rootRows.length) return [];
 
   const ownedPrimaryKeys = new Map<string, Set<KeyValue>>();
@@ -219,6 +203,40 @@ export async function deletePracticeWorkspaceRows(
   return rootRows.map((row) => row.id);
 }
 
-export function getPracticeWorkspaceDeletionOrder() {
+export async function deleteSchoolWorkspaceRows(
+  tx: WorkspaceTransaction,
+  schoolId: number,
+): Promise<number[]> {
+  const rootRows = await tx.select({ id: schema.schools.id })
+    .from(schema.schools)
+    .where(eq(schema.schools.id, schoolId))
+    .for("update");
+  return deleteWorkspaceRows(tx, rootRows);
+}
+
+export async function deletePracticeWorkspaceRows(
+  tx: WorkspaceTransaction,
+  parentSchoolId: number,
+  requestedPracticeSchoolIds: number[],
+): Promise<number[]> {
+  if (!requestedPracticeSchoolIds.length) return [];
+
+  const rootRows = await tx.select({
+    id: schema.schools.id,
+    isPracticeWorkspace: schema.schools.isPracticeWorkspace,
+    practiceParentSchoolId: schema.schools.practiceParentSchoolId,
+  }).from(schema.schools)
+    .where(inValues(schema.schools.id, requestedPracticeSchoolIds))
+    .for("update");
+
+  for (const row of rootRows) {
+    if (!row.isPracticeWorkspace || row.practiceParentSchoolId !== parentSchoolId) {
+      throw new Error("Refusing to delete a workspace that is not a child practice workspace.");
+    }
+  }
+  return deleteWorkspaceRows(tx, rootRows);
+}
+
+export function getSchoolWorkspaceDeletionOrder() {
   return parentFirstOrder.map((node) => node.config.name);
 }

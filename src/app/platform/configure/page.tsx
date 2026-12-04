@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 const configurationAreas = [
   {
     title: "School workspaces",
-    description: "Review school records, edit workspace details, archive old workspaces, and restore items from Deleted.",
+    description: "Review school records, edit workspace details, archive old workspaces, and restore or permanently delete items from Deleted.",
     href: "/platform/schools",
     action: "Manage workspaces",
     icon: Building2,

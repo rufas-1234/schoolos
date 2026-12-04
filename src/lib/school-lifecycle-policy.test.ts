@@ -4,6 +4,7 @@ import {
   canRejectSchool,
   canReopenSchoolReview,
   getSchoolDisplayStatus,
+  getPermanentSchoolDeletionBlockReason,
   isSchoolAvailable,
 } from "./school-lifecycle-policy";
 
@@ -28,5 +29,11 @@ describe("school lifecycle policy", () => {
   it("shows archived state without losing the underlying approval state", () => {
     expect(getSchoolDisplayStatus("active", new Date())).toBe("archived");
     expect(getSchoolDisplayStatus("pending", null)).toBe("pending");
+  });
+
+  it("only allows permanent deletion after soft deletion and after linked practice workspaces are removed", () => {
+    expect(getPermanentSchoolDeletionBlockReason(false, false)).toMatch(/move this workspace to deleted/i);
+    expect(getPermanentSchoolDeletionBlockReason(true, true)).toMatch(/linked practice workspaces first/i);
+    expect(getPermanentSchoolDeletionBlockReason(true, false)).toBeNull();
   });
 });

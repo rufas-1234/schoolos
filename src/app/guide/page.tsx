@@ -275,12 +275,13 @@ export function GuideContent({ platform = false }: { platform?: boolean }) {
             <GuideSection id="platform" title="14. Platform operator tasks">
               <p>This area is for trusted SchoolOS platform operators, not ordinary school users. Open <strong>Platform schools</strong> to review signup applications, manage workspaces, and open Account Recovery.</p>
               <ol className="space-y-3">
-                <Step n={1}>Open <strong>Platform schools</strong> and search/filter workspaces by pending review, approved, rejected, or archived status.</Step>
+                <Step n={1}>Open <strong>Platform schools</strong> and search/filter workspaces by pending review, approved, rejected, archived, or deleted status.</Step>
                 <Step n={2}>Review the school identity and contacts. Approve a legitimate pending application to enable its workspace, or reject it when it should not be activated.</Step>
                 <Step n={3}>Edit school details as authorized. Archive a workspace to disable access without deleting tenant data; restore it only after confirming the request.</Step>
-                <Step n={4}>Return an approved school to pending review only when access must be paused for a documented review. Check the resulting status before leaving the page.</Step>
-                <Step n={5}>Open <strong>Account recovery</strong>, find the account, and independently verify the requester before changing the login email, setting a temporary password, or issuing a one-time setup link.</Step>
-                <Step n={6}>Share a temporary password or one-time setup link through an approved secure channel, never in a public comment or shared document. Temporary passwords require a change before workspace access; the platform does not send an email automatically.</Step>
+                <Step n={4}>To permanently remove a workspace, first move it to <strong>Deleted</strong>. In the Deleted filter, choose <strong>Permanently delete</strong> and type the exact workspace name. This removes its school records, school audit history, and stored files and cannot be undone. Login accounts are retained, and linked practice workspaces must be deleted first.</Step>
+                <Step n={5}>Return an approved school to pending review only when access must be paused for a documented review. Check the resulting status before leaving the page.</Step>
+                <Step n={6}>Open <strong>Account recovery</strong>, find the account, and independently verify the requester before changing the login email, setting a temporary password, or issuing a one-time setup link.</Step>
+                <Step n={7}>Share a temporary password or one-time setup link through an approved secure channel, never in a public comment or shared document. Temporary passwords require a change before workspace access; the platform does not send an email automatically.</Step>
               </ol>
               <p>Platform-admin status does not by itself grant access to a school’s student or financial records. Workspace management and member account recovery are separate: recovery applies to the account across linked schools, while each school continues to manage its own roles and operational records.</p>
             </GuideSection>

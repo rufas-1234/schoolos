@@ -596,6 +596,13 @@
       "when": 1796394796485,
       "tag": "0084_perpetual_shotgun",
       "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "5",
+      "when": 1796396479828,
+      "tag": "0085_permanent_school_workspace_deletion",
+      "breakpoints": true
     }
   ]
 }

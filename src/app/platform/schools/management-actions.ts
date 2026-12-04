@@ -6,10 +6,12 @@ import { z } from "zod";
 import { db } from "@/db";
 import {
   auditLogs,
+  platformSchoolDeletionAudits,
   roles,
   schoolMemberships,
   schoolPlanRequests,
   schools,
+  uploadedFiles,
   user,
   userRoles,
 } from "@/db/schema";
@@ -22,6 +24,9 @@ import {
 } from "@/lib/school-lifecycle-policy";
 import { requirePlatformAdmin } from "@/lib/platform-access";
 import { createTrialSubscriptionForSchool } from "@/lib/school-provisioning";
+import { getPermanentSchoolDeletionBlockReason } from "@/lib/school-lifecycle-policy";
+import { deleteSchoolWorkspaceRows } from "@/lib/school-workspace-deletion";
+import { getObjectStorage, isObjectStorageConfigured } from "@/lib/storage";
 import { optionalPhoneField } from "@/lib/phone-number-policy";
 
 export type SchoolManagementState = { error?: string; success?: string };
@@ -46,6 +51,11 @@ const updateSchema = z.object({
 const archiveSchema = z.object({
   schoolPublicId: z.string().uuid(),
   decision: z.enum(["archive", "delete", "restore"]),
+});
+
+const permanentDeleteSchema = z.object({
+  schoolPublicId: z.string().uuid(),
+  confirmation: z.string().min(1).max(255),
 });
 
 async function writeSchoolAudit(
@@ -273,4 +283,110 @@ export async function archiveSchool(
   revalidatePath("/platform/schools");
   revalidatePath("/select-school");
   return { success: decision === "delete" ? "Workspace deleted from active lists. Its data is preserved and can be restored from Deleted." : decision === "archive" ? "School archived; its data has been preserved." : "Workspace restored." };
+}
+
+async function permanentlyDeleteSchoolFiles(schoolId: number, schoolPublicId: string) {
+  const [storedFile] = await db.select({ id: uploadedFiles.id })
+    .from(uploadedFiles)
+    .where(eq(uploadedFiles.schoolId, schoolId))
+    .limit(1);
+
+  let storageConfigured: boolean;
+  try {
+    storageConfigured = isObjectStorageConfigured();
+  } catch (error) {
+    console.error("School workspace storage configuration could not be read.", error);
+    throw new SchoolManagementError(
+      "Workspace data was not deleted because object storage is misconfigured. Correct the storage settings and retry.",
+    );
+  }
+
+  if (!storageConfigured) {
+    if (storedFile) {
+      throw new SchoolManagementError(
+        "Workspace data was not deleted because object storage is not configured. Configure storage and retry.",
+      );
+    }
+    return;
+  }
+
+  try {
+    await getObjectStorage().deleteObjectsByPrefix(`${schoolPublicId}/`);
+  } catch (error) {
+    console.error("School workspace file cleanup failed.", error);
+    throw new SchoolManagementError(
+      "Workspace data was not deleted because some stored files could not be removed. Retry the action.",
+    );
+  }
+}
+
+export async function permanentlyDeleteSchool(
+  _previousState: SchoolManagementState,
+  formData: FormData,
+): Promise<SchoolManagementState> {
+  const actor = await requirePlatformAdmin();
+  const parsed = permanentDeleteSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: "Type the workspace name to confirm permanent deletion." };
+  const { schoolPublicId, confirmation } = parsed.data;
+
+  try {
+    const [school] = await db.select({
+      id: schools.id,
+      publicId: schools.publicId,
+      name: schools.name,
+      deletedAt: schools.deletedAt,
+    }).from(schools).where(eq(schools.publicId, schoolPublicId)).limit(1);
+    if (!school) throw new SchoolManagementError("That school workspace no longer exists.");
+    if (confirmation !== school.name) {
+      throw new SchoolManagementError("The confirmation text must match the workspace name exactly.");
+    }
+
+    const [practiceChild] = await db.select({ id: schools.id }).from(schools)
+      .where(eq(schools.practiceParentSchoolId, school.id)).limit(1);
+    const blockReason = getPermanentSchoolDeletionBlockReason(Boolean(school.deletedAt), Boolean(practiceChild));
+    if (blockReason) throw new SchoolManagementError(blockReason);
+
+    await permanentlyDeleteSchoolFiles(school.id, school.publicId);
+
+    await db.transaction(async (tx) => {
+      const [lockedSchool] = await tx.select({
+        id: schools.id,
+        publicId: schools.publicId,
+        name: schools.name,
+        deletedAt: schools.deletedAt,
+      }).from(schools).where(eq(schools.publicId, schoolPublicId)).for("update").limit(1);
+      if (!lockedSchool) throw new SchoolManagementError("That school workspace no longer exists.");
+      if (confirmation !== lockedSchool.name) {
+        throw new SchoolManagementError("The confirmation text must match the workspace name exactly.");
+      }
+
+      const [lockedPracticeChild] = await tx.select({ id: schools.id }).from(schools)
+        .where(eq(schools.practiceParentSchoolId, lockedSchool.id)).limit(1);
+      const lockedBlockReason = getPermanentSchoolDeletionBlockReason(
+        Boolean(lockedSchool.deletedAt),
+        Boolean(lockedPracticeChild),
+      );
+      if (lockedBlockReason) throw new SchoolManagementError(lockedBlockReason);
+
+      const deletedIds = await deleteSchoolWorkspaceRows(tx, lockedSchool.id);
+      if (deletedIds.length !== 1 || deletedIds[0] !== lockedSchool.id) {
+        throw new SchoolManagementError("The school workspace changed during deletion. No database records were removed; retry the action.");
+      }
+
+      await tx.insert(platformSchoolDeletionAudits).values({
+        schoolPublicId: lockedSchool.publicId,
+        schoolName: lockedSchool.name,
+        deletedBy: actor.id,
+      });
+    });
+  } catch (error) {
+    if (error instanceof SchoolManagementError) return { error: error.message };
+    throw error;
+  }
+
+  revalidatePath("/platform/schools");
+  revalidatePath("/platform/accounts");
+  revalidatePath("/platform/search");
+  revalidatePath("/select-school");
+  return { success: "Workspace data and stored files were permanently deleted. User login accounts were retained." };
 }
