@@ -26,44 +26,38 @@ export const metadata: Metadata = {
 const modules = [
   {
     icon: Users,
-    title: "People, in one place",
-    description:
-      "Keep student and staff records connected to the classes, roles, and school work they belong to.",
+    title: "Students & admissions",
+    href: "/guide#students",
     tone: "bg-orange-50 text-orange-700",
   },
   {
     icon: BookOpen,
-    title: "Academics made clearer",
-    description:
-      "Organize subjects, examinations, marks, and reports without losing sight of each learner.",
+    title: "Academics & attendance",
+    href: "/guide#academics",
     tone: "bg-violet-50 text-violet-700",
   },
   {
-    icon: Wallet,
-    title: "Finance you can follow",
-    description:
-      "Bring fees, receipts, budgets, and account activity into a more organized daily workflow.",
-    tone: "bg-emerald-50 text-emerald-700",
-  },
-  {
-    icon: CalendarDays,
-    title: "School life, coordinated",
-    description:
-      "Keep attendance, events, routines, and important dates visible to the people who need them.",
+    icon: GraduationCap,
+    title: "Exams & reports",
+    href: "/guide#exams",
     tone: "bg-sky-50 text-sky-700",
   },
   {
+    icon: Wallet,
+    title: "Fees & finance",
+    href: "/guide#fees",
+    tone: "bg-emerald-50 text-emerald-700",
+  },
+  {
     icon: HeartHandshake,
-    title: "A connected school team",
-    description:
-      "Give administrators, teachers, families, and learners access that fits their role.",
+    title: "Staff & roles",
+    href: "/guide#staff",
     tone: "bg-rose-50 text-rose-700",
   },
   {
     icon: Library,
-    title: "Room to grow",
-    description:
-      "Support the wider school with tools for clubs, library, transport, boarding, and more.",
+    title: "Library & school services",
+    href: "/guide#library",
     tone: "bg-amber-50 text-amber-700",
   },
 ];
@@ -297,29 +291,34 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="features" className="mx-auto max-w-[1240px] px-5 py-20 sm:px-8 sm:py-28 lg:px-10">
+        <section id="features" className="mx-auto max-w-[1240px] px-5 py-14 sm:px-8 sm:py-20 lg:px-10">
           <div className="mx-auto max-w-[680px] text-center">
             <span className="text-xs font-bold uppercase tracking-[0.2em] text-orange-700">Made for the whole picture</span>
             <h2 className="!normal-case mt-4 text-3xl font-semibold tracking-[-0.055em] text-slate-950 sm:text-5xl">
               Less switching. More school.
             </h2>
-            <p className="mt-4 text-base leading-7 text-slate-600 sm:text-lg">
-              Keep the essential parts of school life connected, so your team can spend less time chasing details and more time moving things forward.
+            <p className="mt-3 text-sm leading-6 text-slate-600 sm:text-base">
+              Jump straight to the part of SchoolOS you want to explore.
             </p>
           </div>
 
-          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:mt-16 lg:grid-cols-3">
-            {modules.map(({ icon: Icon, title, description, tone }) => (
-              <article key={title} className="group rounded-[24px] border border-slate-200/80 bg-white p-6 shadow-[0_8px_30px_-25px_rgba(26,22,44,0.26)] transition duration-300 hover:-translate-y-1 hover:border-violet-200 hover:shadow-[0_22px_45px_-30px_rgba(72,49,121,0.35)] sm:p-7">
-                <span className={`flex h-12 w-12 items-center justify-center rounded-2xl ${tone}`}>
+          <div className="mt-7 grid gap-2.5 sm:grid-cols-2 lg:mt-9 lg:grid-cols-3">
+            {modules.map(({ icon: Icon, title, href, tone }) => (
+              <Link
+                key={title}
+                href={href}
+                aria-label={`Explore ${title} in the SchoolOS user guide`}
+                className="group flex min-h-[72px] items-center gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 shadow-[0_8px_30px_-25px_rgba(26,22,44,0.26)] transition hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-[0_16px_34px_-25px_rgba(72,49,121,0.35)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 sm:px-5"
+              >
+                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tone}`}>
                   <Icon size={22} strokeWidth={1.8} />
                 </span>
-                <h3 className="!normal-case mt-6 text-lg font-semibold tracking-tight text-slate-900">{title}</h3>
-                <p className="mt-2.5 text-sm leading-6 text-slate-600">{description}</p>
-                <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-violet-700 opacity-0 transition group-hover:opacity-100">
-                  Part of one workspace <ArrowRight size={13} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold text-slate-900">{title}</span>
+                  <span className="mt-0.5 block text-xs text-slate-500">Explore the guide</span>
                 </span>
-              </article>
+                <ArrowUpRight size={17} className="shrink-0 text-slate-400 transition group-hover:text-violet-700" />
+              </Link>
             ))}
           </div>
         </section>
