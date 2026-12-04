@@ -785,7 +785,6 @@ export function AdminShell({
       {desktop && (
         <button
           type="button"
-          title={desktopSidebarExpanded ? "Collapse left sidebar" : "Expand left sidebar"}
           aria-label={desktopSidebarExpanded ? "Collapse left sidebar" : "Expand left sidebar"}
           aria-controls="admin-left-sidebar"
           aria-expanded={desktopSidebarExpanded}
@@ -795,16 +794,8 @@ export function AdminShell({
             window.localStorage.setItem("schoolos-admin-sidebar", nextExpanded ? "expanded" : "collapsed");
             setDesktopSidebarExpanded(nextExpanded);
           }}
-          className={cn(
-            "mb-3 flex h-9 items-center rounded-md text-slate-500 transition hover:bg-slate-100",
-            compact ? "w-9 justify-center" : "w-full justify-between px-3",
-          )}
+          className="mb-3 flex h-9 w-9 items-center justify-center rounded-md text-slate-500 transition hover:bg-slate-100"
         >
-          {!compact && (
-            <span className="text-sm font-medium">
-              {desktopSidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
-            </span>
-          )}
           {desktopSidebarExpanded ? <ChevronLeft size={17} /> : <ChevronRight size={17} />}
         </button>
       )}
@@ -813,13 +804,11 @@ export function AdminShell({
         <div className={cn("mb-3", compact ? "w-full" : "") }>
           <button
             type="button"
-            title="Back to all modules"
-            aria-label="Back to all modules"
+            aria-label="Show all modules"
             onClick={showAllModules}
-            className={cn("flex h-9 items-center gap-2 rounded-md text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-950", compact ? "w-9 justify-center" : "w-full px-2")}
+            className="flex h-9 w-9 items-center justify-center rounded-md text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-950"
           >
             <ChevronLeft size={17} aria-hidden="true" />
-            {!compact && <span>All modules</span>}
           </button>
           {!compact && <div className="mt-2 flex items-center gap-2.5 px-2 py-2">
             <focusedModule.icon size={18} className="shrink-0 text-slate-500" aria-hidden="true" />
