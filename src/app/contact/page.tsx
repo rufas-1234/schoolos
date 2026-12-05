@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, MessageCircle, Sparkles } from "lucide-react";
 import { MarketingHeader } from "@/components/marketing-header";
+import { MarketingFooter } from "@/components/marketing-footer";
 import { ContactForm } from "./contact-form";
 
 export const dynamic = "force-dynamic";
@@ -134,22 +135,7 @@ export default function ContactPage() {
           </div>
         </section>
 
-        <footer className="border-t border-slate-200/80 bg-white">
-          <div className="mx-auto flex max-w-[1240px] flex-col gap-4 px-5 py-7 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
-            <p>SchoolOS · A thoughtful workspace for the work of school.</p>
-            <div className="flex items-center gap-5 font-semibold">
-              <Link href="/guide" className="transition hover:text-violet-800">
-                User guide
-              </Link>
-              <Link href="/pricing" className="transition hover:text-violet-800">
-                Pricing
-              </Link>
-              <Link href="/login" className="transition hover:text-violet-800">
-                Sign in
-              </Link>
-            </div>
-          </div>
-        </footer>
+        <MarketingFooter />
       </div>
     </main>
   );

@@ -7,6 +7,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { MarketingHeader } from "@/components/marketing-header";
+import { MarketingFooter } from "@/components/marketing-footer";
 import { db } from "@/db";
 import { subscriptionPlans } from "@/db/schema";
 import { subscriptionModules } from "@/lib/subscription-policy";
@@ -473,20 +474,7 @@ export default async function PricingPage() {
           </div>
         </section>
 
-        <footer className="mx-auto flex max-w-[1240px] flex-col gap-4 px-5 py-7 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
-          <p>SchoolOS pricing · Built for the work of school.</p>
-          <div className="flex items-center gap-5 font-semibold">
-            <Link href="/guide" className="transition hover:text-violet-800">
-              User guide
-            </Link>
-            <Link href="/contact" className="transition hover:text-violet-800">
-              Contact
-            </Link>
-            <Link href="/login" className="transition hover:text-violet-800">
-              Sign in
-            </Link>
-          </div>
-        </footer>
+        <MarketingFooter />
       </div>
     </main>
   );

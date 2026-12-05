@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { MarketingHeader } from "@/components/marketing-header";
+import { MarketingFooter } from "@/components/marketing-footer";
 import { DemoWorkspace } from "./demo-workspace";
 
 export const metadata: Metadata = {
@@ -41,6 +42,7 @@ export default function DemoPage() {
           </div>
         </div>
       </section>
+      <MarketingFooter />
     </main>
   );
 }

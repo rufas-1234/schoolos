@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, BookOpen, GraduationCap, ShieldCheck, Users, Wallet } from "lucide-react";
 import { SchoolLoginCard } from "./school-login-card";
 import { isMultiSchoolEnabled } from "@/lib/school-context-policy";
+import { MarketingFooter } from "@/components/marketing-footer";
 
 export const metadata: Metadata = {
   title: "Sign in | SchoolOS",
@@ -76,12 +77,7 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <footer className="flex flex-col gap-2 border-t border-slate-200/80 py-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-          <span>SchoolOS · A thoughtful workspace for the work of school.</span>
-          <Link href="/guide" className="font-semibold text-violet-700 underline decoration-violet-200 underline-offset-4 hover:text-violet-900">
-            Visit the user guide
-          </Link>
-        </footer>
+        <MarketingFooter />
       </div>
     </main>
   );

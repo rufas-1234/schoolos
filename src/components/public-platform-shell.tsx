@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { GraduationCap } from "lucide-react";
+import { MarketingFooter } from "@/components/marketing-footer";
 
 export type PublicPlatformLink = {
   href: string;
@@ -65,7 +66,7 @@ export function PublicPlatformShell({
         </div>
       </aside>
 
-      <div className="lg:pl-[260px]">
+      <div className="flex min-h-dvh flex-col lg:pl-[260px]">
         <header className="sticky top-0 z-20 flex min-h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 py-3 text-slate-900 shadow-sm sm:px-6 md:min-h-[76px] md:px-8">
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold sm:text-base">{title}</p>
@@ -91,7 +92,8 @@ export function PublicPlatformShell({
             </Link>
           ))}
         </nav>
-        {children}
+        <div className="flex-1">{children}</div>
+        <MarketingFooter />
       </div>
     </div>
   );

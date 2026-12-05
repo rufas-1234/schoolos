@@ -14,6 +14,7 @@ import { subscriptionPlans } from "@/db/schema";
 import { isMultiSchoolEnabled } from "@/lib/school-context-policy";
 import { subscriptionModules } from "@/lib/subscription-policy";
 import { SchoolSignupForm } from "./school-signup-form";
+import { MarketingFooter } from "@/components/marketing-footer";
 
 export const metadata: Metadata = {
   title: "Create your school | SchoolOS",
@@ -236,15 +237,7 @@ export default async function SignupPage({
           </div>
         </div>
 
-        <footer className="flex flex-col gap-2 border-t border-slate-200/80 py-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-          <span>SchoolOS · A thoughtful workspace for the work of school.</span>
-          <Link
-            href="/"
-            className="font-semibold text-violet-700 underline decoration-violet-200 underline-offset-4 hover:text-violet-900"
-          >
-            Back to SchoolOS
-          </Link>
-        </footer>
+        <MarketingFooter />
       </div>
     </main>
   );

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { MarketingHeader } from "@/components/marketing-header";
+import { MarketingFooter } from "@/components/marketing-footer";
 import {
   ArrowDown,
   ArrowRight,
@@ -359,19 +360,7 @@ export default function Home() {
           </div>
         </section>
 
-        <footer className="border-t border-slate-200/80 bg-white">
-          <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-5 py-7 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
-            <Link href="/" className="flex items-center gap-2 text-sm font-bold tracking-tight text-slate-800">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#f38020] text-white"><GraduationCap size={16} /></span>
-              SchoolOS
-            </Link>
-            <p className="text-xs text-slate-500">A thoughtful workspace for the work of school.</p>
-            <div className="flex items-center gap-5 text-xs font-semibold text-slate-600">
-              <Link href="/guide" className="transition hover:text-violet-800">User guide</Link>
-              <Link href="/login" className="transition hover:text-violet-800">Sign in</Link>
-            </div>
-          </div>
-        </footer>
+        <MarketingFooter />
       </div>
     </main>
   );
