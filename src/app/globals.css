@@ -3260,7 +3260,7 @@ h6 {
     font-size: 7pt !important;
   }
 
-  body.print-target-active [data-print-target].fee-invoice-page {
+  body.print-target-active [data-print-target].fee-invoice-page:not(.fee-invoice-card) {
     width: 148mm !important;
     max-width: 148mm !important;
     margin-right: auto !important;
@@ -3319,7 +3319,7 @@ h6 {
     max-width: 148mm !important;
     border: 0 !important;
     border-radius: 1mm;
-    padding: 0 !important;
+    padding: 2mm !important;
     box-shadow: none !important;
     break-inside: avoid;
   }
@@ -4132,27 +4132,15 @@ h6 {
     page-break-inside: avoid;
   }
 
-  .fee-invoice-print-receipt {
-    display: none;
-  }
-
   body.print-target-active .fee-invoice-card {
     box-sizing: border-box !important;
     width: 148mm !important;
     max-width: 148mm !important;
     margin: 0 auto !important;
-    padding: 0 !important;
+    padding: 2mm !important;
     box-shadow: none !important;
     break-inside: auto !important;
     page-break-inside: auto !important;
-  }
-
-  body.print-target-active .fee-invoice-card > :not(.fee-invoice-print-receipt) {
-    display: none !important;
-  }
-
-  body.print-target-active .fee-invoice-print-receipt {
-    display: block !important;
   }
 
   body.print-target-active[data-print-color-mode="monochrome"] [data-print-target],
