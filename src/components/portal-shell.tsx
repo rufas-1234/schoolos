@@ -26,6 +26,7 @@ import { setSelectedAcademicYear } from "@/app/admin/academic-year-actions";
 import { selectSchool } from "@/app/select-school/actions";
 import { WorkspaceQuickSearch } from "@/components/workspace-quick-search";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { SchoolOSAttribution } from "@/components/schoolos-logo";
 import { schoolLogoSource } from "@/lib/school-logo";
 import { cn } from "@/lib/utils";
 
@@ -339,6 +340,13 @@ export function PortalShell({
             <LogOut size={18} aria-hidden="true" />
             {(!systemWorkspace || primarySidebarExpanded) && "Sign out"}
           </button>
+          <SchoolOSAttribution
+            compact={systemWorkspace && !primarySidebarExpanded}
+            className={cn(
+              "mt-4 border-t border-slate-200 px-3 pt-3",
+              systemWorkspace && !primarySidebarExpanded && "justify-center px-0",
+            )}
+          />
         </div>
       </aside>
 
@@ -508,6 +516,7 @@ export function PortalShell({
                     <LogOut size={18} aria-hidden="true" />
                     Sign out
                   </button>
+                  <SchoolOSAttribution className="mt-3 border-t border-slate-200 px-3 pt-3" />
                 </div>
               </aside>
             </div>
@@ -528,6 +537,7 @@ export function PortalShell({
                 <LogOut size={18} aria-hidden="true" />
                 Sign out
               </button>
+              <SchoolOSAttribution className="mt-3 border-t border-slate-200 px-3 pt-3" />
             </div>
           )}
           {signOutError && <p role="alert" className="px-6 pb-3 text-sm text-rose-700">{signOutError}</p>}

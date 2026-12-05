@@ -40,3 +40,26 @@ export function SchoolOSLogo({
     </span>
   );
 }
+
+export function SchoolOSAttribution({
+  className,
+  compact = false,
+}: {
+  className?: string;
+  compact?: boolean;
+}) {
+  return (
+    <div className={cn("flex min-w-0 items-center gap-2 text-[11px] text-slate-500", className)}>
+      <span title={compact ? "Powered by SchoolOS" : undefined}>
+        <SchoolOSLogo className="h-6 w-6 rounded-md" />
+      </span>
+      {compact ? (
+        <span className="sr-only">Powered by SchoolOS</span>
+      ) : (
+        <span className="truncate">
+          Powered by <strong className="font-semibold text-slate-700">SchoolOS</strong>
+        </span>
+      )}
+    </div>
+  );
+}

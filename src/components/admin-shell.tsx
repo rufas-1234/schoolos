@@ -45,6 +45,7 @@ import { studentSections } from "@/lib/student-sections";
 import { cn } from "@/lib/utils";
 import { WorkspaceQuickSearch } from "@/components/workspace-quick-search";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { SchoolOSAttribution, SchoolOSLogo } from "@/components/schoolos-logo";
 import { schoolLogoSource } from "@/lib/school-logo";
 import { selectSchool } from "@/app/select-school/actions";
 import { TeacherPortalShell } from "@/app/portal/teacher/teacher-portal-shell";
@@ -916,12 +917,18 @@ export function AdminShell({
         {!compact && "User guide"}
       </Link>
 
-      <div className="mt-auto flex justify-center border-t border-slate-200 pt-4">
-        <Link href={homeHref} aria-label={`${schoolName} dashboard`} title={schoolName} onClick={() => setOpen(false)} className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-lg bg-slate-100 text-xs font-bold text-slate-700">
-          {schoolLogo
-            ? <Image src={schoolLogo} unoptimized width={36} height={36} alt={`${schoolName} logo`} className="h-full w-full object-contain" />
-            : schoolMonogram}
-        </Link>
+      <div className="mt-auto border-t border-slate-200 pt-4">
+        <SchoolOSAttribution
+          compact={compact}
+          className={cn("mb-3 px-2", compact && "justify-center px-0")}
+        />
+        <div className="flex justify-center">
+          <Link href={homeHref} aria-label={`${schoolName} dashboard`} title={schoolName} onClick={() => setOpen(false)} className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-lg bg-slate-100 text-xs font-bold text-slate-700">
+            {schoolLogo
+              ? <Image src={schoolLogo} unoptimized width={36} height={36} alt={`${schoolName} logo`} className="h-full w-full object-contain" />
+              : schoolMonogram}
+          </Link>
+        </div>
       </div>
     </aside>
   );
@@ -1067,6 +1074,7 @@ export function AdminShell({
                   ? <Image src={schoolLogo} unoptimized width={36} height={36} alt="" className="h-full w-full object-contain" />
                   : schoolMonogram}
               </span>
+              <SchoolOSLogo className="h-7 w-7 rounded-lg" />
               <span className="hidden text-sm font-semibold text-slate-900 sm:inline">SchoolOS</span>
             </Link>
           </div>
