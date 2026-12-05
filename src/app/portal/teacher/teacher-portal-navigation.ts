@@ -27,8 +27,8 @@ export function getTeacherPortalHomeHref(
 ): string {
   const hasPermission = (...keys: string[]) => keys.some((key) => permissions.includes(key));
   if (isTeacherPortalUser && hasPermission("results.enter")) return "/portal/teacher";
-  if (hasPermission("results.approve")) return "/admin/examinations/approval";
   if (hasPermission("dashboard.view")) return "/admin/dashboard";
+  if (hasPermission("results.approve")) return "/admin/examinations/approval";
   if (hasPermission("roles.manage")) return "/admin/users/overview";
   if (hasPermission("school.settings.manage")) return "/admin/settings";
   if (hasPermission("results.enter")) return "/portal/teacher";

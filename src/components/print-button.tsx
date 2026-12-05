@@ -16,7 +16,7 @@ type PrintOptions = {
   title?: string;
   targetId?: string;
   pageOrientation?: PrintOrientation;
-  pageSize?: PrintPageSize | "ID-1";
+  pageSize?: PrintPageSize | "ID-1" | "Receipt";
   pageMargin?: string;
   includeQrCode?: boolean;
   printColorMode?: PrintColorMode;
@@ -28,6 +28,7 @@ const printTargetAttribute = "data-print-target";
 
 export async function printCurrentPage(options: PrintOptions = {}) {
   const { title, targetId, includeQrCode = true, printColorMode = "color" } = options;
+  const isTouchLayout = window.matchMedia("(pointer: coarse), (max-width: 767px)").matches;
   const target = targetId
     ? document.getElementById(targetId)
     : document.querySelector<HTMLElement>(".fee-receipt-page")
@@ -90,7 +91,7 @@ export async function printCurrentPage(options: PrintOptions = {}) {
 
   const qrStamps: HTMLElement[] = [];
   const qrImages: HTMLImageElement[] = [];
-  if (includeQrCode) {
+  if (includeQrCode && !isTouchLayout) {
     const qrValue = new URL(window.location.pathname, window.location.origin).toString();
     let qrDataUrl: string;
     try {
@@ -187,7 +188,9 @@ export async function printCurrentPage(options: PrintOptions = {}) {
       hiddenLetterheadDuplicates.push({ element: image, previousValue: image.getAttribute("data-print-duplicate-letterhead") });
       image.setAttribute("data-print-duplicate-letterhead", "true");
     }
-    await Promise.all(Array.from(injectedHeader.querySelectorAll("img"), (image) => image.decode().catch(() => undefined)));
+    if (!isTouchLayout) {
+      await Promise.all(Array.from(injectedHeader.querySelectorAll("img"), (image) => image.decode().catch(() => undefined)));
+    }
   }
   if (configuredHeading) {
     const existingLetterhead = letterheadHost.querySelector<HTMLElement>(".school-print-letterhead");
@@ -232,9 +235,8 @@ export async function printCurrentPage(options: PrintOptions = {}) {
     }
     target.append(printFooter);
   }
-  const retainedRoots = [target];
   const changedAttributes: Array<{
-    element: HTMLElement;
+    element: Element;
     hidden: string | null;
     structure: string | null;
     target: string | null;
@@ -251,7 +253,9 @@ export async function printCurrentPage(options: PrintOptions = {}) {
     image.loading = "eager";
     image.fetchPriority = "high";
   }
-  await Promise.all(changedImageLoading.map(({ image }) => image.decode().catch(() => undefined)));
+  if (!isTouchLayout) {
+    await Promise.all(changedImageLoading.map(({ image }) => image.decode().catch(() => undefined)));
+  }
   const printRowNumberCells = addPrintRowNumbers(target);
   const previousTitle = document.title;
   const rootWasDark = document.documentElement.classList.contains("dark");
@@ -261,8 +265,10 @@ export async function printCurrentPage(options: PrintOptions = {}) {
   const previousPrintColorMode = document.body.getAttribute("data-print-color-mode");
   const pageStyle = document.createElement("style");
   pageStyle.dataset.adminPrintPage = "true";
-  const pageSizeRule = pageSize === "ID-1" ? "85.6mm 53.98mm" : `${pageSize} ${pageOrientation}`;
-  const pageMargins = pageSize === "ID-1" ? "0" : isExamReport ? "5mm" : pageMargin;
+  const pageSizeRule = pageSize === "ID-1"
+    ? "85.6mm 53.98mm"
+    : pageSize === "Receipt" ? "80mm 200mm" : `${pageSize} ${pageOrientation}`;
+  const pageMargins = pageSize === "ID-1" ? "0" : pageSize === "Receipt" ? "3mm" : isExamReport ? "5mm" : pageMargin;
   pageStyle.textContent = `@page { size: ${pageSizeRule}; margin: ${pageMargins}; }`;
   document.head.append(pageStyle);
   document.documentElement.classList.remove("dark");
@@ -277,26 +283,30 @@ export async function printCurrentPage(options: PrintOptions = {}) {
     const heading = target.querySelector(".exam-report-heading h2, .print-report-heading h2, .payroll-record-print-kicker, h1, h2");
     document.title = heading?.textContent?.trim() || title || previousTitle;
 
-    for (const element of document.body.querySelectorAll<HTMLElement>("*")) {
-      const isRetained = retainedRoots.some((root) => root === element || root.contains(element));
-      const containsRetainedRoot = retainedRoots.some((root) => element.contains(root));
-      if (!isRetained && !containsRetainedRoot) {
+    let pathElement: HTMLElement | null = target;
+    while (pathElement && pathElement !== document.body) {
+      const parent: HTMLElement | null = pathElement.parentElement;
+      if (!parent) break;
+      for (const sibling of parent.children) {
+        if (sibling === pathElement) continue;
         changedAttributes.push({
-          element,
-          hidden: element.getAttribute(printHiddenAttribute),
-          structure: element.getAttribute(printStructureAttribute),
-          target: element.getAttribute(printTargetAttribute),
+          element: sibling,
+          hidden: sibling.getAttribute(printHiddenAttribute),
+          structure: sibling.getAttribute(printStructureAttribute),
+          target: sibling.getAttribute(printTargetAttribute),
         });
-        element.setAttribute(printHiddenAttribute, "true");
-      } else if (containsRetainedRoot && element !== document.body) {
-        changedAttributes.push({
-          element,
-          hidden: element.getAttribute(printHiddenAttribute),
-          structure: element.getAttribute(printStructureAttribute),
-          target: element.getAttribute(printTargetAttribute),
-        });
-        element.setAttribute(printStructureAttribute, "true");
+        sibling.setAttribute(printHiddenAttribute, "true");
       }
+      if (pathElement !== target) {
+        changedAttributes.push({
+          element: pathElement,
+          hidden: pathElement.getAttribute(printHiddenAttribute),
+          structure: pathElement.getAttribute(printStructureAttribute),
+          target: pathElement.getAttribute(printTargetAttribute),
+        });
+        pathElement.setAttribute(printStructureAttribute, "true");
+      }
+      pathElement = parent;
     }
 
     const oldTargetAttribute = target.getAttribute(printTargetAttribute);
@@ -407,7 +417,7 @@ function addPrintRowNumbers(target: HTMLElement): HTMLTableCellElement[] {
   return insertedCells;
 }
 
-function getQrTargets(target: HTMLElement, pageSize: PrintPageSize | "ID-1"): HTMLElement[] {
+function getQrTargets(target: HTMLElement, pageSize: PrintPageSize | "ID-1" | "Receipt"): HTMLElement[] {
   if (pageSize === "ID-1") {
     const cardHosts = [
       ...(target.matches("[data-print-qr-host]") ? [target] : []),
@@ -427,7 +437,7 @@ export function printElementById(
   elementId: string,
   title: string,
   pageOrientation?: PrintOrientation,
-  pageSize?: PrintPageSize | "ID-1",
+  pageSize?: PrintPageSize | "ID-1" | "Receipt",
 ) {
   printCurrentPage({ targetId: elementId, title, pageOrientation, pageSize });
 }
@@ -446,7 +456,7 @@ export function PrintButton({
   label?: string;
   targetId?: string;
   pageOrientation?: PrintOrientation;
-  pageSize?: PrintPageSize | "ID-1";
+  pageSize?: PrintPageSize | "ID-1" | "Receipt";
   pageMargin?: string;
   includeQrCode?: boolean;
   orientationSelector?: boolean;

@@ -299,7 +299,7 @@ export default async function FeeInvoicePrintPage({
         </div>
         <div className="flex items-center gap-3 print:hidden">
           <Link href="/admin/fees/collection" className="text-sm font-semibold text-violet-700">Back to collection</Link>
-          <PrintButton label="Print invoices" disabled={tooManyInvoices || printableInvoices.length === 0} />
+          <PrintButton label="Print invoices" pageSize="Receipt" disabled={tooManyInvoices || printableInvoices.length === 0} />
         </div>
       </header>
       {!tooManyInvoices && !printableInvoices.length && (

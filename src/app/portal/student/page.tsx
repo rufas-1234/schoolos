@@ -1242,7 +1242,7 @@ export default async function StudentPortalPage({
                             <strong className="break-all">{invoice.invoiceNumber}</strong>
                           </div>
                           <div className="w-full sm:w-auto [&>button]:w-full sm:[&>button]:w-auto">
-                            <PrintButton targetId={`student-invoice-${invoice.id}`} label="Print invoice" />
+                            <PrintButton targetId={`student-invoice-${invoice.id}`} label="Print invoice" pageSize="Receipt" />
                           </div>
                         </div>
                       </header>
@@ -1362,7 +1362,7 @@ export default async function StudentPortalPage({
                             <h2 className="mt-1 text-2xl font-bold">{schoolDetails[0]?.name ?? context.schoolName}</h2>
                             <p className="mt-1 text-sm font-medium text-slate-600">Receipt no. {payment.receiptNumber}</p>
                           </div>
-                          <PrintButton targetId={`student-receipt-${payment.id}`} label="Print receipt" />
+                          <PrintButton targetId={`student-receipt-${payment.id}`} label="Print receipt" pageSize="Receipt" />
                         </header>
                         <section className="fee-receipt-total rounded-2xl border border-emerald-100 bg-emerald-50 p-5">
                           <p className="text-xs font-bold uppercase tracking-wide text-emerald-800">Amount received</p>

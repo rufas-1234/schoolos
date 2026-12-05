@@ -3266,6 +3266,18 @@ h6 {
     margin-left: auto !important;
   }
 
+  body.print-target-active[data-print-page-size="Receipt"] [data-print-target].fee-invoice-page {
+    width: 74mm !important;
+    max-width: 74mm !important;
+    padding: 0 !important;
+  }
+
+  body.print-target-active[data-print-page-size="Receipt"] [data-print-target].fee-receipt-page {
+    width: 74mm !important;
+    max-width: 74mm !important;
+    padding: 0 !important;
+  }
+
   body.print-target-active [data-print-target].fee-receipt-page {
     max-width: 148mm !important;
     margin-right: auto !important;
@@ -4128,6 +4140,75 @@ h6 {
   .fee-invoice-card[data-print-item-count="9"] {
     break-inside: avoid-page;
     page-break-inside: avoid;
+  }
+
+  body.print-target-active[data-print-page-size="Receipt"] .fee-invoice-card {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 2mm !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+
+  body.print-target-active[data-print-page-size="Receipt"] .school-print-letterhead img {
+    width: 12mm !important;
+    height: 12mm !important;
+  }
+
+  body.print-target-active[data-print-page-size="Receipt"] .fee-invoice-parties,
+  body.print-target-active[data-print-page-size="Receipt"] .fee-invoice-footer {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 2mm !important;
+  }
+
+  body.print-target-active[data-print-page-size="Receipt"] .fee-invoice-meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  body.print-target-active[data-print-page-size="Receipt"] .fee-invoice-title-row {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 1mm !important;
+  }
+
+  body.print-target-active[data-print-page-size="Receipt"] .fee-invoice-number-block {
+    min-width: 0 !important;
+  }
+
+  body.print-target-active[data-print-page-size="Receipt"] .fee-invoice-items {
+    table-layout: fixed;
+    font-size: 7pt !important;
+  }
+
+  body.print-target-active[data-print-page-size="Receipt"] .fee-invoice-items th:nth-child(1),
+  body.print-target-active[data-print-page-size="Receipt"] .fee-invoice-items td:nth-child(1),
+  body.print-target-active[data-print-page-size="Receipt"] .fee-invoice-items th:nth-child(3),
+  body.print-target-active[data-print-page-size="Receipt"] .fee-invoice-items td:nth-child(3) {
+    display: none !important;
+  }
+
+  body.print-target-active[data-print-page-size="Receipt"] .fee-invoice-due {
+    gap: 1mm !important;
+    padding: 2mm !important;
+  }
+
+  body.print-target-active[data-print-page-size="Receipt"] .fee-invoice-due p:nth-child(2) {
+    font-size: 12pt !important;
+  }
+
+  body.print-target-active[data-print-page-size="Receipt"] .fee-invoice-totals {
+    max-width: 100% !important;
+    gap: 1mm 2mm !important;
+    font-size: 7pt !important;
+  }
+
+  body.print-target-active[data-print-page-size="Receipt"] .fee-receipt-page {
+    width: 74mm !important;
+    max-width: 74mm !important;
+    margin: 0 auto !important;
+    padding: 2mm !important;
   }
 
   body.print-target-active[data-print-color-mode="monochrome"] [data-print-target],

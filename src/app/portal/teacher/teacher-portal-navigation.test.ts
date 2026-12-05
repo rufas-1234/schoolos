@@ -123,4 +123,9 @@ describe("buildTeacherPortalNavigation", () => {
     expect(getTeacherPortalHomeHref(["results.enter", "dashboard.view"])).toBe("/portal/teacher");
     expect(getTeacherPortalHomeHref(["dashboard.view"])).toBe("/admin/dashboard");
   });
+
+  it("uses the dashboard as the school logo destination when approval is also permitted", () => {
+    expect(getTeacherPortalHomeHref(["results.approve", "dashboard.view"], false)).toBe("/admin/dashboard");
+    expect(getTeacherPortalHomeHref(["results.approve"], false)).toBe("/admin/examinations/approval");
+  });
 });
