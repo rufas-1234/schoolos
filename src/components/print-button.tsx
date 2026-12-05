@@ -16,7 +16,7 @@ type PrintOptions = {
   title?: string;
   targetId?: string;
   pageOrientation?: PrintOrientation;
-  pageSize?: PrintPageSize | "ID-1" | "Receipt";
+  pageSize?: PrintPageSize | "ID-1";
   pageMargin?: string;
   includeQrCode?: boolean;
   printColorMode?: PrintColorMode;
@@ -265,10 +265,8 @@ export async function printCurrentPage(options: PrintOptions = {}) {
   const previousPrintColorMode = document.body.getAttribute("data-print-color-mode");
   const pageStyle = document.createElement("style");
   pageStyle.dataset.adminPrintPage = "true";
-  const pageSizeRule = pageSize === "ID-1"
-    ? "85.6mm 53.98mm"
-    : pageSize === "Receipt" ? "80mm 200mm" : `${pageSize} ${pageOrientation}`;
-  const pageMargins = pageSize === "ID-1" ? "0" : pageSize === "Receipt" ? "3mm" : isExamReport ? "5mm" : pageMargin;
+  const pageSizeRule = pageSize === "ID-1" ? "85.6mm 53.98mm" : `${pageSize} ${pageOrientation}`;
+  const pageMargins = pageSize === "ID-1" ? "0" : isExamReport ? "5mm" : pageMargin;
   pageStyle.textContent = `@page { size: ${pageSizeRule}; margin: ${pageMargins}; }`;
   document.head.append(pageStyle);
   document.documentElement.classList.remove("dark");
@@ -417,7 +415,7 @@ function addPrintRowNumbers(target: HTMLElement): HTMLTableCellElement[] {
   return insertedCells;
 }
 
-function getQrTargets(target: HTMLElement, pageSize: PrintPageSize | "ID-1" | "Receipt"): HTMLElement[] {
+function getQrTargets(target: HTMLElement, pageSize: PrintPageSize | "ID-1"): HTMLElement[] {
   if (pageSize === "ID-1") {
     const cardHosts = [
       ...(target.matches("[data-print-qr-host]") ? [target] : []),
@@ -437,7 +435,7 @@ export function printElementById(
   elementId: string,
   title: string,
   pageOrientation?: PrintOrientation,
-  pageSize?: PrintPageSize | "ID-1" | "Receipt",
+  pageSize?: PrintPageSize | "ID-1",
 ) {
   printCurrentPage({ targetId: elementId, title, pageOrientation, pageSize });
 }
@@ -456,7 +454,7 @@ export function PrintButton({
   label?: string;
   targetId?: string;
   pageOrientation?: PrintOrientation;
-  pageSize?: PrintPageSize | "ID-1" | "Receipt";
+  pageSize?: PrintPageSize | "ID-1";
   pageMargin?: string;
   includeQrCode?: boolean;
   orientationSelector?: boolean;

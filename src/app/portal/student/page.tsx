@@ -1226,6 +1226,8 @@ export default async function StudentPortalPage({
                       id={`student-invoice-${invoice.id}`}
                       data-print-qr-document
                       data-print-item-count={1 + Number(invoice.discountMinor > 0) + Number(invoice.fineMinor > 0)}
+                      data-print-self-contained-letterhead="true"
+                      data-print-type="fee-invoice"
                       className="fee-invoice-page fee-invoice-card mx-auto w-full min-w-0 max-w-[210mm] space-y-4 overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 text-slate-900 shadow-sm min-[400px]:p-4 sm:space-y-5 sm:p-6 print:overflow-visible"
                     >
                       <header className="fee-invoice-title-row flex min-w-0 flex-col items-start justify-between gap-4 sm:flex-row sm:gap-5" data-print-qr-header>
@@ -1242,10 +1244,39 @@ export default async function StudentPortalPage({
                             <strong className="break-all">{invoice.invoiceNumber}</strong>
                           </div>
                           <div className="w-full sm:w-auto [&>button]:w-full sm:[&>button]:w-auto">
-                            <PrintButton targetId={`student-invoice-${invoice.id}`} label="Print invoice" pageSize="Receipt" />
+                            <PrintButton targetId={`student-invoice-${invoice.id}`} label="Print invoice" pageMargin="0" />
                           </div>
                         </div>
                       </header>
+                      <table className="fee-invoice-print-table" data-print-no-numbers>
+                        <thead>
+                          <tr><th colSpan={2}>{schoolDetails[0]?.name ?? context.schoolName}</th></tr>
+                          <tr><th colSpan={2}>Invoice {invoice.invoiceNumber}</th></tr>
+                        </thead>
+                        <tbody>
+                          {schoolDetails[0]?.address && <tr><th>School address</th><td>{schoolDetails[0].address}</td></tr>}
+                          {schoolDetails[0]?.phone && <tr><th>School phone</th><td>{schoolDetails[0].phone}</td></tr>}
+                          {schoolDetails[0]?.email && <tr><th>School email</th><td>{schoolDetails[0].email}</td></tr>}
+                          <tr><th>Invoice date</th><td>{invoice.createdAt.toISOString().slice(0, 10)}</td></tr>
+                          <tr><th>Bill to</th><td>{invoice.guardianName || invoice.fatherName || `${invoice.studentFirstName} ${invoice.studentLastName}`}</td></tr>
+                          {invoice.guardianAddress && <tr><th>Address</th><td>{invoice.guardianAddress}</td></tr>}
+                          {(invoice.guardianPhone || invoice.fatherPhone) && <tr><th>Phone</th><td>{invoice.guardianPhone || invoice.fatherPhone}</td></tr>}
+                          <tr><th>Student</th><td>{invoice.studentFirstName} {invoice.studentLastName}</td></tr>
+                          <tr><th>Admission / roll</th><td>{invoice.admissionNumber || "—"} / {invoice.rollNumber || "—"}</td></tr>
+                          <tr><th>Class / section</th><td>{invoice.className} / {invoice.sectionName}</td></tr>
+                          <tr><th>Academic year</th><td>{invoice.yearName}</td></tr>
+                          <tr><th>Term</th><td>{invoice.termName || "—"}</td></tr>
+                          <tr><th>Due date</th><td>{invoice.dueDate}</td></tr>
+                          <tr><th>Fee</th><td>{feeDisplayName(invoice.typeName)}{invoice.groupName ? ` · ${invoice.groupName}` : ""}</td></tr>
+                          <tr><th>Amount</th><td>{invoice.currency} {(invoice.amountMinor / 100).toFixed(2)}</td></tr>
+                          {invoice.discountMinor > 0 && <tr><th>Discount</th><td>− {invoice.currency} {(invoice.discountMinor / 100).toFixed(2)}</td></tr>}
+                          {invoice.fineMinor > 0 && <tr><th>Late fine</th><td>{invoice.currency} {(invoice.fineMinor / 100).toFixed(2)}</td></tr>}
+                          <tr><th>Total</th><td>{invoice.currency} {((invoice.amountMinor - invoice.discountMinor + invoice.fineMinor) / 100).toFixed(2)}</td></tr>
+                          <tr><th>Amount paid</th><td>{invoice.currency} {(invoice.paidMinor / 100).toFixed(2)}</td></tr>
+                          <tr><th>Balance due</th><td>{invoice.currency} {(invoice.balanceMinor / 100).toFixed(2)}</td></tr>
+                          <tr><th>Status</th><td>{feeInvoiceStatus(invoice.amountMinor - invoice.discountMinor + invoice.fineMinor, invoice.paidMinor) ?? "unpaid"}</td></tr>
+                        </tbody>
+                      </table>
                       <section className="fee-invoice-parties grid min-w-0 gap-4 sm:grid-cols-2 sm:gap-5">
                         <div className="min-w-0 break-words">
                           <h3>BILL TO</h3>
@@ -1362,7 +1393,7 @@ export default async function StudentPortalPage({
                             <h2 className="mt-1 text-2xl font-bold">{schoolDetails[0]?.name ?? context.schoolName}</h2>
                             <p className="mt-1 text-sm font-medium text-slate-600">Receipt no. {payment.receiptNumber}</p>
                           </div>
-                          <PrintButton targetId={`student-receipt-${payment.id}`} label="Print receipt" pageSize="Receipt" />
+                          <PrintButton targetId={`student-receipt-${payment.id}`} label="Print receipt" />
                         </header>
                         <section className="fee-receipt-total rounded-2xl border border-emerald-100 bg-emerald-50 p-5">
                           <p className="text-xs font-bold uppercase tracking-wide text-emerald-800">Amount received</p>
