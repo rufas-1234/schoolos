@@ -587,6 +587,44 @@ export function AdminDataTable({
     URL.revokeObjectURL(url);
   }
 
+  const showAllButton = showAllRecordsLabel ? (
+    <button
+      type="button"
+      aria-pressed={showAllRecords}
+      onClick={() => {
+        setShowAllRecords((current) => !current);
+        setFilterValues({});
+        setQuery("");
+        setPage(1);
+      }}
+      className="inline-flex items-center justify-center rounded-xl border border-violet-200 bg-violet-50 px-3 py-2.5 text-sm font-medium text-violet-800 transition hover:bg-violet-100"
+    >
+      {showAllRecords ? "Showing all sections" : showAllRecordsLabel}
+    </button>
+  ) : null;
+  const exportCsvButton = (
+    <button
+      type="button"
+      onClick={downloadCsv}
+      disabled={visibleRows.length === 0}
+      className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+    >
+      <Download size={16} aria-hidden="true" />
+      Export CSV
+    </button>
+  );
+  const printButton = (
+    <button
+      type="button"
+      onClick={() => setPrintAll(true)}
+      disabled={visibleRows.length === 0}
+      className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+    >
+      <Printer size={16} aria-hidden="true" />
+      {printButtonLabel}
+    </button>
+  );
+
   return (
     <section id={printTargetId} className="admin-data-table min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <h2 className="admin-table-print-title">{title}</h2>
@@ -601,7 +639,7 @@ export function AdminDataTable({
           </p>
         </div>
         <div className={toolbarLayout === "grid"
-          ? "grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-6"
+          ? "grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
           : "flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center"}>
           <label className={`relative min-w-0 ${toolbarLayout === "grid" ? "sm:col-span-2 xl:col-span-2" : ""}`}>
             <span className="sr-only">Search {title.toLocaleLowerCase()}</span>
@@ -639,40 +677,26 @@ export function AdminDataTable({
                 }}
               />
           ))}
-          {showAllRecordsLabel && (
-            <button
-              type="button"
-              aria-pressed={showAllRecords}
-              onClick={() => {
-                setShowAllRecords((current) => !current);
-                setFilterValues({});
-                setQuery("");
-                setPage(1);
-              }}
-              className="inline-flex items-center justify-center rounded-xl border border-violet-200 bg-violet-50 px-3 py-2.5 text-sm font-medium text-violet-800 transition hover:bg-violet-100"
-            >
-              {showAllRecords ? "Showing all sections" : showAllRecordsLabel}
-            </button>
+          {toolbarLayout !== "grid" && (
+            <>
+              {showAllButton}
+              {toolbarActions}
+              {exportCsvButton}
+              {printButton}
+            </>
           )}
-          {toolbarActions}
-          <button
-            type="button"
-            onClick={downloadCsv}
-            disabled={visibleRows.length === 0}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Download size={16} aria-hidden="true" />
-            Export CSV
-          </button>
-          <button
-            type="button"
-            onClick={() => setPrintAll(true)}
-            disabled={visibleRows.length === 0}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Printer size={16} aria-hidden="true" />
-            {printButtonLabel}
-          </button>
+          {toolbarLayout === "grid" && (
+            <div className="col-span-full flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-wrap items-center gap-2">
+                {showAllButton}
+                {toolbarActions}
+              </div>
+              <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                {exportCsvButton}
+                {printButton}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

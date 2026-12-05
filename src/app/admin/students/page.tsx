@@ -430,14 +430,6 @@ export default async function StudentsPage({
   }));
   const filters: AdminTableFilter[] = [
     {
-      key: "genderFilter",
-      label: "gender",
-      options: uniqueOptions(rawRecords.map((record) => ({
-        value: record.gender ?? "__unspecified__",
-        label: record.gender ? genderLabels[record.gender] ?? record.gender : "Not specified",
-      }))),
-    },
-    {
       key: "branchFilter",
       label: "branch",
       options: uniqueOptions([
@@ -473,6 +465,14 @@ export default async function StudentsPage({
       options: uniqueOptions(records.map((record) => ({
         value: record.status,
         label: statusLabels[record.status] ?? record.status,
+      }))),
+    },
+    {
+      key: "genderFilter",
+      label: "gender",
+      options: uniqueOptions(rawRecords.map((record) => ({
+        value: record.gender ?? "__unspecified__",
+        label: record.gender ? genderLabels[record.gender] ?? record.gender : "Not specified",
       }))),
     },
     {
