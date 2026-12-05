@@ -3324,8 +3324,9 @@ h6 {
     break-inside: avoid;
   }
 
-  .fee-invoice-card:not(:last-child) {
+  body.print-target-active #fee-invoice-print-document > .fee-invoice-card:not(:last-of-type) {
     break-after: page;
+    page-break-after: always;
   }
 
   .fee-invoice-title {
@@ -3445,6 +3446,14 @@ h6 {
     page-break-inside: avoid;
     break-before: avoid-page;
     page-break-before: avoid;
+  }
+
+  body.print-target-active #fee-invoice-print-document > .print-document-footer,
+  body.print-target-active [data-print-target].fee-invoice-card > .print-document-footer {
+    break-before: avoid-page !important;
+    page-break-before: avoid !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 
   .fee-invoice-footer h3 {
