@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { PublicPlatformShell } from "@/components/public-platform-shell";
+import { MarketingFooter } from "@/components/marketing-footer";
+import { MarketingHeader } from "@/components/marketing-header";
 
 export const metadata: Metadata = {
   title: "SchoolOS User Guide",
@@ -40,22 +41,31 @@ function Step({ n, children }: { n: number; children: ReactNode }) {
 }
 
 export function GuideContent({ platform = false }: { platform?: boolean }) {
+  const heroStyle = platform
+    ? "bg-gradient-to-br from-violet-900 to-violet-700 text-white shadow-lg"
+    : "border border-violet-100/80 bg-gradient-to-br from-[#fff5e9] via-[#f5efff] to-[#fffdf9] text-slate-950 shadow-[0_30px_90px_-60px_rgba(112,39,184,0.35)]";
+
   return (
-      <main className="min-h-dvh bg-slate-50 px-4 py-8 text-slate-900 sm:px-6 sm:py-12">
+      <main className={`${platform ? "min-h-dvh bg-slate-50" : "bg-transparent"} px-4 py-8 text-slate-900 sm:px-6 sm:py-12`}>
       <div className="mx-auto max-w-5xl">
-        <header className="rounded-3xl bg-gradient-to-br from-violet-900 to-violet-700 px-6 py-9 text-white shadow-lg sm:px-10 sm:py-12">
-          <Link href="/login" className="text-sm font-semibold text-violet-100 hover:text-white">← Back to sign in</Link>
-          <p className="mt-8 text-sm font-semibold uppercase tracking-[0.18em] text-violet-200">SchoolOS handbook</p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-5xl">Step-by-step user guide</h1>
-          <p className="mt-5 max-w-3xl text-base leading-7 text-violet-100 sm:text-lg">
+        <header className={`rounded-3xl px-6 py-9 sm:px-10 sm:py-12 ${heroStyle}`}>
+          <Link
+            href={platform ? "/login" : "/"}
+            className={`text-sm font-semibold ${platform ? "text-violet-100 hover:text-white" : "text-violet-800 hover:text-violet-950"}`}
+          >
+            {platform ? "← Back to sign in" : "← Back to SchoolOS"}
+          </Link>
+          <p className={`mt-8 text-sm font-semibold uppercase tracking-[0.18em] ${platform ? "text-violet-200" : "text-orange-700"}`}>SchoolOS handbook</p>
+          <h1 className={`mt-2 text-3xl font-bold tracking-tight sm:text-5xl ${platform ? "" : "text-slate-950"}`}>Step-by-step user guide</h1>
+          <p className={`mt-5 max-w-3xl text-base leading-7 sm:text-lg ${platform ? "text-violet-100" : "text-slate-600"}`}>
             Use this guide to set up a school, manage daily work, and understand what each workspace can do. Menu items appear according to your school role and permissions, so your screen may not show every feature described here.
           </p>
-          <p className="mt-4 text-sm text-violet-200">Last reviewed: November 2026 · For the features currently available in this SchoolOS installation</p>
+          <p className={`mt-4 text-sm ${platform ? "text-violet-200" : "text-slate-500"}`}>Last reviewed: November 2026 · For the features currently available in this SchoolOS installation</p>
         </header>
 
         <div className="mt-7">
-          <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
-            <div className="mb-8 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm leading-6 text-sky-950">
+          <article className={`min-w-0 rounded-2xl border bg-white p-5 shadow-sm sm:p-8 ${platform ? "border-slate-200" : "border-violet-100/80"}`}>
+            <div className={`mb-8 rounded-xl border p-4 text-sm leading-6 ${platform ? "border-sky-200 bg-sky-50 text-sky-950" : "border-orange-200 bg-[#fff5e9] text-slate-700"}`}>
               <strong>Before you begin:</strong> Your school administrator creates your account and assigns your access. Keep student and staff information confidential. Check the selected school name in the top bar before recording or changing anything.
             </div>
 
@@ -83,7 +93,7 @@ export function GuideContent({ platform = false }: { platform?: boolean }) {
               <ol className="space-y-3">
                 <Step n={1}>A school owner can select <strong>Get started</strong> on a plan at Pricing, or select <strong>Create a school workspace</strong> on the sign-in page when public signup is enabled. A chosen plan is carried into the application.</Step>
                 <Step n={2}>Review the selected plan, limits, modules, and billing rate. Enter the school and administrator details, use an email address the administrator controls, and keep the new password private. Signup does not collect payment.</Step>
-                <Step n={3}>Verify the administrator email if the link arrives. If it does not, the application can still be reviewed; a platform operator may confirm the administrator's email for sign-in after independently checking the school request.</Step>
+                <Step n={3}>Verify the administrator email if the link arrives. If it does not, the application can still be reviewed; a platform operator may confirm the administrator&apos;s email for sign-in after independently checking the school request.</Step>
                 <Step n={4}>Approval activates the workspace and starts the selected-plan trial, if one is configured. The platform team confirms manual billing before the trial ends; there is no automatic charge.</Step>
                 <Step n={5}>After approval, sign in and complete the school profile and academic setup below.</Step>
               </ol>
@@ -318,5 +328,33 @@ export function GuideContent({ platform = false }: { platform?: boolean }) {
 }
 
 export default function GuidePage() {
-  return <PublicPlatformShell title="SchoolOS user guide" navigation={sections.map(([id, label], index) => ({ href: `#${id}`, label: `${index + 1}. ${label}` }))}><GuideContent /></PublicPlatformShell>;
+  return (
+    <div className="relative min-h-dvh overflow-hidden bg-[#fffdf9] text-slate-950">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-0 h-[760px] bg-[radial-gradient(ellipse_at_68%_30%,rgba(233,222,255,0.72),transparent_42%),radial-gradient(ellipse_at_11%_12%,rgba(255,235,211,0.72),transparent_35%)]"
+      />
+      <div className="relative">
+        <MarketingHeader activePage="guide" />
+        <nav
+          aria-label="User guide sections"
+          className="sticky top-0 z-30 border-y border-violet-100/80 bg-[#fffdf9]/95 backdrop-blur"
+        >
+          <div className="mx-auto flex max-w-[1240px] gap-2 overflow-x-auto px-5 py-3 sm:px-8 lg:px-10">
+            {sections.map(([id, label], index) => (
+              <Link
+                key={id}
+                href={`#${id}`}
+                className="shrink-0 rounded-full border border-violet-100 bg-white/80 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-violet-200 hover:bg-violet-50 hover:text-violet-800"
+              >
+                {index + 1}. {label}
+              </Link>
+            ))}
+          </div>
+        </nav>
+        <GuideContent />
+        <MarketingFooter />
+      </div>
+    </div>
+  );
 }

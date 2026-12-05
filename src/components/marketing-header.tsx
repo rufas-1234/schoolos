@@ -3,7 +3,7 @@ import { ArrowUpRight, GraduationCap } from "lucide-react";
 import { isMultiSchoolEnabled } from "@/lib/school-context-policy";
 
 type MarketingHeaderProps = {
-  activePage?: "home" | "pricing" | "contact" | "demo";
+  activePage?: "home" | "pricing" | "contact" | "demo" | "guide";
 };
 
 export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
@@ -36,7 +36,8 @@ export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
               aria-current={
                 (activePage === "pricing" && label === "Pricing") ||
                 (activePage === "contact" && label === "Contact") ||
-                (activePage === "demo" && label === "Try demo")
+                (activePage === "demo" && label === "Try demo") ||
+                (activePage === "guide" && label === "User guide")
                   ? "page"
                   : undefined
               }
@@ -79,14 +80,16 @@ export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
             aria-current={
               (activePage === "pricing" && label === "Pricing") ||
               (activePage === "contact" && label === "Contact") ||
-              (activePage === "demo" && label === "Try demo")
+              (activePage === "demo" && label === "Try demo") ||
+              (activePage === "guide" && label === "User guide")
                 ? "page"
                 : undefined
             }
             className={`shrink-0 text-xs font-semibold transition ${
               (activePage === "pricing" && label === "Pricing") ||
               (activePage === "contact" && label === "Contact") ||
-              (activePage === "demo" && label === "Try demo")
+              (activePage === "demo" && label === "Try demo") ||
+              (activePage === "guide" && label === "User guide")
                 ? "text-violet-800"
                 : "text-slate-600 hover:text-violet-800"
             }`}
