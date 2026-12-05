@@ -255,9 +255,7 @@ export default async function FeeReportsPage({
         ...(requestedSection ? [eq(classSections.id, requestedSection)] : []),
         ...(requestedFeeTypeId ? [eq(feeTypes.id, requestedFeeTypeId)] : []),
       ))
-      .orderBy(desc(feePayments.paidAt))
-      .limit(pageSize)
-      .offset((paymentPage - 1) * pageSize),
+      .orderBy(desc(feePayments.paidAt)),
     db.select({
       id: studentFeeInvoices.id,
       currency: studentFeeInvoices.currency,
@@ -433,9 +431,7 @@ export default async function FeeReportsPage({
         ...(requestedSection ? [eq(classSections.id, requestedSection)] : []),
         ...(requestedFeeTypeId ? [eq(feeTypes.id, requestedFeeTypeId)] : []),
       ))
-      .orderBy(desc(feePaymentReversals.createdAt))
-      .limit(pageSize)
-      .offset((reversalPage - 1) * pageSize),
+      .orderBy(desc(feePaymentReversals.createdAt)),
     db.select({
       amount: sum(feePaymentReversals.amount),
       fineAmount: sum(feePaymentReversals.fineAmount),
@@ -536,7 +532,6 @@ export default async function FeeReportsPage({
     totals.balance += invoice.balance;
     invoiceStatusTotals.set(invoice.status, totals);
   }
-  const outstandingInvoices = invoicesWithStatus.filter((invoice) => invoice.balance > 0);
   const feeTypeRows = new Map(
     feeTypesList
       .filter((feeType) => requestedFeeTypeId === null || feeType.id === requestedFeeTypeId)
@@ -563,6 +558,8 @@ export default async function FeeReportsPage({
   const feeTypeSummary = [...feeTypeRows.entries()].sort(([, first], [, second]) =>
     first.name.localeCompare(second.name)
   );
+  const visiblePayments = payments.slice((paymentPage - 1) * pageSize, paymentPage * pageSize);
+  const visibleReversals = reversals.slice((reversalPage - 1) * pageSize, reversalPage * pageSize);
   const visibleInvoices = filteredInvoices.slice((invoicePage - 1) * pageSize, invoicePage * pageSize);
   const visibleFeeTypeSummary = feeTypeSummary.slice((feeTypePage - 1) * pageSize, feeTypePage * pageSize);
   const reportPageHref = (parameter: string, page: number) => {
@@ -587,7 +584,7 @@ export default async function FeeReportsPage({
   const totalFines =
     (parseMoneyToMinorUnits(paymentTotals?.fineAmount ?? "0") ?? 0) -
     (parseMoneyToMinorUnits(reversalTotals?.fineAmount ?? "0") ?? 0);
-  const totalOutstanding = outstandingInvoices.reduce((total, item) => total + item.balance, 0);
+  const totalOutstanding = filteredInvoices.reduce((total, item) => total + item.balance, 0);
   const selectedStatusLabel = requestedStatus === "paid"
     ? "Fully paid"
     : requestedStatus === "partial"
@@ -595,7 +592,7 @@ export default async function FeeReportsPage({
       : requestedStatus === "unpaid"
         ? "Unpaid"
         : "All statuses";
-  const selectedInvoiceFilters = [
+  const selectedReportFilters = [
     `${from} through ${to}`,
     requestedBranch ? `Branch: ${branches.find((branch) => branch.id === requestedBranch)?.name ?? "Selected branch"}` : "All branches",
     requestedClass ? `Class: ${classes.find((item) => item.id === requestedClass)?.name ?? "Selected class"}` : "All classes",
@@ -613,7 +610,7 @@ export default async function FeeReportsPage({
           <h1 className="mt-1 text-2xl font-bold text-slate-900">Fee reports</h1>
           <p className="mt-2 text-sm text-slate-600">Review payments, reversals, refunds, fines and outstanding balances by date, branch and class.</p>
         </div>
-        <PrintButton label="Print filtered invoice report" targetId="fee-invoice-status-print-report" pageOrientation="landscape" />
+        <PrintButton label="Print filtered fee report" targetId="fee-report-print-content" pageOrientation="landscape" />
       </header>
 
       <FeeReportFilters
@@ -633,7 +630,7 @@ export default async function FeeReportsPage({
         selectedCurrency={currency}
       />
 
-      <section id="fee-report-content" className="print-report-content space-y-6">
+      <section id="fee-report-content" className="space-y-6 print:hidden">
         <header className="print-report-heading">
           <p className="print-report-kicker">Finances · Fee report</p>
           <h2>Fee report</h2>
@@ -659,13 +656,13 @@ export default async function FeeReportsPage({
           title="Payment report"
           empty="No payments were recorded during this date range."
           headings={["Student", "Class / section", "Fee type", "Date", "Method", "Payment", "Reversed", "Fine", "Receipt"]}
-          hasRows={payments.length > 0}
+          hasRows={visiblePayments.length > 0}
           pagination={payments.length || Number(paymentTotals?.count) > 0 ? (
             <TablePagination ariaLabel="Fee payments" currentPage={paymentPage} pageSize={pageSize}
               totalRows={Number(paymentTotals?.count ?? 0)} hrefForPage={(page) => reportPageHref("paymentsPage", page)} />
           ) : null}
         >
-          {payments.map((payment) => (
+          {visiblePayments.map((payment) => (
             <tr key={payment.publicId} className="border-t border-slate-100">
               <td className="px-4 py-3">{payment.studentName} {payment.studentLastName}<span className="block text-xs text-slate-500">{payment.admissionNumber || "—"} · {payment.rollNumber || "—"}</span></td>
               <td className="px-4 py-3">{payment.branchName} / {payment.className} / {payment.sectionName}</td>
@@ -684,13 +681,13 @@ export default async function FeeReportsPage({
           title="Reversals and refunds"
           empty="No payment reversals or refunds were recorded during this date range."
           headings={["Student", "Class / section", "Date", "Type", "Amount", "Reason", "Receipt"]}
-          hasRows={reversals.length > 0}
+          hasRows={visibleReversals.length > 0}
           pagination={reversals.length || Number(reversalTotals?.count) > 0 ? (
             <TablePagination ariaLabel="Fee reversals" currentPage={reversalPage} pageSize={pageSize}
               totalRows={Number(reversalTotals?.count ?? 0)} hrefForPage={(page) => reportPageHref("reversalsPage", page)} />
           ) : null}
         >
-          {reversals.map((reversal) => (
+          {visibleReversals.map((reversal) => (
             <tr key={reversal.publicId} className="border-t border-slate-100">
               <td className="px-4 py-3">{reversal.studentName} {reversal.studentLastName}</td>
               <td className="px-4 py-3">{reversal.branchName} / {reversal.className} / {reversal.sectionName}</td>
@@ -747,16 +744,77 @@ export default async function FeeReportsPage({
         </ReportTable>
       </section>
 
-      <section id="fee-invoice-status-print-report" className="print-report-content hidden print:block space-y-4">
+      <section id="fee-report-print-content" className="print-report-content hidden print:block space-y-4">
         <header className="print-report-heading">
-          <p className="print-report-kicker">Finances · Invoice report</p>
-          <h2>Invoice payment status report</h2>
-          <p>{selectedInvoiceFilters}</p>
-          <p className="print:hidden text-xs">Invoices are included when their issue date or due date falls within this period.</p>
-          <p className="text-xs">{filteredInvoices.length} matching invoice{filteredInvoices.length === 1 ? "" : "s"}</p>
+          <p className="print-report-kicker">Finances · Fee report</p>
+          <h2>Fee report</h2>
+          <p>{selectedReportFilters}</p>
+          <p className="text-xs">Invoice rows use issue or due dates; payments and reversals use transaction dates.</p>
+          <p className="text-xs">
+            {payments.length} payment{payments.length === 1 ? "" : "s"} · {reversals.length} reversal{reversals.length === 1 ? "" : "s"} · {filteredInvoices.length} invoice{filteredInvoices.length === 1 ? "" : "s"}
+          </p>
         </header>
+        <section className="grid gap-4 sm:grid-cols-3 print:grid-cols-3">
+          <SummaryCard label="Collected in period" value={`${currency} ${money(totalCollected)}`} />
+          <SummaryCard label="Fines collected" value={`${currency} ${money(totalFines)}`} />
+          <SummaryCard label="Outstanding balance on filtered invoices" value={`${currency} ${money(totalOutstanding)}`} />
+        </section>
         <ReportTable
-          title="Filtered invoices"
+          title="Payment report"
+          empty="No payments were recorded during this date range."
+          headings={["Student", "Class / section", "Fee type", "Date", "Method", "Payment", "Reversed", "Fine", "Receipt"]}
+          hasRows={payments.length > 0}
+        >
+          {payments.map((payment) => (
+            <tr key={payment.publicId} className="border-t border-slate-100">
+              <td className="px-4 py-3">{payment.studentName} {payment.studentLastName}<span className="block text-xs text-slate-500">{payment.admissionNumber || "—"} · {payment.rollNumber || "—"}</span></td>
+              <td className="px-4 py-3">{payment.branchName} / {payment.className} / {payment.sectionName}</td>
+              <td className="px-4 py-3">{payment.feeTypeName}</td>
+              <td className="px-4 py-3">{formatFeeReportDate(payment.paidAt, school?.timezone ?? "UTC")}</td>
+              <td className="px-4 py-3 capitalize">{payment.paymentMethod.replace("_", " ")}</td>
+              <td className="px-4 py-3">{payment.currency} {payment.amount}</td>
+              <td className="px-4 py-3">{payment.currency} {payment.reversedAmount}</td>
+              <td className="px-4 py-3">{payment.currency} {payment.fineAmount}</td>
+              <td className="px-4 py-3">{payment.receiptNumber}</td>
+            </tr>
+          ))}
+        </ReportTable>
+        <ReportTable
+          title="Reversals and refunds"
+          empty="No payment reversals or refunds were recorded during this date range."
+          headings={["Student", "Class / section", "Date", "Type", "Amount", "Reason", "Receipt"]}
+          hasRows={reversals.length > 0}
+        >
+          {reversals.map((reversal) => (
+            <tr key={reversal.publicId} className="border-t border-slate-100">
+              <td className="px-4 py-3">{reversal.studentName} {reversal.studentLastName}</td>
+              <td className="px-4 py-3">{reversal.branchName} / {reversal.className} / {reversal.sectionName}</td>
+              <td className="px-4 py-3">{formatFeeReportDate(reversal.createdAt, school?.timezone ?? "UTC")}</td>
+              <td className="px-4 py-3 capitalize">{reversal.reversalType}</td>
+              <td className="px-4 py-3">{reversal.currency} {reversal.amount}</td>
+              <td className="px-4 py-3">{reversal.reason}{reversal.reference ? ` · Ref ${reversal.reference}` : ""}</td>
+              <td className="px-4 py-3">{reversal.receiptNumber}</td>
+            </tr>
+          ))}
+        </ReportTable>
+        <ReportTable
+          title="Invoice totals by fee type"
+          empty="No invoices match the selected filters."
+          headings={["Fee type", "Invoices", "Amount due", "Amount paid", "Balance"]}
+          hasRows={feeTypeSummary.length > 0}
+        >
+          {feeTypeSummary.map(([feeTypeId, totals]) => (
+            <tr key={feeTypeId} className="border-t border-slate-100">
+              <td className="px-4 py-3 font-medium">{totals.name}</td>
+              <td className="px-4 py-3">{totals.count}</td>
+              <td className="px-4 py-3">{currency} {money(totals.due)}</td>
+              <td className="px-4 py-3">{currency} {money(totals.paid)}</td>
+              <td className="px-4 py-3 font-semibold">{currency} {money(totals.balance)}</td>
+            </tr>
+          ))}
+        </ReportTable>
+        <ReportTable
+          title="Invoice payment status report"
           empty="No invoices match the selected filters."
           headings={["Student", "Class / section", "Fee type", "Due date", "Amount due", "Paid", "Balance", "Status"]}
           hasRows={filteredInvoices.length > 0}
