@@ -603,6 +603,13 @@
       "when": 1796396479828,
       "tag": "0085_permanent_school_workspace_deletion",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "5",
+      "when": 1796512488102,
+      "tag": "0086_platform_branding",
+      "breakpoints": true
     }
   ]
 }

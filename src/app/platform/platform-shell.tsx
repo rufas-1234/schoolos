@@ -3,14 +3,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight, CreditCard, KeyRound, Menu, Search, School, Settings2, Wallet, X, ChartNoAxesCombined } from "lucide-react";
+import { ChevronLeft, ChevronRight, CreditCard, KeyRound, Menu, Palette, Search, School, Settings2, Wallet, X, ChartNoAxesCombined } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
+import { SchoolOSLogo } from "@/components/schoolos-logo";
 import { PlatformSignOutButton } from "./schools/sign-out-button";
 
 const links = [
   { href: "/platform/schools", label: "School workspaces", icon: School, group: "Workspaces" },
   { href: "/platform/configure", label: "Configure", icon: Settings2, group: "Workspaces" },
+  { href: "/platform/branding", label: "SchoolOS branding", icon: Palette, group: "Workspaces" },
   { href: "/platform/plans", label: "Subscription plans", icon: CreditCard, group: "Billing" },
   { href: "/platform/subscriptions", label: "Subscriptions & billing", icon: Wallet, group: "Billing" },
   { href: "/platform/finance", label: "School finance", icon: ChartNoAxesCombined, group: "Billing" },
@@ -101,7 +103,7 @@ export function PlatformShell({
       <div id="platform-left-sidebar" className={cn("print:hidden fixed inset-y-0 left-0 z-30 hidden overflow-hidden transition-[width] duration-200 ease-out motion-reduce:transition-none lg:block", leftExpanded ? "w-[260px]" : "w-[68px]")}>
         <aside className={cn("flex h-full flex-col overflow-hidden border-r border-slate-200 bg-white py-5 transition-[padding] duration-200", leftExpanded ? "w-[260px] px-4" : "w-[68px] items-center px-2")}>
           <Link href="/platform/schools" aria-label="SchoolOS platform home" title={!leftExpanded ? "SchoolOS platform" : undefined} className={cn("mb-5 flex items-center gap-3 px-1", !leftExpanded && "justify-center")}>
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f38020] text-white shadow-sm"><School size={23}/></span>
+            <SchoolOSLogo className="shadow-sm" />
             <span className={cn("min-w-0", !leftExpanded && "hidden")}><span className="block truncate text-sm font-semibold text-slate-900">SchoolOS</span><span className="mt-0.5 block text-xs text-slate-500">Platform administration</span></span>
           </Link>
           <button type="button" aria-label={anySidebarExpanded ? "Collapse sidebars" : "Expand sidebars"} aria-controls="platform-left-sidebar platform-right-sidebar" aria-expanded={anySidebarExpanded} onClick={() => {

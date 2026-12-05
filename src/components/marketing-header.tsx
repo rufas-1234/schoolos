@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { ArrowUpRight, GraduationCap } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { isMultiSchoolEnabled } from "@/lib/school-context-policy";
+import { SchoolOSLogo } from "@/components/schoolos-logo";
 
 type MarketingHeaderProps = {
   activePage?: "home" | "pricing" | "contact" | "demo" | "guide";
@@ -22,9 +23,7 @@ export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
     <>
       <header className="mx-auto flex max-w-[1240px] items-center justify-between px-5 py-5 sm:px-8 lg:px-10">
         <Link href="/" aria-label="SchoolOS home" className="flex items-center gap-2.5">
-          <span className="flex h-10 w-10 items-center justify-center rounded-[14px] bg-[#f38020] text-white shadow-[0_7px_18px_-8px_rgba(243,128,32,0.85)]">
-            <GraduationCap size={23} />
-          </span>
+          <SchoolOSLogo className="rounded-[14px] shadow-[0_7px_18px_-8px_rgba(243,128,32,0.85)]" />
           <span className="text-[19px] font-extrabold tracking-[-0.06em] text-slate-950">SchoolOS</span>
         </Link>
 

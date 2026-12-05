@@ -1,0 +1,42 @@
+"use client";
+
+import Image from "next/image";
+import { GraduationCap } from "lucide-react";
+import { useState } from "react";
+import { cn } from "@/lib/utils";
+
+export function SchoolOSLogo({
+  className,
+  alt = "",
+  src = "/api/platform/branding/logo",
+}: {
+  className?: string;
+  alt?: string;
+  src?: string;
+}) {
+  const [imageUnavailable, setImageUnavailable] = useState(false);
+
+  return (
+    <span
+      className={cn(
+        "flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#f38020] text-white",
+        className,
+      )}
+      aria-hidden={alt ? undefined : true}
+    >
+      {imageUnavailable ? (
+        <GraduationCap size={23} aria-hidden="true" />
+      ) : (
+        <Image
+          src={src}
+          unoptimized
+          width={40}
+          height={40}
+          alt={alt}
+          className="h-full w-full object-contain"
+          onError={() => setImageUnavailable(true)}
+        />
+      )}
+    </span>
+  );
+}

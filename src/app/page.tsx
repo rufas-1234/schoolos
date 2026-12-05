@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { MarketingHeader } from "@/components/marketing-header";
 import { MarketingFooter } from "@/components/marketing-footer";
+import { SchoolOSLogo } from "@/components/schoolos-logo";
 import {
   ArrowDown,
   ArrowRight,
@@ -81,9 +82,7 @@ function ProductPreview() {
         <div className="overflow-hidden rounded-[21px] border border-slate-200/80 bg-white shadow-sm">
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 sm:px-5">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#f38020] text-white">
-                <GraduationCap size={19} />
-              </span>
+              <SchoolOSLogo className="h-8 w-8" />
               <span className="text-sm font-bold tracking-tight text-slate-900">SchoolOS</span>
             </div>
             <div className="flex items-center gap-2">

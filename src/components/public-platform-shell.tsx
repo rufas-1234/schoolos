@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { GraduationCap } from "lucide-react";
+import { SchoolOSLogo } from "@/components/schoolos-logo";
 import { MarketingFooter } from "@/components/marketing-footer";
 
 export type PublicPlatformLink = {
@@ -25,9 +25,7 @@ export function PublicPlatformShell({
     <div className="min-h-dvh bg-slate-50 text-slate-900">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[260px] flex-col border-r border-slate-200 bg-white px-4 py-5 text-slate-800 lg:flex">
         <Link href="/guide" className="mb-8 flex items-center gap-3 px-2">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f38020] text-white shadow-sm" aria-hidden="true">
-            <GraduationCap size={24} />
-          </span>
+          <SchoolOSLogo className="shadow-sm" />
           <span>
             <span className="block text-sm font-semibold text-slate-900">SchoolOS</span>
             <span className="mt-0.5 block text-xs text-slate-500">School platform</span>

@@ -90,6 +90,15 @@ export const rateLimit = mysqlTable("rateLimit", {
   lastRequest: bigint("lastRequest", { mode: "number" }).notNull(),
 });
 
+export const platformBranding = mysqlTable("platform_branding", {
+  id: int("id", { unsigned: true }).primaryKey().default(1),
+  logoObjectKey: varchar("logoObjectKey", { length: 2048 }),
+  logoFileName: varchar("logoFileName", { length: 160 }),
+  logoContentType: varchar("logoContentType", { length: 100 }),
+  updatedBy: varchar("updatedBy", { length: 36 }).references(() => user.id, { onDelete: "set null" }),
+  updatedAt: updatedAt(),
+});
+
 export const schools = mysqlTable("schools", {
   id: id(),
   publicId: varchar("publicId", { length: 36 }).notNull().unique(),

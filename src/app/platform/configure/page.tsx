@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, BadgeDollarSign, Building2, CircleCheck, KeyRound, Layers3, Settings2, ShieldCheck } from "lucide-react";
+import { ArrowRight, BadgeDollarSign, Building2, CircleCheck, KeyRound, Layers3, Palette, Settings2, ShieldCheck } from "lucide-react";
 import { requirePlatformAdmin } from "@/lib/platform-access";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +20,14 @@ const configurationAreas = [
     action: "Review applications",
     icon: CircleCheck,
     tone: "bg-emerald-50 text-emerald-700",
+  },
+  {
+    title: "SchoolOS branding",
+    description: "Upload the product logo shown across SchoolOS. School workspaces keep their own separate logos.",
+    href: "/platform/branding",
+    action: "Manage logo",
+    icon: Palette,
+    tone: "bg-fuchsia-50 text-fuchsia-700",
   },
   {
     title: "Plans and modules",

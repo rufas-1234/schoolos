@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, BookOpen, GraduationCap, ShieldCheck, Users, Wallet } from "lucide-react";
+import { ArrowLeft, BookOpen, ShieldCheck, Users, Wallet } from "lucide-react";
 import { SchoolLoginCard } from "./school-login-card";
 import { isMultiSchoolEnabled } from "@/lib/school-context-policy";
 import { MarketingFooter } from "@/components/marketing-footer";
+import { SchoolOSLogo } from "@/components/schoolos-logo";
 
 export const metadata: Metadata = {
   title: "Sign in | SchoolOS",
@@ -29,9 +30,7 @@ export default function LoginPage() {
       <div className="relative mx-auto flex min-h-dvh max-w-[1440px] flex-col px-5 sm:px-8 lg:px-10">
         <header className="flex items-center justify-between gap-4 py-5 sm:py-6">
           <Link href="/" aria-label="SchoolOS home" className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-[14px] bg-[#f38020] text-white shadow-[0_7px_18px_-8px_rgba(243,128,32,0.85)]">
-              <GraduationCap size={23} />
-            </span>
+            <SchoolOSLogo className="rounded-[14px] shadow-[0_7px_18px_-8px_rgba(243,128,32,0.85)]" />
             <span className="text-[19px] font-extrabold tracking-[-0.06em] text-slate-950">SchoolOS</span>
           </Link>
           <Link href="/" className="inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-white hover:text-violet-800">
