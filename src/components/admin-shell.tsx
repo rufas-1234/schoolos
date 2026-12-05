@@ -768,7 +768,7 @@ export function AdminShell({
       "admin-shell-sidebar print:hidden flex h-full flex-col overflow-hidden border-r border-slate-200 bg-white py-5 transition-[padding] duration-200 motion-reduce:transition-none",
       compact ? "w-[68px] items-center px-2" : "w-[260px] px-4",
     )}>
-      <Link href={homeHref} aria-label={compact ? `${schoolName} home` : undefined} title={compact ? schoolName : undefined} className={cn("mb-5 flex items-center gap-3 px-1", compact && "justify-center")}>
+      <Link href={homeHref} onClick={() => setOpen(false)} aria-label={compact ? `${schoolName} dashboard` : undefined} title={compact ? schoolName : undefined} className={cn("mb-5 flex items-center gap-3 px-1", compact && "justify-center")}>
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f38020] text-white shadow-sm">
           {schoolLogo
             ? <Image src={schoolLogo} unoptimized width={40} height={40} alt="" className="h-full w-full rounded-xl bg-white object-contain" />
@@ -914,11 +914,11 @@ export function AdminShell({
       </Link>
 
       <div className="mt-auto flex justify-center border-t border-slate-200 pt-4">
-        <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-lg bg-slate-100 text-xs font-bold text-slate-700" title={schoolName}>
+        <Link href={homeHref} aria-label={`${schoolName} dashboard`} title={schoolName} onClick={() => setOpen(false)} className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-lg bg-slate-100 text-xs font-bold text-slate-700">
           {schoolLogo
             ? <Image src={schoolLogo} unoptimized width={36} height={36} alt={`${schoolName} logo`} className="h-full w-full object-contain" />
             : schoolMonogram}
-        </span>
+        </Link>
       </div>
     </aside>
   );
@@ -1058,7 +1058,14 @@ export function AdminShell({
               <span>/</span>
               <span className="font-medium text-slate-900">{pageLabel}</span>
             </div>
-            <span className="text-sm font-semibold text-slate-900 sm:hidden">SchoolOS</span>
+            <Link href={homeHref} aria-label={`${schoolName} dashboard`} title={schoolName} className="flex items-center gap-2 lg:hidden">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700">
+                {schoolLogo
+                  ? <Image src={schoolLogo} unoptimized width={36} height={36} alt="" className="h-full w-full object-contain" />
+                  : schoolMonogram}
+              </span>
+              <span className="hidden text-sm font-semibold text-slate-900 sm:inline">SchoolOS</span>
+            </Link>
           </div>
 
           <WorkspaceQuickSearch compactOnMobile />

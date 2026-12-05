@@ -119,6 +119,12 @@ export function PortalShell({
     return href.startsWith("#") ? `${pathname}${href}` : href;
   }
 
+  const dashboardHref = navHref(
+    navigation.find((item) => ["dashboard", "overview"].includes(item.label.toLocaleLowerCase()))?.href
+      ?? navigation[0]?.href
+      ?? "/",
+  );
+
   function isNavigationActive(href: string) {
     const [targetPath, targetQuery] = href.split("?");
     const targetSection = new URLSearchParams(targetQuery ?? "").get("section");
@@ -262,7 +268,8 @@ export function PortalShell({
           : "bg-slate-100 px-5 md:sticky md:top-0 md:flex",
       )}>
         <Link
-          href={navHref(navigation[0]?.href ?? "/")}
+          href={dashboardHref}
+          onClick={() => setMobileMenuOpen(false)}
           title={!primarySidebarExpanded && systemWorkspace ? schoolName : undefined}
           className={cn(
             "flex items-center gap-3 px-1",
@@ -356,14 +363,20 @@ export function PortalShell({
               >
                 {mobileMenuOpen ? <X size={19} /> : <Menu size={19} />}
               </button>
-              <span className={cn(
-                "flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white",
-                systemWorkspace ? "text-slate-900 lg:hidden" : "text-violet-800 md:hidden",
-              )}>
+              <Link
+                href={dashboardHref}
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label={`${schoolName} dashboard`}
+                title={schoolName}
+                className={cn(
+                  "flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white",
+                  systemWorkspace ? "text-slate-900 lg:hidden" : "text-violet-800 md:hidden",
+                )}
+              >
                 {logo
-                  ? <Image src={logo} unoptimized width={36} height={36} alt={`${schoolName} logo`} className="h-full w-full object-contain" />
+                  ? <Image src={logo} unoptimized width={36} height={36} alt="" className="h-full w-full object-contain" />
                   : <GraduationCap size={20} aria-hidden="true" />}
-              </span>
+              </Link>
               <div className="min-w-0">
                 <p className={cn("truncate text-sm font-semibold", systemWorkspace ? "text-slate-900" : "text-violet-800")}>{portalLabel}</p>
                 <p className="hidden truncate text-xs text-slate-500 sm:block">{schoolName}</p>
@@ -460,11 +473,11 @@ export function PortalShell({
               <aside className="relative flex h-dvh w-[min(300px,86vw)] flex-col border-r border-slate-200 bg-white px-4 py-5 shadow-xl">
                 <div className="mb-5 flex items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900">
+                    <Link href={dashboardHref} onClick={() => setMobileMenuOpen(false)} aria-label={`${schoolName} dashboard`} className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900">
                       {logo
-                        ? <Image src={logo} unoptimized width={40} height={40} alt={`${schoolName} logo`} className="h-full w-full object-contain" />
+                        ? <Image src={logo} unoptimized width={40} height={40} alt="" className="h-full w-full object-contain" />
                         : <GraduationCap size={22} aria-hidden="true" />}
-                    </span>
+                    </Link>
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-semibold text-slate-950">{schoolName}</span>
                       <span className="block text-xs text-slate-500">{portalLabel}</span>
