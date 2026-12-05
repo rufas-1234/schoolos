@@ -5,7 +5,6 @@ import {
   ArrowRight,
   ChevronDown,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 import { MarketingHeader } from "@/components/marketing-header";
 import { db } from "@/db";
@@ -247,8 +246,7 @@ export default async function PricingPage() {
 
         <section className="mx-auto max-w-[1240px] px-5 pb-12 pt-12 sm:px-8 sm:pb-16 sm:pt-20 lg:px-10">
           <div className="mx-auto max-w-3xl text-center">
-            <span className="inline-flex items-center gap-2 rounded-full border border-violet-100 bg-white/80 px-3.5 py-2 text-xs font-semibold text-violet-800 shadow-sm">
-              <Sparkles size={14} className="text-orange-600" />
+            <span className="inline-flex items-center rounded-full border border-violet-100 bg-white/80 px-3.5 py-2 text-xs font-semibold text-violet-800 shadow-sm">
               Straightforward plans for school life
             </span>
             <h1 className="!normal-case mt-6 text-4xl font-semibold leading-tight tracking-[-0.06em] text-slate-950 sm:text-6xl">
