@@ -7,14 +7,16 @@ import { useEffect, useId, useState } from "react";
 import { printCurrentPage } from "@/components/print-button";
 import { LibraryLoanHistory, type LibraryLoanHistoryItem } from "@/components/library-loan-history";
 import { StudentProfilePrintout, type StudentProfilePrintSection } from "@/components/student-profile-printout";
+import { getStudentProfileFeeHistory } from "./fee-history-actions";
 
-type ProfileTab = "personal" | "parents" | "documents" | "previous" | "other" | "custom" | "exams" | "library" | "behaviour" | "dormitory";
+type ProfileTab = "personal" | "parents" | "documents" | "previous" | "other" | "custom" | "fees" | "exams" | "library" | "behaviour" | "dormitory";
 type ProfileField = {
   label: string;
   value: string | null;
   tab: ProfileTab;
   href?: string;
 };
+type StudentFeeHistory = Awaited<ReturnType<typeof getStudentProfileFeeHistory>>;
 
 const tabs: { id: ProfileTab; label: string; emptyMessage?: string }[] = [
   { id: "personal", label: "Personal Info" },
@@ -27,6 +29,7 @@ const tabs: { id: ProfileTab; label: string; emptyMessage?: string }[] = [
   },
   { id: "other", label: "Other Info", emptyMessage: "No additional student information has been added." },
   { id: "custom", label: "Custom Field", emptyMessage: "No custom student fields are configured." },
+  { id: "fees", label: "Fees & Receipts", emptyMessage: "No fee invoices or receipts are recorded for this student." },
   { id: "exams", label: "Exam Results", emptyMessage: "No published exam results are attached to this student." },
   { id: "library", label: "Library", emptyMessage: "No library borrowing history is recorded." },
   { id: "behaviour", label: "Student Behaviours", emptyMessage: "No student behaviour records have been recorded for this student." },
@@ -45,6 +48,7 @@ export function StudentProfileDetails({
   schoolEmail,
   dormitoryAssignment,
   studentPublicId,
+  canViewFeeHistory,
   examHistory = [],
   libraryHistory = [],
   behaviourHistory = [],
@@ -60,6 +64,7 @@ export function StudentProfileDetails({
   schoolEmail?: string | null;
   studentPublicId: string;
   dormitoryAssignment?: { dormitoryName: string; roomNumber: string; assignedAt: string } | null;
+  canViewFeeHistory: boolean;
   examHistory?: Array<{
     enrollmentId: number;
     examId: number;
@@ -82,12 +87,17 @@ export function StudentProfileDetails({
 }) {
   const [activeTab, setActiveTab] = useState<ProfileTab>("personal");
   const [printing, setPrinting] = useState(false);
+  const [feeHistory, setFeeHistory] = useState<StudentFeeHistory | null>(null);
+  const [feeHistoryError, setFeeHistoryError] = useState(false);
   const id = useId();
-  const activeTabDetails = tabs.find((tab) => tab.id === activeTab);
+  const visibleTabs = canViewFeeHistory ? tabs : tabs.filter((tab) => tab.id !== "fees");
+  const activeTabDetails = visibleTabs.find((tab) => tab.id === activeTab);
   const visibleFields = fields.filter((field) => field.tab === activeTab);
   const fieldValue = (label: string) => fields.find((field) => field.label === label)?.value;
   const dormitoryName = dormitoryAssignment?.dormitoryName ?? fieldValue("Dormitory");
   const dormitoryRoom = dormitoryAssignment?.roomNumber ?? fieldValue("Room number");
+  const feeInvoices = feeHistory?.invoices ?? [];
+  const feePayments = feeHistory?.payments ?? [];
   const printSections: StudentProfilePrintSection[] = [
     {
       title: "Personal Information",
@@ -101,6 +111,24 @@ export function StudentProfileDetails({
         value: label === "Dormitory" ? dormitoryName : label === "Room number" ? dormitoryRoom : value,
       })),
     })),
+    ...(canViewFeeHistory ? [{
+      title: "Fees & Receipts",
+      fields: [
+        ...feeInvoices.map((invoice) => ({
+          label: `Invoice ${invoice.invoiceNumber} · ${invoice.feeTypeName}`,
+          value: `${invoice.currency} ${invoice.amount} · Due ${invoice.dueDate} · ${invoice.status}`,
+        })),
+        ...feePayments.map((payment) => ({
+          label: `Receipt ${payment.receiptNumber} · ${payment.invoiceNumber}`,
+          value: [
+            `${payment.currency} ${payment.amount}`,
+            payment.paymentMethod.replaceAll("_", " "),
+            payment.reference ? `Reference: ${payment.reference}` : "",
+            payment.notes ? `Notes: ${payment.notes}` : "",
+          ].filter(Boolean).join(" · "),
+        })),
+      ],
+    }] : []),
     {
       title: "Published Exam Results",
       fields: examHistory.map((exam) => ({ label: `${exam.examName} · ${exam.termName ?? exam.yearName}`, value: "Published" })),
@@ -136,6 +164,16 @@ export function StudentProfileDetails({
       window.removeEventListener("afterprint", resetPrinting);
     };
   }, [printing, studentName, studentPublicId]);
+
+  useEffect(() => {
+    if (activeTab !== "fees" || !canViewFeeHistory || feeHistory || feeHistoryError) return;
+    void getStudentProfileFeeHistory(studentPublicId)
+      .then(setFeeHistory)
+      .catch((error: unknown) => {
+        console.error("Unable to load student fee history.", error);
+        setFeeHistoryError(true);
+      });
+  }, [activeTab, canViewFeeHistory, feeHistory, feeHistoryError, studentPublicId]);
 
   return (
     <div id={`student-profile-print-${studentPublicId}`} className={`student-profile-printable space-y-5${printing ? " student-profile-printing" : ""}`}>
@@ -173,7 +211,7 @@ export function StudentProfileDetails({
         </button>
       </header>
       <div className="student-profile-legacy-print-only">
-        {tabs.map((tab) => {
+        {visibleTabs.map((tab) => {
           const tabFields = fields.filter((field) => field.tab === tab.id && field.value);
           if (tabFields.length === 0) return null;
           return (
@@ -225,7 +263,7 @@ export function StudentProfileDetails({
         aria-label="Student information sections"
         className="student-profile-print-ui flex gap-2 overflow-x-auto border-b border-slate-200 pb-2"
       >
-        {tabs.map((tab) => (
+        {visibleTabs.map((tab) => (
           <button
             key={tab.id}
             id={`${id}-${tab.id}-tab`}
@@ -250,7 +288,100 @@ export function StudentProfileDetails({
         aria-labelledby={`${id}-${activeTab}-tab`}
         className="student-profile-print-ui min-h-44"
       >
-        {activeTab === "exams" ? (
+        {activeTab === "fees" ? (
+          !feeHistory ? (
+            feeHistoryError ? (
+              <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+                <p>Fee history could not be loaded.</p>
+                <button type="button" onClick={() => setFeeHistoryError(false)} className="mt-2 font-semibold underline underline-offset-2">
+                  Try again
+                </button>
+              </div>
+            ) : (
+              <p role="status" className="rounded-xl border border-slate-200 bg-white px-4 py-8 text-center text-sm text-slate-500">
+                Loading fee history…
+              </p>
+            )
+          ) : feeInvoices.length > 0 ? (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-slate-600">
+                  {feeInvoices.length} invoice{feeInvoices.length === 1 ? "" : "s"} · {feePayments.length} receipt{feePayments.length === 1 ? "" : "s"}
+                </p>
+                <Link
+                  href={`/admin/fees/invoices/statement?studentId=${feeHistory.studentId}`}
+                  className="rounded-lg border border-violet-200 px-3 py-2 text-sm font-semibold text-violet-800 hover:bg-violet-50"
+                >
+                  Print fee statement
+                </Link>
+              </div>
+              {feeInvoices.map((invoice) => {
+                const receipts = feePayments.filter((payment) => payment.invoicePublicId === invoice.publicId);
+                return (
+                  <article key={invoice.publicId} className="rounded-xl border border-slate-200 bg-white p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <h4 className="font-semibold text-slate-900">{invoice.invoiceNumber} · {invoice.feeTypeName}</h4>
+                        <p className="mt-1 text-sm text-slate-500">
+                          {invoice.academicYearName}{invoice.termName ? ` · ${invoice.termName}` : ""} · Due {invoice.dueDate}
+                        </p>
+                      </div>
+                      <span className={`rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${invoice.status === "paid" ? "bg-emerald-50 text-emerald-800" : invoice.status === "partial" ? "bg-amber-50 text-amber-800" : "bg-slate-100 text-slate-700"}`}>
+                        {invoice.status}
+                      </span>
+                    </div>
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                      <p className="text-sm text-slate-700">
+                        Amount: <strong>{invoice.currency} {invoice.amount}</strong>
+                        {Number(invoice.discountAmount) > 0 && ` · Discount: ${invoice.currency} ${invoice.discountAmount}`}
+                      </p>
+                      <Link
+                        href={`/admin/fees/invoices/print?invoiceId=${encodeURIComponent(invoice.publicId)}`}
+                        className="text-sm font-semibold text-violet-800 underline underline-offset-2"
+                      >
+                        Open invoice
+                      </Link>
+                    </div>
+                    {receipts.length > 0 && (
+                      <div className="mt-4 border-t border-slate-100 pt-3">
+                        <h5 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Receipts</h5>
+                        <ul className="mt-2 space-y-3">
+                          {receipts.map((payment) => (
+                            <li key={payment.publicId} className="rounded-lg bg-slate-50 p-3">
+                              <div className="flex flex-wrap items-start justify-between gap-2">
+                                <div>
+                                  <Link href={`/admin/fees/receipt/${encodeURIComponent(payment.publicId)}`} className="text-sm font-semibold text-violet-800 underline underline-offset-2">
+                                    {payment.receiptNumber}
+                                  </Link>
+                                  <p className="mt-1 text-xs capitalize text-slate-500">
+                                    {payment.paidAt.slice(0, 10)} · {payment.paymentMethod.replaceAll("_", " ")}
+                                  </p>
+                                </div>
+                                <span className="text-sm font-semibold text-slate-800">{invoice.currency} {payment.amount}</span>
+                              </div>
+                              {(payment.reference || payment.notes || Number(payment.fineAmount) > 0 || Number(payment.reversedAmount) > 0) && (
+                                <dl className="mt-3 grid gap-x-4 gap-y-2 border-t border-slate-200 pt-2 text-xs sm:grid-cols-2">
+                                  {payment.reference && <div><dt className="font-semibold text-slate-500">Reference</dt><dd className="mt-0.5 break-words text-slate-700">{payment.reference}</dd></div>}
+                                  {payment.notes && <div><dt className="font-semibold text-slate-500">Notes</dt><dd className="mt-0.5 break-words text-slate-700">{payment.notes}</dd></div>}
+                                  {Number(payment.fineAmount) > 0 && <div><dt className="font-semibold text-slate-500">Fine included</dt><dd className="mt-0.5 text-slate-700">{invoice.currency} {payment.fineAmount}</dd></div>}
+                                  {Number(payment.reversedAmount) > 0 && <div><dt className="font-semibold text-slate-500">Reversed / refunded</dt><dd className="mt-0.5 text-slate-700">{invoice.currency} {payment.reversedAmount}</dd></div>}
+                                </dl>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">
+              {activeTabDetails?.emptyMessage}
+            </p>
+          )
+        ) : activeTab === "exams" ? (
           examHistory.length > 0 ? (
             <div className="space-y-3">
               {examHistory.map((exam) => (

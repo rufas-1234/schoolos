@@ -337,6 +337,9 @@ export default async function StudentsPage({
   const profileRecord = profilePublicId
     ? records.find((record) => record.publicId === profilePublicId)
     : undefined;
+  const canViewFeeHistory = context.grantedPermissions.some((permission) =>
+    ["fees.manage", "payments.record"].includes(permission),
+  );
   const tableInitialSearch =
     profileRecord
       ? `${profileRecord.firstName} ${profileRecord.lastName}`
@@ -635,6 +638,7 @@ export default async function StudentsPage({
                     schoolPhone={context.schoolPhone}
                     schoolEmail={context.schoolEmail}
                     studentPublicId={record.publicId}
+                    canViewFeeHistory={canViewFeeHistory}
                     dormitoryAssignment={dormitoryByStudent.get(record.id) ?? null}
                     photoUrl={record.additionalDetails?.profilePhoto?.objectKey
                       ? `/api/admin/students/${record.publicId}/photo`

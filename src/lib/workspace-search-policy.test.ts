@@ -81,16 +81,28 @@ describe("workspace search policy", () => {
   });
 
   it("links a fee receipt search result with the public ID expected by its receipt page", () => {
-    expect(feePaymentWorkspaceResult({
+    const result = feePaymentWorkspaceResult({
       publicId: "payment-public-id",
       receiptNumber: "R-104",
       studentName: "Radhika Shriwastav",
       invoiceNumber: "INV-104",
-    })).toMatchObject({
+      admissionNumber: "S-104",
+      amount: "250.00",
+      fineAmount: "20.00",
+      currency: "KES",
+      paymentMethod: "mobile_money",
+      reference: "MPESA-8821",
+      notes: "Term two tuition",
+      paidAt: "2026-05-14",
+    });
+    expect(result).toMatchObject({
       id: "fee-payment-payment-public-id",
       href: "/admin/fees/receipt/payment-public-id",
       category: "Fees",
+      description: expect.stringContaining("KES 250.00"),
+      searchTerms: expect.arrayContaining(["S-104", "MPESA-8821", "Term two tuition"]),
     });
+    expect(result.description).toContain("Fine KES 20.00");
   });
 
   it("links a certificate search result to its print view with its academic year preserved", () => {

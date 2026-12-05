@@ -585,11 +585,15 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
     canManageFees
       ? db.select({
         id: studentFeeInvoices.id,
+        publicId: studentFeeInvoices.publicId,
         invoiceNumber: studentFeeInvoices.invoiceNumber,
         studentName: students.firstName,
         studentLastName: students.lastName,
         admissionNumber: students.admissionNumber,
         status: studentFeeInvoices.status,
+        dueDate: studentFeeInvoices.dueDate,
+        amount: studentFeeInvoices.amount,
+        currency: studentFeeInvoices.currency,
       }).from(studentFeeInvoices)
         .innerJoin(students, and(
           eq(students.id, studentFeeInvoices.studentId),
@@ -614,9 +618,16 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
         publicId: feePayments.publicId,
         receiptNumber: feePayments.receiptNumber,
         reference: feePayments.reference,
+        notes: feePayments.notes,
+        amount: feePayments.amount,
+        fineAmount: feePayments.fineAmount,
+        currency: studentFeeInvoices.currency,
+        paymentMethod: feePayments.paymentMethod,
+        paidAt: feePayments.paidAt,
         invoiceNumber: studentFeeInvoices.invoiceNumber,
         studentName: students.firstName,
         studentLastName: students.lastName,
+        admissionNumber: students.admissionNumber,
       }).from(feePayments)
         .innerJoin(studentFeeInvoices, and(
           eq(studentFeeInvoices.id, feePayments.invoiceId),
@@ -631,13 +642,16 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
           or(
             tokenMatch(feePayments.receiptNumber),
             tokenMatch(feePayments.reference),
+            tokenMatch(feePayments.notes),
+            tokenMatch(feePayments.paymentMethod),
+            like(sql`lower(${students.admissionNumber})`, pattern),
             tokenMatch(studentFeeInvoices.invoiceNumber),
             tokenMatch(students.firstName),
             tokenMatch(students.lastName),
-            fuzzyTextMatch(queryTokens, students.firstName, students.lastName, studentFeeInvoices.invoiceNumber),
+            fuzzyTextMatch(queryTokens, students.firstName, students.lastName, studentFeeInvoices.invoiceNumber, feePayments.receiptNumber, feePayments.reference),
           ),
         ))
-        .orderBy(asc(feePayments.paidAt))
+        .orderBy(desc(feePayments.paidAt), desc(feePayments.id))
         .limit(20)
       : Promise.resolve([]),
     canManageFees
@@ -1349,9 +1363,15 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
     results.push({
       id: `fee-invoice-${invoice.id}`,
       title: invoice.invoiceNumber,
-      description: `Fee invoice · ${invoice.studentName} ${invoice.studentLastName} · ${invoice.status}`,
-      href: `/admin/fees/collection?search=${encodeURIComponent(invoice.invoiceNumber)}`,
+      description: `Fee invoice · ${invoice.studentName} ${invoice.studentLastName} · ${invoice.admissionNumber ?? "No admission number"} · ${invoice.currency} ${invoice.amount} · Due ${invoice.dueDate} · ${invoice.status}`,
+      href: `/admin/fees/invoices/print?invoiceId=${encodeURIComponent(invoice.publicId)}`,
       category: "Fees",
+      searchTerms: [
+        `${invoice.studentName} ${invoice.studentLastName}`,
+        invoice.admissionNumber ?? "",
+        invoice.invoiceNumber,
+        invoice.status,
+      ],
     });
   }
   for (const payment of paymentRows) {
@@ -1360,6 +1380,14 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
       receiptNumber: payment.receiptNumber,
       studentName: `${payment.studentName} ${payment.studentLastName}`,
       invoiceNumber: payment.invoiceNumber,
+      admissionNumber: payment.admissionNumber,
+      amount: payment.amount,
+      fineAmount: payment.fineAmount,
+      currency: payment.currency,
+      paymentMethod: payment.paymentMethod,
+      reference: payment.reference,
+      notes: payment.notes,
+      paidAt: payment.paidAt.toISOString().slice(0, 10),
     }));
   }
   for (const advance of advanceRows) {

@@ -39,13 +39,40 @@ export function feePaymentWorkspaceResult(payment: {
   receiptNumber: string;
   studentName: string;
   invoiceNumber: string;
+  admissionNumber?: string | null;
+  amount?: string;
+  fineAmount?: string;
+  currency?: string;
+  paymentMethod?: string;
+  reference?: string | null;
+  notes?: string | null;
+  paidAt?: string;
 }): Omit<RankedWorkspaceSearchResult, "category"> & { category: "Fees" } {
   return {
     id: `fee-payment-${payment.publicId}`,
     title: payment.receiptNumber,
-    description: `Fee payment · ${payment.studentName} · ${payment.invoiceNumber}`,
+    description: [
+      `Fee receipt · ${payment.studentName}`,
+      payment.admissionNumber,
+      payment.invoiceNumber,
+      payment.amount && payment.currency ? `${payment.currency} ${payment.amount}` : null,
+      Number(payment.fineAmount) > 0 && payment.currency ? `Fine ${payment.currency} ${payment.fineAmount}` : null,
+      payment.paymentMethod?.replaceAll("_", " "),
+      payment.reference,
+      payment.notes,
+      payment.paidAt,
+    ].filter(Boolean).join(" · "),
     href: `/admin/fees/receipt/${encodeURIComponent(payment.publicId)}`,
     category: "Fees",
+    searchTerms: [
+      payment.studentName,
+      payment.admissionNumber ?? "",
+      payment.receiptNumber,
+      payment.invoiceNumber,
+      payment.paymentMethod ?? "",
+      payment.reference ?? "",
+      payment.notes ?? "",
+    ],
   };
 }
 
