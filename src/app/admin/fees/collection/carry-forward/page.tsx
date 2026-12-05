@@ -182,7 +182,12 @@ export default async function FeeCarryForwardPage({
       eq(students.schoolId, context.schoolId),
     ))
     .where(creditConditions)
-    .orderBy(asc(students.lastName), asc(students.firstName))
+    .orderBy(
+      asc(students.lastName),
+      asc(students.firstName),
+      asc(students.id),
+      asc(creditBalances.currency),
+    )
     .limit(pageSize)
     .offset((page - 1) * pageSize);
   const activeStudents = new Map<number, FeeOption>();
@@ -194,7 +199,7 @@ export default async function FeeCarryForwardPage({
       });
     }
   }
-  const studentIds = creditRows.map((student) => student.studentId);
+  const studentIds = [...new Set(creditRows.map((student) => student.studentId))];
   const invoicesByStudent = new Map<string, FeeOption[]>();
   if (studentIds.length) {
     const paymentTotals = db.select({
@@ -317,7 +322,7 @@ export default async function FeeCarryForwardPage({
         {totalRows.map((row) => (
           <SummaryCard key={row.currency} label={`Available carry-forward balance · ${row.currency} · ${currencyNames.get(row.currency) ?? row.currency}`} value={`${row.currency} ${money(minorUnits(row.totalMinor))}`} />
         ))}
-        <SummaryCard label="Students with available credit" value={String(totalCount)} />
+        <SummaryCard label="Available credit balances" value={String(totalCount)} />
         <SummaryCard label="Recent credit activity" value={String(recentTransactions.length)} />
       </div>
 
@@ -343,41 +348,51 @@ export default async function FeeCarryForwardPage({
         </SmartFilterForm>
 
         {creditRows.length ? (
-          <div className="grid gap-3 lg:grid-cols-2">
-            {creditRows.map((student) => {
-              const balance = minorUnits(student.balanceMinor);
-              const invoices = invoicesByStudent.get(`${student.studentId}:${student.currency}`) ?? [];
-              return (
-                <article key={student.studentId} className="min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="min-w-0">
-                      <h3 className="break-words font-semibold text-slate-900">{student.firstName} {student.lastName}</h3>
-                      <p className="mt-1 break-words text-sm text-slate-500">Admission {student.admissionNumber || "—"}</p>
-                    </div>
-                    <div className="shrink-0 rounded-xl bg-emerald-50 px-3 py-2 sm:text-right">
-                      <p className="text-xs font-medium text-emerald-800">Available credit</p>
-                      <p className="mt-0.5 text-lg font-bold text-emerald-900">{student.currency} {money(balance)}</p>
-                    </div>
-                  </div>
-                  {invoices.length ? (
-                    <details className="border-t border-slate-100 pt-3">
-                      <summary className="cursor-pointer text-sm font-semibold text-violet-700">Apply credit to an invoice</summary>
-                      <div className="mt-3">
-                        <ApplyFeeAdvanceCreditForm
-                          studentId={student.studentId}
-                          invoices={invoices}
-                          idempotencyKey={randomUUID()}
-                        />
-                      </div>
-                    </details>
-                  ) : (
-                    <p className="border-t border-slate-100 pt-3 text-sm text-slate-500">
-                      No unpaid invoice is available yet. This credit will be ready when future fees are generated.
-                    </p>
-                  )}
-                </article>
-              );
-            })}
+          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <table className="min-w-[760px] w-full border-collapse text-left text-sm">
+              <caption className="sr-only">Available carry-forward credit balances by student and currency</caption>
+              <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th scope="col" className="px-4 py-3">Student</th>
+                  <th scope="col" className="px-4 py-3">Admission no.</th>
+                  <th scope="col" className="px-4 py-3">Available fee credit</th>
+                  <th scope="col" className="px-4 py-3">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {creditRows.map((student) => {
+                  const balance = minorUnits(student.balanceMinor);
+                  const invoices = invoicesByStudent.get(`${student.studentId}:${student.currency}`) ?? [];
+                  return (
+                    <tr key={`${student.studentId}:${student.currency}`} className="align-top">
+                      <td className="px-4 py-4 font-semibold text-slate-900">{student.firstName} {student.lastName}</td>
+                      <td className="px-4 py-4 text-slate-600">{student.admissionNumber || "—"}</td>
+                      <td className="whitespace-nowrap px-4 py-4 font-semibold text-emerald-800">
+                        {student.currency} {money(balance)}
+                      </td>
+                      <td className="min-w-[24rem] px-4 py-4">
+                        {invoices.length ? (
+                          <details>
+                            <summary className="cursor-pointer text-sm font-semibold text-violet-700">Apply credit to an invoice</summary>
+                            <div className="mt-3 max-w-lg">
+                              <ApplyFeeAdvanceCreditForm
+                                studentId={student.studentId}
+                                invoices={invoices}
+                                idempotencyKey={randomUUID()}
+                              />
+                            </div>
+                          </details>
+                        ) : (
+                          <p className="text-sm text-slate-500">
+                            No unpaid invoice is available yet. This credit will be ready when future fees are generated.
+                          </p>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         ) : (
           <p className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
@@ -386,10 +401,10 @@ export default async function FeeCarryForwardPage({
         )}
 
         {totalCount > pageSize && (
-          <nav aria-label="Carry-forward credit pages" className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
-            <p className="text-sm text-slate-600">Page {page} of {pageCount} · {totalCount} students</p>
+          <nav aria-label="Carry-forward balance pages" className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+            <p className="text-sm text-slate-600">Page {page} of {pageCount} · {totalCount} balances</p>
             <div className="flex flex-wrap items-center gap-2">
-              <PaginationPageSize currentPageSize={pageSize} firstPageHref={pageHref(1)} ariaLabel="Carry-forward student balances" />
+              <PaginationPageSize currentPageSize={pageSize} firstPageHref={pageHref(1)} ariaLabel="Carry-forward credit balances" />
               <Link href={pageHref(Math.max(1, page - 1))} aria-disabled={page <= 1}
                 className={`rounded-lg border px-3 py-2 text-sm font-semibold ${page <= 1 ? "pointer-events-none border-slate-100 text-slate-400" : "border-slate-200 text-slate-700 hover:bg-slate-50"}`}>
                 Previous
