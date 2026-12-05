@@ -807,10 +807,11 @@ export function AdminShell({
           <button
             type="button"
             aria-label="Show all modules"
+            title="Show all modules"
             onClick={showAllModules}
             className="flex h-9 w-9 items-center justify-center rounded-md text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-950"
           >
-            <ChevronLeft size={17} aria-hidden="true" />
+            <LayoutDashboard size={17} aria-hidden="true" />
           </button>
           {!compact && <div className="mt-2 flex items-center gap-2.5 px-2 py-2">
             <focusedModule.icon size={18} className="shrink-0 text-slate-500" aria-hidden="true" />
@@ -1250,7 +1251,7 @@ export function AdminShell({
               </div>
               <div className="space-y-3 pt-2">
                 {focusedModule ? <>
-                  <button type="button" aria-label="Show all modules" onClick={showAllModules} className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-50"><ChevronLeft size={16} aria-hidden="true" /></button>
+                  <button type="button" aria-label="Show all modules" title="Show all modules" onClick={showAllModules} className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-50"><LayoutDashboard size={16} aria-hidden="true" /></button>
                   <div className="grid gap-0.5">
                     {visibleFocusedModuleSections.map((section) => section.href
                       ? <Link key={section.id} href={section.href} onClick={() => setMobileMoreOpen(false)} aria-current={(section.id.endsWith("-home") ? pathname === section.href.split("?")[0] && !searchParams.toString() : isNavigationChildActive(section, pathname, searchParams)) ? "page" : undefined} className={cn("rounded-md px-3 py-2 text-sm", (section.id.endsWith("-home") ? pathname === section.href.split("?")[0] && !searchParams.toString() : isNavigationChildActive(section, pathname, searchParams)) ? "bg-violet-50 font-semibold text-violet-800" : "text-slate-600 hover:bg-slate-50")}>{section.label}</Link>
