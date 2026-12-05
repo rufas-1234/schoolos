@@ -3442,6 +3442,9 @@ h6 {
     border-top-color: #94a3b8 !important;
     padding-top: 2mm !important;
     break-inside: avoid;
+    page-break-inside: avoid;
+    break-before: avoid-page;
+    page-break-before: avoid;
   }
 
   .fee-invoice-footer h3 {
@@ -4139,8 +4142,8 @@ h6 {
     margin: 0 auto !important;
     padding: 2mm !important;
     box-shadow: none !important;
-    break-inside: auto !important;
-    page-break-inside: auto !important;
+    break-inside: avoid-page !important;
+    page-break-inside: avoid !important;
   }
 
   body.print-target-active[data-print-color-mode="monochrome"] [data-print-target],

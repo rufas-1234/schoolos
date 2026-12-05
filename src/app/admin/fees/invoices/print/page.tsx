@@ -326,54 +326,60 @@ export default async function FeeInvoicePrintPage({
             data-print-item-count={1 + Number(discount > 0) + Number(fine > 0)}
             data-print-type="fee-invoice"
             data-print-self-contained-letterhead="true"
-            className="fee-invoice-card fee-receipt-page mx-auto w-full max-w-2xl space-y-6 rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 print:border-0 print:p-0"
+            className="fee-invoice-card mx-auto w-full max-w-[148mm] space-y-4 rounded-2xl border border-violet-200 bg-white p-4 text-slate-900 shadow-sm"
           >
             <SchoolPrintLetterhead schoolName={school.name} logoUrl={school.logoUrl} address={school.address} phone={school.phone} email={school.email} />
-            <header className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-5" data-print-qr-header>
+            <header className="fee-invoice-title-row flex flex-wrap items-start justify-between gap-4 border-b-2 border-violet-200 pb-3" data-print-qr-header>
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Official fee invoice</p>
-                <h2 className="mt-1 text-xl font-bold">Invoice no. {invoice.invoiceNumber}</h2>
+                <p className="fee-invoice-eyebrow">Official fee invoice</p>
+                <h2 className="fee-invoice-title">INVOICE</h2>
               </div>
-              <p className="text-sm font-medium">Date: {invoice.createdAt.toISOString().slice(0, 10)}</p>
+              <div className="fee-invoice-number-block">
+                <span>Invoice no.</span>
+                <strong>{invoice.invoiceNumber}</strong>
+              </div>
             </header>
-            <section className="fee-receipt-total rounded-2xl border border-emerald-100 bg-emerald-50 p-5">
-              <p className="text-xs font-bold uppercase tracking-wide text-emerald-800">Balance due</p>
-              <p className="mt-1 text-3xl font-bold tracking-tight text-slate-900">{invoice.currency} {money(balance)}</p>
-              <p className="mt-2 text-sm text-slate-600">Due date: {invoice.dueDate} · Status: {status}</p>
-            </section>
-            <section className="grid gap-4 sm:grid-cols-2">
+            <section className="fee-invoice-parties grid gap-3 sm:grid-cols-2">
               <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Bill to</p>
-                <p className="mt-1 text-sm font-medium">{billToName}</p>
-                {invoice.guardianAddress && <p className="mt-1 text-sm">{invoice.guardianAddress}</p>}
-                {billToPhone && <p className="mt-1 text-sm">{billToPhone}</p>}
+                <h3>BILL TO</h3>
+                <p className="font-semibold">{billToName}</p>
+                {invoice.guardianAddress && <p>{invoice.guardianAddress}</p>}
+                {billToPhone && <p>{billToPhone}</p>}
               </div>
               <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Student</p>
-                <p className="mt-1 text-sm font-medium">{invoice.studentName} {invoice.studentLastName}</p>
-                <p className="mt-1 text-sm">Admission / roll: {invoice.admissionNumber || "—"} / {invoice.rollNumber || "—"}</p>
-                <p className="mt-1 text-sm">{invoice.branchName} / {invoice.className} / {invoice.sectionName}</p>
-              </div>
-              <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Academic year / term</p>
-                <p className="mt-1 text-sm font-medium">{invoice.yearName} / {invoice.termName || "—"}</p>
-              </div>
-              <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Fee</p>
-                <p className="mt-1 text-sm font-medium">{feeDisplayName(invoice.typeName)}</p>
+                <h3>STUDENT</h3>
+                <p className="font-semibold">{invoice.studentName} {invoice.studentLastName}</p>
+                <p>Admission / roll: {invoice.admissionNumber || "—"} / {invoice.rollNumber || "—"}</p>
+                <p>{invoice.branchName} / {invoice.className} / {invoice.sectionName}</p>
               </div>
             </section>
-            <section className="space-y-3 rounded-xl bg-slate-50 p-5">
-              <div className="flex justify-between gap-4 text-sm"><span>Amount</span><strong>{invoice.currency} {money(amount)}</strong></div>
-              {discount > 0 && <div className="flex justify-between gap-4 text-sm"><span>Discount</span><strong>− {invoice.currency} {money(discount)}</strong></div>}
-              {fine > 0 && <div className="flex justify-between gap-4 text-sm"><span>Late fine</span><strong>{invoice.currency} {money(fine)}</strong></div>}
-              <div className="flex justify-between gap-4 text-sm"><span>Total</span><strong>{invoice.currency} {money(total)}</strong></div>
-              <div className="flex justify-between gap-4 text-sm"><span>Amount paid</span><strong>{invoice.currency} {money(paid)}</strong></div>
-              <div className="flex justify-between gap-4 border-t border-slate-200 pt-2 text-sm"><span>Balance due</span><strong>{invoice.currency} {money(balance)}</strong></div>
+            <dl className="fee-invoice-meta grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div><dt>Invoice date</dt><dd>{invoice.createdAt.toISOString().slice(0, 10)}</dd></div>
+              <div><dt>Academic year</dt><dd>{invoice.yearName}</dd></div>
+              <div><dt>Term</dt><dd>{invoice.termName || "—"}</dd></div>
+              <div><dt>Due date</dt><dd>{invoice.dueDate}</dd></div>
+            </dl>
+            <table data-print-no-numbers className="fee-invoice-items w-full table-fixed border-collapse text-left text-xs">
+              <thead><tr><th>Description</th><th className="w-[30%] text-right">Amount</th></tr></thead>
+              <tbody>
+                <tr><td>{feeDisplayName(invoice.typeName)}</td><td className="text-right">{invoice.currency} {money(amount)}</td></tr>
+                {discount > 0 && <tr><td>Discount</td><td className="text-right">− {invoice.currency} {money(discount)}</td></tr>}
+                {fine > 0 && <tr><td>Late fine</td><td className="text-right">{invoice.currency} {money(fine)}</td></tr>}
+              </tbody>
+            </table>
+            <div className="fee-invoice-totals ml-auto grid max-w-xs grid-cols-2 gap-x-4 gap-y-1.5 text-right text-xs">
+              <span>Total</span><strong className="fee-invoice-total-amount">{invoice.currency} {money(total)}</strong>
+              <span>Amount paid</span><strong>{invoice.currency} {money(paid)}</strong>
+              <span className="fee-invoice-total-label">Balance due</span><strong className="fee-invoice-balance">{invoice.currency} {money(balance)}</strong>
+            </div>
+            <section className="fee-invoice-due flex items-center justify-between gap-3 rounded-xl border border-violet-100 bg-violet-50 px-3 py-2">
+              <span className="text-xs font-bold uppercase tracking-wide text-violet-800">Payment status</span>
+              <strong className="fee-invoice-status capitalize">{status}</strong>
             </section>
-            <p className="border-t border-slate-200 pt-4 text-xs text-slate-500">
-              Please use invoice number {invoice.invoiceNumber} as your payment reference.
-            </p>
+            <footer className="fee-invoice-footer border-t border-slate-200 pt-2">
+              <h3>PAYMENT INFORMATION</h3>
+              <p>Use invoice number <strong>{invoice.invoiceNumber}</strong> as your payment reference. Due {invoice.dueDate}.</p>
+            </footer>
           </article>
         );
       })}
