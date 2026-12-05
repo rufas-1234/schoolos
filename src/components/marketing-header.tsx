@@ -3,7 +3,7 @@ import { ArrowUpRight, GraduationCap } from "lucide-react";
 import { isMultiSchoolEnabled } from "@/lib/school-context-policy";
 
 type MarketingHeaderProps = {
-  activePage?: "home" | "pricing" | "contact";
+  activePage?: "home" | "pricing" | "contact" | "demo";
 };
 
 export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
@@ -12,6 +12,7 @@ export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
   const links = [
     { href: activePage === "home" ? "#platform" : "/#platform", label: "Platform" },
     { href: activePage === "home" ? "#features" : "/#features", label: "Features" },
+    { href: "/demo", label: "Try demo" },
     { href: "/pricing", label: "Pricing" },
     { href: "/guide", label: "User guide" },
     { href: "/contact", label: "Contact" },
@@ -34,7 +35,8 @@ export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
               href={href}
               aria-current={
                 (activePage === "pricing" && label === "Pricing") ||
-                (activePage === "contact" && label === "Contact")
+                (activePage === "contact" && label === "Contact") ||
+                (activePage === "demo" && label === "Try demo")
                   ? "page"
                   : undefined
               }
@@ -76,13 +78,15 @@ export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
             href={href}
             aria-current={
               (activePage === "pricing" && label === "Pricing") ||
-              (activePage === "contact" && label === "Contact")
+              (activePage === "contact" && label === "Contact") ||
+              (activePage === "demo" && label === "Try demo")
                 ? "page"
                 : undefined
             }
             className={`shrink-0 text-xs font-semibold transition ${
               (activePage === "pricing" && label === "Pricing") ||
-              (activePage === "contact" && label === "Contact")
+              (activePage === "contact" && label === "Contact") ||
+              (activePage === "demo" && label === "Try demo")
                 ? "text-violet-800"
                 : "text-slate-600 hover:text-violet-800"
             }`}

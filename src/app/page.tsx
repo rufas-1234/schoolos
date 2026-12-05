@@ -245,6 +245,12 @@ export default function Home() {
                 Sign in to SchoolOS <ArrowRight size={16} />
               </Link>
               <Link
+                href="/demo"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-violet-200 bg-white/80 px-5 text-sm font-semibold text-violet-800 transition hover:border-violet-300 hover:bg-white"
+              >
+                Try live demo <ArrowUpRight size={15} />
+              </Link>
+              <Link
                 href="#features"
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold text-slate-700 transition hover:bg-white"
               >
