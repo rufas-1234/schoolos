@@ -834,6 +834,14 @@ h6 {
   scrollbar-gutter: stable;
 }
 
+.admin-dialog-content [role="alert"],
+.admin-dialog-content [role="status"] {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  scroll-margin-block: 0.75rem;
+}
+
 .exam-report-school-contact,
 .exam-report-comment {
   min-width: 0;

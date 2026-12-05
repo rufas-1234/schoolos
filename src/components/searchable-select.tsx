@@ -65,7 +65,6 @@ export function SearchableSelect({
 
     const inputBounds = input.getBoundingClientRect();
     const dialog = input.closest<HTMLDialogElement>("dialog[open]");
-    const dialogBounds = dialog?.getBoundingClientRect();
     const dialogContent = input.closest<HTMLElement>(".admin-dialog-content");
     const contentBounds = dialogContent?.getBoundingClientRect();
     const topBoundary = Math.max(contentBounds?.top ?? 0, 8);
@@ -92,8 +91,8 @@ export function SearchableSelect({
     setMenuMaxHeight(maxHeight);
     setDialogPortal(dialog);
     setMenuPosition({
-      top: dialogBounds ? top - dialogBounds.top : top,
-      left: dialogBounds ? inputBounds.left - dialogBounds.left : inputBounds.left,
+      top,
+      left: inputBounds.left,
       width: inputBounds.width,
     });
   }, []);
@@ -160,7 +159,7 @@ export function SearchableSelect({
       id={listId}
       role="listbox"
       aria-label={`${label} options`}
-      className={`absolute z-[60] overflow-y-auto rounded-md border border-[#dedede] bg-white p-1 shadow-lg ${
+      className={`${dialogPortal ? "fixed" : "absolute"} z-[60] overflow-y-auto rounded-md border border-[#dedede] bg-white p-1 shadow-lg ${
         dialogPortal
           ? ""
           : `left-0 right-0 ${menuPlacement === "above" ? "bottom-full mb-1" : "top-full mt-1"}`
