@@ -1873,12 +1873,21 @@ h6 {
 
 .fee-invoice-title {
   margin: 0;
-  color: #20294b;
+  color: #312e81;
   font-family: var(--font-body), Arial, sans-serif;
   font-size: clamp(1.5rem, 4vw, 2rem);
   font-weight: 800;
   letter-spacing: -0.07em;
   line-height: 0.95;
+}
+
+.fee-invoice-eyebrow {
+  margin: 0 0 4px;
+  color: #6d28d9;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
 }
 
 .fee-receipt-page {
@@ -1893,14 +1902,14 @@ h6 {
   display: grid;
   gap: 5px;
   min-width: 10rem;
-  border-left: 3px solid #d64545;
+  border-left: 3px solid #7c3aed;
   padding: 5px 0 5px 14px;
 }
 
 .fee-invoice-number-block span,
 .fee-invoice-parties h3,
 .fee-invoice-footer h3 {
-  color: #d64545;
+  color: #6d28d9;
   font-family: var(--font-body), Arial, sans-serif;
   font-size: 0.8rem;
   font-weight: 800;
@@ -1945,8 +1954,8 @@ h6 {
 
 .fee-invoice-divider {
   overflow: hidden;
-  border-bottom: 1px solid #d64545;
-  color: #20294b;
+  border-bottom: 1px solid #c4b5fd;
+  color: #312e81;
   font-size: 0.82rem;
   letter-spacing: 0.12em;
   line-height: 1.2;
@@ -1954,8 +1963,9 @@ h6 {
 }
 
 .fee-invoice-items thead {
-  border-bottom: 2px solid #d64545;
-  color: #20294b;
+  border-bottom: 2px solid #7c3aed;
+  background: #f5f3ff;
+  color: #312e81;
   font-family: var(--font-body), Arial, sans-serif;
   font-size: 0.8rem;
   font-weight: 800;
@@ -1972,14 +1982,14 @@ h6 {
 }
 
 .fee-invoice-totals strong {
-  color: #20294b;
+  color: #312e81;
 }
 
 .fee-invoice-total-label,
 .fee-invoice-total-amount {
   border-top: 1px solid #dbe0e9;
   padding-top: 8px;
-  color: #20294b !important;
+  color: #312e81 !important;
   font-size: 1.05rem;
   font-weight: 800;
   text-transform: uppercase;
@@ -2962,7 +2972,7 @@ h6 {
     position: relative !important;
     inset: auto !important;
     width: 100% !important;
-    max-width: 148mm !important;
+    max-width: 186mm !important;
     margin: 0 auto !important;
     padding: 5mm !important;
     color: #172033;
@@ -3061,23 +3071,21 @@ h6 {
   }
 
   .fee-statement-items th:nth-child(1),
-  .fee-statement-items td:nth-child(1) { width: 5%; }
+  .fee-statement-items td:nth-child(1) { width: 14%; }
   .fee-statement-items th:nth-child(2),
-  .fee-statement-items td:nth-child(2) { width: 12%; }
+  .fee-statement-items td:nth-child(2) { width: 19%; }
   .fee-statement-items th:nth-child(3),
-  .fee-statement-items td:nth-child(3) { width: 20%; }
+  .fee-statement-items td:nth-child(3) { width: 18%; }
   .fee-statement-items th:nth-child(4),
-  .fee-statement-items td:nth-child(4) { width: 17%; }
+  .fee-statement-items td:nth-child(4),
   .fee-statement-items th:nth-child(5),
   .fee-statement-items td:nth-child(5),
   .fee-statement-items th:nth-child(6),
   .fee-statement-items td:nth-child(6),
   .fee-statement-items th:nth-child(7),
-  .fee-statement-items td:nth-child(7),
+  .fee-statement-items td:nth-child(7) { width: 10%; }
   .fee-statement-items th:nth-child(8),
-  .fee-statement-items td:nth-child(8) { width: 10%; }
-  .fee-statement-items th:nth-child(9),
-  .fee-statement-items td:nth-child(9) { width: 6%; }
+  .fee-statement-items td:nth-child(8) { width: 9%; }
 
   .fee-statement-totals {
     break-inside: avoid;
@@ -3245,7 +3253,7 @@ h6 {
   }
 
   body.print-target-active [data-print-target].fee-invoice-page {
-    max-width: 148mm !important;
+    max-width: 186mm !important;
     margin-right: auto !important;
     margin-left: auto !important;
   }
@@ -3298,8 +3306,8 @@ h6 {
     box-sizing: border-box !important;
     margin: 0 auto !important;
     width: 100% !important;
-    max-width: 148mm !important;
-    border: 1px solid #d8deea;
+    max-width: 186mm !important;
+    border: 1px solid #ddd6fe;
     border-radius: 1mm;
     padding: 3mm !important;
     box-shadow: none !important;
@@ -3322,19 +3330,21 @@ h6 {
 
   .fee-invoice-title-row {
     display: grid !important;
-    grid-template-columns: minmax(0, 1fr) auto auto !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
     align-items: center !important;
     gap: 2.5mm !important;
     break-inside: avoid;
   }
 
-  .fee-invoice-title-row > div:first-child > p {
-    display: none !important;
+  .fee-invoice-eyebrow {
+    margin-bottom: 0.7mm !important;
+    font-size: 6pt !important;
+    letter-spacing: 0.12em !important;
   }
 
   .fee-invoice-number-block {
     min-width: 31mm !important;
-    border-left-width: 0.6mm !important;
+    border-left: 0.6mm solid #7c3aed !important;
     padding: 1mm 0 1mm 2mm !important;
   }
 
@@ -3389,6 +3399,24 @@ h6 {
 
   .fee-invoice-items thead {
     display: table-header-group;
+    background: #f5f3ff !important;
+    border-bottom-color: #7c3aed !important;
+    color: #312e81 !important;
+    print-color-adjust: exact;
+  }
+
+  .fee-invoice-due {
+    border-color: #ddd6fe !important;
+    border-radius: 1mm !important;
+    background: #f5f3ff !important;
+    padding: 2.5mm !important;
+    print-color-adjust: exact;
+    break-inside: avoid;
+  }
+
+  .fee-invoice-due p:nth-child(2) {
+    font-size: 16pt !important;
+    line-height: 1.1 !important;
   }
 
   .fee-invoice-totals {

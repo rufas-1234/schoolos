@@ -330,6 +330,7 @@ export default async function FeeInvoicePrintPage({
             <SchoolPrintLetterhead schoolName={school.name} logoUrl={school.logoUrl} address={school.address} phone={school.phone} email={school.email} />
             <header className="fee-invoice-title-row flex flex-wrap items-start justify-between gap-5" data-print-qr-header>
               <div>
+                <p className="fee-invoice-eyebrow">Official fee invoice</p>
                 <h2 className="fee-invoice-title">INVOICE</h2>
               </div>
               <div className="fee-invoice-number-block">
@@ -361,7 +362,17 @@ export default async function FeeInvoicePrintPage({
               <div><dt>Due date</dt><dd>{invoice.dueDate}</dd></div>
             </dl>
 
-            <div className="fee-invoice-divider" aria-hidden="true">★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★</div>
+            <section className="fee-invoice-due flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-violet-100 bg-violet-50 p-5">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wide text-violet-800">Balance due</p>
+                <p className="mt-1 text-3xl font-bold tracking-tight text-slate-900">{invoice.currency} {money(balance)}</p>
+              </div>
+              <span className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${status === "paid" ? "bg-emerald-100 text-emerald-800" : status === "partial" ? "bg-amber-100 text-amber-800" : "bg-violet-100 text-violet-900"}`}>
+                {status}
+              </span>
+            </section>
+
+            <div className="fee-invoice-divider" aria-hidden="true" />
 
             <table data-print-no-numbers className="fee-invoice-items w-full border-collapse text-left text-sm">
               <thead>

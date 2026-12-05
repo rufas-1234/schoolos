@@ -216,7 +216,7 @@ export default async function StudentFeeStatementPage({
 
           <div className="overflow-x-auto">
             <table className="fee-invoice-items fee-statement-items w-full min-w-[800px] border-collapse text-left text-sm">
-              <thead><tr><th>Invoice / due</th><th>Academic period</th><th>Fee</th><th className="text-right">Amount</th><th className="text-right">Discount</th><th className="text-right">Paid</th><th className="text-right">Balance</th><th>Status</th></tr></thead>
+              <thead><tr><th>Inv. / Due</th><th>Acad. Period</th><th>Fee</th><th className="text-right">Amt.</th><th className="text-right">Disc.</th><th className="text-right">Paid</th><th className="text-right">Bal.</th><th>Status</th></tr></thead>
               <tbody>{statementLines.map((line) => (
                 <tr key={line.id}>
                   <td><span className="font-semibold">{line.invoiceNumber}</span><span className="block text-xs text-slate-500">Due {line.dueDate}</span></td>
