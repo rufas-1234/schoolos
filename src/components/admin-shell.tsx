@@ -491,6 +491,7 @@ export function AdminShell({
   const [open, setOpen] = useState(false);
   const [desktopSidebarExpanded, setDesktopSidebarExpanded] = useState(true);
   const [desktopRightSidebarExpanded, setDesktopRightSidebarExpanded] = useState(false);
+  const anyDesktopSidebarExpanded = desktopSidebarExpanded || desktopRightSidebarExpanded;
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [signOutError, setSignOutError] = useState("");
@@ -785,18 +786,19 @@ export function AdminShell({
       {desktop && (
         <button
           type="button"
-          aria-label={desktopSidebarExpanded ? "Collapse left sidebar" : "Expand left sidebar"}
-          aria-controls="admin-left-sidebar"
-          aria-expanded={desktopSidebarExpanded}
+          aria-label={anyDesktopSidebarExpanded ? "Collapse sidebars" : "Expand sidebars"}
+          aria-controls="admin-left-sidebar admin-workspace-sidebar"
+          aria-expanded={anyDesktopSidebarExpanded}
           onClick={() => {
-            const nextExpanded = !desktopSidebarExpanded;
+            const nextExpanded = !anyDesktopSidebarExpanded;
             if (!nextExpanded && focusedModule) showAllModules();
             window.localStorage.setItem("schoolos-admin-sidebar", nextExpanded ? "expanded" : "collapsed");
             setDesktopSidebarExpanded(nextExpanded);
+            setDesktopRightSidebarExpanded(nextExpanded);
           }}
           className="mb-3 flex h-9 w-9 items-center justify-center rounded-md text-slate-500 transition hover:bg-slate-100"
         >
-          {desktopSidebarExpanded ? <ChevronLeft size={17} /> : <ChevronRight size={17} />}
+          {anyDesktopSidebarExpanded ? <ChevronLeft size={17} aria-hidden="true" /> : <ChevronRight size={17} aria-hidden="true" />}
         </button>
       )}
 
@@ -1040,7 +1042,7 @@ export function AdminShell({
       <div className={cn(
         "admin-shell-content transition-[padding] duration-200 ease-out motion-reduce:transition-none",
         desktopSidebarExpanded ? "lg:pl-[260px]" : "lg:pl-[68px]",
-        desktopRightSidebarExpanded ? "2xl:pr-[260px]" : "2xl:pr-[68px]",
+        desktopRightSidebarExpanded ? "2xl:pr-[260px]" : "2xl:pr-0",
       )}>
         <header className="admin-shell-topbar print:hidden sticky top-0 z-20 flex h-auto min-h-16 flex-wrap items-center justify-between gap-y-2 border-b border-slate-200 bg-white px-3 py-2 text-slate-900 sm:px-5 md:h-[76px] md:flex-nowrap md:gap-y-0 md:py-0 md:px-8">
           <div className="flex min-w-0 items-center gap-3">
@@ -1286,26 +1288,15 @@ export function AdminShell({
         id="admin-workspace-sidebar"
         className={cn(
           "print:hidden fixed inset-y-0 right-0 z-10 hidden overflow-hidden transition-[width] duration-200 ease-out motion-reduce:transition-none 2xl:block",
-          desktopRightSidebarExpanded ? "w-[260px]" : "w-[68px]",
+          desktopRightSidebarExpanded ? "w-[260px]" : "w-0",
         )}
       >
-      {desktopRightSidebarExpanded ? <aside className="admin-shell-right-sidebar print:hidden flex h-full w-[260px] flex-col border-l border-slate-200 bg-white px-4 pb-5 pt-[calc(76px+1.25rem)]">
+      {desktopRightSidebarExpanded && <aside className="admin-shell-right-sidebar print:hidden flex h-full w-[260px] flex-col border-l border-slate-200 bg-white px-4 pb-5 pt-[calc(76px+1.25rem)]">
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
             <h2 className="text-sm font-semibold text-slate-900">{focusedModule ? `${focusedModule.label} pages` : "Workspace pages"}</h2>
             <p className="mt-1 text-xs text-slate-500">{focusedModule ? "Pages in this module" : "Search all available sections"}</p>
           </div>
-          <button
-            type="button"
-            title="Collapse right sidebar"
-            aria-label="Collapse right sidebar"
-            aria-controls="admin-workspace-sidebar"
-            aria-expanded={desktopRightSidebarExpanded}
-            onClick={() => setDesktopRightSidebarExpanded(false)}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100"
-          >
-            <ChevronRight size={17} />
-          </button>
         </div>
         <label className="relative mb-4 block">
           <span className="sr-only">Search quick links</span>
@@ -1375,18 +1366,6 @@ export function AdminShell({
             <p className="px-2 py-3 text-xs text-slate-500">No matching links.</p>
           )}
         </nav>
-      </aside> : <aside className="admin-shell-right-sidebar print:hidden flex h-full w-[68px] flex-col items-center border-l border-slate-200 bg-white pt-[calc(76px+1.25rem)]">
-        <button
-          type="button"
-          title="Expand right sidebar"
-          aria-label="Expand right sidebar"
-          aria-controls="admin-workspace-sidebar"
-          aria-expanded={desktopRightSidebarExpanded}
-          onClick={() => setDesktopRightSidebarExpanded(true)}
-          className="flex h-9 w-9 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100"
-        >
-          <ChevronLeft size={18} />
-        </button>
       </aside>}
       </div>
     </div>

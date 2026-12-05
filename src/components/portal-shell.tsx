@@ -87,6 +87,7 @@ export function PortalShell({
   const [activeAnchor, setActiveAnchor] = useState("");
   const [primarySidebarExpanded, setPrimarySidebarExpanded] = useState(true);
   const [secondarySidebarExpanded, setSecondarySidebarExpanded] = useState(false);
+  const anySidebarExpanded = primarySidebarExpanded || secondarySidebarExpanded;
   const [secondarySearch, setSecondarySearch] = useState("");
   const [expandedNavigationGroups, setExpandedNavigationGroups] = useState<Record<string, boolean>>({});
   const logo = schoolLogoSource(schoolLogoUrl);
@@ -294,16 +295,17 @@ export function PortalShell({
         {systemWorkspace && (
           <button
             type="button"
-            aria-label={primarySidebarExpanded ? "Collapse left sidebar" : "Expand left sidebar"}
-            aria-controls="portal-primary-navigation"
-            aria-expanded={primarySidebarExpanded}
+            aria-label={anySidebarExpanded ? "Collapse sidebars" : "Expand sidebars"}
+            aria-controls="portal-primary-navigation portal-secondary-sidebar"
+            aria-expanded={anySidebarExpanded}
             onClick={() => {
-              const next = !primarySidebarExpanded;
+              const next = !anySidebarExpanded;
               setPrimarySidebarExpanded(next);
+              setSecondarySidebarExpanded(next);
             }}
             className="mb-3 flex h-9 w-9 items-center justify-center rounded-md text-slate-600 transition hover:bg-slate-100"
           >
-            {primarySidebarExpanded ? <ChevronLeft size={17} aria-hidden="true" /> : <ChevronRight size={17} aria-hidden="true" />}
+            {anySidebarExpanded ? <ChevronLeft size={17} aria-hidden="true" /> : <ChevronRight size={17} aria-hidden="true" />}
           </button>
         )}
         {(!systemWorkspace || primarySidebarExpanded) && (
@@ -344,7 +346,7 @@ export function PortalShell({
         "portal-shell-content min-w-0",
         systemWorkspace && cn(
           primarySidebarExpanded ? "lg:pl-[260px]" : "lg:pl-[68px]",
-          secondarySidebarExpanded ? "2xl:pr-[260px]" : "2xl:pr-[68px]",
+          secondarySidebarExpanded ? "2xl:pr-[260px]" : "2xl:pr-0",
           "pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-0 print:pl-0 print:pr-0 print:pb-0",
         ),
       )}>
@@ -554,7 +556,7 @@ export function PortalShell({
           id="portal-secondary-sidebar"
           className={cn(
             "portal-secondary-sidebar print:hidden fixed inset-y-0 right-0 z-20 hidden overflow-hidden border-l border-slate-200 bg-white transition-[width] duration-200 motion-reduce:transition-none 2xl:block",
-            secondarySidebarExpanded ? "w-[260px]" : "w-[68px]",
+            secondarySidebarExpanded ? "w-[260px]" : "w-0",
           )}
         >
           {secondarySidebarExpanded ? (
@@ -566,17 +568,6 @@ export function PortalShell({
                   </h2>
                   <p className="mt-1 text-xs text-slate-500">Your available portal sections</p>
                 </div>
-                <button
-                  type="button"
-                  title="Collapse right sidebar"
-                  aria-label="Collapse right sidebar"
-                  aria-controls="portal-secondary-sidebar"
-                  aria-expanded={secondarySidebarExpanded}
-                  onClick={() => setSecondarySidebarExpanded(false)}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100"
-                >
-                  <ChevronRight size={17} />
-                </button>
               </div>
               <label className="relative mb-4 block">
                 <span className="sr-only">Search workspace pages</span>
@@ -634,21 +625,7 @@ export function PortalShell({
                 {!filteredSecondaryNavigation.length && <p className="px-2 py-3 text-xs text-slate-500">No matching pages.</p>}
               </nav>
             </div>
-          ) : (
-            <div className="flex h-full justify-center pt-6">
-              <button
-                type="button"
-                title="Expand right sidebar"
-                aria-label="Expand right sidebar"
-                aria-controls="portal-secondary-sidebar"
-                aria-expanded={secondarySidebarExpanded}
-                onClick={() => setSecondarySidebarExpanded(true)}
-                className="flex h-9 w-9 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100"
-              >
-                <ChevronLeft size={18} />
-              </button>
-            </div>
-          )}
+          ) : null}
         </aside>
       )}
       {systemWorkspace && mobileNavigation && (

@@ -35,6 +35,7 @@ export function PlatformShell({
   const [rightExpanded, setRightExpanded] = useState(false);
   const [leftQuery, setLeftQuery] = useState("");
   const [rightQuery, setRightQuery] = useState("");
+  const anySidebarExpanded = leftExpanded || rightExpanded;
   const leftSearchRef = useRef<HTMLInputElement>(null);
   const globalSearchRef = useRef<HTMLInputElement>(null);
 
@@ -103,12 +104,14 @@ export function PlatformShell({
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f38020] text-white shadow-sm"><School size={23}/></span>
             <span className={cn("min-w-0", !leftExpanded && "hidden")}><span className="block truncate text-sm font-semibold text-slate-900">SchoolOS</span><span className="mt-0.5 block text-xs text-slate-500">Platform administration</span></span>
           </Link>
-          <button type="button" aria-label={leftExpanded ? "Collapse left sidebar" : "Expand left sidebar"} aria-controls="platform-left-sidebar" aria-expanded={leftExpanded} onClick={() => setLeftExpanded((expanded) => {
-            const next = !expanded;
+          <button type="button" aria-label={anySidebarExpanded ? "Collapse sidebars" : "Expand sidebars"} aria-controls="platform-left-sidebar platform-right-sidebar" aria-expanded={anySidebarExpanded} onClick={() => {
+            const next = !anySidebarExpanded;
+            setLeftExpanded(next);
+            setRightExpanded(next);
             window.localStorage.setItem("schoolos-platform-left-sidebar", next ? "expanded" : "collapsed");
-            return next;
-          })} className="mb-3 flex h-9 w-9 items-center justify-center rounded-md text-slate-500 transition hover:bg-slate-100">
-            {leftExpanded ? <ChevronLeft size={17} aria-hidden="true" /> : <ChevronRight size={17} aria-hidden="true" />}
+            window.localStorage.setItem("schoolos-platform-right-sidebar", next ? "expanded" : "collapsed");
+          }} className="mb-3 flex h-9 w-9 items-center justify-center rounded-md text-slate-500 transition hover:bg-slate-100">
+            {anySidebarExpanded ? <ChevronLeft size={17} aria-hidden="true" /> : <ChevronRight size={17} aria-hidden="true" />}
           </button>
           {leftExpanded ? <label className="relative mb-3 block">
             <span className="sr-only">Search platform navigation</span><Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
@@ -116,7 +119,9 @@ export function PlatformShell({
             <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">Ctrl K</kbd>
           </label> : <button type="button" title="Search platform pages" aria-label="Expand navigation and search" onClick={() => {
             setLeftExpanded(true);
+            setRightExpanded(true);
             window.localStorage.setItem("schoolos-platform-left-sidebar", "expanded");
+            window.localStorage.setItem("schoolos-platform-right-sidebar", "expanded");
             window.setTimeout(() => leftSearchRef.current?.focus(), 40);
           }} className="mb-3 flex h-9 w-9 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100"><Search size={17}/></button>}
           {navigation(!leftExpanded)}
@@ -137,7 +142,7 @@ export function PlatformShell({
         </aside>
       </div>}
 
-      <div className={cn("min-h-screen transition-[padding] duration-200 ease-out motion-reduce:transition-none", leftExpanded ? "lg:pl-[260px]" : "lg:pl-[68px]", rightExpanded ? "2xl:pr-[260px]" : "2xl:pr-[68px]")}>
+      <div className={cn("min-h-screen transition-[padding] duration-200 ease-out motion-reduce:transition-none", leftExpanded ? "lg:pl-[260px]" : "lg:pl-[68px]", rightExpanded ? "2xl:pr-[260px]" : "2xl:pr-0")}>
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-3 text-slate-900 shadow-sm sm:px-5 md:h-[76px] md:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <button type="button" onClick={() => setMobileOpen(true)} aria-label="Open navigation" aria-expanded={mobileOpen} className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 lg:hidden"><Menu size={20}/></button>
@@ -151,25 +156,16 @@ export function PlatformShell({
         <main className="min-h-[calc(100vh-4rem)] md:min-h-[calc(100vh-76px)]">{children}</main>
       </div>
 
-      <div id="platform-right-sidebar" className={cn("print:hidden fixed inset-y-0 right-0 z-10 hidden overflow-hidden border-l border-slate-200 bg-white transition-[width] duration-200 ease-out motion-reduce:transition-none 2xl:block", rightExpanded ? "w-[260px]" : "w-[68px]")}>
+      <div id="platform-right-sidebar" className={cn("print:hidden fixed inset-y-0 right-0 z-10 hidden overflow-hidden border-l border-slate-200 bg-white transition-[width] duration-200 ease-out motion-reduce:transition-none 2xl:block", rightExpanded ? "w-[260px]" : "w-0")}>
         {rightExpanded ? <aside className="flex h-full w-[260px] flex-col px-4 pb-5 pt-[calc(76px+1.25rem)]">
-          <div className="mb-4 flex items-start justify-between gap-3"><div><h2 className="text-sm font-semibold text-slate-900">Platform pages</h2><p className="mt-1 text-xs text-slate-500">Search quick links</p></div><button type="button" title="Collapse right sidebar" aria-label="Collapse right sidebar" aria-controls="platform-right-sidebar" aria-expanded="true" onClick={() => {
-            setRightExpanded(false);
-            window.localStorage.setItem("schoolos-platform-right-sidebar", "collapsed");
-          }} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100"><ChevronRight size={17}/></button></div>
+          <div className="mb-4"><h2 className="text-sm font-semibold text-slate-900">Platform pages</h2><p className="mt-1 text-xs text-slate-500">Search quick links</p></div>
           <label className="relative mb-4 block"><span className="sr-only">Search platform quick links</span><Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input type="search" value={rightQuery} onChange={(event) => setRightQuery(event.target.value)} placeholder="Search pages..." className="h-9 w-full rounded-md border border-slate-300 bg-white pl-9 pr-3 text-[13px] text-slate-800 outline-none placeholder:text-slate-500 focus:border-slate-400 focus:ring-2 focus:ring-slate-100"/></label>
           <nav aria-label="Platform quick links" className="admin-sidebar-nav min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pr-1">{groups.map((group) => {
             const items = rightLinks.filter((item) => item.group === group);
             if (!items.length) return null;
             return <section key={group}><p className="mb-1 px-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">{group}</p><div className="space-y-1">{items.map(({ href, label, icon: Icon }) => <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined} className={cn("flex items-center gap-2 rounded-md px-2 py-2 text-sm font-medium", pathname === href ? "bg-violet-50 text-violet-800" : "text-slate-700 hover:bg-slate-100 hover:text-slate-950")}><Icon size={15}/><span className="truncate">{label}</span></Link>)}</div></section>;
           })}{!rightLinks.length && <p className="px-2 py-3 text-xs text-slate-500">No matching links.</p>}</nav>
-        </aside> : <aside className="flex h-full w-[68px] flex-col items-center border-l border-slate-200 bg-white pt-[calc(76px+1.25rem)]">
-          <button type="button" title="Expand right sidebar" aria-label="Expand right sidebar" aria-controls="platform-right-sidebar" aria-expanded="false" onClick={() => {
-            setRightExpanded(true);
-            window.localStorage.setItem("schoolos-platform-right-sidebar", "expanded");
-          }} className="mb-3 flex h-9 w-9 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100"><ChevronLeft size={17}/></button>
-          <div className="flex flex-1 flex-col items-center gap-1">{links.map(({ href, label, icon: Icon }) => <Link key={href} href={href} title={label} aria-label={label} aria-current={pathname === href ? "page" : undefined} className={cn("flex h-9 w-9 items-center justify-center rounded-md", pathname === href ? "bg-violet-50 text-violet-800" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900")}><Icon size={16}/></Link>)}</div>
-        </aside>}
+        </aside> : null}
       </div>
     </div>
   );
