@@ -241,41 +241,34 @@ export function StaffForm({
                 Changing this email also updates the linked staff login. Password resets use a one-time setup link; no password is shown to staff.
               </p>
             )}
-            {!record ? (
-              <div className="sm:col-span-2 rounded-xl border border-violet-100 bg-violet-50/70 p-4 text-sm text-slate-700">
-                <p className="font-semibold text-slate-900">A staff login is created automatically</p>
-                <p className="mt-1 leading-6">
-                  Username: staff number (generated if blank). Temporary password: Staff@staff-number. It is shown after saving and must be changed at first sign-in.
-                </p>
-              </div>
-            ) : (
-            <div className="sm:col-span-2 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <label className="flex items-start gap-3 text-sm font-medium text-slate-800">
-                <input
-                  type="checkbox"
-                  checked={loginAccessEnabled}
-                  onChange={(event) => setLoginAccessEnabled(event.currentTarget.checked)}
-                  className="mt-1 accent-violet-700"
-                />
-                <span>
-                  Enable login access for this staff member
-                  <span className="mt-1 block text-xs font-normal leading-5 text-slate-500">
-                    Login access can be disabled or re-enabled here. Staff sign in with their staff number or linked email.
-                  </span>
-                </span>
-              </label>
-              {loginAccessEnabled && (
-                <label className="flex items-start gap-2 text-sm text-slate-700">
-                  <input type="checkbox" name="issuePasswordSetup" value="true" className="mt-1 accent-violet-700" />
+            {record && (
+              <div className="sm:col-span-2 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <label className="flex items-start gap-3 text-sm font-medium text-slate-800">
+                  <input
+                    type="checkbox"
+                    checked={loginAccessEnabled}
+                    onChange={(event) => setLoginAccessEnabled(event.currentTarget.checked)}
+                    className="mt-1 accent-violet-700"
+                  />
                   <span>
-                    Issue a new one-time password setup link
-                    <span className="mt-1 block text-xs leading-5 text-slate-500">
-                      Sign-in will be disabled until the staff member sets a password. Existing sessions are revoked.
+                    Enable login access for this staff member
+                    <span className="mt-1 block text-xs font-normal leading-5 text-slate-500">
+                      Login access can be disabled or re-enabled here. Staff sign in with their staff number or linked email.
                     </span>
                   </span>
                 </label>
-              )}
-            </div>
+                {loginAccessEnabled && (
+                  <label className="flex items-start gap-2 text-sm text-slate-700">
+                    <input type="checkbox" name="issuePasswordSetup" value="true" className="mt-1 accent-violet-700" />
+                    <span>
+                      Issue a new one-time password setup link
+                      <span className="mt-1 block text-xs leading-5 text-slate-500">
+                        Sign-in will be disabled until the staff member sets a password. Existing sessions are revoked.
+                      </span>
+                    </span>
+                  </label>
+                )}
+              </div>
             )}
             <Field label="Gender">
               <select name="gender" defaultValue={record?.gender ?? ""} className={inputClass}>

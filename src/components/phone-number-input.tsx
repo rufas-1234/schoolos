@@ -75,14 +75,16 @@ export function PhoneNumberInput({
         required={required}
         value={value}
         onChange={(event) => setValue(event.target.value)}
-        aria-describedby={hintId}
+        aria-describedby={hasValue ? hintId : undefined}
         placeholder="Phone number"
         className={className}
       />
       </div>
-      <span id={hintId} aria-live="polite" className={`block text-xs ${hasValue && !possible ? "text-rose-700" : "text-slate-500"}`}>
-        {getPhoneNumberHint(value, country)}
-      </span>
+      {hasValue && (
+        <span id={hintId} aria-live="polite" className={`block text-xs ${!possible ? "text-rose-700" : "text-slate-500"}`}>
+          {getPhoneNumberHint(value, country)}
+        </span>
+      )}
     </>
   );
 }

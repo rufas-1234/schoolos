@@ -27,7 +27,7 @@ export const requiredPhoneField = z.string().trim().max(40)
 
 export function getPhoneNumberHint(value: string, country: CountryCode = defaultPhoneCountry): string {
   const trimmed = value.trim();
-  if (!trimmed) return "Choose a country, then enter the number without its country code.";
+  if (!trimmed) return "";
   try {
     const phone = parsePhoneNumber(trimmed, country);
     if (!phone.isPossible()) return "This number is too short or too long for that country code.";
