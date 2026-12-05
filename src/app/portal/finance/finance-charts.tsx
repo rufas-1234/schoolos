@@ -64,17 +64,19 @@ export function FinanceTrendChart({
   currency,
   points,
   feesOnly = false,
+  plain = false,
 }: {
   currency: string;
   points: TrendData[];
   feesOnly?: boolean;
+  plain?: boolean;
 }) {
   const formatMoney = currencyFormatter(currency);
   const formatAxisMoney = currencyFormatter(currency, true);
 
   return (
     <section
-      className="min-w-0 rounded-[24px] border border-slate-100 bg-white p-4 sm:p-5"
+      className={`min-w-0 bg-white p-4 sm:p-5 ${plain ? "rounded-2xl" : "rounded-[24px] border border-slate-100"}`}
       aria-label={`${currency} six-month trend`}
     >
       <div>
@@ -168,9 +170,11 @@ export function FinanceTrendChart({
 export function FinanceMixChart({
   currency,
   values,
+  plain = false,
 }: {
   currency: string;
   values: Array<{ key: FinanceMixKey; amount: number }>;
+  plain?: boolean;
 }) {
   const data = values
     .filter((item) => item.amount > 0)
@@ -182,7 +186,7 @@ export function FinanceMixChart({
 
   return (
     <section
-      className="min-w-0 rounded-[24px] border border-slate-100 bg-white p-4 sm:p-5"
+      className={`min-w-0 bg-white p-4 sm:p-5 ${plain ? "rounded-2xl" : "rounded-[24px] border border-slate-100"}`}
       aria-label={`${currency} monthly finance composition`}
     >
       <div>

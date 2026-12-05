@@ -105,6 +105,7 @@ export async function FinanceOverviewPage({
   const canManageFees = permissions.has("fees.manage") || permissions.has("payments.record");
   const canManageAccounts = mode === "finance" && permissions.has("accounts.manage");
   const canManageInventory = mode === "finance" && permissions.has("inventory.manage");
+  const usePlainSurfaces = mode === "finance";
   const canSelectAcademicYear = context.grantedPermissions.some((permission) => [
     "academics.manage",
     "school.settings.manage",
@@ -538,7 +539,7 @@ export async function FinanceOverviewPage({
       selectedAcademicYearId={academicYearSelection?.selectedYear?.id ?? null}
     >
       <main className="print-report-page min-w-0 space-y-5 bg-[#f5f6f8] p-4 sm:p-6 lg:p-8">
-        <header className="print:hidden flex flex-col gap-4 rounded-[28px] border border-slate-100 bg-white p-5 shadow-sm sm:flex-row sm:items-end sm:justify-between sm:p-7">
+        <header className={`print:hidden flex flex-col gap-4 bg-white p-5 sm:flex-row sm:items-end sm:justify-between sm:p-7 ${usePlainSurfaces ? "rounded-2xl" : "rounded-[28px] border border-slate-100 shadow-sm"}`}>
           <div className="min-w-0">
             <p className="text-sm font-semibold text-violet-700">{mode === "fees" ? "Finance · Fees" : "School operations"}</p>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">{mode === "fees" ? "Fees overview" : "Finance overview"}</h1>
@@ -593,7 +594,7 @@ export async function FinanceOverviewPage({
         />
 
         <section id="finance-overview-report" className="print-report-content space-y-5 print:space-y-4">
-          <header className="print-report-heading rounded-[26px] border border-slate-100 bg-white p-5 shadow-sm sm:p-6 print:rounded-none print:border-0 print:p-0 print:shadow-none">
+          <header className={`print-report-heading bg-white p-5 sm:p-6 print:rounded-none print:border-0 print:p-0 print:shadow-none ${usePlainSurfaces ? "rounded-2xl" : "rounded-[26px] border border-slate-100 shadow-sm"}`}>
             <p className="print-report-kicker text-xs font-semibold uppercase tracking-[0.16em] text-violet-700">{mode === "fees" ? "Fees" : "Finance"} · {context.schoolName}</p>
             <h2>{mode === "fees" ? "Fees dashboard" : "Finance dashboard"}</h2>
             <p>Month to date: {monthStart} through {today} · six-month trend · amounts shown by currency</p>
@@ -603,30 +604,31 @@ export async function FinanceOverviewPage({
             <section
               key={summary.code}
               aria-label={`${summary.name} monthly finance summary`}
-              className="space-y-4 rounded-[28px] border border-slate-100 bg-white p-4 shadow-sm sm:space-y-5 sm:p-6"
+              className={usePlainSurfaces ? "space-y-4 sm:space-y-5" : "space-y-4 rounded-[28px] border border-slate-100 bg-white p-4 shadow-sm sm:space-y-5 sm:p-6"}
             >
               <h3 className="text-sm font-bold uppercase tracking-wide text-slate-700">
                 {summary.code} · {summary.name}
               </h3>
               <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {canManageFees && <>
-                  <SummaryCard href={`/admin/fees/reports?from=${monthStart}&to=${today}`} label="Net fee collections · month to date" value={currencyAmount(summary.netFees, summary.code)} icon={<CreditCard size={19} />} />
-                  <SummaryCard href="/admin/fees/collection?status=outstanding" label={`Outstanding fees · ${summary.outstandingCount} invoices`} value={currencyAmount(summary.outstandingBalance, summary.code)} icon={<CircleAlert size={19} />} alert={summary.outstandingBalance > BigInt(0)} />
-                  <SummaryCard href="/admin/fees/collection?status=outstanding&overdue=true" label={`Overdue fees · ${summary.overdueCount} invoices`} value={currencyAmount(summary.overdueBalance, summary.code)} icon={<CircleAlert size={19} />} alert={summary.overdueBalance > BigInt(0)} />
+                  <SummaryCard plain={usePlainSurfaces} href={`/admin/fees/reports?from=${monthStart}&to=${today}`} label="Net fee collections · month to date" value={currencyAmount(summary.netFees, summary.code)} icon={<CreditCard size={19} />} />
+                  <SummaryCard plain={usePlainSurfaces} href="/admin/fees/collection?status=outstanding" label={`Outstanding fees · ${summary.outstandingCount} invoices`} value={currencyAmount(summary.outstandingBalance, summary.code)} icon={<CircleAlert size={19} />} alert={summary.outstandingBalance > BigInt(0)} />
+                  <SummaryCard plain={usePlainSurfaces} href="/admin/fees/collection?status=outstanding&overdue=true" label={`Overdue fees · ${summary.overdueCount} invoices`} value={currencyAmount(summary.overdueBalance, summary.code)} icon={<CircleAlert size={19} />} alert={summary.overdueBalance > BigInt(0)} />
                 </>}
                 {canManageAccounts && <>
-                  {canManageFees && <SummaryCard href={`/admin/accounts?section=profit&from=${monthStart}&to=${today}`} label="Total operating income · month to date" value={currencyAmount(summary.totalIncome, summary.code)} icon={<Banknote size={19} />} />}
-                  <SummaryCard href="/admin/accounts?section=income" label="Other approved income · month to date" value={currencyAmount(summary.otherIncome, summary.code)} icon={<Banknote size={19} />} />
-                  <SummaryCard href="/admin/accounts?section=expenses" label="Approved expenses · month to date" value={currencyAmount(summary.expenses, summary.code)} icon={<ReceiptText size={19} />} />
-                  {canManageFees && <SummaryCard href={`/admin/accounts?section=profit&from=${monthStart}&to=${today}`} label="Operating surplus / (deficit) · month to date" value={currencyAmount(summary.netSurplus, summary.code)} icon={<ChartNoAxesCombined size={19} />} alert={summary.netSurplus < BigInt(0)} />}
-                  <SummaryCard href="/admin/accounts?section=reports&status=pending" label={`Awaiting review · ${summary.pendingCount} transactions`} value={currencyAmount(summary.pendingAmount, summary.code)} icon={<CircleAlert size={19} />} alert={summary.pendingCount > 0} />
-                  <SummaryCard href="/admin/accounts?section=bank" label={`Cash & bank · ${summary.bankAccountCount} active accounts`} value={currencyAmount(summary.bankBalance, summary.code)} icon={<Landmark size={19} />} alert={summary.bankBalance < BigInt(0)} />
+                  {canManageFees && <SummaryCard plain={usePlainSurfaces} href={`/admin/accounts?section=profit&from=${monthStart}&to=${today}`} label="Total operating income · month to date" value={currencyAmount(summary.totalIncome, summary.code)} icon={<Banknote size={19} />} />}
+                  <SummaryCard plain={usePlainSurfaces} href="/admin/accounts?section=income" label="Other approved income · month to date" value={currencyAmount(summary.otherIncome, summary.code)} icon={<Banknote size={19} />} />
+                  <SummaryCard plain={usePlainSurfaces} href="/admin/accounts?section=expenses" label="Approved expenses · month to date" value={currencyAmount(summary.expenses, summary.code)} icon={<ReceiptText size={19} />} />
+                  {canManageFees && <SummaryCard plain={usePlainSurfaces} href={`/admin/accounts?section=profit&from=${monthStart}&to=${today}`} label="Operating surplus / (deficit) · month to date" value={currencyAmount(summary.netSurplus, summary.code)} icon={<ChartNoAxesCombined size={19} />} alert={summary.netSurplus < BigInt(0)} />}
+                  <SummaryCard plain={usePlainSurfaces} href="/admin/accounts?section=reports&status=pending" label={`Awaiting review · ${summary.pendingCount} transactions`} value={currencyAmount(summary.pendingAmount, summary.code)} icon={<CircleAlert size={19} />} alert={summary.pendingCount > 0} />
+                  <SummaryCard plain={usePlainSurfaces} href="/admin/accounts?section=bank" label={`Cash & bank · ${summary.bankAccountCount} active accounts`} value={currencyAmount(summary.bankBalance, summary.code)} icon={<Landmark size={19} />} alert={summary.bankBalance < BigInt(0)} />
                 </>}
               </div>
               {(canManageFees || canManageAccounts) && (
                 <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
                   <FinanceTrendChart
                     currency={summary.code}
+                    plain={usePlainSurfaces}
                     points={summary.trend.map((point) => ({
                       month: point.month,
                       feeCollections: Number(point.feeCollections) / 100,
@@ -637,6 +639,7 @@ export async function FinanceOverviewPage({
                   />
                   <FinanceMixChart
                     currency={summary.code}
+                    plain={usePlainSurfaces}
                     values={[
                       { key: "feeCollections", amount: Number(summary.netFees) / 100 },
                       { key: "otherIncome", amount: Number(summary.otherIncome) / 100 },
@@ -648,21 +651,21 @@ export async function FinanceOverviewPage({
             </section>
           ))}
 
-          {canManageInventory && <section aria-label="Inventory and asset snapshot" className="space-y-4 rounded-[28px] border border-slate-100 bg-white p-4 shadow-sm sm:p-6">
+          {canManageInventory && <section aria-label="Inventory and asset snapshot" className={usePlainSurfaces ? "space-y-4" : "space-y-4 rounded-[28px] border border-slate-100 bg-white p-4 shadow-sm sm:p-6"}>
             <div>
               <h3 className="text-sm font-bold uppercase tracking-wide text-slate-700">Inventory snapshot</h3>
               <p className="mt-1 text-xs text-slate-500">Active stock valued at average cost; assets shown at acquisition cost.</p>
             </div>
             <div className="grid min-w-0 grid-cols-2 gap-3 xl:grid-cols-4">
-              <SummaryCard href="/admin/inventory?view=register" label="Active stock items" value={String(activeStockCount)} icon={<PackageOpen size={19} />} />
-              <SummaryCard href="/admin/inventory?view=register" label="Stock value" value={currencyAmount(stockValue, currency)} icon={<PackageOpen size={19} />} />
-              <SummaryCard href="/admin/inventory?view=register" label="Items at or below reorder level" value={String(lowStockCount)} icon={<CircleAlert size={19} />} alert={lowStockCount > 0} />
-              <SummaryCard href="/admin/inventory?view=assets" label={`Active assets · ${activeAssetCount}`} value={currencyAmount(assetValue, currency)} icon={<Banknote size={19} />} />
+              <SummaryCard plain={usePlainSurfaces} href="/admin/inventory?view=register" label="Active stock items" value={String(activeStockCount)} icon={<PackageOpen size={19} />} />
+              <SummaryCard plain={usePlainSurfaces} href="/admin/inventory?view=register" label="Stock value" value={currencyAmount(stockValue, currency)} icon={<PackageOpen size={19} />} />
+              <SummaryCard plain={usePlainSurfaces} href="/admin/inventory?view=register" label="Items at or below reorder level" value={String(lowStockCount)} icon={<CircleAlert size={19} />} alert={lowStockCount > 0} />
+              <SummaryCard plain={usePlainSurfaces} href="/admin/inventory?view=assets" label={`Active assets · ${activeAssetCount}`} value={currencyAmount(assetValue, currency)} icon={<Banknote size={19} />} />
             </div>
           </section>}
 
           {canManageAccounts && bankAccounts.length > 0 && (
-            <section aria-label="Bank account balances" className="space-y-4 rounded-[28px] border border-slate-100 bg-white p-4 shadow-sm sm:p-6">
+            <section aria-label="Bank account balances" className={usePlainSurfaces ? "space-y-4" : "space-y-4 rounded-[28px] border border-slate-100 bg-white p-4 shadow-sm sm:p-6"}>
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-bold uppercase tracking-wide text-slate-700">Cash and bank position</h3>
@@ -671,7 +674,7 @@ export async function FinanceOverviewPage({
               </div>
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {bankAccounts.map((bank) => (
-                  <article key={bank.id} className="min-w-0 rounded-[22px] border border-slate-100 bg-white p-4">
+                  <article key={bank.id} className={`min-w-0 rounded-2xl p-4 ${usePlainSurfaces ? "bg-slate-50" : "border border-slate-100 bg-white"}`}>
                     <p className="break-words text-sm font-semibold text-slate-900">{bank.accountName}</p>
                     <p className="mt-1 break-words text-xs text-slate-500">
                       {bank.bankName}{bank.accountNumberLast4 ? ` ···· ${bank.accountNumberLast4}` : ""} · {bank.currency}
@@ -701,33 +704,34 @@ export async function FinanceOverviewPage({
 
         <section aria-label="Finance workspace shortcuts" className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {canManageFees && <>
-            <ShortcutCard href="/admin/fees/collection" title="Fee collection" description="Find student invoices, record payments, and review balances." />
-            <ShortcutCard href="/admin/fees/reports" title="Fee reports" description="Review fee collections, reversals, and outstanding balances." />
-            {permissions.has("fees.manage") && <ShortcutCard href="/admin/fees" title="Fee setup" description="Manage fee structures, discounts, and scholarships." />}
+            <ShortcutCard plain={usePlainSurfaces} href="/admin/fees/collection" title="Fee collection" description="Find student invoices, record payments, and review balances." />
+            <ShortcutCard plain={usePlainSurfaces} href="/admin/fees/reports" title="Fee reports" description="Review fee collections, reversals, and outstanding balances." />
+            {permissions.has("fees.manage") && <ShortcutCard plain={usePlainSurfaces} href="/admin/fees" title="Fee setup" description="Manage fee structures, discounts, and scholarships." />}
           </>}
           {canManageAccounts && <>
-            <ShortcutCard href="/admin/accounts?section=income" title="Income" description="Add income and review transaction status." />
-            <ShortcutCard href="/admin/accounts?section=profit" title="Profit & loss" description="Review income and expense totals for a selected period." />
-            <ShortcutCard href="/admin/accounts?section=expenses" title="Expenses" description="Add expenses and review approval status." />
-            <ShortcutCard href="/admin/accounts/budgets" title="Budgets" description="Set income and expense targets, approve budgets, and compare them with actuals." />
-            <ShortcutCard href="/admin/accounts?section=bank" title="Bank accounts" description="Review school cash and bank account balances." />
-            <ShortcutCard href="/admin/accounts?section=reports" title="Accounts reports" description="Filter, print, and export finance activity." />
+            <ShortcutCard plain={usePlainSurfaces} href="/admin/accounts?section=income" title="Income" description="Add income and review transaction status." />
+            <ShortcutCard plain={usePlainSurfaces} href="/admin/accounts?section=profit" title="Profit & loss" description="Review income and expense totals for a selected period." />
+            <ShortcutCard plain={usePlainSurfaces} href="/admin/accounts?section=expenses" title="Expenses" description="Add expenses and review approval status." />
+            <ShortcutCard plain={usePlainSurfaces} href="/admin/accounts/budgets" title="Budgets" description="Set income and expense targets, approve budgets, and compare them with actuals." />
+            <ShortcutCard plain={usePlainSurfaces} href="/admin/accounts?section=bank" title="Bank accounts" description="Review school cash and bank account balances." />
+            <ShortcutCard plain={usePlainSurfaces} href="/admin/accounts?section=reports" title="Accounts reports" description="Filter, print, and export finance activity." />
           </>}
           {canManageInventory && <>
-            <ShortcutCard href="/admin/inventory" title="Inventory" description="Open stock levels, items, and recent movements." />
-            <ShortcutCard href="/admin/inventory?view=assets" title="Assets" description="Register school property and review asset value and locations." />
+            <ShortcutCard plain={usePlainSurfaces} href="/admin/inventory" title="Inventory" description="Open stock levels, items, and recent movements." />
+            <ShortcutCard plain={usePlainSurfaces} href="/admin/inventory?view=assets" title="Assets" description="Register school property and review asset value and locations." />
           </>}
         </section>
 
         {(canManageFees || canManageAccounts || canManageInventory) && <section className="grid min-w-0 gap-4 xl:grid-cols-2">
           {canManageFees && <ActivityCard
+            plain={usePlainSurfaces}
             title="Recent fee receipts"
             href="/admin/fees/reports"
             linkLabel="Open fee reports"
             empty="No fee receipts have been recorded yet."
           >
             {recentPayments.map((payment) => (
-              <article key={payment.id} className="flex min-w-0 items-start justify-between gap-3 rounded-xl border border-slate-100 p-3">
+              <article key={payment.id} className={`flex min-w-0 items-start justify-between gap-3 rounded-xl p-3 ${usePlainSurfaces ? "bg-slate-50" : "border border-slate-100"}`}>
                 <div className="min-w-0">
                   <h3 className="break-words text-sm font-semibold text-slate-900">{payment.receiptNumber}</h3>
                   <p className="mt-1 text-xs text-slate-500">{formatOverviewDate(payment.paidAt)}</p>
@@ -739,13 +743,14 @@ export async function FinanceOverviewPage({
             ))}
           </ActivityCard>}
           {canManageAccounts && <ActivityCard
+            plain={usePlainSurfaces}
             title="Recent account activity"
             href="/admin/accounts?section=reports"
             linkLabel="Open accounts reports"
             empty="No accounting transactions have been recorded yet."
           >
             {recentTransactions.map((transaction) => (
-              <article key={transaction.id} className="flex min-w-0 items-start justify-between gap-3 rounded-xl border border-slate-100 p-3">
+              <article key={transaction.id} className={`flex min-w-0 items-start justify-between gap-3 rounded-xl p-3 ${usePlainSurfaces ? "bg-slate-50" : "border border-slate-100"}`}>
                 <div className="min-w-0">
                   <h3 className="break-words text-sm font-semibold text-slate-900">{transaction.description}</h3>
                   <p className="mt-1 break-words text-xs text-slate-500">
@@ -759,13 +764,14 @@ export async function FinanceOverviewPage({
             ))}
           </ActivityCard>}
           {canManageInventory && <ActivityCard
+            plain={usePlainSurfaces}
             title="Recent stock movements"
             href="/admin/inventory?view=movements"
             linkLabel="Open inventory"
             empty="No stock movements have been recorded yet."
           >
             {recentInventoryMovements.map((movement) => (
-              <article key={movement.id} className="flex min-w-0 items-start justify-between gap-3 rounded-xl border border-slate-100 p-3">
+              <article key={movement.id} className={`flex min-w-0 items-start justify-between gap-3 rounded-xl p-3 ${usePlainSurfaces ? "bg-slate-50" : "border border-slate-100"}`}>
                 <div className="min-w-0">
                   <h3 className="break-words text-sm font-semibold text-slate-900">{movement.name} <span className="font-normal text-slate-500">· {movement.sku}</span></h3>
                   <p className="mt-1 break-words text-xs capitalize text-slate-500">
@@ -788,14 +794,16 @@ function SummaryCard({
   icon,
   alert = false,
   href,
+  plain = false,
 }: {
   label: string;
   value: string;
   icon: React.ReactNode;
   alert?: boolean;
   href: string;
+  plain?: boolean;
 }) {
-  return <Link href={href} className="group block min-w-0 rounded-[22px] border border-slate-100 bg-white p-4 transition hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 sm:p-5">
+  return <Link href={href} className={`group block min-w-0 bg-white p-4 transition ${plain ? "rounded-2xl hover:bg-slate-50" : "rounded-[22px] border border-slate-100 hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-md"} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 sm:p-5`}>
     <div className="flex items-start justify-between gap-3">
       <p className="min-w-0 text-sm font-medium leading-snug text-slate-600">{label}</p>
       <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${alert ? "bg-rose-50 text-rose-600" : "bg-violet-50 text-violet-700"}`}>{icon}</span>
@@ -811,13 +819,15 @@ function ShortcutCard({
   href,
   title,
   description,
+  plain = false,
 }: {
   href: string;
   title: string;
   description: string;
+  plain?: boolean;
 }) {
   return <Link href={href}
-    className="min-w-0 rounded-[22px] border border-slate-100 bg-white p-4 transition hover:border-violet-200 hover:shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-700">
+    className={`min-w-0 bg-white p-4 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-700 ${plain ? "rounded-2xl hover:bg-slate-50" : "rounded-[22px] border border-slate-100 hover:border-violet-200 hover:shadow-sm"}`}>
     <h2 className="break-words font-semibold text-slate-950">{title}</h2>
     <p className="mt-1 break-words text-sm text-slate-600">{description}</p>
   </Link>;
@@ -829,15 +839,17 @@ function ActivityCard({
   linkLabel,
   empty,
   children,
+  plain = false,
 }: {
   title: string;
   href: string;
   linkLabel: string;
   empty: string;
   children: React.ReactNode;
+  plain?: boolean;
 }) {
-  return <section className="min-w-0 overflow-hidden rounded-[24px] border border-slate-100 bg-white shadow-sm">
-    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4">
+  return <section className={`min-w-0 overflow-hidden bg-white ${plain ? "rounded-2xl" : "rounded-[24px] border border-slate-100 shadow-sm"}`}>
+    <header className={`flex flex-wrap items-center justify-between gap-3 p-4 ${plain ? "" : "border-b border-slate-100"}`}>
       <h2 className="font-semibold text-slate-950">{title}</h2>
       <Link href={href} className="text-sm font-semibold text-violet-700">{linkLabel}</Link>
     </header>
