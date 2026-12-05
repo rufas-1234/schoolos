@@ -540,6 +540,7 @@ export default async function StudentsPage({
           requireSearchCriteria={!showAllStudents}
           initialQuery={tableInitialSearch}
           showAllRecordsLabel="Show all sections"
+          toolbarLayout="grid"
           hideDefaultView
           showRowNumber={false}
           mobileCardView

@@ -455,6 +455,7 @@ export function AdminDataTable({
   requireSearchCriteria = false,
   searchCriteriaSelected,
   showAllRecordsLabel,
+  toolbarLayout = "inline",
   initialQuery = "",
   initialFilters = {},
   emptyMessage,
@@ -472,6 +473,7 @@ export function AdminDataTable({
   requireSearchCriteria?: boolean;
   searchCriteriaSelected?: boolean;
   showAllRecordsLabel?: string;
+  toolbarLayout?: "inline" | "grid";
   initialQuery?: string;
   initialFilters?: Record<string, string>;
   emptyMessage: string;
@@ -588,7 +590,7 @@ export function AdminDataTable({
   return (
     <section id={printTargetId} className="admin-data-table min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <h2 className="admin-table-print-title">{title}</h2>
-      <div className="print:hidden flex flex-col gap-4 border-b border-slate-100 p-5 lg:flex-row lg:items-center lg:justify-between">
+      <div className={`print:hidden flex flex-col gap-4 border-b border-slate-100 p-5 ${toolbarLayout === "grid" ? "items-stretch" : "lg:flex-row lg:items-center lg:justify-between"}`}>
         <div>
           <h2 className="font-semibold text-slate-900">{title}</h2>
           <p className="mt-1 text-sm text-slate-500">
@@ -598,8 +600,10 @@ export function AdminDataTable({
             {query.trim() ? ` matching “${query.trim()}”` : ""}
           </p>
         </div>
-        <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-          <label className="relative min-w-0">
+        <div className={toolbarLayout === "grid"
+          ? "grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-6"
+          : "flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center"}>
+          <label className={`relative min-w-0 ${toolbarLayout === "grid" ? "sm:col-span-2 xl:col-span-2" : ""}`}>
             <span className="sr-only">Search {title.toLocaleLowerCase()}</span>
             <Search
               aria-hidden="true"
@@ -614,7 +618,7 @@ export function AdminDataTable({
                 setPage(1);
               }}
               placeholder="Search records..."
-              className="w-full min-w-0 rounded-md border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 sm:w-56"
+              className={`w-full min-w-0 rounded-md border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 ${toolbarLayout === "inline" ? "sm:w-56" : ""}`}
             />
           </label>
           {filters.map((filter) => (

@@ -19,8 +19,7 @@ import {
 import { requireSchoolPermission } from "@/lib/access-control";
 import { getSchoolAcademicYearSelection } from "@/lib/academic-year-selection";
 import { buildStudentGenderDistribution } from "@/lib/student-overview";
-import { StudentDemographicsCharts } from "./student-demographics-charts";
-import { StudentStatusChart } from "./student-status-chart";
+import { StudentDistributionChart } from "./student-distribution-chart";
 
 type OverviewTone = "violet" | "emerald" | "amber" | "sky";
 
@@ -220,9 +219,8 @@ export default async function StudentOverviewPage() {
         ))}
       </section>
 
-      <StudentStatusChart data={studentStatusCounts} total={totalCount} />
-
-      <StudentDemographicsCharts
+      <StudentDistributionChart
+        statusData={studentStatusCounts}
         classData={classCounts}
         genderData={genderDistribution}
         academicYearName={activeYear?.name ?? null}
