@@ -203,12 +203,11 @@ export default async function StudentFeeStatementPage({
           <section className="fee-invoice-parties grid gap-5 sm:grid-cols-2">
             <div>
               <h3>STUDENT</h3>
-              <p className="font-semibold">{student.firstName} {student.lastName}</p>
-              <p>Admission No. {student.admissionNumber || "—"}</p>
+              <p className="font-semibold">Admission No. {student.admissionNumber || "—"}</p>
             </div>
             <div>
               <h3>BILL TO</h3>
-              <p className="font-semibold">{student.guardianName || `${student.firstName} ${student.lastName}`}</p>
+              <p className="font-semibold">{student.guardianName || `Admission No. ${student.admissionNumber || "—"}`}</p>
               {student.guardianPhone && <p>{student.guardianPhone}</p>}
               {student.guardianAddress && <p>{student.guardianAddress}</p>}
             </div>

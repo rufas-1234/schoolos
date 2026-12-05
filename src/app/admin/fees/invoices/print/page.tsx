@@ -317,7 +317,7 @@ export default async function FeeInvoicePrintPage({
         const total = amount - discount + fine;
         const balance = Math.max(0, total - paid);
         const status = feeInvoiceStatus(total, paid) ?? "unpaid";
-        const billToName = invoice.guardianName || invoice.fatherName || `${invoice.studentName} ${invoice.studentLastName}`;
+        const billToName = invoice.guardianName || invoice.fatherName || `Admission No. ${invoice.admissionNumber || "—"}`;
         const billToPhone = invoice.guardianPhone || invoice.fatherPhone;
         return (
           <article
@@ -348,9 +348,7 @@ export default async function FeeInvoicePrintPage({
               </div>
               <div>
                 <h3>STUDENT</h3>
-                <p className="font-semibold">{invoice.studentName} {invoice.studentLastName}</p>
-                <p>Admission / roll: {invoice.admissionNumber || "—"} / {invoice.rollNumber || "—"}</p>
-                <p>{invoice.branchName} / {invoice.className} / {invoice.sectionName}</p>
+                <p className="font-semibold">Admission No. {invoice.admissionNumber || "—"}</p>
               </div>
             </section>
             <dl className="fee-invoice-meta grid grid-cols-2 gap-2 sm:grid-cols-4">

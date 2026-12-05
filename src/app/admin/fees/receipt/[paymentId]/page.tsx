@@ -145,9 +145,7 @@ export default async function FeeReceiptPage({
         </p>
       </section>
       <section className="grid gap-4 sm:grid-cols-2">
-        <ReceiptField label="Student" value={`${receipt.studentName} ${receipt.studentLastName}`} />
-        <ReceiptField label="Admission / roll number" value={`${receipt.admissionNumber || "—"} / ${receipt.rollNumber || "—"}`} />
-        <ReceiptField label="Branch / class / section" value={`${receipt.branchName} / ${receipt.className} / ${receipt.sectionName}`} />
+        <ReceiptField label="Admission number" value={receipt.admissionNumber || "—"} />
         <ReceiptField label="Fee" value={feeDisplayName(receipt.feeTypeName)} />
         <ReceiptField label="Invoice" value={receipt.invoiceNumber} />
         <ReceiptField label="Payment date" value={receipt.paidAt.toISOString().replace("T", " ").slice(0, 16)} />

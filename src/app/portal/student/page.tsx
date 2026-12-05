@@ -1179,8 +1179,8 @@ export default async function StudentPortalPage({
                     <header className="flex flex-col gap-4 border-b-2 border-violet-800 pb-4 sm:flex-row sm:items-start sm:justify-between">
                       <div>
                         <p className="text-xs font-bold uppercase tracking-[0.16em] text-violet-700">Consolidated fee statement</p>
-                        <h2 className="mt-1 text-xl font-bold text-slate-950">{student.firstName} {student.lastName}</h2>
-                        <p className="mt-1 text-sm text-slate-600">Admission number {student.admissionNumber || "—"} · {studentInvoices.length} generated invoice{studentInvoices.length === 1 ? "" : "s"}</p>
+                        <h2 className="mt-1 text-xl font-bold text-slate-950">Admission number {student.admissionNumber || "—"}</h2>
+                        <p className="mt-1 text-sm text-slate-600">{studentInvoices.length} generated invoice{studentInvoices.length === 1 ? "" : "s"}</p>
                         <p className="mt-1 text-xs text-slate-500">{[schoolDetails[0]?.name ?? context.schoolName, schoolDetails[0]?.address, schoolDetails[0]?.phone, schoolDetails[0]?.email].filter(Boolean).join(" · ")}</p>
                       </div>
                       <PrintButton targetId={printId} label="Print consolidated statement" pageOrientation="landscape" pageMargin="12mm" />
@@ -1248,15 +1248,13 @@ export default async function StudentPortalPage({
                       <section className="fee-invoice-parties grid min-w-0 gap-3 sm:grid-cols-2">
                         <div>
                           <h3>BILL TO</h3>
-                          <p className="font-semibold">{invoice.guardianName || invoice.fatherName || `${invoice.studentFirstName} ${invoice.studentLastName}`}</p>
+                          <p className="font-semibold">{invoice.guardianName || invoice.fatherName || `Admission No. ${invoice.admissionNumber || "—"}`}</p>
                           {invoice.guardianAddress && <p>{invoice.guardianAddress}</p>}
                           {(invoice.guardianPhone || invoice.fatherPhone) && <p>{invoice.guardianPhone || invoice.fatherPhone}</p>}
                         </div>
                         <div>
                           <h3>STUDENT</h3>
-                          <p className="font-semibold">{invoice.studentFirstName} {invoice.studentLastName}</p>
-                          <p>Admission / roll: {invoice.admissionNumber || "—"} / {invoice.rollNumber || "—"}</p>
-                          <p>{invoice.branchName} / {invoice.className} / {invoice.sectionName}</p>
+                          <p className="font-semibold">Admission No. {invoice.admissionNumber || "—"}</p>
                         </div>
                       </section>
                       <dl className="fee-invoice-meta grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -1308,16 +1306,14 @@ export default async function StudentPortalPage({
                       <section className="fee-invoice-parties grid min-w-0 gap-4 sm:grid-cols-2 sm:gap-5">
                         <div className="min-w-0 break-words">
                           <h3>BILL TO</h3>
-                          <p className="font-semibold">{invoice.guardianName || invoice.fatherName || `${invoice.studentFirstName} ${invoice.studentLastName}`}</p>
+                          <p className="font-semibold">{invoice.guardianName || invoice.fatherName || `Admission No. ${invoice.admissionNumber || "—"}`}</p>
                           {invoice.guardianAddress && <p>{invoice.guardianAddress}</p>}
                           {(invoice.guardianPhone || invoice.fatherPhone) && <p>{invoice.guardianPhone || invoice.fatherPhone}</p>}
-                          {invoice.guardianName && <p>Parent / guardian of {invoice.studentFirstName} {invoice.studentLastName}</p>}
+                          {invoice.guardianName && <p>Parent / guardian</p>}
                         </div>
                         <div className="min-w-0 break-words">
                           <h3>STUDENT</h3>
-                          <p className="font-semibold">{invoice.studentFirstName} {invoice.studentLastName}</p>
-                          <p>Admission No. {invoice.admissionNumber || "—"} · Roll {invoice.rollNumber || "—"}</p>
-                          <p>{invoice.branchName} · {invoice.className} ({invoice.sectionName})</p>
+                          <p className="font-semibold">Admission No. {invoice.admissionNumber || "—"}</p>
                         </div>
                       </section>
                       <dl className="fee-invoice-meta grid grid-cols-1 gap-x-5 gap-y-3 break-words min-[400px]:grid-cols-2 sm:grid-cols-4">
@@ -1432,9 +1428,7 @@ export default async function StudentPortalPage({
                           </p>
                         </section>
                         <section className="grid gap-4 sm:grid-cols-2">
-                          <ReceiptField label="Student" value={`${invoice.studentFirstName} ${invoice.studentLastName}`} />
-                          <ReceiptField label="Admission / roll number" value={`${invoice.admissionNumber || "—"} / ${invoice.rollNumber || "—"}`} />
-                          <ReceiptField label="Branch / class / section" value={`${invoice.branchName} / ${invoice.className} / ${invoice.sectionName}`} />
+                          <ReceiptField label="Admission number" value={invoice.admissionNumber || "—"} />
                           <ReceiptField label="Fee" value={feeDisplayName(invoice.typeName)} />
                           <ReceiptField label="Invoice" value={payment.invoiceNumber} />
                           <ReceiptField label="Payment method" value={paymentMethodLabel(payment.paymentMethod)} />
