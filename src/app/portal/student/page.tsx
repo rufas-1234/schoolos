@@ -42,6 +42,7 @@ import {
   userStudentLinks,
 } from "@/db/schema";
 import { PrintButton } from "@/components/print-button";
+import { SchoolPrintLetterhead } from "@/components/school-print-letterhead";
 import { StudentProfilePrintout } from "@/components/student-profile-printout";
 import { ReportSignatureStrip } from "@/app/admin/examinations/signatures/report-signature-strip";
 import { SmartFilterForm } from "@/components/smart-filter-form";
@@ -1230,6 +1231,52 @@ export default async function StudentPortalPage({
                       data-print-type="fee-invoice"
                       className="fee-invoice-page fee-invoice-card mx-auto w-full min-w-0 max-w-[210mm] space-y-4 overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 text-slate-900 shadow-sm min-[400px]:p-4 sm:space-y-5 sm:p-6 print:overflow-visible"
                     >
+                      <div className="fee-invoice-print-receipt fee-receipt-page hidden" data-print-self-contained-letterhead="true">
+                        <SchoolPrintLetterhead schoolName={schoolDetails[0]?.name ?? context.schoolName} logoUrl={context.schoolLogoUrl} address={schoolDetails[0]?.address} phone={schoolDetails[0]?.phone} email={schoolDetails[0]?.email} />
+                        <header className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-5" data-print-qr-header>
+                          <div>
+                            <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Official fee invoice</p>
+                            <h2 className="mt-1 text-xl font-bold">Invoice no. {invoice.invoiceNumber}</h2>
+                          </div>
+                          <div className="text-sm font-semibold">Date: {invoice.createdAt.toISOString().slice(0, 10)}</div>
+                        </header>
+                        <section className="fee-receipt-total rounded-2xl border border-emerald-100 bg-emerald-50 p-5">
+                          <p className="text-xs font-bold uppercase tracking-wide text-emerald-800">Balance due</p>
+                          <p className="mt-1 text-3xl font-bold tracking-tight text-slate-900">{invoice.currency} {(invoice.balanceMinor / 100).toFixed(2)}</p>
+                          <p className="mt-2 text-sm text-slate-600">Due date: {invoice.dueDate} · Status: {feeInvoiceStatus(invoice.amountMinor - invoice.discountMinor + invoice.fineMinor, invoice.paidMinor) ?? "unpaid"}</p>
+                        </section>
+                        <section className="grid gap-4 sm:grid-cols-2">
+                          <div>
+                            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Bill to</p>
+                            <p className="mt-1 text-sm font-medium">{invoice.guardianName || invoice.fatherName || `${invoice.studentFirstName} ${invoice.studentLastName}`}</p>
+                            {invoice.guardianAddress && <p className="mt-1 text-sm">{invoice.guardianAddress}</p>}
+                            {(invoice.guardianPhone || invoice.fatherPhone) && <p className="mt-1 text-sm">{invoice.guardianPhone || invoice.fatherPhone}</p>}
+                          </div>
+                          <div>
+                            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Student</p>
+                            <p className="mt-1 text-sm font-medium">{invoice.studentFirstName} {invoice.studentLastName}</p>
+                            <p className="mt-1 text-sm">Admission / roll: {invoice.admissionNumber || "—"} / {invoice.rollNumber || "—"}</p>
+                            <p className="mt-1 text-sm">{invoice.branchName} / {invoice.className} / {invoice.sectionName}</p>
+                          </div>
+                          <div>
+                            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Academic year / term</p>
+                            <p className="mt-1 text-sm font-medium">{invoice.yearName} / {invoice.termName || "—"}</p>
+                          </div>
+                          <div>
+                            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Fee</p>
+                            <p className="mt-1 text-sm font-medium">{feeDisplayName(invoice.typeName)}{invoice.groupName ? ` · ${invoice.groupName}` : ""}</p>
+                          </div>
+                        </section>
+                        <section className="space-y-3 rounded-xl bg-slate-50 p-5">
+                          <div className="flex justify-between gap-4 text-sm"><span>Amount</span><strong>{invoice.currency} {(invoice.amountMinor / 100).toFixed(2)}</strong></div>
+                          {invoice.discountMinor > 0 && <div className="flex justify-between gap-4 text-sm"><span>Discount</span><strong>− {invoice.currency} {(invoice.discountMinor / 100).toFixed(2)}</strong></div>}
+                          {invoice.fineMinor > 0 && <div className="flex justify-between gap-4 text-sm"><span>Late fine</span><strong>{invoice.currency} {(invoice.fineMinor / 100).toFixed(2)}</strong></div>}
+                          <div className="flex justify-between gap-4 text-sm"><span>Total</span><strong>{invoice.currency} {((invoice.amountMinor - invoice.discountMinor + invoice.fineMinor) / 100).toFixed(2)}</strong></div>
+                          <div className="flex justify-between gap-4 text-sm"><span>Amount paid</span><strong>{invoice.currency} {(invoice.paidMinor / 100).toFixed(2)}</strong></div>
+                          <div className="flex justify-between gap-4 border-t border-slate-200 pt-2 text-sm"><span>Balance due</span><strong>{invoice.currency} {(invoice.balanceMinor / 100).toFixed(2)}</strong></div>
+                        </section>
+                        <p className="border-t border-slate-200 pt-4 text-xs text-slate-500">Please use invoice number {invoice.invoiceNumber} as your payment reference.</p>
+                      </div>
                       <header className="fee-invoice-title-row flex min-w-0 flex-col items-start justify-between gap-4 sm:flex-row sm:gap-5" data-print-qr-header>
                         <div className="min-w-0">
                           <h2 className="fee-invoice-title">INVOICE</h2>
@@ -1244,39 +1291,10 @@ export default async function StudentPortalPage({
                             <strong className="break-all">{invoice.invoiceNumber}</strong>
                           </div>
                           <div className="w-full sm:w-auto [&>button]:w-full sm:[&>button]:w-auto">
-                            <PrintButton targetId={`student-invoice-${invoice.id}`} label="Print invoice" pageMargin="0" />
+                            <PrintButton targetId={`student-invoice-${invoice.id}`} label="Print invoice" />
                           </div>
                         </div>
                       </header>
-                      <table className="fee-invoice-print-table" data-print-no-numbers>
-                        <thead>
-                          <tr><th colSpan={2}>{schoolDetails[0]?.name ?? context.schoolName}</th></tr>
-                          <tr><th colSpan={2}>Invoice {invoice.invoiceNumber}</th></tr>
-                        </thead>
-                        <tbody>
-                          {schoolDetails[0]?.address && <tr><th>School address</th><td>{schoolDetails[0].address}</td></tr>}
-                          {schoolDetails[0]?.phone && <tr><th>School phone</th><td>{schoolDetails[0].phone}</td></tr>}
-                          {schoolDetails[0]?.email && <tr><th>School email</th><td>{schoolDetails[0].email}</td></tr>}
-                          <tr><th>Invoice date</th><td>{invoice.createdAt.toISOString().slice(0, 10)}</td></tr>
-                          <tr><th>Bill to</th><td>{invoice.guardianName || invoice.fatherName || `${invoice.studentFirstName} ${invoice.studentLastName}`}</td></tr>
-                          {invoice.guardianAddress && <tr><th>Address</th><td>{invoice.guardianAddress}</td></tr>}
-                          {(invoice.guardianPhone || invoice.fatherPhone) && <tr><th>Phone</th><td>{invoice.guardianPhone || invoice.fatherPhone}</td></tr>}
-                          <tr><th>Student</th><td>{invoice.studentFirstName} {invoice.studentLastName}</td></tr>
-                          <tr><th>Admission / roll</th><td>{invoice.admissionNumber || "—"} / {invoice.rollNumber || "—"}</td></tr>
-                          <tr><th>Class / section</th><td>{invoice.className} / {invoice.sectionName}</td></tr>
-                          <tr><th>Academic year</th><td>{invoice.yearName}</td></tr>
-                          <tr><th>Term</th><td>{invoice.termName || "—"}</td></tr>
-                          <tr><th>Due date</th><td>{invoice.dueDate}</td></tr>
-                          <tr><th>Fee</th><td>{feeDisplayName(invoice.typeName)}{invoice.groupName ? ` · ${invoice.groupName}` : ""}</td></tr>
-                          <tr><th>Amount</th><td>{invoice.currency} {(invoice.amountMinor / 100).toFixed(2)}</td></tr>
-                          {invoice.discountMinor > 0 && <tr><th>Discount</th><td>− {invoice.currency} {(invoice.discountMinor / 100).toFixed(2)}</td></tr>}
-                          {invoice.fineMinor > 0 && <tr><th>Late fine</th><td>{invoice.currency} {(invoice.fineMinor / 100).toFixed(2)}</td></tr>}
-                          <tr><th>Total</th><td>{invoice.currency} {((invoice.amountMinor - invoice.discountMinor + invoice.fineMinor) / 100).toFixed(2)}</td></tr>
-                          <tr><th>Amount paid</th><td>{invoice.currency} {(invoice.paidMinor / 100).toFixed(2)}</td></tr>
-                          <tr><th>Balance due</th><td>{invoice.currency} {(invoice.balanceMinor / 100).toFixed(2)}</td></tr>
-                          <tr><th>Status</th><td>{feeInvoiceStatus(invoice.amountMinor - invoice.discountMinor + invoice.fineMinor, invoice.paidMinor) ?? "unpaid"}</td></tr>
-                        </tbody>
-                      </table>
                       <section className="fee-invoice-parties grid min-w-0 gap-4 sm:grid-cols-2 sm:gap-5">
                         <div className="min-w-0 break-words">
                           <h3>BILL TO</h3>

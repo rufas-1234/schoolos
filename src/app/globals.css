@@ -3316,10 +3316,10 @@ h6 {
     box-sizing: border-box !important;
     margin: 0 auto !important;
     width: 100% !important;
-    max-width: 186mm !important;
-    border: 1px solid #ddd6fe;
+    max-width: 148mm !important;
+    border: 0 !important;
     border-radius: 1mm;
-    padding: 3mm !important;
+    padding: 0 !important;
     box-shadow: none !important;
     break-inside: avoid;
   }
@@ -4132,7 +4132,7 @@ h6 {
     page-break-inside: avoid;
   }
 
-  .fee-invoice-print-table {
+  .fee-invoice-print-receipt {
     display: none;
   }
 
@@ -4141,51 +4141,18 @@ h6 {
     width: 148mm !important;
     max-width: 148mm !important;
     margin: 0 auto !important;
-    border: 0 !important;
-    border-radius: 0 !important;
     padding: 0 !important;
     box-shadow: none !important;
     break-inside: auto !important;
     page-break-inside: auto !important;
   }
 
-  body.print-target-active .fee-invoice-card > :not(.fee-invoice-print-table) {
+  body.print-target-active .fee-invoice-card > :not(.fee-invoice-print-receipt) {
     display: none !important;
   }
 
-  body.print-target-active .fee-invoice-print-table {
-    display: table !important;
-    width: 100% !important;
-    table-layout: fixed;
-    border-collapse: collapse;
-    color: #000;
-    font-size: 9pt;
-  }
-
-  body.print-target-active .fee-invoice-print-table th,
-  body.print-target-active .fee-invoice-print-table td {
-    border: 0.25mm solid #333;
-    padding: 2mm;
-    text-align: left;
-    vertical-align: top;
-    overflow-wrap: anywhere;
-  }
-
-  body.print-target-active .fee-invoice-print-table tbody th {
-    width: 38%;
-    font-weight: 700;
-  }
-
-  body.print-target-active .fee-invoice-print-table thead th {
-    background: #fff !important;
-    color: #000 !important;
-    font-size: 11pt;
-    text-align: center;
-  }
-
-  body.print-target-active .fee-invoice-print-table tr {
-    break-inside: avoid;
-    page-break-inside: avoid;
+  body.print-target-active .fee-invoice-print-receipt {
+    display: block !important;
   }
 
   body.print-target-active[data-print-color-mode="monochrome"] [data-print-target],
