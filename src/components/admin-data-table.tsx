@@ -598,8 +598,8 @@ export function AdminDataTable({
             {query.trim() ? ` matching “${query.trim()}”` : ""}
           </p>
         </div>
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-          <label className="relative">
+        <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          <label className="relative min-w-0">
             <span className="sr-only">Search {title.toLocaleLowerCase()}</span>
             <Search
               aria-hidden="true"
@@ -614,7 +614,7 @@ export function AdminDataTable({
                 setPage(1);
               }}
               placeholder="Search records..."
-              className="w-full rounded-md border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 sm:w-56"
+              className="w-full min-w-0 rounded-md border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 sm:w-56"
             />
           </label>
           {filters.map((filter) => (

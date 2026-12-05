@@ -198,7 +198,7 @@ export function SearchableSelect({
   ) : null;
 
   return (
-    <div hidden={hidden} className="relative block space-y-1.5 text-sm font-medium text-slate-700">
+    <div hidden={hidden} className="relative block min-w-0 space-y-1.5 text-sm font-medium text-slate-700">
       <label htmlFor={`${listId}-input`}>
         {label} {required && <RequiredMark />}
       </label>
@@ -236,7 +236,7 @@ export function SearchableSelect({
           setOpen(true);
           onValueChange?.("");
         }}
-        className={inputClassName ?? "cloudflare-search-input w-full rounded-md border border-[#d9d9d9] bg-white px-3 py-2 pr-10 text-[13px] text-[#202124] outline-none placeholder:text-[#777] focus:border-[#a6a6a6] focus:ring-2 focus:ring-[#f3f3f3] disabled:cursor-not-allowed disabled:opacity-60"}
+        className={inputClassName ?? "cloudflare-search-input w-full min-w-0 rounded-md border border-[#d9d9d9] bg-white px-3 py-2 pr-10 text-[13px] text-[#202124] outline-none placeholder:text-[#777] focus:border-[#a6a6a6] focus:ring-2 focus:ring-[#f3f3f3] disabled:cursor-not-allowed disabled:opacity-60"}
       />
       <button
         type="button"

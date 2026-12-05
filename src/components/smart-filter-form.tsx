@@ -4,6 +4,7 @@ import { useEffect, useRef, type FormHTMLAttributes, type ReactNode, type Change
 
 export function SmartFilterForm({
   children,
+  className = "",
   onChange,
   onSubmit,
   ...props
@@ -33,7 +34,7 @@ export function SmartFilterForm({
   }
 
   return (
-    <form {...props} ref={formRef} data-smart-filter="" onChange={handleChange} onSubmit={handleSubmit}>
+    <form {...props} className={`w-full min-w-0 [&>*]:min-w-0 ${className}`} ref={formRef} data-smart-filter="" onChange={handleChange} onSubmit={handleSubmit}>
       {children}
     </form>
   );
