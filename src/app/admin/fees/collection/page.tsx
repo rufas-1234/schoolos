@@ -366,6 +366,13 @@ export default async function FeeCollectionPage({
           <p className="mt-2 text-sm text-slate-600">Find invoices, review payments and collect full or partial balances.</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <AdminActionDialog label="Quick add payment" title="Quick add payment" openWhenSearchParam={{ name: "action", value: "add-payment" }}>
+            <RecordFeePaymentForm
+              currency={selectedCurrency}
+              idempotencyKey={randomUUID()}
+              invoices={payableInvoices}
+            />
+          </AdminActionDialog>
           <Link href="/admin/fees/collection/carry-forward" className="inline-flex items-center justify-center rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-sm font-semibold text-violet-800 hover:bg-violet-100">
             Carry-forward fees
           </Link>
@@ -373,29 +380,20 @@ export default async function FeeCollectionPage({
         </div>
       </header>
 
-      <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-start">
-        <FeeInvoiceFilters
-          search={search}
-          branches={branchOptions}
-          classes={classOptions}
-          sections={sectionOptions}
-          currencies={currencyOptions}
-          selectedBranch={requestedBranch === null ? "" : String(requestedBranch)}
-          selectedClass={requestedClass === null ? "" : String(requestedClass)}
-          selectedSection={requestedSection === null ? "" : String(requestedSection)}
-          selectedStatus={statusFilter}
-          overdueOnly={overdueOnly}
-          selectedCurrency={selectedCurrency}
-          selectedSort={sort}
-        />
-        <AdminActionDialog label="Quick add payment" title="Quick add payment" openWhenSearchParam={{ name: "action", value: "add-payment" }}>
-          <RecordFeePaymentForm
-            currency={selectedCurrency}
-            idempotencyKey={randomUUID()}
-            invoices={payableInvoices}
-          />
-        </AdminActionDialog>
-      </div>
+      <FeeInvoiceFilters
+        search={search}
+        branches={branchOptions}
+        classes={classOptions}
+        sections={sectionOptions}
+        currencies={currencyOptions}
+        selectedBranch={requestedBranch === null ? "" : String(requestedBranch)}
+        selectedClass={requestedClass === null ? "" : String(requestedClass)}
+        selectedSection={requestedSection === null ? "" : String(requestedSection)}
+        selectedStatus={statusFilter}
+        overdueOnly={overdueOnly}
+        selectedCurrency={selectedCurrency}
+        selectedSort={sort}
+      />
       <BulkFeePaymentForm
         search={search}
         status={statusFilter}

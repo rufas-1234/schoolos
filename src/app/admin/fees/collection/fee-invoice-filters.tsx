@@ -31,8 +31,8 @@ export function FeeInvoiceFilters({
   selectedSort: string;
 }) {
   return (
-    <SmartFilterForm method="get" className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 xl:grid-cols-8">
-      <label className="text-sm font-medium text-slate-700 sm:col-span-2">
+    <SmartFilterForm method="get" className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 xl:grid-cols-5 [&>*]:min-w-0">
+      <label className="min-w-0 text-sm font-medium text-slate-700 sm:col-span-2 xl:col-span-2">
         Search student
         <input
           name="search"
@@ -116,8 +116,8 @@ export function FeeInvoiceFilters({
         placeholder="Choose sorting..."
         autoSubmit
       />
-      <div className="sm:col-span-2 xl:col-span-8">
-        <button className="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-violet-800">
+      <div className="flex items-end sm:col-span-2 xl:col-span-1">
+        <button className="w-full rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-violet-800">
           Search invoices
         </button>
       </div>
