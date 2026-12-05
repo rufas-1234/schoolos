@@ -555,10 +555,10 @@ export default async function FeesSetupPage({
             </div>
           </div>
           <div className="border-b border-slate-100 p-4">
-            <SmartFilterForm method="get" action="/admin/fees" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <SmartFilterForm method="get" action="/admin/fees" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5 [&>*]:min-w-0">
               <input type="hidden" name="section" value="structure" />
               <input type="hidden" name="pageSize" value={pageSize} />
-              <label className="text-sm font-medium text-slate-700">
+              <label className="min-w-0 text-sm font-medium text-slate-700 sm:col-span-2 xl:col-span-2">
                 Search fee structures
                 <input
                   type="search"
@@ -650,7 +650,7 @@ export default async function FeesSetupPage({
                   <option value="desc">Descending</option>
                 </select>
               </label>
-              <button type="submit" className="self-end rounded-lg bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-violet-800">
+              <button type="submit" className="w-full self-end rounded-lg bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-violet-800 sm:col-span-2 xl:col-span-1">
                 Search structures
               </button>
             </SmartFilterForm>

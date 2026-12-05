@@ -181,8 +181,10 @@ export function FeeGroupForm({
       submitLabel={record ? "Save group" : "Add group"}
       recordId={record?.id}
     >
-      <Field label="Group name" name="name" placeholder="Tuition" defaultValue={record?.name} />
-      <Field label="Description" name="description" required={false} placeholder="Optional notes" defaultValue={record?.description} />
+      <div className="grid gap-3 sm:grid-cols-2 [&>*]:min-w-0">
+        <Field label="Group name" name="name" placeholder="Tuition" defaultValue={record?.name} />
+        <Field label="Description" name="description" required={false} placeholder="Optional notes" defaultValue={record?.description} />
+      </div>
     </ActionForm>
   );
 }
@@ -201,9 +203,13 @@ export function FeeTypeForm({
       submitLabel={record ? "Save type" : "Add type"}
       recordId={record?.id}
     >
-      <SelectField label="Fee group" name="feeGroupId" options={groups} defaultValue={record?.feeGroupId} />
-      <Field label="Fee type" name="name" placeholder="Term 1" defaultValue={record?.name} />
-      <Field label="Description" name="description" required={false} placeholder="Optional notes" defaultValue={record?.description} />
+      <div className="grid gap-3 sm:grid-cols-2 [&>*]:min-w-0">
+        <SelectField label="Fee group" name="feeGroupId" options={groups} defaultValue={record?.feeGroupId} />
+        <Field label="Fee type" name="name" placeholder="Term 1" defaultValue={record?.name} />
+        <div className="sm:col-span-2">
+          <Field label="Description" name="description" required={false} placeholder="Optional notes" defaultValue={record?.description} />
+        </div>
+      </div>
     </ActionForm>
   );
 }
@@ -233,20 +239,24 @@ export function FeeDiscountForm({
       submitLabel={record ? "Save discount" : "Add discount"}
       recordId={record?.id}
     >
-      <Field label="Discount name" name="name" placeholder="Sibling discount" defaultValue={record?.name} />
-      <Field label="Discount code" name="code" placeholder="SIBLING" defaultValue={record?.code} />
-      <Field label="Description" name="description" required={false} defaultValue={record?.description} />
-      <ValueSelectField label="Discount method" name="discountType" options={[
-        { value: "fixed", label: "Fixed amount" },
-        { value: "percentage", label: "Percentage" },
-      ]} defaultValue={record?.discountType} />
-      <Field label="Value (amount or percent)" name="value" type="number" defaultValue={record?.value} />
-      <ValueSelectField label="Currency for fixed discounts" name="currency" options={currencies}
-        defaultValue={record?.currency ?? defaultCurrency} />
-      <ValueSelectField label="Frequency" name="frequency" options={[
-        { value: "one_time", label: "One time" },
-        { value: "yearly", label: "Yearly" },
-      ]} defaultValue={record?.frequency} />
+      <div className="grid gap-3 sm:grid-cols-2 [&>*]:min-w-0">
+        <Field label="Discount name" name="name" placeholder="Sibling discount" defaultValue={record?.name} />
+        <Field label="Discount code" name="code" placeholder="SIBLING" defaultValue={record?.code} />
+        <div className="sm:col-span-2">
+          <Field label="Description" name="description" required={false} defaultValue={record?.description} />
+        </div>
+        <ValueSelectField label="Discount method" name="discountType" options={[
+          { value: "fixed", label: "Fixed amount" },
+          { value: "percentage", label: "Percentage" },
+        ]} defaultValue={record?.discountType} />
+        <Field label="Value (amount or percent)" name="value" type="number" defaultValue={record?.value} />
+        <ValueSelectField label="Currency for fixed discounts" name="currency" options={currencies}
+          defaultValue={record?.currency ?? defaultCurrency} />
+        <ValueSelectField label="Frequency" name="frequency" options={[
+          { value: "one_time", label: "One time" },
+          { value: "yearly", label: "Yearly" },
+        ]} defaultValue={record?.frequency} />
+      </div>
     </ActionForm>
   );
 }
@@ -273,10 +283,12 @@ export function StudentFeeDiscountForm({
     title={record ? "Edit student discount or scholarship" : "Assign a student discount or scholarship"}
     submitLabel={record ? "Save assignment" : "Assign discount"}
   >
-      <SelectField label="Student" name="studentId" options={students} defaultValue={record?.studentId} />
-      <SelectField label="Fee type" name="feeTypeId" options={feeTypes} defaultValue={record?.feeTypeId} />
-      <SelectField label="Discount" name="discountId" options={discounts} defaultValue={record?.discountId} />
-      <Field label="Note" name="note" required={false} placeholder="Optional reason or approval reference" defaultValue={record?.note} />
+      <div className="grid gap-3 sm:grid-cols-2 [&>*]:min-w-0">
+        <SelectField label="Student" name="studentId" options={students} defaultValue={record?.studentId} />
+        <SelectField label="Fee type" name="feeTypeId" options={feeTypes} defaultValue={record?.feeTypeId} />
+        <SelectField label="Discount" name="discountId" options={discounts} defaultValue={record?.discountId} />
+        <Field label="Note" name="note" required={false} placeholder="Optional reason or approval reference" defaultValue={record?.note} />
+      </div>
     </ActionForm>
   );
 }
@@ -330,75 +342,73 @@ export function FeeStructureForm({
       submitLabel={record ? "Save structure" : "Save structure"}
       recordId={record?.id}
     >
-      <SelectField label="Branch" name="branchId" options={branches} defaultValue={record?.branchId} />
-      <SelectField label="Academic year" name="academicYearId" options={years} defaultValue={record?.academicYearId} />
-      <SearchableSelect
-        label="Academic term (optional)"
-        name="academicTermId"
-        options={[
-          { value: "", label: "Entire academic year" },
-          ...terms.map((term) => ({ value: String(term.id), label: term.label })),
-        ]}
-        defaultValue={record?.academicTermId ? String(record.academicTermId) : ""}
-        placeholder="Search a term or use the full academic year..."
-        required={false}
-      />
-      <SearchableSelect
-        label="Student-specific charge (optional)"
-        name="studentId"
-        options={[
-          { value: "", label: "Apply to the whole class" },
-          ...students.map((student) => ({ value: String(student.id), label: student.label })),
-        ]}
-        placeholder="Search a student or leave blank for the whole class..."
-        defaultValue={record?.studentId ? String(record.studentId) : ""}
-        required={false}
-      />
-      <SelectField label="Class" name="classLevelId" options={classes} defaultValue={record?.classLevelId} />
-      <SearchableSelect
-        label="Fee group"
-        name="feeGroupId"
-        options={groups.map((group) => ({ value: String(group.id), label: group.label }))}
-        defaultValue={record ? String(record.feeGroupId) : ""}
-        placeholder="Search or choose a fee group..."
-        required
-        onValueChange={setSelectedGroupId}
-      />
-      <SearchableSelect
-        key={selectedGroupId}
-        label="Fee type"
-        name="feeTypeId"
-        options={typesForSelectedGroup.map((type) => ({ value: String(type.id), label: type.label }))}
-        defaultValue={
-          record && String(record.feeGroupId) === selectedGroupId
-            ? String(record.feeTypeId)
-            : ""
-        }
-        placeholder={
-          !selectedGroupId
-            ? "Select a fee group first"
-            : typesForSelectedGroup.length
-              ? "Search fee types in this group..."
-              : "No fee types assigned to this group"
-        }
-        emptyLabel="No fee types are assigned to this group."
-        required
-        disabled={!selectedGroupId || !typesForSelectedGroup.length}
-      />
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <ValueSelectField label="Currency" name="currency" options={currencies}
-            defaultValue={record?.currency ?? defaultCurrency} />
-          <Field label="Amount" name="amount" type="number" defaultValue={record?.amount} />
-        </div>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
+        <SelectField label="Branch" name="branchId" options={branches} defaultValue={record?.branchId} />
+        <SelectField label="Academic year" name="academicYearId" options={years} defaultValue={record?.academicYearId} />
+        <SearchableSelect
+          label="Academic term (optional)"
+          name="academicTermId"
+          options={[
+            { value: "", label: "Entire academic year" },
+            ...terms.map((term) => ({ value: String(term.id), label: term.label })),
+          ]}
+          defaultValue={record?.academicTermId ? String(record.academicTermId) : ""}
+          placeholder="Search a term or use the full academic year..."
+          required={false}
+        />
+        <SearchableSelect
+          label="Student-specific charge (optional)"
+          name="studentId"
+          options={[
+            { value: "", label: "Apply to the whole class" },
+            ...students.map((student) => ({ value: String(student.id), label: student.label })),
+          ]}
+          placeholder="Search a student or leave blank for the whole class..."
+          defaultValue={record?.studentId ? String(record.studentId) : ""}
+          required={false}
+        />
+        <SelectField label="Class" name="classLevelId" options={classes} defaultValue={record?.classLevelId} />
+        <SearchableSelect
+          label="Fee group"
+          name="feeGroupId"
+          options={groups.map((group) => ({ value: String(group.id), label: group.label }))}
+          defaultValue={record ? String(record.feeGroupId) : ""}
+          placeholder="Search or choose a fee group..."
+          required
+          onValueChange={setSelectedGroupId}
+        />
+        <SearchableSelect
+          key={selectedGroupId}
+          label="Fee type"
+          name="feeTypeId"
+          options={typesForSelectedGroup.map((type) => ({ value: String(type.id), label: type.label }))}
+          defaultValue={
+            record && String(record.feeGroupId) === selectedGroupId
+              ? String(record.feeTypeId)
+              : ""
+          }
+          placeholder={
+            !selectedGroupId
+              ? "Select a fee group first"
+              : typesForSelectedGroup.length
+                ? "Search fee types in this group..."
+                : "No fee types assigned to this group"
+          }
+          emptyLabel="No fee types are assigned to this group."
+          required
+          disabled={!selectedGroupId || !typesForSelectedGroup.length}
+        />
+        <ValueSelectField label="Currency" name="currency" options={currencies}
+          defaultValue={record?.currency ?? defaultCurrency} />
+        <Field label="Amount" name="amount" type="number" defaultValue={record?.amount} />
         <Field label="Due date" name="dueDate" type="date" defaultValue={record?.dueDate} />
+        <ValueSelectField label="Late fine" name="fineType" options={[
+          { value: "none", label: "No fine" },
+          { value: "fixed", label: "Fixed amount" },
+          { value: "percentage", label: "Percentage of fee" },
+        ]} defaultValue={record?.fineType} />
+        <Field label="Fine value (0 for none)" name="fineValue" type="number" defaultValue={record?.fineValue ?? "0"} />
       </div>
-      <ValueSelectField label="Late fine" name="fineType" options={[
-        { value: "none", label: "No fine" },
-        { value: "fixed", label: "Fixed amount" },
-        { value: "percentage", label: "Percentage of fee" },
-      ]} defaultValue={record?.fineType} />
-      <Field label="Fine value (0 for none)" name="fineValue" type="number" defaultValue={record?.fineValue ?? "0"} />
     </ActionForm>
   );
 }
