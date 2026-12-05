@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { MarketingHeader } from "@/components/marketing-header";
 import { DemoWorkspace } from "./demo-workspace";
 
@@ -21,10 +21,6 @@ export default function DemoPage() {
           </h1>
           <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-slate-600 sm:text-lg">
             Explore how student records, academics, and school finances come together in one workspace.
-          </p>
-          <p className="mt-4 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-900">
-            <ShieldCheck size={15} aria-hidden="true" />
-            Read-only preview · Fictional sample data · Nothing is saved
           </p>
         </div>
 
