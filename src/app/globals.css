@@ -3454,6 +3454,18 @@ h6 {
     print-color-adjust: exact;
   }
 
+  .fee-statement-items th,
+  .fee-statement-items td {
+    border: 0.2mm solid #777 !important;
+  }
+
+  .fee-statement-items thead {
+    background: #fff !important;
+    border-bottom: 0.2mm solid #555 !important;
+    color: #111 !important;
+    print-color-adjust: economy;
+  }
+
   .fee-invoice-due {
     border-color: #ddd6fe !important;
     border-radius: 1mm !important;
