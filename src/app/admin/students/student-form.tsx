@@ -115,6 +115,9 @@ export function StudentForm({
   const submittedValues = useRef<Map<string, string[]> | null>(null);
   const hasPendingUploads = Object.values(pendingUploads).some(Boolean);
   const fieldConfig = (name: keyof StudentFieldSettings) => settings[name];
+  const visibleTabs = record
+    ? studentEditTabs
+    : studentEditTabs.filter((tab) => tab.id !== "other" && tab.id !== "custom");
 
   useEffect(() => {
     if (state.success || state.error) {
@@ -191,7 +194,7 @@ export function StudentForm({
         aria-label="Student information sections"
         className="flex snap-x snap-mandatory gap-2 overflow-x-auto border-b border-slate-200 pb-2 sm:grid sm:grid-cols-3 sm:overflow-visible lg:grid-cols-6"
       >
-        {studentEditTabs.map((tab) => (
+        {visibleTabs.map((tab) => (
           <button
             key={tab.id}
             id={`student-form-${formId}-${tab.id}-tab`}
@@ -571,7 +574,7 @@ export function StudentForm({
         role="tabpanel"
         aria-labelledby={`student-form-${formId}-other-tab`}
         id={`student-form-${formId}-other-panel`}
-        hidden={activeTab !== "other"}
+        hidden={!record || activeTab !== "other"}
         className="space-y-5"
       >
         <fieldset className="space-y-4 rounded-2xl border border-slate-200 p-4 sm:p-5">
@@ -594,7 +597,7 @@ export function StudentForm({
         role="tabpanel"
         aria-labelledby={`student-form-${formId}-custom-tab`}
         id={`student-form-${formId}-custom-panel`}
-        hidden={activeTab !== "custom"}
+        hidden={!record || activeTab !== "custom"}
       >
         <fieldset className="space-y-4 rounded-2xl border border-slate-200 p-4 sm:p-5">
           <legend className="px-2 text-sm font-semibold text-slate-900">Custom student field</legend>

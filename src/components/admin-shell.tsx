@@ -46,7 +46,7 @@ import { cn } from "@/lib/utils";
 import { WorkspaceQuickSearch } from "@/components/workspace-quick-search";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { NotificationBell } from "@/components/notification-bell";
-import { SchoolOSAttribution, SchoolOSLogo } from "@/components/schoolos-logo";
+import { SchoolOSAttribution } from "@/components/schoolos-logo";
 import { SystemFooter } from "@/components/system-footer";
 import { schoolLogoSource } from "@/lib/school-logo";
 import { selectSchool } from "@/app/select-school/actions";
@@ -1078,8 +1078,6 @@ export function AdminShell({
                   ? <Image src={schoolLogo} unoptimized width={36} height={36} alt="" className="h-full w-full object-contain" />
                   : schoolMonogram}
               </span>
-              <SchoolOSLogo className="h-7 w-7 rounded-lg" />
-              <span className="hidden text-sm font-semibold text-slate-900 sm:inline">SchoolOS</span>
             </Link>
           </div>
 

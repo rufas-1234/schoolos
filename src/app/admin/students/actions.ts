@@ -57,6 +57,14 @@ const genderField = z.enum(["female", "male", "other", "non_binary", "prefer_not
 const bloodGroupField = z.enum(["", "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]);
 const shortText = z.string().trim().max(160);
 const phoneField = optionalPhoneField;
+const fieldsHiddenOnAdmission = new Set([
+  "transportRoute",
+  "vehicleNumber",
+  "dormitoryName",
+  "dormitoryRoom",
+  "customFieldName",
+  "customFieldValue",
+]);
 const studentAdditionalDetailsSchema = z.object({
   caste: z.string().trim().max(120),
   heightInches: z.union([z.literal(""), z.string().regex(/^\d{1,3}(?:\.\d{1,2})?$/)]),
@@ -229,9 +237,12 @@ function readPersonalDetails(formData: FormData) {
 function requiredStudentFieldError(
   formData: FormData,
   fieldSettings: ReturnType<typeof normalizeStudentFieldSettings>,
+  skippedFields: ReadonlySet<string> = new Set(),
 ) {
   for (const field of studentSettingFields) {
-    if (!fieldSettings[field.name].enabled || !fieldSettings[field.name].required) continue;
+    if (skippedFields.has(field.name) ||
+      !fieldSettings[field.name].enabled ||
+      !fieldSettings[field.name].required) continue;
     if (field.locked && field.group === "Admission") continue;
     const value = field.name === "profilePhoto"
       ? readFormValue(formData, "profilePhotoFileName")
@@ -323,7 +334,7 @@ export async function createStudent(
   const [savedSettings] = await db.select({ fields: studentSettings.fields })
     .from(studentSettings).where(eq(studentSettings.schoolId, context.schoolId)).limit(1);
   const fieldSettings = normalizeStudentFieldSettings(savedSettings?.fields);
-  const requiredError = requiredStudentFieldError(formData, fieldSettings);
+  const requiredError = requiredStudentFieldError(formData, fieldSettings, fieldsHiddenOnAdmission);
   if (requiredError) return { error: requiredError };
   const result = admissionSchema.safeParse({
     ...readPersonalDetails(formData),
