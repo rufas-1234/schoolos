@@ -6,7 +6,6 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import {
   CalendarDays,
-  Bell,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -28,6 +27,7 @@ import { setSelectedAcademicYear } from "@/app/admin/academic-year-actions";
 import { selectSchool } from "@/app/select-school/actions";
 import { WorkspaceQuickSearch } from "@/components/workspace-quick-search";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { NotificationBell } from "@/components/notification-bell";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SchoolOSAttribution } from "@/components/schoolos-logo";
 import { schoolLogoSource } from "@/lib/school-logo";
@@ -453,22 +453,7 @@ export function PortalShell({
                   />
                 </form>
               )}
-              <Popover>
-                <PopoverTrigger asChild>
-                  <button
-                    type="button"
-                    aria-label="Notifications"
-                    title="Notifications"
-                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
-                  >
-                    <Bell size={18} aria-hidden="true" />
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent align="end" className="w-72 border border-slate-200 bg-white p-4 text-slate-900 shadow-xl">
-                  <h2 className="text-sm font-semibold">Notifications</h2>
-                  <p className="mt-2 text-sm text-slate-600">No notifications right now.</p>
-                </PopoverContent>
-              </Popover>
+              <NotificationBell scope="school" />
               <ThemeToggle />
               <Popover>
                 <PopoverTrigger asChild>

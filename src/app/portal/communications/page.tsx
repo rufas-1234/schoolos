@@ -10,6 +10,7 @@ import { CommunicationDocumentPrint } from "@/components/communication-document-
 import { TeacherPortalShell } from "@/app/portal/teacher/teacher-portal-shell";
 import { getTeacherPortalAccess } from "@/app/portal/teacher/teacher-portal-access";
 import { getTeacherPortalHomeHref } from "@/app/portal/teacher/teacher-portal-navigation";
+import { getVisibleNoticeAudiences } from "@/lib/notification-policy";
 
 const categoryLabels: Record<string, string> = {
   letter: "FORMAL LETTER",
@@ -39,12 +40,11 @@ export default async function PortalCommunicationsPage() {
     )).limit(1),
     getTeacherPortalAccess(context.schoolId, context.membershipId),
   ]);
-  const audiences = [
-    "all",
-    ...(staff.length ? ["staff"] : []),
-    ...(links.some((link) => link.accessType === "student") ? ["students"] : []),
-    ...(links.some((link) => link.accessType === "parent") ? ["parents"] : []),
-  ];
+  const audiences = getVisibleNoticeAudiences({
+    isStaff: staff.length > 0,
+    accessTypes: links.map((link) => link.accessType),
+    canManageCommunications: false,
+  });
   const navigation: PortalNavigationItem[] = [
     { href: "/portal/communications", label: "School notices", icon: "megaphone" },
     ...(links.some((link) => link.accessType === "student")

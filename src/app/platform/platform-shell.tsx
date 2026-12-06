@@ -4,11 +4,12 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Bell, ChevronLeft, ChevronRight, CreditCard, KeyRound, Menu, Palette, Search, School, Settings2, UserRound, Wallet, X, ChartNoAxesCombined } from "lucide-react";
+import { ChevronLeft, ChevronRight, CreditCard, KeyRound, Menu, Palette, Search, School, Settings2, UserRound, Wallet, X, ChartNoAxesCombined } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
 import { SchoolOSLogo } from "@/components/schoolos-logo";
 import { AccountProfilePhotoUpload } from "@/components/account-profile-photo-upload";
+import { NotificationBell } from "@/components/notification-bell";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { PlatformSignOutButton } from "./schools/sign-out-button";
 
@@ -159,22 +160,7 @@ export function PlatformShell({
             <label className="relative block w-full"><span className="sr-only">Search platform records</span><Search size={17} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input ref={globalSearchRef} name="q" type="search" minLength={2} maxLength={100} placeholder="Search workspaces, plans, invoices…" className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-14 text-sm text-slate-800 outline-none placeholder:text-slate-500 focus:border-violet-400 focus:bg-white focus:ring-2 focus:ring-violet-100"/><kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-500">Ctrl K</kbd></label>
           </form>
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            <Popover>
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  aria-label="Notifications"
-                  title="Notifications"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
-                >
-                  <Bell size={18} aria-hidden="true" />
-                </button>
-              </PopoverTrigger>
-              <PopoverContent align="end" className="w-72 border border-slate-200 bg-white p-4 text-slate-900 shadow-xl">
-                <h2 className="text-sm font-semibold">Notifications</h2>
-                <p className="mt-2 text-sm text-slate-600">No notifications right now.</p>
-              </PopoverContent>
-            </Popover>
+            <NotificationBell scope="platform" />
             <div className="hidden sm:block"><ThemeToggle /></div>
             <Popover>
               <PopoverTrigger asChild>
