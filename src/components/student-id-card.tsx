@@ -62,6 +62,7 @@ export function StudentIdCard({ record, schoolName, schoolLogo, schoolPhone, sch
             <StudentIdBarcode value={record.admissionNumber} />
           </div>
         )}
+        <span className={styles.printAttribution}>Powered by SchoolOS</span>
       </div>
     </div>
   );

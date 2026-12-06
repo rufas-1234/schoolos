@@ -2303,6 +2303,11 @@ h6 {
     text-align: right;
   }
 
+  body.print-target-active [data-print-target] .print-document-powered-by {
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
   body.print-target-active [data-print-target] .print-document-footer > span:first-of-type:last-of-type {
     flex: 1 1 auto;
     text-align: left;

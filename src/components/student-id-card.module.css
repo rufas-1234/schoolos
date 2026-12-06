@@ -206,6 +206,10 @@ h3.studentName {
   height: 100%;
 }
 
+.printAttribution {
+  display: none;
+}
+
 @media print {
   .idCard {
     width: 85.6mm;
@@ -264,5 +268,17 @@ h3.studentName {
   .barcodePlate {
     border-radius: 1mm 1mm 0 0;
     padding: 0.5mm 1mm 0;
+  }
+
+  .printAttribution {
+    position: absolute;
+    z-index: 3;
+    bottom: 1mm;
+    left: 3.5%;
+    display: block;
+    color: #fff;
+    font-size: 1.5mm;
+    font-weight: 700;
+    line-height: 1;
   }
 }

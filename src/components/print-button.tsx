@@ -233,6 +233,10 @@ export async function printCurrentPage(options: PrintOptions = {}) {
       }).format(new Date())}`;
       printFooter.append(printIdentity, generatedAt);
     }
+    const poweredBy = document.createElement("span");
+    poweredBy.className = "print-document-powered-by";
+    poweredBy.textContent = "Powered by SchoolOS";
+    printFooter.append(poweredBy);
     target.append(printFooter);
   }
   const changedAttributes: Array<{
