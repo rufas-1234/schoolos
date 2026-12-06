@@ -237,8 +237,11 @@ export async function printCurrentPage(options: PrintOptions = {}) {
     poweredBy.className = "print-document-powered-by";
     const schoolOsLogo = document.createElement("img");
     schoolOsLogo.className = "print-document-powered-logo";
-    schoolOsLogo.src = "/schoolos-favicon.svg";
+    schoolOsLogo.src = "/api/platform/branding/logo";
     schoolOsLogo.alt = "SchoolOS logo";
+    schoolOsLogo.addEventListener("error", () => {
+      schoolOsLogo.src = "/schoolos-favicon.svg";
+    }, { once: true });
     poweredBy.append(schoolOsLogo, document.createTextNode("Powered by SchoolOS"));
     printFooter.append(poweredBy);
     target.append(printFooter);

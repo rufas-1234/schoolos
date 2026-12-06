@@ -55,11 +55,12 @@ function schoolDate(timezone: string) {
 export default async function CommunicationsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; action?: string }>;
 }) {
   const context = await requireSchoolPermission(["communications.manage", "school.settings.manage", "roles.manage"]);
   const params = await searchParams;
   const initialQuery = params.q?.trim().slice(0, 120) ?? "";
+  const creatingNotice = params.action === "create-notice";
   const [records, reportSignatures, teacherSignatures, communicationSignatures, librarySignatures] = await Promise.all([
     db.select().from(schoolCommunications)
       .where(eq(schoolCommunications.schoolId, context.schoolId))
@@ -179,8 +180,17 @@ export default async function CommunicationsPage({
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Letters and notices</h1>
           <p className="mt-2 max-w-3xl text-sm text-slate-600">Create formal correspondence, announcements, meeting notices, circulars, memos, and invitations with a consistent school letterhead and printable signatures.</p>
         </div>
-        <AdminActionDialog label="Create document" title="Create a school document" className="w-[min(96vw,64rem)]">
-          <CommunicationEditorForm defaultIssueDate={schoolDate(context.schoolTimezone)} savedSignatures={savedSignatures} />
+        <AdminActionDialog
+          label={creatingNotice ? "Create a notice" : "Create document"}
+          title={creatingNotice ? "Create a school notice" : "Create a school document"}
+          openWhenSearchParam={{ name: "action", value: "create-notice" }}
+          className="w-[min(96vw,64rem)]"
+        >
+          <CommunicationEditorForm
+            defaultCategory={creatingNotice ? "announcement" : undefined}
+            defaultIssueDate={schoolDate(context.schoolTimezone)}
+            savedSignatures={savedSignatures}
+          />
         </AdminActionDialog>
       </header>
       <section className="rounded-2xl border border-violet-100 bg-violet-50 p-4 text-sm leading-6 text-violet-950">

@@ -63,7 +63,7 @@ export function StudentIdCard({ record, schoolName, schoolLogo, schoolPhone, sch
           </div>
         )}
         <span className={styles.printAttribution}>
-          <Image src="/schoolos-favicon.svg" alt="" width={16} height={16} unoptimized />
+          <Image src="/api/platform/branding/logo" alt="" width={16} height={16} unoptimized />
           <span>Powered by SchoolOS</span>
         </span>
       </div>

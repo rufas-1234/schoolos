@@ -152,16 +152,18 @@ function CommunicationSignatureInput({
 
 export function CommunicationEditorForm({
   initial,
+  defaultCategory,
   defaultIssueDate,
   savedSignatures,
 }: {
   initial?: CommunicationEditorValues;
+  defaultCategory?: string;
   defaultIssueDate: string;
   savedSignatures: CommunicationSignatureOption[];
 }) {
   const [state, action, pending] = useActionState(saveCommunication, {});
   const formRef = useRef<HTMLFormElement>(null);
-  const initialTemplate = communicationTemplates[initial?.category ?? "letter"] ?? communicationTemplates.letter;
+  const initialTemplate = communicationTemplates[initial?.category ?? defaultCategory ?? "letter"] ?? communicationTemplates.letter;
 
   function loadStarterText() {
     const form = formRef.current;
@@ -185,7 +187,7 @@ export function CommunicationEditorForm({
       {initial?.publicId && <input type="hidden" name="publicId" value={initial.publicId} />}
       <section className="grid gap-4 sm:grid-cols-2">
         <label className="block space-y-1.5 text-sm font-medium text-slate-700">Document type
-          <select name="category" defaultValue={initial?.category ?? "letter"} className={fieldClass}>
+          <select name="category" defaultValue={initial?.category ?? defaultCategory ?? "letter"} className={fieldClass}>
             {categories.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>

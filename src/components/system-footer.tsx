@@ -2,14 +2,13 @@
 
 import Link from "next/link";
 import { SchoolOSLogo } from "@/components/schoolos-logo";
-import { marketingFooterLinks } from "@/components/marketing-footer-links";
 
 const systemFooterLinks = [
-  ...marketingFooterLinks,
   { href: "/legal#privacy-policy", label: "Privacy policy" },
   { href: "/legal#security-and-threats", label: "Security & threats" },
   { href: "/contact?topic=report", label: "Report an issue" },
   { href: "/legal#terms-of-use", label: "Terms of use" },
+  { href: "/contact", label: "Support" },
 ];
 
 export function SystemFooter() {

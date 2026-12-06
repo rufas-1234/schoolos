@@ -7,6 +7,7 @@ import {
   CircleHelp,
   ClipboardList,
   GraduationCap,
+  Megaphone,
   Users,
 } from "lucide-react";
 import Link from "next/link";
@@ -169,6 +170,11 @@ export default async function DashboardPage() {
   const canRecordPayments = context.grantedPermissions.includes("payments.record");
   const canAddStudents = context.grantedPermissions.includes("students.view") && context.grantedPermissions.includes("students.create");
   const canAddStaff = context.grantedPermissions.includes("staff.manage") || context.grantedPermissions.includes("school.settings.manage");
+  const canManageCommunications = [
+    "communications.manage",
+    "school.settings.manage",
+    "roles.manage",
+  ].some((permission) => context.grantedPermissions.includes(permission));
   const schoolLogo = schoolLogoSource(context.schoolLogoUrl);
   const schoolMonogram = context.schoolName
     .split(/\s+/)
@@ -199,8 +205,18 @@ export default async function DashboardPage() {
             </h1>
             <p className="mt-0.5 truncate text-sm text-slate-500">{context.schoolName}</p>
           </div>
-          {(canAddStudents || canAddStaff) && (
+          {(canAddStudents || canAddStaff || canManageCommunications) && (
             <div className="flex shrink-0 gap-2">
+              {canManageCommunications && (
+                <Link
+                  href="/admin/communications?action=create-notice"
+                  aria-label="Create a notice"
+                  title="Create a notice"
+                  className="inline-flex size-10 items-center justify-center rounded-xl bg-violet-700 text-white shadow-sm hover:bg-violet-800"
+                >
+                  <Megaphone size={18} />
+                </Link>
+              )}
               {canAddStudents && (
                 <Link
                   href="/admin/students?action=add"
@@ -237,6 +253,7 @@ export default async function DashboardPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {canManageCommunications && <Link href="/admin/communications?action=create-notice" className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-violet-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-violet-800"><Megaphone size={17}/>Create a notice</Link>}
           {canAddStudents && <Link href="/admin/students?action=add" className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-violet-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-violet-800"><GraduationCap size={17}/>Add student</Link>}
           {canAddStaff && <Link href="/admin/staff?action=add" className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm hover:border-violet-200 hover:bg-violet-50"><BriefcaseBusiness size={17}/>Add staff</Link>}
           <Link
