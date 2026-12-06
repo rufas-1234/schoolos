@@ -460,6 +460,7 @@ export function AdminShell({
   schoolPhone,
   schoolAddress,
   userName,
+  hasProfilePhoto,
   roleNames,
   permissions,
   activeSchoolPublicId,
@@ -478,6 +479,7 @@ export function AdminShell({
   schoolPhone: string | null;
   schoolAddress: string | null;
   userName: string;
+  hasProfilePhoto: boolean;
   roleNames: string[];
   permissions: string[];
   activeSchoolPublicId: string;
@@ -1129,7 +1131,9 @@ export function AdminShell({
                 aria-haspopup="menu"
               >
                 <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-900 text-sm font-semibold text-white">
-                  {userName.slice(0, 1).toUpperCase()}
+                  {hasProfilePhoto
+                    ? <Image src="/api/account/profile-photo" unoptimized width={36} height={36} alt="" className="h-full w-full rounded-lg object-cover" />
+                    : userName.slice(0, 1).toUpperCase()}
                 </span>
                 <span className="hidden max-w-36 text-left sm:block">
                   <span className="block truncate text-sm font-medium text-slate-900">{userName}</span>

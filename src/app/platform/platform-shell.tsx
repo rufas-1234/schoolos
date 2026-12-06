@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Bell, ChevronLeft, ChevronRight, CreditCard, KeyRound, Menu, Palette, Search, School, Settings2, UserRound, Wallet, X, ChartNoAxesCombined } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
 import { SchoolOSLogo } from "@/components/schoolos-logo";
+import { AccountProfilePhotoUpload } from "@/components/account-profile-photo-upload";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { PlatformSignOutButton } from "./schools/sign-out-button";
 
@@ -27,10 +29,12 @@ export function PlatformShell({
   children,
   userName,
   userEmail,
+  hasProfilePhoto,
 }: {
   children: ReactNode;
   userName: string;
   userEmail: string;
+  hasProfilePhoto: boolean;
 }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -180,13 +184,18 @@ export function PlatformShell({
                   title="User profile"
                   className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
                 >
-                  <UserRound size={18} aria-hidden="true" />
+                  {hasProfilePhoto
+                    ? <Image src="/api/account/profile-photo" unoptimized width={40} height={40} alt="" className="h-full w-full rounded-xl object-cover" />
+                    : <UserRound size={18} aria-hidden="true" />}
                 </button>
               </PopoverTrigger>
               <PopoverContent align="end" className="w-72 border border-slate-200 bg-white p-4 text-slate-900 shadow-xl">
                 <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Signed in as</p>
                 <p className="mt-1 truncate text-sm font-semibold">{userName}</p>
                 <p className="truncate text-sm text-slate-600">{userEmail}</p>
+                <div className="mt-3 border-t border-slate-100 pt-3">
+                  <AccountProfilePhotoUpload hasProfilePhoto={hasProfilePhoto} />
+                </div>
                 <div className="mt-4 border-t border-slate-100 pt-3">
                   <PlatformSignOutButton />
                 </div>

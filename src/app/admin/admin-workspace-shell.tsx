@@ -100,6 +100,7 @@ export async function AdminWorkspaceShell({ children, billingPage = false }: { c
     schoolPhone={context.schoolPhone}
     schoolAddress={context.schoolAddress}
     userName={context.user.name}
+    hasProfilePhoto={Boolean(context.user.image?.startsWith(`${context.user.id}/`))}
     roleNames={context.roleNames}
     permissions={context.grantedPermissions}
     activeSchoolPublicId={context.schoolPublicId}

@@ -2,7 +2,15 @@ import { KeyRound } from "lucide-react";
 import { AccountPasswordForm } from "@/components/account-password-form";
 import { AccountProfileForm } from "@/components/account-profile-form";
 
-export function AccountSecurityContent({ schoolName, userName }: { schoolName: string; userName: string }) {
+export function AccountSecurityContent({
+  schoolName,
+  userName,
+  hasProfilePhoto,
+}: {
+  schoolName: string;
+  userName: string;
+  hasProfilePhoto: boolean;
+}) {
   return (
     <main className="mx-auto max-w-2xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
       <header className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
@@ -17,7 +25,7 @@ export function AccountSecurityContent({ schoolName, userName }: { schoolName: s
           </div>
         </div>
       </header>
-      <AccountProfileForm name={userName} />
+      <AccountProfileForm name={userName} hasProfilePhoto={hasProfilePhoto} />
       <AccountPasswordForm />
     </main>
   );

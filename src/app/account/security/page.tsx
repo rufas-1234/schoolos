@@ -51,7 +51,11 @@ export default async function AccountSecurityPage() {
       schoolChoices={context.schoolChoices}
       currentSchoolPublicId={context.schoolPublicId}
     >
-      <AccountSecurityContent schoolName={context.schoolName} userName={context.user.name} />
+      <AccountSecurityContent
+        schoolName={context.schoolName}
+        userName={context.user.name}
+        hasProfilePhoto={Boolean(context.user.image?.startsWith(`${context.user.id}/`))}
+      />
     </PortalShell>
   );
 }

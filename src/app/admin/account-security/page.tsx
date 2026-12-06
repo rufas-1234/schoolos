@@ -5,5 +5,11 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminAccountSecurityPage() {
   const context = await requireSchoolMember();
-  return <AccountSecurityContent schoolName={context.schoolName} userName={context.user.name} />;
+  return (
+    <AccountSecurityContent
+      schoolName={context.schoolName}
+      userName={context.user.name}
+      hasProfilePhoto={Boolean(context.user.image?.startsWith(`${context.user.id}/`))}
+    />
+  );
 }

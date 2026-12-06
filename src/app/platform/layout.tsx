@@ -8,7 +8,11 @@ export default async function PlatformLayout({ children }: { children: ReactNode
   const user = await requirePlatformAdmin();
 
   return (
-    <PlatformShell userName={user.name} userEmail={user.email}>
+    <PlatformShell
+      userName={user.name}
+      userEmail={user.email}
+      hasProfilePhoto={Boolean(user.image?.startsWith(`${user.id}/`))}
+    >
       {children}
     </PlatformShell>
   );

@@ -2,10 +2,11 @@
 
 import { useActionState } from "react";
 import { updateAccountProfile, type AccountProfileState } from "@/app/account/actions";
+import { AccountProfilePhotoUpload } from "@/components/account-profile-photo-upload";
 
 const initialState: AccountProfileState = {};
 
-export function AccountProfileForm({ name }: { name: string }) {
+export function AccountProfileForm({ name, hasProfilePhoto }: { name: string; hasProfilePhoto: boolean }) {
   const [state, formAction, pending] = useActionState(updateAccountProfile, initialState);
 
   return (
@@ -13,9 +14,10 @@ export function AccountProfileForm({ name }: { name: string }) {
       <div>
         <h2 className="font-semibold text-slate-950">Profile information</h2>
         <p className="mt-1 text-sm leading-6 text-slate-600">
-          Update the name shown in SchoolOS.
+          Update your name and profile photo.
         </p>
       </div>
+      <AccountProfilePhotoUpload hasProfilePhoto={hasProfilePhoto} />
       <label className="block space-y-1.5 text-sm font-medium text-slate-700">
         Name
         <input
