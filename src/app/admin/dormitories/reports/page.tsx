@@ -13,6 +13,7 @@ import {
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { isCalendarDate } from "@/lib/academic-policy";
+import { formatCalendarDateLabel } from "@/lib/school-date";
 
 const filterInputClass = "h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-100";
 const filterSelectClass = `${filterInputClass} pr-10`;
@@ -212,7 +213,7 @@ export default async function DormitoryReportsPage({
         <p>
           {dormitoryId ? dormitoryList.find((item) => item.id === dormitoryId)?.name ?? "Selected dormitory" : "All dormitories"}
           {search ? ` · Search: ${search}` : ""}
-          {report === "history" ? ` · ${status === "all" ? "All statuses" : status} · ${start ?? "Any start"} to ${end ?? "Today"}` : ""}
+          {report === "history" ? ` · ${status === "all" ? "All statuses" : status} · ${start ? formatCalendarDateLabel(start) : "Any start"} to ${end ? formatCalendarDateLabel(end) : "Today"}` : ""}
           {` · ${report === "history" ? historyRows.length : roomReportRows.length} records`}
         </p>
       </header>
@@ -256,8 +257,8 @@ export default async function DormitoryReportsPage({
                 <td className="px-4 py-3 text-slate-700">{assignment.admissionNumber ?? "—"}</td>
                 <td className="px-4 py-3 text-slate-700">{assignment.dormitory}</td>
                 <td className="px-4 py-3 text-slate-700">{assignment.room}</td>
-                <td className="px-4 py-3 text-slate-700">{assignment.assignedAt}</td>
-                <td className="px-4 py-3 text-slate-700">{assignment.leftAt ?? "—"}</td>
+                <td className="px-4 py-3 text-slate-700">{formatCalendarDateLabel(assignment.assignedAt)}</td>
+                <td className="px-4 py-3 text-slate-700">{assignment.leftAt ? formatCalendarDateLabel(assignment.leftAt) : "—"}</td>
                 <td className="px-4 py-3 capitalize text-slate-700">{assignment.status}</td>
               </tr>)}
               {!historyRows.length && <tr><td colSpan={7} className="px-4 py-10 text-center text-slate-500">No assignments match this report.</td></tr>}

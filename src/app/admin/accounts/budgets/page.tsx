@@ -6,6 +6,7 @@ import { requireSchoolPermission } from "@/lib/access-control";
 import { SmartFilterForm } from "@/components/smart-filter-form";
 import { TablePagination } from "@/components/table-pagination";
 import { parsePageSize } from "@/components/pagination-utils";
+import { formatCalendarDateLabel } from "@/lib/school-date";
 import { CreateBudgetForm } from "./budget-forms";
 
 export const dynamic = "force-dynamic";
@@ -187,7 +188,7 @@ export default async function BudgetsPage({
                         {budget.name}
                       </Link>
                     </td>
-                    <td className="px-4 py-3">{budget.startDate} – {budget.endDate}</td>
+                    <td className="px-4 py-3">{formatCalendarDateLabel(budget.startDate)} – {formatCalendarDateLabel(budget.endDate)}</td>
                     <td className="px-4 py-3">{budget.currency}</td>
                     <td className="px-4 py-3">
                       <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${budget.status === "approved" ? "bg-emerald-50 text-emerald-700" : budget.status === "archived" ? "bg-slate-100 text-slate-600" : "bg-amber-50 text-amber-800"}`}>

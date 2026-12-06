@@ -19,6 +19,7 @@ import { TablePagination } from "@/components/table-pagination";
 import { SearchableSelect } from "@/components/searchable-select";
 import { SmartFilterForm } from "@/components/smart-filter-form";
 import { parsePageSize } from "@/components/pagination-utils";
+import { formatCalendarDateLabel } from "@/lib/school-date";
 
 export const dynamic = "force-dynamic";
 type SearchParams = {
@@ -295,14 +296,14 @@ export default async function InventoryReportsPage({ searchParams }: { searchPar
         ? {
           headers: ["Asset tag", "Asset", "Acquired", "Acquisition cost", "Location", "Status", "Description"],
           rows: reportAssets.map((asset) => [
-            asset.assetTag, asset.name, asset.acquiredAt, asset.acquisitionCost,
+            asset.assetTag, asset.name, formatCalendarDateLabel(asset.acquiredAt), asset.acquisitionCost,
             asset.locationName ?? "", asset.status, asset.description ?? "",
           ]),
         }
         : {
           headers: ["Date", "Asset tag", "Asset", "Work performed", "Cost", "Provider"],
           rows: reportMaintenance.map((record) => [
-            record.maintenanceDate, record.assetTag, record.assetName, record.description,
+            formatCalendarDateLabel(record.maintenanceDate), record.assetTag, record.assetName, record.description,
             record.cost, record.performedBy ?? "",
           ]),
         };
@@ -382,7 +383,7 @@ export default async function InventoryReportsPage({ searchParams }: { searchPar
         <header className="print-report-heading">
           <p className="print-report-kicker">Operations · Inventory and assets</p>
           <h2>{activeReport.label} report</h2>
-          <p>{report === "stock" || report === "low-stock" ? "Current stock position" : `${from} through ${to}`}
+          <p>{report === "stock" || report === "low-stock" ? "Current stock position" : `${formatCalendarDateLabel(from)} through ${formatCalendarDateLabel(to)}`}
             {categoryId ? ` · ${categories.find((category) => category.id === categoryId)?.name ?? "Selected category"}` : " · All categories"}</p>
         </header>
         {hasDemoRows && <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">DEMO TEST ONLY records are included in this report as workflow examples; they are not real stock or school property.</p>}
@@ -463,7 +464,7 @@ export default async function InventoryReportsPage({ searchParams }: { searchPar
               <table className="w-full min-w-[700px] text-left text-sm">
                 <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-4 py-3">Asset</th><th className="px-4 py-3">Acquired</th><th className="px-4 py-3">Cost</th><th className="px-4 py-3">Location</th><th className="px-4 py-3">Status</th></tr></thead>
                 <tbody className="divide-y divide-slate-100">{visibleAssets.map((asset) => (
-                  <tr key={asset.assetTag}><td className="px-4 py-3"><strong>{asset.name}</strong><span className="block text-xs text-slate-500">{asset.assetTag}</span></td><td className="px-4 py-3">{asset.acquiredAt}</td><td className="px-4 py-3">{formatCurrency(asset.acquisitionCost, currency)}</td><td className="px-4 py-3">{asset.locationName ?? "Unassigned"}</td><td className="px-4 py-3 capitalize">{asset.status}</td></tr>
+                  <tr key={asset.assetTag}><td className="px-4 py-3"><strong>{asset.name}</strong><span className="block text-xs text-slate-500">{asset.assetTag}</span></td><td className="px-4 py-3">{formatCalendarDateLabel(asset.acquiredAt)}</td><td className="px-4 py-3">{formatCurrency(asset.acquisitionCost, currency)}</td><td className="px-4 py-3">{asset.locationName ?? "Unassigned"}</td><td className="px-4 py-3 capitalize">{asset.status}</td></tr>
                 ))}{!reportAssets.length && <EmptyRow columns={5} text="No assets match this period and status." />}</tbody>
               </table>
             </div>
@@ -478,7 +479,7 @@ export default async function InventoryReportsPage({ searchParams }: { searchPar
               <table className="w-full min-w-[700px] text-left text-sm">
                 <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-4 py-3">Date / asset</th><th className="px-4 py-3">Work performed</th><th className="px-4 py-3">Cost</th><th className="px-4 py-3">Provider</th></tr></thead>
                 <tbody className="divide-y divide-slate-100">{visibleMaintenance.map((record) => (
-                  <tr key={record.id}><td className="px-4 py-3">{record.maintenanceDate}<span className="block text-xs text-slate-500">{record.assetTag} · {record.assetName}</span></td><td className="px-4 py-3">{record.description}</td><td className="px-4 py-3">{formatCurrency(record.cost, currency)}</td><td className="px-4 py-3">{record.performedBy ?? "—"}</td></tr>
+                  <tr key={record.id}><td className="px-4 py-3">{formatCalendarDateLabel(record.maintenanceDate)}<span className="block text-xs text-slate-500">{record.assetTag} · {record.assetName}</span></td><td className="px-4 py-3">{record.description}</td><td className="px-4 py-3">{formatCurrency(record.cost, currency)}</td><td className="px-4 py-3">{record.performedBy ?? "—"}</td></tr>
                 ))}{!reportMaintenance.length && <EmptyRow columns={4} text="No maintenance work matches this date range and search." />}</tbody>
               </table>
             </div>

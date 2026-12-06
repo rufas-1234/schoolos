@@ -12,6 +12,7 @@ import { PrintButton } from "@/components/print-button";
 import { TablePagination } from "@/components/table-pagination";
 import { parsePageSize } from "@/components/pagination-utils";
 import { SmartFilterForm } from "@/components/smart-filter-form";
+import { formatCalendarDateLabel } from "@/lib/school-date";
 
 export const dynamic = "force-dynamic";
 
@@ -267,7 +268,7 @@ export default async function GeneralLedgerPage({
         <header className="print-report-heading">
           <p className="print-report-kicker">Finance · Accounts</p>
           <h2>General ledger</h2>
-          <p>{from} through {to}{selectedAccount ? ` · ${selectedAccount.code} · ${selectedAccount.name}` : ""} · {totalRows} lines</p>
+          <p>{formatCalendarDateLabel(from)} through {formatCalendarDateLabel(to)}{selectedAccount ? ` · ${selectedAccount.code} · ${selectedAccount.name}` : ""} · {totalRows} lines</p>
         </header>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {totals.map((total) => (
@@ -297,7 +298,7 @@ export default async function GeneralLedgerPage({
               {visibleLines.map((row) => (
                 <tr key={row.id} className="align-top">
                   <td className="px-4 py-3 whitespace-nowrap">
-                    <span className="font-medium text-slate-900">{row.postingDate}</span>
+                    <span className="font-medium text-slate-900">{formatCalendarDateLabel(row.postingDate)}</span>
                     <span className="block text-xs text-slate-500">{row.entryNumber}</span>
                   </td>
                   <td className="px-4 py-3">

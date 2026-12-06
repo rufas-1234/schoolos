@@ -266,7 +266,7 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-5xl">
+      <div className="mx-auto hidden w-full max-w-5xl sm:block">
         <WorkspaceQuickSearch instanceId="dashboard-center-search" variant="hero" />
       </div>
 

@@ -26,6 +26,7 @@ import {
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { calculateWeightedAverage, gradeForPercentage, type GradeBand } from "@/lib/examination-policy";
+import { formatCalendarDateLabel } from "@/lib/school-date";
 import {
   analyzeSubjectLearners,
   analyticsRank,
@@ -798,7 +799,7 @@ export default async function ExamAnalyticsPage({
                 {selectedExam?.name}{selectedClass ? ` · ${selectedClass.className}` : ""}
               </h2>
               <p className="mt-1 text-sm text-slate-600">
-                {selectedExam?.yearName} · {selectedExam?.startDate} – {selectedExam?.endDate} · {selectedExam?.scaleName}
+                {selectedExam?.yearName} · {selectedExam?.startDate ? formatCalendarDateLabel(selectedExam.startDate) : ""} – {selectedExam?.endDate ? formatCalendarDateLabel(selectedExam.endDate) : ""} · {selectedExam?.scaleName}
               </p>
               <p className="mt-1 text-xs text-slate-500">
                 {selectedClass?.className ?? "All classes"} · {selectedSection?.name ?? "All sections"} · {subjectLabel} · {studentLabel}
@@ -1083,7 +1084,7 @@ export default async function ExamAnalyticsPage({
                     <thead><tr><th>Examination</th><th>Cohort mean</th><th>Profile</th>{requestedStudentId && <th>Selected student</th>}<th>Complete results</th><th>Median</th><th>Range</th></tr></thead>
                     <tbody>{performanceTrend.map((item) => (
                       <tr key={item.id}>
-                        <td>{item.name}<span className="block text-xs text-slate-500">{item.startDate}</span></td>
+                        <td>{item.name}<span className="block text-xs text-slate-500">{formatCalendarDateLabel(item.startDate)}</span></td>
                         <td className="font-semibold">{displayScore(item.summary.mean)}</td>
                         <td><ScoreBar value={item.summary.mean} /></td>
                         {requestedStudentId && <td>{displayScore(item.selectedStudentScore)}</td>}

@@ -13,6 +13,7 @@ import { requireSchoolPermission } from "@/lib/access-control";
 import { resolveBranchFilterId } from "@/lib/branch-selection-policy";
 import { getSchoolAcademicYearSelection } from "@/lib/academic-year-selection";
 import { isCalendarDate } from "@/lib/academic-policy";
+import { formatCalendarDateLabel } from "@/lib/school-date";
 import { attendanceStatuses } from "@/lib/attendance-policy";
 import { SearchableSelect } from "@/components/searchable-select";
 import { SmartFilterForm } from "@/components/smart-filter-form";
@@ -240,7 +241,7 @@ export default async function StudentAttendanceReportsPage({
           <p className="print-report-kicker">Academics · Attendance</p>
           <h2>Student attendance by day</h2>
           <p>
-            {selectedBranch ? `${selectedBranch.name} · ` : ""}{selectedYear ? `${selectedYear.name} · ` : ""}{startDate} through {endDate}
+            {selectedBranch ? `${selectedBranch.name} · ` : ""}{selectedYear ? `${selectedYear.name} · ` : ""}{formatCalendarDateLabel(startDate)} through {formatCalendarDateLabel(endDate)}
             {selectedSection ? ` · ${selectedSection.label} ${selectedSection.sectionName} · ${selectedSection.yearName}` : " · All class sections"}
             {selectedStatus ? ` · ${selectedStatus}` : ""}
             {search ? ` · Search: ${search}` : ""}
@@ -270,7 +271,7 @@ export default async function StudentAttendanceReportsPage({
               <tbody className="divide-y divide-slate-100">
                 {[...dailyTotals.entries()].map(([date, totals]) => (
                   <tr key={date}>
-                    <td className="px-5 py-3 font-medium text-slate-800">{date}</td>
+                    <td className="px-5 py-3 font-medium text-slate-800">{formatCalendarDateLabel(date)}</td>
                     {attendanceStatuses.map((status) => <td key={status} className="px-4 py-3 text-slate-600">{totals[status]}</td>)}
                     <td className="px-4 py-3 font-medium text-slate-800">{Object.values(totals).reduce((sum, total) => sum + total, 0)}</td>
                   </tr>
@@ -302,7 +303,7 @@ export default async function StudentAttendanceReportsPage({
               <tbody className="divide-y divide-slate-100">
                 {records.map((record, index) => (
                   <tr key={`${record.attendanceDate}-${record.admissionNumber}-${index}`}>
-                    <td className="px-4 py-3">{record.attendanceDate}</td>
+                    <td className="px-4 py-3">{formatCalendarDateLabel(record.attendanceDate)}</td>
                     <td className="px-4 py-3 font-medium">{record.firstName} {record.lastName}</td>
                     <td className="px-4 py-3">{record.admissionNumber}</td>
                     <td className="px-4 py-3">{record.className} {record.sectionName}</td>

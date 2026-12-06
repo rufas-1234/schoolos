@@ -14,6 +14,7 @@ import {
   students,
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
+import { formatCalendarDateLabel } from "@/lib/school-date";
 
 const reportTypes = ["circulation", "inventory", "members"] as const;
 type ReportType = (typeof reportTypes)[number];
@@ -145,9 +146,9 @@ export default async function LibraryReportsPage({
         loan.memberNumber ?? "—",
         loan.memberType ?? (loan.memberNumber ? "Borrower" : "—"),
         loan.bookBranchId ? branchNames.get(loan.bookBranchId) ?? "Branch" : "All branches",
-        loan.issuedAt,
-        loan.dueDate,
-        loan.returnedAt ?? "—",
+        formatCalendarDateLabel(loan.issuedAt),
+        formatCalendarDateLabel(loan.dueDate),
+        loan.returnedAt ? formatCalendarDateLabel(loan.returnedAt) : "—",
         loan.status === "active" && loan.dueDate < today ? "Overdue" : loan.status,
       ],
     }));
@@ -157,7 +158,7 @@ export default async function LibraryReportsPage({
       { label: "Overdue", value: overdue },
       { label: "Returned", value: returned },
     ];
-    scope = `Issued ${from} to ${to} · ${status === "overdue" ? "Overdue only" : status === "all" ? "All statuses" : status}`;
+    scope = `Issued ${formatCalendarDateLabel(from)} to ${formatCalendarDateLabel(to)} · ${status === "overdue" ? "Overdue only" : status === "all" ? "All statuses" : status}`;
   } else if (reportType === "inventory") {
     const status = ["active", "archived"].includes(params.status ?? "") ? params.status! : "active";
     const search = query ? or(
@@ -334,7 +335,7 @@ export default async function LibraryReportsPage({
           <p className="text-xs font-semibold tracking-wide text-violet-800">Library · {context.schoolName}</p>
           <h2 className="mt-1 text-2xl font-bold text-slate-950">{reportTitles[reportType]}</h2>
           <p className="mt-1 text-sm text-slate-600">{scope}{query ? ` · Search: ${query}` : ""}</p>
-          <p className="mt-1 text-xs text-slate-500">Generated {today}</p>
+          <p className="mt-1 text-xs text-slate-500">Generated {formatCalendarDateLabel(today)}</p>
         </header>
         <section aria-label="Report summary" className="my-4 grid grid-cols-2 gap-2 sm:grid-cols-4 print:grid-cols-4">
           {summaries.map((summary) => <div key={summary.label} className="rounded-lg bg-slate-50 p-3 print:border print:border-slate-200 print:bg-white">

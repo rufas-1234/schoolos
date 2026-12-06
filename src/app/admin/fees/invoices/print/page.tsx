@@ -23,6 +23,7 @@ import {
 import { requireSchoolPermission } from "@/lib/access-control";
 import { calculateFineMinorUnits, feeDisplayName, feeInvoiceStatus, parseMoneyToMinorUnits } from "@/lib/fees-policy";
 import { resolveBranchFilterId } from "@/lib/branch-selection-policy";
+import { formatCalendarDateLabel } from "@/lib/school-date";
 
 type SearchParams = {
   invoiceId?: string | string[];
@@ -352,10 +353,10 @@ export default async function FeeInvoicePrintPage({
               </div>
             </section>
             <dl className="fee-invoice-meta grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <div><dt>Invoice date</dt><dd>{invoice.createdAt.toISOString().slice(0, 10)}</dd></div>
+              <div><dt>Invoice date</dt><dd>{formatCalendarDateLabel(invoice.createdAt.toISOString().slice(0, 10))}</dd></div>
               <div><dt>Academic year</dt><dd>{invoice.yearName}</dd></div>
               <div><dt>Term</dt><dd>{invoice.termName || "—"}</dd></div>
-              <div><dt>Due date</dt><dd>{invoice.dueDate}</dd></div>
+              <div><dt>Due date</dt><dd>{formatCalendarDateLabel(invoice.dueDate)}</dd></div>
             </dl>
             <table data-print-no-numbers className="fee-invoice-items w-full table-fixed border-collapse text-left text-xs">
               <thead><tr><th>Description</th><th className="w-[30%] text-right">Amount</th></tr></thead>
@@ -376,7 +377,7 @@ export default async function FeeInvoicePrintPage({
             </section>
             <footer className="fee-invoice-footer border-t border-slate-200 pt-2">
               <h3>PAYMENT INFORMATION</h3>
-              <p>Use invoice number <strong>{invoice.invoiceNumber}</strong> as your payment reference. Due {invoice.dueDate}.</p>
+              <p>Use invoice number <strong>{invoice.invoiceNumber}</strong> as your payment reference. Due {formatCalendarDateLabel(invoice.dueDate)}.</p>
             </footer>
           </article>
         );

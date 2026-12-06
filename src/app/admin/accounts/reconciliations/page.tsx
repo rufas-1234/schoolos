@@ -6,6 +6,7 @@ import { requireSchoolPermission } from "@/lib/access-control";
 import { SmartFilterForm } from "@/components/smart-filter-form";
 import { TablePagination } from "@/components/table-pagination";
 import { parsePageSize } from "@/components/pagination-utils";
+import { formatCalendarDateLabel } from "@/lib/school-date";
 import { CreateBankReconciliationForm } from "./reconciliation-forms";
 
 export const dynamic = "force-dynamic";
@@ -205,7 +206,7 @@ export default async function BankReconciliationsPage({
                     <td className="px-4 py-3">
                       <Link className="font-semibold text-violet-700 hover:underline"
                         href={`/admin/accounts/reconciliations/${row.publicId}`}>
-                        {row.statementStartDate} – {row.statementEndDate}
+                        {formatCalendarDateLabel(row.statementStartDate)} – {formatCalendarDateLabel(row.statementEndDate)}
                       </Link>
                     </td>
                     <td className="px-4 py-3">{row.accountName}<span className="block text-xs text-slate-500">{row.bankName}</span></td>

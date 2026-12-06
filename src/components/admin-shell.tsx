@@ -1083,7 +1083,7 @@ export function AdminShell({
 
           <WorkspaceQuickSearch compactOnMobile />
 
-          <div className="flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-2">
             <NotificationBell scope="school" />
             <ThemeToggle />
             {permissions.some((permission) => [
@@ -1124,7 +1124,7 @@ export function AdminShell({
               </form>
             )}
             <div className="mx-1 hidden h-8 w-px bg-slate-200 sm:block" />
-            <div className="relative">
+            <div className="relative shrink-0">
               <button
                 type="button"
                 aria-label="User profile"

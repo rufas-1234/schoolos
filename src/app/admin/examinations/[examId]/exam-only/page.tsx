@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { academicYears, examGradeBands, examGradingScales, examOnlyCandidates, examOnlyMarks, examOnlySubjects, examinations } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { gradeForPercentage, rankScores } from "@/lib/examination-policy";
+import { formatCalendarDateLabel } from "@/lib/school-date";
 import { ExamOnlyCandidateForm, ExamOnlyMarksForm, ExamOnlySubjectForm, PublishExamOnlyForm } from "../../exam-only-forms";
 
 export const dynamic = "force-dynamic";
@@ -62,7 +63,7 @@ export default async function ExamOnlyPage({ params }: { params: Promise<{ examI
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><Link href="/admin/examinations?section=setup" className="text-sm text-violet-700 hover:underline">← Examinations</Link>
         <h1 className="mt-2 text-2xl font-bold">{exam.name}</h1>
-        <p className="mt-1 text-sm text-slate-600">Exam-only candidates · {exam.yearName} · {exam.startDate} to {exam.endDate} · {exam.status}</p></div>
+        <p className="mt-1 text-sm text-slate-600">Exam-only candidates · {exam.yearName} · {formatCalendarDateLabel(exam.startDate)} to {formatCalendarDateLabel(exam.endDate)} · {exam.status}</p></div>
       <PrintButton label="Print results / Save PDF" targetId="exam-only-report" pageOrientation="landscape" orientationSelector />
     </div>
 
@@ -87,7 +88,7 @@ export default async function ExamOnlyPage({ params }: { params: Promise<{ examI
         </details>;
       })}
       <div id="exam-only-report" className="print-report-content overflow-x-auto rounded-xl border border-slate-200 bg-white p-4">
-        <div className="mb-4 text-center"><h2 className="text-lg font-bold uppercase">{exam.name} · Results</h2><p>{exam.yearName} · {exam.startDate} to {exam.endDate}</p></div>
+        <div className="mb-4 text-center"><h2 className="text-lg font-bold uppercase">{exam.name} · Results</h2><p>{exam.yearName} · {formatCalendarDateLabel(exam.startDate)} to {formatCalendarDateLabel(exam.endDate)}</p></div>
         <table className="w-full min-w-[800px] border-collapse text-left text-xs sm:text-sm"><thead><tr className="border-b-2 border-black">
           <th className="p-2">Rank</th><th className="p-2">Candidate number</th><th className="p-2">Candidate name</th><th className="p-2">Group</th>
           {subjects.map((subject) => <th key={subject.id} className="p-2 text-center">{subject.name}<span className="block font-normal">/{subject.maxMarks}</span></th>)}

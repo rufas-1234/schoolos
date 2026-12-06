@@ -53,6 +53,7 @@ import {
   calculateOutstandingInvoiceBalance,
   parseMoneyToMinorUnits,
 } from "@/lib/fees-policy";
+import { formatCalendarDateLabel } from "@/lib/school-date";
 import {
   examRemarkVariantIndex,
   resolveExamReportRemark,
@@ -1020,10 +1021,10 @@ export default async function ExaminationReportPage({
             <section id="exam-report-output" className="print-report-content space-y-4 rounded-2xl border border-slate-200 bg-white p-5 print:border-0 print:p-0">
               {examDetails && examClass ? (
                 <>
-                  <ReportHeading schoolName={examDetails.schoolName} schoolLogoUrl={examDetails.schoolLogoUrl} schoolAddress={examDetails.schoolAddress} schoolPhone={examDetails.schoolPhone} schoolEmail={examDetails.schoolEmail} title={`${examDetails.name} · Exam Routine`} subtitle={`${examClass.className} · ${examDetails.yearName} · ${examDetails.startDate} – ${examDetails.endDate}`} />
+                  <ReportHeading schoolName={examDetails.schoolName} schoolLogoUrl={examDetails.schoolLogoUrl} schoolAddress={examDetails.schoolAddress} schoolPhone={examDetails.schoolPhone} schoolEmail={examDetails.schoolEmail} title={`${examDetails.name} · Exam Routine`} subtitle={`${examClass.className} · ${examDetails.yearName} · ${formatCalendarDateLabel(examDetails.startDate)} – ${formatCalendarDateLabel(examDetails.endDate)}`} />
                   <table className="print-report-table w-full border-collapse text-left text-sm">
                     <thead><tr><th>Date</th><th>Subject</th><th>Assessment</th><th>Maximum marks</th><th>Weight</th></tr></thead>
-                    <tbody>{routineRows.map((item) => <tr key={item.id}><td>{item.examDate}</td><td>{item.name} <span className="text-xs text-slate-500">{item.code}</span></td><td>{examDetails.name}</td><td>{item.maxMarks}</td><td>{item.weight}</td></tr>)}</tbody>
+                    <tbody>{routineRows.map((item) => <tr key={item.id}><td>{formatCalendarDateLabel(item.examDate)}</td><td>{item.name} <span className="text-xs text-slate-500">{item.code}</span></td><td>{examDetails.name}</td><td>{item.maxMarks}</td><td>{item.weight}</td></tr>)}</tbody>
                   </table>
                   {routineRows.length === 0 && <p className="text-sm text-slate-600">No scheduled subjects are configured for this class.</p>}
                   <ReportSignatureStrip signatures={configuredSignatures} teacherSignatures={reportTeacherSignatures} />

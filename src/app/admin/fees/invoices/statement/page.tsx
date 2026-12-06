@@ -21,6 +21,7 @@ import {
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { calculateFineMinorUnits, feeDisplayName, feeInvoiceStatus, parseMoneyToMinorUnits } from "@/lib/fees-policy";
+import { formatCalendarDateLabel } from "@/lib/school-date";
 
 type SearchParams = { studentId?: string | string[] };
 
@@ -218,7 +219,7 @@ export default async function StudentFeeStatementPage({
               <thead><tr><th>Inv. / Due</th><th>Acad. Period</th><th>Fee</th><th className="text-right">Amt.</th><th className="text-right">Disc.</th><th className="text-right">Paid</th><th className="text-right">Bal.</th><th>Status</th></tr></thead>
               <tbody>{statementLines.map((line) => (
                 <tr key={line.id}>
-                  <td><span className="font-semibold">{line.invoiceNumber}</span><span className="block text-xs text-slate-500">Due {line.dueDate}</span></td>
+                  <td><span className="font-semibold">{line.invoiceNumber}</span><span className="block text-xs text-slate-500">Due {formatCalendarDateLabel(line.dueDate)}</span></td>
                   <td>{line.yearName}<span className="block text-xs text-slate-500">{line.termName ?? "Full year"} · {line.branchName} · {line.className} ({line.sectionName})</span></td>
                   <td>{feeDisplayName(line.groupName)}<span className="block text-xs text-slate-500">{feeDisplayName(line.typeName)}{line.fine > 0 ? ` · late fine ${line.currency} ${money(line.fine)}` : ""}</span></td>
                   <td className="text-right">{line.currency} {money(line.amount)}</td>

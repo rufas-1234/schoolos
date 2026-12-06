@@ -16,6 +16,7 @@ import {
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { getSchoolAcademicYearSelection } from "@/lib/academic-year-selection";
+import { formatCalendarDateLabel } from "@/lib/school-date";
 
 type ReportKind = "students" | "classes" | "sections" | "incidents";
 type SearchParams = {
@@ -249,7 +250,7 @@ export default async function StudentBehaviorReportsPage({
   const rankTitle = reports.find((item) => item.id === report)?.label ?? "Student behavior ranking";
   const filterSummary = [
     yearId ? academicYearSelection.years.find((year) => year.id === yearId)?.name ?? "Academic year" : "No academic year selected",
-    `${from} to ${to}`,
+    `${formatCalendarDateLabel(from)} to ${formatCalendarDateLabel(to)}`,
     branchId ? branchOptions.find((item) => item.value === String(branchId))?.label ?? "Selected branch" : "All branches",
     classLevelId ? classOptions.find((item) => item.value === String(classLevelId))?.label ?? "Selected class" : "All classes",
     sectionId ? sectionOptions.find((item) => item.value === String(sectionId))?.label ?? "Selected section" : "All sections",

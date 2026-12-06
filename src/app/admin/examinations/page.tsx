@@ -28,6 +28,7 @@ import {
 import { requireSchoolPermission } from "@/lib/access-control";
 import { resolveBranchFilterId } from "@/lib/branch-selection-policy";
 import { canViewExamSubject } from "@/lib/examination-policy";
+import { formatCalendarDateLabel } from "@/lib/school-date";
 import { getSchoolAcademicYearSelection } from "@/lib/academic-year-selection";
 import { SearchableSelect } from "@/components/searchable-select";
 import { SmartFilterForm } from "@/components/smart-filter-form";
@@ -749,7 +750,7 @@ export default async function ExaminationsPage({
                     <td className="p-4">{exam.branchName ?? "All branches"}</td>
                     <td className="p-4">
                       <p className="font-semibold text-slate-900">{exam.name}</p>
-                      <p className="mt-1 text-xs text-slate-500">{exam.examSystem === "multi" ? "Multi Exam" : "Single Exam"} · {exam.yearName} · {exam.startDate} – {exam.endDate} · {exam.status}</p>
+                      <p className="mt-1 text-xs text-slate-500">{exam.examSystem === "multi" ? "Multi Exam" : "Single Exam"} · {exam.yearName} · {formatCalendarDateLabel(exam.startDate)} – {formatCalendarDateLabel(exam.endDate)} · {exam.status}</p>
                     </td>
                     <td className="p-4">{exam.entryMode === "exam_only" ? "Exam-only candidates" : sectionNames.length ? sectionNames.join(", ") : classNames.join(", ") || "—"}</td>
                     <td className="p-4">
@@ -822,7 +823,7 @@ export default async function ExaminationsPage({
                   : hasRoster && row.status === "draft"
                     ? "Add / edit marks"
                     : hasRoster ? "View marks" : "View roster";
-                return <tr key={row.id} className="border-t"><td className="p-3">{row.examDate}</td><td className="p-3">{row.branchName ?? "All branches"}</td><td className="p-3">{row.examName}</td><td className="p-3">{row.className}</td><td className="p-3">{row.subjectName} <span className="text-xs text-slate-500">{row.subjectCode}</span></td><td className="p-3">{row.maxMarks}</td><td className="p-3">{entered}/{rosterCount}</td><td className="p-3">{!hasRoster ? "No roster" : attendanceComplete ? row.status : "Attendance required"}</td><td className="p-3"><Link className="font-semibold text-violet-700" href={actionHref}>{actionLabel}</Link></td></tr>;
+                return <tr key={row.id} className="border-t"><td className="p-3">{formatCalendarDateLabel(row.examDate)}</td><td className="p-3">{row.branchName ?? "All branches"}</td><td className="p-3">{row.examName}</td><td className="p-3">{row.className}</td><td className="p-3">{row.subjectName} <span className="text-xs text-slate-500">{row.subjectCode}</span></td><td className="p-3">{row.maxMarks}</td><td className="p-3">{entered}/{rosterCount}</td><td className="p-3">{!hasRoster ? "No roster" : attendanceComplete ? row.status : "Attendance required"}</td><td className="p-3"><Link className="font-semibold text-violet-700" href={actionHref}>{actionLabel}</Link></td></tr>;
               })}</tbody>
             </table>
           </div>
@@ -875,7 +876,7 @@ export default async function ExaminationsPage({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-3">Date</th><th className="p-3">Branch</th><th className="p-3">Exam</th><th className="p-3">Type</th><th className="p-3">Class</th><th className="p-3">Subject</th><th className="p-3">Actions</th></tr></thead>
-              <tbody>{visibleAssessments.map((row) => <tr key={row.id} className="border-t"><td className="p-3">{row.examDate}</td><td className="p-3">{row.branchName ?? "All branches"}</td><td className="p-3">{row.examName}</td><td className="p-3">{row.examTypeName ?? "Not set"}</td><td className="p-3">{row.className}</td><td className="p-3">{row.subjectName} <span className="text-xs text-slate-500">{row.subjectCode}</span></td><td className="p-3"><Link className="font-semibold text-violet-700" href={`/admin/examinations/${row.examId}`}>Edit schedule</Link></td></tr>)}</tbody>
+              <tbody>{visibleAssessments.map((row) => <tr key={row.id} className="border-t"><td className="p-3">{formatCalendarDateLabel(row.examDate)}</td><td className="p-3">{row.branchName ?? "All branches"}</td><td className="p-3">{row.examName}</td><td className="p-3">{row.examTypeName ?? "Not set"}</td><td className="p-3">{row.className}</td><td className="p-3">{row.subjectName} <span className="text-xs text-slate-500">{row.subjectCode}</span></td><td className="p-3"><Link className="font-semibold text-violet-700" href={`/admin/examinations/${row.examId}`}>Edit schedule</Link></td></tr>)}</tbody>
             </table>
           </div>
           {visibleAssessments.length === 0 && <p className="mt-4 rounded-xl bg-slate-50 p-5 text-sm text-slate-500">No scheduled subjects are available.</p>}
@@ -897,7 +898,7 @@ export default async function ExaminationsPage({
                   attendance.examSubjectId === row.id && rosterIds.has(attendance.enrollmentId),
                 ).length;
                 const rosterCount = roster.length;
-                return <tr key={row.id} className="border-t"><td className="p-3">{row.examDate}</td><td className="p-3">{row.branchName ?? "All branches"}</td><td className="p-3">{row.examName}</td><td className="p-3">{row.className}</td><td className="p-3">{row.subjectName}</td><td className="p-3">{recorded}/{rosterCount}</td><td className="p-3"><Link className="font-semibold text-violet-700" href={`/admin/examinations/${row.examId}/attendance/${row.id}`}>Mark attendance</Link></td></tr>;
+                return <tr key={row.id} className="border-t"><td className="p-3">{formatCalendarDateLabel(row.examDate)}</td><td className="p-3">{row.branchName ?? "All branches"}</td><td className="p-3">{row.examName}</td><td className="p-3">{row.className}</td><td className="p-3">{row.subjectName}</td><td className="p-3">{recorded}/{rosterCount}</td><td className="p-3"><Link className="font-semibold text-violet-700" href={`/admin/examinations/${row.examId}/attendance/${row.id}`}>Mark attendance</Link></td></tr>;
               })}</tbody>
             </table>
           </div>

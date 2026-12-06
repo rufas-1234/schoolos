@@ -6,6 +6,7 @@ import { requireSchoolPermission } from "@/lib/access-control";
 import { resolveBranchFilterId } from "@/lib/branch-selection-policy";
 import { isValidStaffReportRange, parseStaffRoleFilter, staffAttendanceStatuses } from "@/lib/hr-policy";
 import { staffRoles } from "@/lib/staff-policy";
+import { formatCalendarDateLabel } from "@/lib/school-date";
 import { PrintReportButton } from "./print-report-button";
 import { SearchableSelect } from "@/components/searchable-select";
 import { SmartFilterForm } from "@/components/smart-filter-form";
@@ -193,7 +194,7 @@ export default async function StaffReportsPage({
           <p className="print-report-kicker">Human resources · Attendance</p>
           <h2>Staff attendance records report</h2>
           <p>
-            {branch ? `${branch.name} · ` : ""}{startDate} through {endDate}
+            {branch ? `${branch.name} · ` : ""}{formatCalendarDateLabel(startDate)} through {formatCalendarDateLabel(endDate)}
             {selectedRole !== "all" ? ` · ${selectedRole === "unassigned" ? "Unassigned role" : selectedRole}` : " · All staff roles"}
             {staffSearch ? ` · Search: ${staffSearch}` : ""}
             {` · ${staff.length} staff members`}
@@ -209,7 +210,7 @@ export default async function StaffReportsPage({
         <section className="print-report-panel overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="border-b border-slate-100 px-5 py-4">
             <h2 className="font-semibold text-slate-900">Attendance by staff member</h2>
-            <p className="mt-1 text-sm text-slate-500">{branch ? `${branch.name} · ` : ""}{startDate} to {endDate} · {staff.length} staff members</p>
+            <p className="mt-1 text-sm text-slate-500">{branch ? `${branch.name} · ` : ""}{formatCalendarDateLabel(startDate)} to {formatCalendarDateLabel(endDate)} · {staff.length} staff members</p>
           </div>
           {staff.length === 0 ? (
             <p className="p-7 text-center text-sm text-slate-500">No staff records are available.</p>
@@ -269,7 +270,7 @@ export default async function StaffReportsPage({
               <tbody className="divide-y divide-slate-100">
                 {[...totalsByDate.entries()].map(([date, totals]) => (
                   <tr key={date}>
-                    <td className="px-5 py-3 font-medium text-slate-800">{date}</td>
+                    <td className="px-5 py-3 font-medium text-slate-800">{formatCalendarDateLabel(date)}</td>
                     {staffAttendanceStatuses.map((status) => <td key={status} className="px-4 py-3 text-slate-600">{totals[status]}</td>)}
                     <td className="px-4 py-3 font-medium text-slate-800">{Object.values(totals).reduce((sum, total) => sum + total, 0)}</td>
                   </tr>
@@ -300,7 +301,7 @@ export default async function StaffReportsPage({
               <tbody className="divide-y divide-slate-100">
                 {marks.map((mark, index) => (
                   <tr key={`${mark.attendanceDate}-${mark.staffId}-${index}`}>
-                    <td className="px-4 py-3">{mark.attendanceDate}</td>
+                    <td className="px-4 py-3">{formatCalendarDateLabel(mark.attendanceDate)}</td>
                     <td className="px-4 py-3 font-medium">{mark.firstName} {mark.lastName}</td>
                     <td className="px-4 py-3">{mark.employeeCode ?? "—"}</td>
                     <td className="px-4 py-3">{[mark.jobTitle, mark.department].filter(Boolean).join(" · ") || "—"}</td>

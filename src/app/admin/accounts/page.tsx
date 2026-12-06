@@ -35,6 +35,7 @@ import { TablePagination } from "@/components/table-pagination";
 import { SmartFilterForm } from "@/components/smart-filter-form";
 import { parsePageSize } from "@/components/pagination-utils";
 import { defaultChartAccounts } from "@/lib/school-defaults";
+import { formatCalendarDateLabel } from "@/lib/school-date";
 
 export const dynamic = "force-dynamic";
 type SearchParams = {
@@ -636,9 +637,9 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
           <h2>{section === "reports" ? "Accounts activity report" : activeSection.label}</h2>
           <p>
             {section === "reports"
-              ? `${from} through ${to} · ${reportStatus === "all" ? "All statuses" : `${reportStatus} transactions`} · ${reportTransactions.length} transactions${search ? ` · Search: ${search}` : ""}`
+              ? `${formatCalendarDateLabel(from)} through ${formatCalendarDateLabel(to)} · ${reportStatus === "all" ? "All statuses" : `${reportStatus} transactions`} · ${reportTransactions.length} transactions${search ? ` · Search: ${search}` : ""}`
               : section === "profit"
-                ? `${from} through ${to} · Approved activity`
+                ? `${formatCalendarDateLabel(from)} through ${formatCalendarDateLabel(to)} · Approved activity`
                 : section === "payroll"
                   ? `Pay period ${payrollPeriod}`
                   : `Generated ${today}`}
@@ -893,7 +894,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
               <table className="w-full min-w-[650px] text-left text-sm">
                 <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-4 py-3">Date</th><th className="px-4 py-3">From</th><th className="px-4 py-3">To</th><th className="px-4 py-3">Amount</th><th className="px-4 py-3">Reference / note</th></tr></thead>
                 <tbody className="divide-y divide-slate-100">{transferPage.rows.map((transfer) => (
-                  <tr key={transfer.id}><td className="px-4 py-3">{transfer.transferDate}</td><td className="px-4 py-3">{transfer.sourceName}</td><td className="px-4 py-3">{transfer.destinationName}</td><td className="px-4 py-3 font-semibold">{displayAmount(transfer.amount, transfer.currency)}</td><td className="px-4 py-3">{transfer.reference ?? "—"}<span className="block text-xs text-slate-500">{transfer.note ?? ""}</span></td></tr>
+                  <tr key={transfer.id}><td className="px-4 py-3">{formatCalendarDateLabel(transfer.transferDate)}</td><td className="px-4 py-3">{transfer.sourceName}</td><td className="px-4 py-3">{transfer.destinationName}</td><td className="px-4 py-3 font-semibold">{displayAmount(transfer.amount, transfer.currency)}</td><td className="px-4 py-3">{transfer.reference ?? "—"}<span className="block text-xs text-slate-500">{transfer.note ?? ""}</span></td></tr>
                 ))}{!transfers.length && <EmptyRow columns={5} text="No fund transfers have been recorded." />}</tbody>
               </table>
             </div>
@@ -923,7 +924,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
               <DownloadCsv
                 headers={["Date", "Type", "Account code", "Category", "Description", "Payee", "Reference", "Status", "Amount"]}
                 rows={reportTransactions.map((row) => [
-                  row.transactionDate, row.transactionType, row.accountCode, row.accountName, row.description,
+                  formatCalendarDateLabel(row.transactionDate), row.transactionType, row.accountCode, row.accountName, row.description,
                   row.payee ?? "", row.reference ?? "", row.status, row.amount,
                 ])}
                 fileName={`accounts-report-${from}-to-${to}.csv`}
@@ -1024,7 +1025,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
                     <table className="w-full min-w-[520px] text-left text-sm">
                       <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-4 py-3">Date / reference</th><th className="px-4 py-3">From / to</th><th className="px-4 py-3">Amount</th></tr></thead>
                       <tbody className="divide-y divide-slate-100">{reportTransferPage.rows.map((transfer) => (
-                        <tr key={transfer.id}><td className="px-4 py-3">{transfer.transferDate}<span className="block text-xs text-slate-500">{transfer.reference ?? transfer.note ?? "—"}</span></td><td className="px-4 py-3">{transfer.sourceName ?? "Unknown"}<span className="block text-xs text-slate-500">to {transfer.destinationName ?? "Unknown"}</span></td><td className="px-4 py-3 font-semibold">{displayAmount(transfer.amount, transfer.currency)}</td></tr>
+                        <tr key={transfer.id}><td className="px-4 py-3">{formatCalendarDateLabel(transfer.transferDate)}<span className="block text-xs text-slate-500">{transfer.reference ?? transfer.note ?? "—"}</span></td><td className="px-4 py-3">{transfer.sourceName ?? "Unknown"}<span className="block text-xs text-slate-500">to {transfer.destinationName ?? "Unknown"}</span></td><td className="px-4 py-3 font-semibold">{displayAmount(transfer.amount, transfer.currency)}</td></tr>
                       ))}{!reportTransfers.length && <EmptyRow columns={3} text="No transfers were recorded for this period." />}</tbody>
                     </table>
                   </div>
@@ -1109,7 +1110,7 @@ function TransactionTable({
         <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-4 py-3">Date / description</th><th className="px-4 py-3">Category</th><th className="px-4 py-3">Payee</th><th className="px-4 py-3">Amount</th><th className="px-4 py-3">Status / approval</th><th className="print:hidden px-4 py-3">Receipt</th><th className="print:hidden px-4 py-3">Review</th></tr></thead>
         <tbody className="divide-y divide-slate-100">{transactions.map((transaction) => (
           <tr key={transaction.id}>
-            <td className="px-4 py-3"><strong>{transaction.transactionDate}</strong><span className="block text-xs text-slate-500">{transaction.description}{transaction.reference ? ` · Ref: ${transaction.reference}` : ""}</span></td>
+            <td className="px-4 py-3"><strong>{formatCalendarDateLabel(transaction.transactionDate)}</strong><span className="block text-xs text-slate-500">{transaction.description}{transaction.reference ? ` · Ref: ${transaction.reference}` : ""}</span></td>
             <td className="px-4 py-3">{transaction.accountCode} · {transaction.accountName}</td>
             <td className="px-4 py-3">{transaction.payee ?? "—"}</td>
             <td className="px-4 py-3 font-semibold">{displayAmount(transaction.amount, transaction.currency)}</td>
@@ -1135,7 +1136,7 @@ function TransactionTable({
           </header>
           <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
             <ReceiptField label="Received from" value={transaction.payee ?? "Not specified"} />
-            <ReceiptField label="Date received" value={transaction.transactionDate} />
+            <ReceiptField label="Date received" value={formatCalendarDateLabel(transaction.transactionDate)} />
             <ReceiptField label="Income category" value={`${transaction.accountCode} · ${transaction.accountName}`} />
             <ReceiptField label="Deposited into" value={transaction.bankAccountName ?? "Not specified"} />
             <ReceiptField label="Payment reference" value={transaction.reference ?? "Not provided"} />

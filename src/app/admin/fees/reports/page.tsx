@@ -24,6 +24,7 @@ import {
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { resolveBranchFilterId } from "@/lib/branch-selection-policy";
+import { formatCalendarDateLabel } from "@/lib/school-date";
 import {
   calculateFineMinorUnits,
   feeDisplayName,
@@ -593,7 +594,7 @@ export default async function FeeReportsPage({
         ? "Unpaid"
         : "All statuses";
   const selectedReportFilters = [
-    `${from} through ${to}`,
+    `${formatCalendarDateLabel(from)} through ${formatCalendarDateLabel(to)}`,
     requestedBranch ? `Branch: ${branches.find((branch) => branch.id === requestedBranch)?.name ?? "Selected branch"}` : "All branches",
     requestedClass ? `Class: ${classes.find((item) => item.id === requestedClass)?.name ?? "Selected class"}` : "All classes",
     requestedSection ? `Section: ${sections.find((section) => section.id === requestedSection)?.name ?? "Selected section"}` : "All sections",
@@ -635,7 +636,7 @@ export default async function FeeReportsPage({
           <p className="print-report-kicker">Finances · Fee report</p>
           <h2>Fee report</h2>
           <p>
-            {from} through {to}
+            {formatCalendarDateLabel(from)} through {formatCalendarDateLabel(to)}
             {requestedBranch ? ` · ${branches.find((branch) => branch.id === requestedBranch)?.name ?? "Selected branch"}` : ""}
             {requestedClass ? ` · ${classes.find((item) => item.id === requestedClass)?.name ?? "Selected class"}` : ""}
             {requestedSection ? ` · ${sections.find((section) => section.id === requestedSection)?.name ?? "Selected section"}` : ""}
@@ -735,7 +736,7 @@ export default async function FeeReportsPage({
               <td className="px-4 py-3">{invoice.studentName} {invoice.studentLastName}<span className="block text-xs text-slate-500">{invoice.admissionNumber || "—"} · {invoice.rollNumber || "—"}</span></td>
               <td className="px-4 py-3">{invoice.branchName} / {invoice.className} / {invoice.sectionName}</td>
               <td className="px-4 py-3">{invoice.feeTypeName}</td>
-              <td className="px-4 py-3">{invoice.dueDate}</td>
+              <td className="px-4 py-3">{formatCalendarDateLabel(invoice.dueDate)}</td>
               <td className="px-4 py-3">{invoice.currency} {money(invoice.paid)}</td>
               <td className="px-4 py-3 font-semibold">{invoice.currency} {money(invoice.balance)}</td>
               <td className="px-4 py-3 capitalize">{invoice.status}</td>
@@ -824,7 +825,7 @@ export default async function FeeReportsPage({
               <td className="px-4 py-3">{invoice.studentName} {invoice.studentLastName}<span className="block text-xs text-slate-500">{invoice.admissionNumber || "—"} · {invoice.rollNumber || "—"}</span></td>
               <td className="px-4 py-3">{invoice.branchName} / {invoice.className} / {invoice.sectionName}</td>
               <td className="px-4 py-3">{invoice.feeTypeName}</td>
-              <td className="px-4 py-3">{invoice.dueDate}</td>
+              <td className="px-4 py-3">{formatCalendarDateLabel(invoice.dueDate)}</td>
               <td className="px-4 py-3">{currency} {money(invoice.amountDue)}</td>
               <td className="px-4 py-3">{currency} {money(invoice.paid)}</td>
               <td className="px-4 py-3 font-semibold">{currency} {money(invoice.balance)}</td>

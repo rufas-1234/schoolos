@@ -10,6 +10,7 @@ import {
   schoolBankAccounts,
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
+import { formatCalendarDateLabel } from "@/lib/school-date";
 import { parsePageSize } from "@/components/pagination-utils";
 import { SmartFilterForm } from "@/components/smart-filter-form";
 import { TablePagination } from "@/components/table-pagination";
@@ -232,7 +233,7 @@ export default async function BankReconciliationDetailPage({
     const candidates = candidatesByAmount.get(amount) ?? [];
     candidates.push({
       value: String(candidate.id),
-      label: `${candidate.postingDate} · ${candidate.entryNumber} · ${candidate.description} · ${formatMoney(debit - credit, reconciliation.currency)}`,
+      label: `${formatCalendarDateLabel(candidate.postingDate)} · ${candidate.entryNumber} · ${candidate.description} · ${formatMoney(debit - credit, reconciliation.currency)}`,
     });
     candidatesByAmount.set(amount, candidates);
   }
@@ -259,7 +260,7 @@ export default async function BankReconciliationDetailPage({
         <p className="text-sm font-semibold text-violet-700">Finance · Accounts</p>
         <h1 className="mt-1 text-3xl font-bold text-slate-950">Bank reconciliation</h1>
         <p className="mt-2 text-sm text-slate-600">
-          {reconciliation.accountName} · {reconciliation.bankName} · {reconciliation.statementStartDate} to {reconciliation.statementEndDate}
+          {reconciliation.accountName} · {reconciliation.bankName} · {formatCalendarDateLabel(reconciliation.statementStartDate)} to {formatCalendarDateLabel(reconciliation.statementEndDate)}
         </p>
       </header>
 
@@ -365,7 +366,7 @@ export default async function BankReconciliationDetailPage({
                   return (
                     <tr key={item.id} className="align-top">
                       <td className="px-4 py-3 whitespace-nowrap">
-                        <span className="font-medium text-slate-900">{item.transactionDate}</span>
+                        <span className="font-medium text-slate-900">{formatCalendarDateLabel(item.transactionDate)}</span>
                         {item.reference && <span className="block text-xs text-slate-500">{item.reference}</span>}
                       </td>
                       <td className="px-4 py-3">{item.description}</td>

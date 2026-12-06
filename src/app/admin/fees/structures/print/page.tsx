@@ -20,6 +20,7 @@ import { requireSchoolPermission } from "@/lib/access-control";
 import { feeDisplayName } from "@/lib/fees-policy";
 import { getSchoolAcademicYearSelection } from "@/lib/academic-year-selection";
 import { resolveBranchFilterId } from "@/lib/branch-selection-policy";
+import { formatCalendarDateLabel } from "@/lib/school-date";
 
 type SearchParams = {
   sort?: string | string[];
@@ -278,7 +279,7 @@ export default async function FeeStructurePrintPage({
                       <td className="font-medium">{feeDisplayName(row.typeName)}</td>
                       <td>{row.studentId ? `${row.studentName} ${row.studentLastName}${row.admissionNumber ? ` · ${row.admissionNumber}` : ""}` : "All students in class"}</td>
                       <td className="text-right font-semibold">{row.currency} {row.amount}</td>
-                      <td>{row.dueDate}</td>
+                      <td>{formatCalendarDateLabel(row.dueDate)}</td>
                       <td className="capitalize">{row.fineType === "none" ? "None" : `${row.fineType} · ${row.fineValue}${row.fineType === "percentage" ? "%" : ` ${row.currency}`}`}</td>
                     </tr>
                   ))}</tbody>

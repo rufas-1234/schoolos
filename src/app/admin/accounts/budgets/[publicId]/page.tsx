@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { and, asc, count, eq, gte, inArray, like, lte, or, sql, sum } from "drizzle-orm";
 import { notFound } from "next/navigation";
+import { formatCalendarDateLabel } from "@/lib/school-date";
 import { db } from "@/db";
 import {
   chartOfAccounts,
@@ -238,7 +239,7 @@ export default async function BudgetDetailPage({
         <p className="text-sm font-semibold text-violet-700">Finance · Accounts · Budgets</p>
         <h1 className="mt-1 text-3xl font-bold text-slate-950">{budget.name}</h1>
         <p className="mt-2 text-sm text-slate-600">
-          {budget.startDate} to {budget.endDate} · {budget.currency} · actuals from posted ledger entries
+          {formatCalendarDateLabel(budget.startDate)} to {formatCalendarDateLabel(budget.endDate)} · {budget.currency} · actuals from posted ledger entries
         </p>
       </header>
 
@@ -373,7 +374,7 @@ export default async function BudgetDetailPage({
         <header className="print-report-heading p-5">
           <p className="print-report-kicker">Finance · Accounts</p>
           <h2>{budget.name}</h2>
-          <p>{budget.startDate} to {budget.endDate} · {budget.currency} · {totalRows} allocations</p>
+          <p>{formatCalendarDateLabel(budget.startDate)} to {formatCalendarDateLabel(budget.endDate)} · {budget.currency} · {totalRows} allocations</p>
         </header>
         {visibleLines.length ? (
           <div className="overflow-x-auto">
