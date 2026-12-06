@@ -6,8 +6,31 @@ export const schoolWorkspaceStatuses = {
 
 export type SchoolWorkspaceStatus = typeof schoolWorkspaceStatuses[keyof typeof schoolWorkspaceStatuses];
 
-export function isSchoolAvailable(status: string, archivedAt: Date | null) {
-  return status === schoolWorkspaceStatuses.active && archivedAt === null;
+export function isSchoolSuspended(
+  suspendedAt: Date | null,
+  suspensionEndsOn: string | null,
+  currentDate = new Date().toISOString().slice(0, 10),
+) {
+  return suspendedAt !== null && (suspensionEndsOn === null || suspensionEndsOn >= currentDate);
+}
+
+export function getSchoolSuspensionResumeDate(suspensionEndsOn: string | null) {
+  if (!suspensionEndsOn) return null;
+  const resumeDate = new Date(`${suspensionEndsOn}T00:00:00.000Z`);
+  resumeDate.setUTCDate(resumeDate.getUTCDate() + 1);
+  return resumeDate.toISOString().slice(0, 10);
+}
+
+export function isSchoolAvailable(
+  status: string,
+  archivedAt: Date | null,
+  suspendedAt: Date | null = null,
+  suspensionEndsOn: string | null = null,
+  currentDate?: string,
+) {
+  return status === schoolWorkspaceStatuses.active &&
+    archivedAt === null &&
+    !isSchoolSuspended(suspendedAt, suspensionEndsOn, currentDate);
 }
 
 export function canApproveSchool(status: string) {
@@ -22,9 +45,20 @@ export function canReopenSchoolReview(status: string) {
   return status === schoolWorkspaceStatuses.active;
 }
 
-export function getSchoolDisplayStatus(status: string, archivedAt: Date | null, deletedAt: Date | null = null) {
+export function getSchoolDisplayStatus(
+  status: string,
+  archivedAt: Date | null,
+  deletedAt: Date | null = null,
+  suspendedAt: Date | null = null,
+  suspensionEndsOn: string | null = null,
+  currentDate?: string,
+) {
   if (deletedAt) return "deleted";
-  return archivedAt ? "archived" : status;
+  if (archivedAt) return "archived";
+  return status === schoolWorkspaceStatuses.active &&
+    isSchoolSuspended(suspendedAt, suspensionEndsOn, currentDate)
+    ? "suspended"
+    : status;
 }
 
 export function getPermanentSchoolDeletionBlockReason(isDeleted: boolean, hasPracticeChildren: boolean) {

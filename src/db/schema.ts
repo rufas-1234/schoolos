@@ -114,6 +114,10 @@ export const schools = mysqlTable("schools", {
   approvedBy: varchar("approvedBy", { length: 36 }).references(() => user.id),
   archivedAt: timestamp("archivedAt"),
   archivedBy: varchar("archivedBy", { length: 36 }).references(() => user.id),
+  suspendedAt: timestamp("suspendedAt"),
+  suspensionEndsOn: date("suspensionEndsOn", { mode: "string" }),
+  suspensionReason: varchar("suspensionReason", { length: 1000 }),
+  suspendedBy: varchar("suspendedBy", { length: 36 }).references(() => user.id),
   deletedAt: timestamp("deletedAt"),
   isPracticeWorkspace: boolean("isPracticeWorkspace").notNull().default(false),
   practiceParentSchoolId: bigint("practiceParentSchoolId", { mode: "number", unsigned: true }),
@@ -2776,6 +2780,7 @@ export const auditLogs = mysqlTable(
     resourceType: varchar("resourceType", { length: 100 }).notNull(),
     resourcePublicId: varchar("resourcePublicId", { length: 36 }).notNull(),
     changedFields: json("changedFields").$type<string[]>().notNull(),
+    metadata: json("metadata").$type<Record<string, string | null> | null>(),
     createdAt: createdAt(),
   },
   (table) => [

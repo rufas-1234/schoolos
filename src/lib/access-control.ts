@@ -8,7 +8,7 @@ import { db } from "@/db";
 import { hasPermission } from "@/lib/access-policy";
 import { activeSchoolCookieName, isMultiSchoolEnabled, resolveSchoolChoice } from "@/lib/school-context-policy";
 import { isPlatformAdminEmail } from "@/lib/platform-admin-policy";
-import { schoolWorkspaceStatuses } from "@/lib/school-lifecycle-policy";
+import { isSchoolSuspended, schoolWorkspaceStatuses } from "@/lib/school-lifecycle-policy";
 import { getPermissionSubscriptionModule, isSubscriptionCurrent } from "@/lib/subscription-policy";
 import {
   permissions,
@@ -30,7 +30,11 @@ import {
 
 async function syncPracticeAccessForUser(userId: string) {
   if (!isMultiSchoolEnabled()) return;
-  const liveMemberships = await db.select({ schoolId: schoolMemberships.schoolId })
+  const membershipRows = await db.select({
+    schoolId: schoolMemberships.schoolId,
+    suspendedAt: schools.suspendedAt,
+    suspensionEndsOn: schools.suspensionEndsOn,
+  })
     .from(schoolMemberships).innerJoin(schools, eq(schoolMemberships.schoolId, schools.id))
     .where(and(
       eq(schoolMemberships.userId, userId),
@@ -39,16 +43,26 @@ async function syncPracticeAccessForUser(userId: string) {
       eq(schools.status, schoolWorkspaceStatuses.active),
       isNull(schools.archivedAt),
     ));
+  const liveMemberships = membershipRows.filter((membership) =>
+    !isSchoolSuspended(membership.suspendedAt, membership.suspensionEndsOn),
+  );
   if (!liveMemberships.length) return;
   const parentIds = [...new Set(liveMemberships.map((membership) => membership.schoolId))];
-  const practices = await db.select({ id: schools.id, parentId: schools.practiceParentSchoolId })
+  const practices = await db.select({
+    id: schools.id,
+    parentId: schools.practiceParentSchoolId,
+    suspendedAt: schools.suspendedAt,
+    suspensionEndsOn: schools.suspensionEndsOn,
+  })
     .from(schools).where(and(
       eq(schools.isPracticeWorkspace, true),
       eq(schools.status, schoolWorkspaceStatuses.active),
       isNull(schools.archivedAt),
       inArray(schools.practiceParentSchoolId, parentIds),
     ));
-  for (const practice of practices) {
+  for (const practice of practices.filter((workspace) =>
+    !isSchoolSuspended(workspace.suspendedAt, workspace.suspensionEndsOn),
+  )) {
     if (practice.parentId === null) continue;
     const [existing] = await db.select({ id: schoolMemberships.id, status: schoolMemberships.status })
       .from(schoolMemberships).where(and(
@@ -245,6 +259,9 @@ export const getCurrentUserSchoolMemberships = cache(async function getCurrentUs
       schoolAddress: schools.address,
       schoolCurrency: schools.currency,
       schoolTimezone: schools.timezone,
+      suspendedAt: schools.suspendedAt,
+      suspensionEndsOn: schools.suspensionEndsOn,
+      suspensionReason: schools.suspensionReason,
     })
     .from(schoolMemberships)
     .innerJoin(schools, eq(schoolMemberships.schoolId, schools.id))
@@ -258,36 +275,29 @@ export const getCurrentUserSchoolMemberships = cache(async function getCurrentUs
     )
     .orderBy(asc(schools.name), asc(schools.id));
 
-  const practiceParentIds = [...new Set(memberships
-    .map((membership) => membership.practiceParentSchoolId)
-    .filter((schoolId): schoolId is number => schoolId !== null))];
-  const availablePracticeParents = practiceParentIds.length
-    ? await db.select({ id: schools.id }).from(schools)
-        .innerJoin(schoolMemberships, and(
-          eq(schoolMemberships.schoolId, schools.id),
-          eq(schoolMemberships.userId, session.user.id),
-          eq(schoolMemberships.status, "active"),
-        ))
-        .where(and(
-          inArray(schools.id, practiceParentIds),
-          eq(schools.status, schoolWorkspaceStatuses.active),
-          isNull(schools.archivedAt),
-        ))
-    : [];
-  const availablePracticeParentIds = new Set(availablePracticeParents.map((school) => school.id));
+  const suspendedMemberships = memberships.filter((membership) =>
+    !membership.isPracticeWorkspace &&
+    isSchoolSuspended(membership.suspendedAt, membership.suspensionEndsOn),
+  );
   const availableMemberships = memberships.filter((membership) =>
+    !isSchoolSuspended(membership.suspendedAt, membership.suspensionEndsOn),
+  );
+  const availablePracticeParentIds = new Set(availableMemberships
+    .filter((membership) => !membership.isPracticeWorkspace)
+    .map((membership) => membership.schoolId));
+  const selectableMemberships = availableMemberships.filter((membership) =>
     !membership.isPracticeWorkspace ||
     (membership.practiceParentSchoolId !== null && availablePracticeParentIds.has(membership.practiceParentSchoolId))
   );
 
-  return { user: session.user, memberships: availableMemberships };
+  return { user: session.user, memberships: selectableMemberships, suspendedMemberships };
 });
 
 export const requireSchoolMember = cache(async function requireSchoolMember() {
-  const { user: signedInUser, memberships } = await getCurrentUserSchoolMemberships();
+  const { user: signedInUser, memberships, suspendedMemberships } = await getCurrentUserSchoolMemberships();
   if (!memberships.length) {
     if (isPlatformAdminEmail(signedInUser.email) && isMultiSchoolEnabled()) redirect("/platform/schools");
-    redirect("/select-school?reason=no-school-access");
+    redirect(suspendedMemberships.length ? "/select-school?reason=school-suspended" : "/select-school?reason=no-school-access");
   }
 
   const cookieStore = await cookies();

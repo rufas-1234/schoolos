@@ -49,9 +49,16 @@ async function lockParentSchool(tx: PracticeTransaction, schoolId: number) {
     timezone: schools.timezone,
     status: schools.status,
     archivedAt: schools.archivedAt,
+    suspendedAt: schools.suspendedAt,
+    suspensionEndsOn: schools.suspensionEndsOn,
     isPracticeWorkspace: schools.isPracticeWorkspace,
   }).from(schools).where(eq(schools.id, schoolId)).for("update").limit(1);
-  if (!school || school.isPracticeWorkspace || !isSchoolAvailable(school.status, school.archivedAt)) {
+  if (!school || school.isPracticeWorkspace || !isSchoolAvailable(
+    school.status,
+    school.archivedAt,
+    school.suspendedAt,
+    school.suspensionEndsOn,
+  )) {
     throw new PracticeWorkspaceError("The live school workspace is not available for practice setup.");
   }
   return school;
@@ -61,13 +68,25 @@ async function findActivePracticeWorkspace(tx: PracticeTransaction, parentSchool
   const [practice] = await tx.select({
     id: schools.id,
     publicId: schools.publicId,
+    status: schools.status,
+    archivedAt: schools.archivedAt,
+    suspendedAt: schools.suspendedAt,
+    suspensionEndsOn: schools.suspensionEndsOn,
   }).from(schools).where(and(
     eq(schools.practiceParentSchoolId, parentSchoolId),
     eq(schools.isPracticeWorkspace, true),
     eq(schools.status, schoolWorkspaceStatuses.active),
     isNull(schools.archivedAt),
   )).for("update").limit(1);
-  return practice ?? null;
+  if (practice && !isSchoolAvailable(
+    practice.status,
+    practice.archivedAt,
+    practice.suspendedAt,
+    practice.suspensionEndsOn,
+  )) {
+    throw new PracticeWorkspaceError("The practice workspace is suspended or otherwise unavailable.");
+  }
+  return practice ? { id: practice.id, publicId: practice.publicId } : null;
 }
 
 async function ensurePracticeAdministrator(

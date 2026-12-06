@@ -45,8 +45,15 @@ export async function recordStaffPayrollPayment(
       publicId: schools.publicId,
       status: schools.status,
       archivedAt: schools.archivedAt,
+      suspendedAt: schools.suspendedAt,
+      suspensionEndsOn: schools.suspensionEndsOn,
     }).from(schools).where(eq(schools.publicId, input.schoolPublicId)).for("update").limit(1);
-    if (!school || !isSchoolAvailable(school.status, school.archivedAt)) return "school-unavailable";
+    if (!school || !isSchoolAvailable(
+      school.status,
+      school.archivedAt,
+      school.suspendedAt,
+      school.suspensionEndsOn,
+    )) return "school-unavailable";
 
     const [record] = await tx.select({
       id: staffPayrollRecords.id,
@@ -161,7 +168,7 @@ export async function recordStaffPayrollPayment(
 export function getStaffPayrollPaymentError(outcome: Exclude<StaffPayrollPaymentOutcome, "paid">) {
   switch (outcome) {
     case "school-unavailable":
-      return "This school workspace is not active and cannot record payroll payments.";
+      return "This school workspace is unavailable and cannot record payroll payments.";
     case "not-found":
       return "The payroll record was not found for this school.";
     case "already-paid":

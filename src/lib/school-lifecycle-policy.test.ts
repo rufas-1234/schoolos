@@ -5,6 +5,8 @@ import {
   canReopenSchoolReview,
   getSchoolDisplayStatus,
   getPermanentSchoolDeletionBlockReason,
+  getSchoolSuspensionResumeDate,
+  isSchoolSuspended,
   isSchoolAvailable,
 } from "./school-lifecycle-policy";
 
@@ -14,6 +16,18 @@ describe("school lifecycle policy", () => {
     expect(isSchoolAvailable("pending", null)).toBe(false);
     expect(isSchoolAvailable("rejected", null)).toBe(false);
     expect(isSchoolAvailable("active", new Date())).toBe(false);
+  });
+
+  it("denies active suspensions and automatically expires suspensions after their end date", () => {
+    const suspendedAt = new Date("2026-01-01T00:00:00.000Z");
+    expect(isSchoolSuspended(suspendedAt, null, "2026-01-02")).toBe(true);
+    expect(isSchoolSuspended(suspendedAt, "2026-01-03", "2026-01-03")).toBe(true);
+    expect(isSchoolSuspended(suspendedAt, "2026-01-02", "2026-01-03")).toBe(false);
+    expect(getSchoolSuspensionResumeDate("2026-01-03")).toBe("2026-01-04");
+    expect(getSchoolSuspensionResumeDate("2026-12-31")).toBe("2027-01-01");
+    expect(getSchoolSuspensionResumeDate(null)).toBeNull();
+    expect(isSchoolAvailable("active", null, suspendedAt, "2026-01-03", "2026-01-03")).toBe(false);
+    expect(isSchoolAvailable("active", null, suspendedAt, "2026-01-02", "2026-01-03")).toBe(true);
   });
 
   it("allows approval of pending or rejected applications, but rejects only pending ones", () => {
@@ -29,6 +43,8 @@ describe("school lifecycle policy", () => {
   it("shows archived state without losing the underlying approval state", () => {
     expect(getSchoolDisplayStatus("active", new Date())).toBe("archived");
     expect(getSchoolDisplayStatus("pending", null)).toBe("pending");
+    expect(getSchoolDisplayStatus("active", null, null, new Date(), null, "2026-01-02")).toBe("suspended");
+    expect(getSchoolDisplayStatus("active", new Date(), null, new Date(), null)).toBe("archived");
   });
 
   it("only allows permanent deletion after soft deletion and after linked practice workspaces are removed", () => {

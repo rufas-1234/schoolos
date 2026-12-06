@@ -16,7 +16,9 @@ import {
 import {
   archiveSchool,
   permanentlyDeleteSchool,
+  reinstateSchool,
   reviewSchool,
+  suspendSchool,
   updateSchool,
   type SchoolManagementState,
 } from "./management-actions";
@@ -34,6 +36,8 @@ type SchoolManagementControlsProps = {
   status: string;
   archived: boolean;
   deleted: boolean;
+  suspended: boolean;
+  hasSuspensionRecord: boolean;
 };
 
 function ActionMessage({ state }: { state: SchoolManagementState }) {
@@ -51,16 +55,94 @@ export function SchoolManagementControls({
   status,
   archived,
   deleted,
+  suspended,
+  hasSuspensionRecord,
 }: SchoolManagementControlsProps) {
   const [reviewState, reviewAction, reviewPending] = useActionState<SchoolManagementState, FormData>(reviewSchool, {});
   const [editState, editAction, editPending] = useActionState<SchoolManagementState, FormData>(updateSchool, {});
   const [archiveState, archiveAction, archivePending] = useActionState<SchoolManagementState, FormData>(archiveSchool, {});
   const [permanentDeleteState, permanentDeleteAction, permanentDeletePending] = useActionState<SchoolManagementState, FormData>(permanentlyDeleteSchool, {});
+  const [suspensionState, suspensionAction, suspensionPending] = useActionState<SchoolManagementState, FormData>(suspendSchool, {});
+  const [reinstatementState, reinstatementAction, reinstatementPending] = useActionState<SchoolManagementState, FormData>(reinstateSchool, {});
   const [approvalConfirmationOpen, setApprovalConfirmationOpen] = useState(false);
   const canReview = !archived && !deleted && (status === "pending" || status === "rejected" || canReopenSchoolReview(status));
+  const canManageSuspension = !archived && !deleted && status === "active";
 
   return (
     <div className="w-full space-y-3">
+      {canManageSuspension && suspended && (
+        <form
+          action={reinstatementAction}
+          onSubmit={(event) => {
+            if (!window.confirm(`Reinstate access for ${name}? Members will be able to sign in again.`)) {
+              event.preventDefault();
+            }
+          }}
+          className="flex flex-wrap items-center gap-2"
+        >
+          <input type="hidden" name="schoolPublicId" value={schoolPublicId} />
+          <button
+            type="submit"
+            disabled={reinstatementPending}
+            className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
+          >
+            {reinstatementPending ? "Reinstating…" : "Reinstate access"}
+          </button>
+          <ActionMessage state={reinstatementState} />
+        </form>
+      )}
+      {canManageSuspension && hasSuspensionRecord && !suspended && (
+        <form action={reinstatementAction} className="flex flex-wrap items-center gap-2">
+          <input type="hidden" name="schoolPublicId" value={schoolPublicId} />
+          <button
+            type="submit"
+            disabled={reinstatementPending}
+            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+          >
+            {reinstatementPending ? "Clearing…" : "Clear expired suspension record"}
+          </button>
+          <ActionMessage state={reinstatementState} />
+        </form>
+      )}
+      {canManageSuspension && !suspended && (
+        <AdminActionDialog
+          label={hasSuspensionRecord ? "Suspend access again" : "Suspend access"}
+          title={`Suspend access for ${name}?`}
+          className="w-[min(94vw,38rem)]"
+        >
+          <form action={suspensionAction} className="space-y-4">
+            <input type="hidden" name="schoolPublicId" value={schoolPublicId} />
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
+              Access for all members will be paused. School data and subscription billing will remain unchanged.
+            </div>
+            <label className="block space-y-1.5 text-xs font-medium text-slate-700">
+              Reason for suspension
+              <textarea
+                name="reason"
+                required
+                minLength={10}
+                maxLength={1000}
+                rows={4}
+                className={fieldClass}
+              />
+              <span className="block font-normal text-slate-500">This reason is shown to affected school users and saved in the platform audit log.</span>
+            </label>
+            <label className="block space-y-1.5 text-xs font-medium text-slate-700">
+              Suspend through (optional)
+              <input name="suspensionEndsOn" type="date" className={fieldClass} />
+              <span className="block font-normal text-slate-500">Access resumes the day after the selected date. Leave blank for an indefinite suspension.</span>
+            </label>
+            <button
+              type="submit"
+              disabled={suspensionPending}
+              className="rounded-lg bg-amber-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-amber-900 disabled:opacity-60"
+            >
+              {suspensionPending ? "Suspending…" : "Confirm suspension"}
+            </button>
+            <ActionMessage state={suspensionState} />
+          </form>
+        </AdminActionDialog>
+      )}
       {canReview && (status === "pending" || status === "rejected") && (
         <AlertDialog open={approvalConfirmationOpen && !reviewState.success} onOpenChange={setApprovalConfirmationOpen}>
           <AlertDialogTrigger asChild>

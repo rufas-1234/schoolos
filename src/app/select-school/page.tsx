@@ -6,7 +6,7 @@ import { schoolMemberships, schools } from "@/db/schema";
 import { getCurrentUserSchoolMemberships } from "@/lib/access-control";
 import { activeSchoolCookieName, isMultiSchoolEnabled, resolveSchoolChoice } from "@/lib/school-context-policy";
 import { isPlatformAdminEmail } from "@/lib/platform-admin-policy";
-import { schoolWorkspaceStatuses } from "@/lib/school-lifecycle-policy";
+import { getSchoolSuspensionResumeDate, schoolWorkspaceStatuses } from "@/lib/school-lifecycle-policy";
 import { getSignedInWorkspacePath } from "@/app/login/actions";
 import { selectSchool } from "./actions";
 
@@ -15,7 +15,7 @@ export default async function SelectSchoolPage({
 }: {
   searchParams: Promise<{ reason?: string }>;
 }) {
-  const { user, memberships } = await getCurrentUserSchoolMemberships();
+  const { user, memberships, suspendedMemberships } = await getCurrentUserSchoolMemberships();
   if (!memberships.length) {
     if (isPlatformAdminEmail(user.email) && isMultiSchoolEnabled()) redirect("/platform/schools");
     const applicationStatuses = [schoolWorkspaceStatuses.pending, schoolWorkspaceStatuses.rejected];
@@ -36,14 +36,36 @@ export default async function SelectSchoolPage({
     const { reason } = await searchParams;
     return (
       <main className="mx-auto flex min-h-screen w-full max-w-xl flex-col justify-center px-5 py-12">
-        <h1 className="text-2xl font-bold text-slate-900">No school access</h1>
+        <h1 className="text-2xl font-bold text-slate-900">
+          {suspendedMemberships.length ? "School access suspended" : "No school access"}
+        </h1>
         <p className="mt-3 text-sm leading-6 text-slate-600">
-          {hasPendingApplication
+          {suspendedMemberships.length
+            ? "Platform administrators have temporarily paused access. Your school data is preserved. Contact the platform administrator if you need more information."
+            : hasPendingApplication
             ? "Your school application is awaiting platform review. Access will be enabled after approval."
             : applications.length
               ? "Your school application was rejected. Contact the platform administrator if you believe this is a mistake."
               : "This account does not have an active school membership. Ask a school administrator to grant access."}
         </p>
+        {suspendedMemberships.map((membership) => {
+          const resumeDate = getSchoolSuspensionResumeDate(membership.suspensionEndsOn);
+          return (
+            <div key={membership.schoolPublicId} className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-950">
+              <p className="font-semibold">{membership.schoolName}: access suspended</p>
+              <p className="mt-1 leading-6">Reason: {membership.suspensionReason || "Not provided."}</p>
+              {resumeDate && (
+                <p className="mt-1 text-xs">
+                  Access is scheduled to resume on{" "}
+                  {new Date(`${resumeDate}T00:00:00.000Z`).toLocaleDateString("en", {
+                    dateStyle: "long",
+                    timeZone: "UTC",
+                  })}.
+                </p>
+              )}
+            </div>
+          );
+        })}
         {applications.map((application) => (
           <p key={application.name} className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
             {application.name}: {application.status === schoolWorkspaceStatuses.pending ? "Pending review" : "Rejected"}
