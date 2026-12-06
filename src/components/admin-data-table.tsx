@@ -474,6 +474,7 @@ export function AdminDataTable({
   printButtonLabel = "Print",
   mobileCardView = false,
   fitTableToContainer = false,
+  nowrapActions = false,
   detailsOnlyColumns = [],
   nowrapColumns = [],
   horizontalRecordDetails = false,
@@ -496,6 +497,7 @@ export function AdminDataTable({
   printButtonLabel?: string;
   mobileCardView?: boolean;
   fitTableToContainer?: boolean;
+  nowrapActions?: boolean;
   detailsOnlyColumns?: string[];
   nowrapColumns?: string[];
   horizontalRecordDetails?: boolean;
@@ -776,8 +778,13 @@ export function AdminDataTable({
                         </div>
                       ))}
                     </dl>
-                    {row.actions && (
-                      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+                    {(row.actions || !hideDefaultView) && (
+                      <div className={`mt-3 flex items-center gap-2 border-t border-slate-100 pt-3 ${nowrapActions ? "flex-nowrap" : "flex-wrap"}`}>
+                        {!hideDefaultView && (
+                          <AdminRecordDialog mode="view" showLabel={showActionLabels} title={`View ${title.toLocaleLowerCase()} record`}>
+                            <RecordDetails columns={columns} values={row.values} horizontal={horizontalRecordDetails} />
+                          </AdminRecordDialog>
+                        )}
                         {row.actions}
                       </div>
                     )}
@@ -856,7 +863,7 @@ export function AdminDataTable({
                     })}
                     {hasActions && (
                       <td className={`${fitTableToContainer ? "px-3" : "px-4"} py-3 print:hidden`}>
-                        <div className={`flex items-center gap-2 ${fitTableToContainer ? "min-w-0 flex-wrap" : "min-w-max"}`}>
+                        <div className={`flex items-center gap-2 ${nowrapActions ? "min-w-0 flex-nowrap" : fitTableToContainer ? "min-w-0 flex-wrap" : "min-w-max"}`}>
                           {!hideDefaultView && (
                             <AdminRecordDialog mode="view" showLabel={showActionLabels} title={`View ${title.toLocaleLowerCase()} record`}>
                               <RecordDetails columns={columns} values={row.values} horizontal={horizontalRecordDetails} />

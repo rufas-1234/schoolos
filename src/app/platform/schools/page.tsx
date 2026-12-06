@@ -237,9 +237,9 @@ export default async function PlatformSchoolsPage({ searchParams }: { searchPara
             onboardingFilter: onboardingOnly ? "incomplete" : "",
           }}
           showRowNumber={false}
-          showActionLabels
           mobileCardView
           fitTableToContainer
+          nowrapActions
           toolbarLayout="grid"
           toolbarActions={<CreateSchoolForm />}
           emptyMessage="No school workspaces are available."

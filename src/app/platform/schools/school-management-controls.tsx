@@ -76,7 +76,7 @@ export function SchoolManagementControls({
         <button
           type="button"
           aria-label={`Actions for ${name}`}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-violet-200 hover:bg-violet-50 hover:text-violet-800"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-violet-200 hover:bg-violet-50 hover:text-violet-800"
         >
           Actions
           <ChevronDown size={14} aria-hidden="true" />
