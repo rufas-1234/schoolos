@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { GraduationCap } from "lucide-react";
+import { SchoolOSLogo } from "@/components/schoolos-logo";
 
 const footerLinks = [
   { href: "/#platform", label: "Platform" },
   { href: "/#features", label: "Features" },
-  { href: "/demo", label: "Try a live demo" },
+  { href: "/demo", label: "Book a demo" },
   { href: "/pricing", label: "Pricing" },
   { href: "/guide", label: "User guide" },
   { href: "/contact", label: "Contact" },
@@ -17,9 +17,7 @@ export function MarketingFooter() {
       <div className="mx-auto grid max-w-[1240px] gap-6 px-5 py-7 sm:px-8 lg:grid-cols-[1fr_auto] lg:items-center lg:px-10">
         <div>
           <Link href="/" className="inline-flex items-center gap-2 text-sm font-bold tracking-tight text-slate-800">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#f38020] text-white">
-              <GraduationCap size={18} aria-hidden="true" />
-            </span>
+            <SchoolOSLogo className="h-8 w-8 rounded-lg" />
             SchoolOS
           </Link>
           <p className="mt-2 text-xs text-slate-500">A thoughtful workspace for the work of school.</p>

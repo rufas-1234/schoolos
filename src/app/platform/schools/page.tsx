@@ -1,17 +1,19 @@
 import { asc, count, countDistinct, eq } from "drizzle-orm";
 import Link from "next/link";
-import { ArrowRight, Building2, Check, Clock3, GraduationCap, Plus, Users, Trash2, ShieldAlert } from "lucide-react";
+import { ArrowRight, Building2, Clock3, GraduationCap, Plus, Users, Trash2, ShieldAlert } from "lucide-react";
 import { db } from "@/db";
 import { academicYears, classLevels, schoolBranches, schoolPlanRequests, schoolSubscriptions, schools, staffMembers, studentEnrollments, subscriptionPlans } from "@/db/schema";
 import { requirePlatformAdmin } from "@/lib/platform-access";
 import { getSchoolDisplayStatus, isSchoolSuspended } from "@/lib/school-lifecycle-policy";
+import { TablePagination } from "@/components/table-pagination";
+import { parsePageSize } from "@/components/pagination-utils";
 import { CreateSchoolForm } from "./create-school-form";
 import { SchoolManagementControls } from "./school-management-controls";
 import { PlatformAutoFilters } from "../platform-auto-filters";
 
 export const dynamic = "force-dynamic";
 
-type SearchParams = { search?: string | string[]; status?: string | string[]; type?: string | string[]; onboarding?: string | string[] };
+type SearchParams = { search?: string | string[]; status?: string | string[]; type?: string | string[]; onboarding?: string | string[]; page?: string | string[]; pageSize?: string | string[] };
 const first = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] ?? "" : value ?? "";
 const numberMap = (rows: Array<{ schoolId: number; total: number | string | null }>) => new Map(rows.map((row) => [row.schoolId, Number(row.total ?? 0)]));
 
@@ -26,6 +28,8 @@ export default async function PlatformSchoolsPage({ searchParams }: { searchPara
   const selectedStatus = first(params.status) || "all";
   const selectedType = first(params.type) || "all";
   const onboardingOnly = first(params.onboarding) === "1";
+  const pageSize = parsePageSize(params.pageSize);
+  const requestedPage = Math.max(1, Math.floor(Number(first(params.page)) || 1));
   const [schoolList, branches, years, classes, students, staff, subscriptions, planRequests] = await Promise.all([
     db.select({
       id: schools.id,
@@ -121,6 +125,19 @@ export default async function PlatformSchoolsPage({ searchParams }: { searchPara
     return pendingOrder || a.name.localeCompare(b.name);
   });
   const visibleWorkspaces = orderedWorkspaces.filter((school) => school.matchesStatus && school.matchesType && (!onboardingOnly || school.completed < school.steps.length) && (!search || school.haystack.includes(search.toLocaleLowerCase())));
+  const pageCount = Math.max(1, Math.ceil(visibleWorkspaces.length / pageSize));
+  const currentPage = Math.min(requestedPage, pageCount);
+  const pageWorkspaces = visibleWorkspaces.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  function hrefForPage(page: number) {
+    const query = new URLSearchParams();
+    if (search) query.set("search", search);
+    if (selectedStatus !== "all") query.set("status", selectedStatus);
+    if (selectedType !== "all") query.set("type", selectedType);
+    if (onboardingOnly) query.set("onboarding", "1");
+    query.set("page", String(page));
+    query.set("pageSize", String(pageSize));
+    return `/platform/schools?${query.toString()}#workspace-list`;
+  }
   const pendingCount = schoolList.filter((school) => school.status === "pending" && !school.archivedAt && !school.deletedAt).length;
   const activeCount = workspaceRecords.filter((school) => school.status === "active" && !school.archivedAt && !school.deletedAt && !school.isPracticeWorkspace && !school.isSuspended).length;
   const suspendedCount = workspaceRecords.filter((school) => school.status === "active" && school.isSuspended && !school.archivedAt && !school.deletedAt).length;
@@ -147,23 +164,27 @@ export default async function PlatformSchoolsPage({ searchParams }: { searchPara
       {pendingCount > 0 && <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-5"><div><p className="font-semibold text-amber-950">{pendingCount} {pendingCount === 1 ? "application needs" : "applications need"} review</p><p className="mt-1 text-sm text-amber-900">Approve to activate the workspace and start its trial. Approval can also confirm an unverified administrator email, so verify the school request independently.</p></div><Link href="/platform/schools?status=pending#workspace-list" className="inline-flex items-center gap-2 rounded-xl bg-amber-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-amber-950">Review applications<ArrowRight size={16}/></Link></section>}
 
       <section id="workspace-list" className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-bold">Workspace directory</h2><p className="mt-1 text-sm text-slate-500">{visibleWorkspaces.length} of {selectedStatus === "deleted" ? deletedCount : schoolList.length - deletedCount} workspaces</p></div><Link href="/platform/guide" className="text-sm font-semibold text-violet-700 hover:text-violet-900">Platform guide</Link></div>
+        <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-bold">Workspace directory</h2><p className="mt-1 text-sm text-slate-500">{visibleWorkspaces.length} matching workspaces</p></div><Link href="/platform/guide" className="text-sm font-semibold text-violet-700 hover:text-violet-900">Platform guide</Link></div>
         <PlatformAutoFilters action="/platform/schools#workspace-list" search={search} searchPlaceholder="School, contact, or workspace ID" selects={[{name:"status",label:"Workspace status",value:selectedStatus,options:[{value:"all",label:"All active workspaces"},{value:"pending",label:"Pending review"},{value:"active",label:"Approved"},{value:"suspended",label:"Suspended"},{value:"rejected",label:"Rejected"},{value:"archived",label:"Archived"},{value:"deleted",label:"Deleted"}]},{name:"type",label:"Workspace type",value:selectedType,options:[{value:"all",label:"All types"},{value:"school",label:"Live schools"},{value:"practice",label:"Practice"}]}]} />
 
-        {visibleWorkspaces.length ? <div className="grid min-w-0 gap-4 xl:grid-cols-2">{visibleWorkspaces.map((school) => {
+        {visibleWorkspaces.length ? <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm"><table className="w-full min-w-[1320px] border-collapse text-left text-sm">
+          <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500"><tr><th scope="col" className="px-4 py-3">Workspace</th><th scope="col" className="px-4 py-3">Type</th><th scope="col" className="px-4 py-3">Status</th><th scope="col" className="px-4 py-3">Contact</th><th scope="col" className="px-4 py-3">Subscription</th><th scope="col" className="px-4 py-3">Onboarding</th><th scope="col" className="min-w-[420px] px-4 py-3">Actions</th></tr></thead>
+          <tbody className="divide-y divide-slate-100">{pageWorkspaces.map((school) => {
           const progress = Math.round((school.completed / school.steps.length) * 100);
           const archived = school.archivedAt !== null;
           const deleted = school.deletedAt !== null;
           const statusTone = archived ? "bg-slate-100 text-slate-700" : school.displayStatus === "suspended" ? "bg-rose-100 text-rose-800" : school.status === "pending" ? "bg-amber-100 text-amber-900" : school.status === "active" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800";
-          return <article id={school.publicId} key={school.publicId} className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-            <div className="flex min-w-0 items-start gap-3"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-700"><Building2 size={21}/></span><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="min-w-0 break-words text-lg font-bold text-slate-900">{school.name}</h3><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusTone}`}>{school.displayStatus}</span><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">{school.isPracticeWorkspace ? "Practice" : "Live school"}</span></div><p className="mt-1 break-all text-xs text-slate-500">Workspace ID: {school.publicId}</p></div></div>
-            {school.status === "pending" && !archived && !deleted && <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3"><p className="text-sm font-semibold text-amber-950">Application awaiting approval</p><p className="mt-1 text-xs leading-5 text-amber-900">{school.requestedPlan ? `Requested plan: ${school.requestedPlan.plan} · ${school.requestedPlan.currency} ${Number(school.requestedPlan.amount).toLocaleString()}${school.requestedPlan.pricingModel === "per_student" ? " / student" : ""} / ${school.requestedPlan.interval === "yearly" ? "year" : school.requestedPlan.interval === "termly" ? "term" : "month"}. ` : ""}Approving activates this workspace and starts its trial. No payment was collected during signup.</p></div>}
-            {school.suspendedAt && !archived && !deleted && <div className={`mt-4 rounded-xl border px-4 py-3 ${school.isSuspended ? "border-rose-200 bg-rose-50" : "border-slate-200 bg-slate-50"}`}><p className={`text-sm font-semibold ${school.isSuspended ? "text-rose-950" : "text-slate-900"}`}>{school.isSuspended ? school.status === "active" ? "Workspace access suspended" : "Suspension remains recorded" : "Suspension period ended; access has resumed"}</p><p className={`mt-1 text-xs leading-5 ${school.isSuspended ? "text-rose-900" : "text-slate-600"}`}>Reason: {school.suspensionReason || "Not recorded"}{school.suspensionEndsOn ? ` · ${school.isSuspended ? "Through" : "Ended"} ${new Date(`${school.suspensionEndsOn}T00:00:00.000Z`).toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" })}` : school.isSuspended ? " · No automatic end date" : ""}</p></div>}
-            <div className="mt-5 grid gap-2 text-sm text-slate-600 sm:grid-cols-2"><p className="min-w-0 break-words"><span className="font-semibold text-slate-800">Email:</span> {school.email || "Not provided"}</p><p><span className="font-semibold text-slate-800">Phone:</span> {school.phone || "Not provided"}</p><p><span className="font-semibold text-slate-800">Created:</span> {new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(school.createdAt)}</p>{school.requestedPlan && !school.subscription && <p className="min-w-0 break-words"><span className="font-semibold text-slate-800">Plan requested:</span> {school.requestedPlan.plan} · {school.requestedPlan.currency} {Number(school.requestedPlan.amount).toLocaleString()}{school.requestedPlan.pricingModel === "per_student" ? " / student" : ""} / {school.requestedPlan.interval === "yearly" ? "year" : school.requestedPlan.interval === "termly" ? "term" : "month"}</p>}<p className="min-w-0 break-words"><span className="font-semibold text-slate-800">Subscription:</span> {school.subscription ? `${school.subscription.plan} · ${school.subscription.status.replaceAll("_", " ")}` : "No plan assigned"}</p></div>
-            <section className="mt-5 rounded-xl bg-slate-50 p-4"><div className="flex items-center justify-between gap-3"><div><h4 className="text-sm font-semibold text-slate-900">Onboarding progress</h4><p className="mt-0.5 text-xs text-slate-500">{school.completed} of {school.steps.length} setup steps</p></div><span className="text-lg font-bold text-violet-800">{progress}%</span></div><div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-violet-600 transition-all" style={{ width: `${progress}%` }}/></div><div className="mt-4 grid gap-x-4 gap-y-2 sm:grid-cols-2">{school.steps.map((step) => <p key={step.label} className={`flex min-w-0 items-center gap-2 text-xs ${step.done ? "text-slate-700" : "text-slate-400"}`}>{step.done ? <Check size={14} className="shrink-0 text-emerald-600"/> : <span className="h-3.5 w-3.5 shrink-0 rounded-full border border-slate-300"/>}<span className="truncate">{step.label}</span></p>)}</div></section>
-            <div className="mt-5 border-t border-slate-100 pt-4"><SchoolManagementControls schoolPublicId={school.publicId} name={school.name} email={school.email} phone={school.phone} address={school.address} status={school.status} archived={archived} deleted={deleted} suspended={school.isSuspended} hasSuspensionRecord={Boolean(school.suspendedAt)}/></div>
-          </article>;
-        })}</div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center"><div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500"><Plus size={22}/></div><h3 className="mt-4 font-semibold text-slate-900">No workspaces match those filters</h3><p className="mt-1 text-sm text-slate-500">Clear a filter or search for a different school.</p><Link href="/platform/schools" className="mt-4 inline-flex rounded-lg px-3 py-2 text-sm font-semibold text-violet-700 hover:bg-violet-50">Clear filters</Link></div>}
+          return <tr id={school.publicId} key={school.publicId} className="align-top text-slate-700 hover:bg-violet-50/40">
+            <td className="max-w-[18rem] px-4 py-3"><div className="flex items-start gap-2"><Building2 size={17} className="mt-0.5 shrink-0 text-violet-700"/><div className="min-w-0"><p className="break-words font-semibold text-slate-900">{school.name}</p><p className="mt-1 break-all text-xs text-slate-500">{school.publicId}</p><p className="mt-1 text-xs text-slate-500">Created {new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(school.createdAt)}</p></div></div></td>
+            <td className="whitespace-nowrap px-4 py-3"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">{school.isPracticeWorkspace ? "Practice" : "Live school"}</span></td>
+            <td className="max-w-[18rem] px-4 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusTone}`}>{school.displayStatus}</span>{school.suspendedAt && !archived && !deleted && <p className="mt-2 text-xs leading-5 text-slate-600">{school.isSuspended ? school.status === "active" ? "Suspension active" : "Suspension recorded" : "Suspension ended"}: {school.suspensionReason || "No reason recorded"}{school.suspensionEndsOn ? ` · ${school.isSuspended ? "Through" : "Ended"} ${new Date(`${school.suspensionEndsOn}T00:00:00.000Z`).toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" })}` : ""}</p>}{school.status === "pending" && !archived && !deleted && school.requestedPlan && <p className="mt-2 text-xs text-slate-600">Requested: {school.requestedPlan.plan}</p>}</td>
+            <td className="max-w-[17rem] px-4 py-3"><p className="break-all">{school.email || "No email"}</p><p className="mt-1">{school.phone || "No phone"}</p></td>
+            <td className="px-4 py-3"><p className="font-medium text-slate-900">{school.subscription?.plan || school.requestedPlan?.plan || "No plan"}</p><p className="mt-1 text-xs capitalize text-slate-500">{school.subscription?.status.replaceAll("_", " ") || (school.requestedPlan ? "Requested" : "Unassigned")}</p></td>
+            <td className="min-w-[150px] px-4 py-3"><div className="flex items-center justify-between gap-2 text-xs"><span>{school.completed}/{school.steps.length} complete</span><span className="font-semibold text-violet-800">{progress}%</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-violet-600" style={{ width: `${progress}%` }}/></div></td>
+            <td className="min-w-[420px] px-4 py-3"><SchoolManagementControls schoolPublicId={school.publicId} name={school.name} email={school.email} phone={school.phone} address={school.address} status={school.status} archived={archived} deleted={deleted} suspended={school.isSuspended} hasSuspensionRecord={Boolean(school.suspendedAt)}/></td>
+          </tr>;
+        })}</tbody>
+        </table><TablePagination ariaLabel="School workspaces" currentPage={currentPage} pageSize={pageSize} totalRows={visibleWorkspaces.length} hrefForPage={hrefForPage}/></div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center"><div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500"><Plus size={22}/></div><h3 className="mt-4 font-semibold text-slate-900">No workspaces match those filters</h3><p className="mt-1 text-sm text-slate-500">Clear a filter or search for a different school.</p><Link href="/platform/schools" className="mt-4 inline-flex rounded-lg px-3 py-2 text-sm font-semibold text-violet-700 hover:bg-violet-50">Clear filters</Link></div>}
       </section>
     </div>
   </main>;

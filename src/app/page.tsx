@@ -242,7 +242,7 @@ export default function Home() {
                 href="/demo"
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#f38020] px-6 text-sm font-semibold text-white shadow-[0_12px_30px_-14px_rgba(243,128,32,0.8)] transition hover:-translate-y-0.5 hover:bg-orange-700"
               >
-                Try a live demo <ArrowUpRight size={15} />
+                Book a demo <ArrowUpRight size={15} />
               </Link>
               <Link
                 href="/login"

@@ -13,7 +13,7 @@ export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
   const links = [
     { href: activePage === "home" ? "#platform" : "/#platform", label: "Platform" },
     { href: activePage === "home" ? "#features" : "/#features", label: "Features" },
-    { href: "/demo", label: "Try demo" },
+    { href: "/demo", label: "Book a demo" },
     { href: "/pricing", label: "Pricing" },
     { href: "/guide", label: "User guide" },
     { href: "/contact", label: "Contact" },
@@ -35,7 +35,7 @@ export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
               aria-current={
                 (activePage === "pricing" && label === "Pricing") ||
                 (activePage === "contact" && label === "Contact") ||
-                (activePage === "demo" && label === "Try demo") ||
+                (activePage === "demo" && label === "Book a demo") ||
                 (activePage === "guide" && label === "User guide")
                   ? "page"
                   : undefined
@@ -79,7 +79,7 @@ export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
             aria-current={
               (activePage === "pricing" && label === "Pricing") ||
               (activePage === "contact" && label === "Contact") ||
-              (activePage === "demo" && label === "Try demo") ||
+              (activePage === "demo" && label === "Book a demo") ||
               (activePage === "guide" && label === "User guide")
                 ? "page"
                 : undefined
@@ -87,7 +87,7 @@ export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
             className={`shrink-0 text-xs font-semibold transition ${
               (activePage === "pricing" && label === "Pricing") ||
               (activePage === "contact" && label === "Contact") ||
-              (activePage === "demo" && label === "Try demo") ||
+              (activePage === "demo" && label === "Book a demo") ||
               (activePage === "guide" && label === "User guide")
                 ? "text-violet-800"
                 : "text-slate-600 hover:text-violet-800"
