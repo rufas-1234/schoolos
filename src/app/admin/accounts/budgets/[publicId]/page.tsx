@@ -251,8 +251,8 @@ export default async function BudgetDetailPage({
           {budget.status === "approved" && <ArchiveBudgetForm budgetPublicId={budget.publicId} />}
           <span className={`rounded-full px-3 py-1 text-sm font-semibold ${budget.status === "approved" ? "bg-emerald-50 text-emerald-700" : budget.status === "archived" ? "bg-slate-100 text-slate-700" : "bg-amber-50 text-amber-800"}`}>
             {budget.status}
-            {budget.approvedAt ? ` · approved ${new Date(budget.approvedAt).toLocaleDateString()}` : ""}
-            {budget.archivedAt ? ` · archived ${new Date(budget.archivedAt).toLocaleDateString()}` : ""}
+            {budget.approvedAt ? ` · approved ${new Date(budget.approvedAt).toLocaleDateString("en-GB", { dateStyle: "medium" })}` : ""}
+            {budget.archivedAt ? ` · archived ${new Date(budget.archivedAt).toLocaleDateString("en-GB", { dateStyle: "medium" })}` : ""}
           </span>
         </div>
       </div>

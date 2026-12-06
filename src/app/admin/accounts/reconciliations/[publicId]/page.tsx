@@ -272,7 +272,7 @@ export default async function BankReconciliationDetailPage({
             <DeleteDraftBankReconciliationForm reconciliationPublicId={reconciliation.publicId} />
           )}
           <span className={`rounded-full px-3 py-1 text-sm font-semibold ${reconciliation.status === "completed" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}>
-            {reconciliation.status}{reconciliation.completedAt ? ` · ${new Date(reconciliation.completedAt).toLocaleString()}` : ""}
+            {reconciliation.status}{reconciliation.completedAt ? ` · ${new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" }).format(new Date(reconciliation.completedAt))}` : ""}
           </span>
         </div>
       </div>

@@ -138,6 +138,13 @@ export function formatFeeReportDate(date: Date, timezone: string): string {
   return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
+export function formatFeeReportDateLabel(date: Date, timezone: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "medium",
+    timeZone: timezone,
+  }).format(date);
+}
+
 function startOfDayInTimezone(date: string, timezone: string): Date {
   const [year, month, day] = date.split("-").map(Number);
   const desiredLocalTime = Date.UTC(year, month - 1, day);

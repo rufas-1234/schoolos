@@ -7,6 +7,7 @@ import {
   feePaymentDateRangeInTimezone,
   feeInvoiceStatus,
   formatFeeReportDate,
+  formatFeeReportDateLabel,
   isPayDateOnOrAfterDueDate,
   parseMoneyToMinorUnits,
   resolveFeeReportDateRange,
@@ -111,5 +112,12 @@ describe("fees policies", () => {
       .toBe("2026-03-07");
     expect(formatFeeReportDate(new Date("2026-03-08T07:30:00.000Z"), "UTC"))
       .toBe("2026-03-08");
+  });
+
+  it("displays fee report dates in day-month-year order", () => {
+    expect(formatFeeReportDateLabel(new Date("2026-03-08T07:30:00.000Z"), "America/Los_Angeles"))
+      .toBe("7 Mar 2026");
+    expect(formatFeeReportDateLabel(new Date("2026-03-08T07:30:00.000Z"), "UTC"))
+      .toBe("8 Mar 2026");
   });
 });

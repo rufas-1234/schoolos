@@ -47,7 +47,7 @@ export default async function PrintCertificatePage({
   if (!certificate) notFound();
 
   const logo = schoolLogoSource(context.schoolLogoUrl);
-  const issueDate = new Intl.DateTimeFormat("en", {
+  const issueDate = new Intl.DateTimeFormat("en-GB", {
     dateStyle: "long",
     timeZone: "UTC",
   }).format(new Date(`${certificate.issuedAt}T00:00:00.000Z`));

@@ -59,6 +59,7 @@ import {
   feeDisplayName,
   feeInvoiceStatus,
   formatFeeReportDate,
+  formatFeeReportDateLabel,
   parseMoneyToMinorUnits,
 } from "@/lib/fees-policy";
 import { getExamTeacherSignatures } from "@/lib/exam-report-signatures";
@@ -1424,7 +1425,7 @@ export default async function StudentPortalPage({
                           <p className="text-xs font-bold uppercase tracking-wide text-emerald-800">Amount received</p>
                           <p className="mt-1 text-3xl font-bold tracking-tight text-slate-900">{invoice.currency} {payment.amount}</p>
                           <p className="mt-2 text-sm text-slate-600">
-                            Payment recorded on {formatFeeReportDate(payment.paidAt, context.schoolTimezone)}
+                            Payment recorded on {formatFeeReportDateLabel(payment.paidAt, context.schoolTimezone)}
                           </p>
                         </section>
                         <section className="grid gap-4 sm:grid-cols-2">

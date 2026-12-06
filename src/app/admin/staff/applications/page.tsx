@@ -43,7 +43,7 @@ export default async function StaffApplicationsPage({
         role: data.jobTitle || data.personnelRole || "-",
         department: data.department || "-",
         status: application.status,
-        submitted: application.createdAt.toLocaleString(),
+        submitted: new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" }).format(application.createdAt),
       },
       searchableText: [
         fullName,

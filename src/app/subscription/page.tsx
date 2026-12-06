@@ -8,7 +8,7 @@ import { requireSchoolMember } from "@/lib/access-control";
 import { isSubscriptionCurrent } from "@/lib/subscription-policy";
 
 export const dynamic = "force-dynamic";
-const formatDate = (date: Date | null) => date ? new Intl.DateTimeFormat("en", { dateStyle: "long" }).format(date) : "—";
+const formatDate = (date: Date | null) => date ? new Intl.DateTimeFormat("en-GB", { dateStyle: "long" }).format(date) : "—";
 
 export default async function SubscriptionPage({ searchParams }: { searchParams: Promise<{ reason?: string | string[] }> }) {
   const [context, params] = await Promise.all([requireSchoolMember(), searchParams]);

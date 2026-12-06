@@ -111,7 +111,9 @@ function displayAmount(value: string, currency: string): string {
 }
 
 function displayTimestamp(value: Date | null): string {
-  return value ? value.toLocaleString() : "—";
+  return value
+    ? new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" }).format(value)
+    : "—";
 }
 
 function accountOptions(rows: Array<{ id: number; code: string; name: string }>): AccountOption[] {

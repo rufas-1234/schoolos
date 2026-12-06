@@ -397,7 +397,7 @@ function ShortcutCard({
 
 function formatDate(value: string) {
   const [year, month, day] = value.split("-").map(Number);
-  return new Intl.DateTimeFormat("en", {
+  return new Intl.DateTimeFormat("en-GB", {
     dateStyle: "medium",
     timeZone: "UTC",
   }).format(new Date(Date.UTC(year, month - 1, day)));

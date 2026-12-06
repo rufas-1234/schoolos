@@ -27,7 +27,7 @@ import { resolveBranchFilterId } from "@/lib/branch-selection-policy";
 import {
   calculateFineMinorUnits,
   feeDisplayName,
-  formatFeeReportDate,
+  formatFeeReportDateLabel,
   feePaymentDateRangeInTimezone,
   feeInvoiceStatus,
   parseMoneyToMinorUnits,
@@ -667,7 +667,7 @@ export default async function FeeReportsPage({
               <td className="px-4 py-3">{payment.studentName} {payment.studentLastName}<span className="block text-xs text-slate-500">{payment.admissionNumber || "—"} · {payment.rollNumber || "—"}</span></td>
               <td className="px-4 py-3">{payment.branchName} / {payment.className} / {payment.sectionName}</td>
               <td className="px-4 py-3">{payment.feeTypeName}</td>
-              <td className="px-4 py-3">{formatFeeReportDate(payment.paidAt, school?.timezone ?? "UTC")}</td>
+              <td className="px-4 py-3">{formatFeeReportDateLabel(payment.paidAt, school?.timezone ?? "UTC")}</td>
               <td className="px-4 py-3 capitalize">{payment.paymentMethod.replace("_", " ")}</td>
               <td className="px-4 py-3">{payment.currency} {payment.amount}</td>
               <td className="px-4 py-3">{payment.currency} {payment.reversedAmount}</td>
@@ -691,7 +691,7 @@ export default async function FeeReportsPage({
             <tr key={reversal.publicId} className="border-t border-slate-100">
               <td className="px-4 py-3">{reversal.studentName} {reversal.studentLastName}</td>
               <td className="px-4 py-3">{reversal.branchName} / {reversal.className} / {reversal.sectionName}</td>
-              <td className="px-4 py-3">{formatFeeReportDate(reversal.createdAt, school?.timezone ?? "UTC")}</td>
+              <td className="px-4 py-3">{formatFeeReportDateLabel(reversal.createdAt, school?.timezone ?? "UTC")}</td>
               <td className="px-4 py-3 capitalize">{reversal.reversalType}</td>
               <td className="px-4 py-3">{reversal.currency} {reversal.amount}</td>
               <td className="px-4 py-3">{reversal.reason}{reversal.reference ? ` · Ref ${reversal.reference}` : ""}</td>
@@ -770,7 +770,7 @@ export default async function FeeReportsPage({
               <td className="px-4 py-3">{payment.studentName} {payment.studentLastName}<span className="block text-xs text-slate-500">{payment.admissionNumber || "—"} · {payment.rollNumber || "—"}</span></td>
               <td className="px-4 py-3">{payment.branchName} / {payment.className} / {payment.sectionName}</td>
               <td className="px-4 py-3">{payment.feeTypeName}</td>
-              <td className="px-4 py-3">{formatFeeReportDate(payment.paidAt, school?.timezone ?? "UTC")}</td>
+              <td className="px-4 py-3">{formatFeeReportDateLabel(payment.paidAt, school?.timezone ?? "UTC")}</td>
               <td className="px-4 py-3 capitalize">{payment.paymentMethod.replace("_", " ")}</td>
               <td className="px-4 py-3">{payment.currency} {payment.amount}</td>
               <td className="px-4 py-3">{payment.currency} {payment.reversedAmount}</td>
@@ -789,7 +789,7 @@ export default async function FeeReportsPage({
             <tr key={reversal.publicId} className="border-t border-slate-100">
               <td className="px-4 py-3">{reversal.studentName} {reversal.studentLastName}</td>
               <td className="px-4 py-3">{reversal.branchName} / {reversal.className} / {reversal.sectionName}</td>
-              <td className="px-4 py-3">{formatFeeReportDate(reversal.createdAt, school?.timezone ?? "UTC")}</td>
+              <td className="px-4 py-3">{formatFeeReportDateLabel(reversal.createdAt, school?.timezone ?? "UTC")}</td>
               <td className="px-4 py-3 capitalize">{reversal.reversalType}</td>
               <td className="px-4 py-3">{reversal.currency} {reversal.amount}</td>
               <td className="px-4 py-3">{reversal.reason}{reversal.reference ? ` · Ref ${reversal.reference}` : ""}</td>

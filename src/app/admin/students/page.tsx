@@ -605,7 +605,7 @@ export default async function StudentsPage({
               genderFilter: record.gender ?? "__unspecified__",
               statusFilter: record.status,
               status: statusLabels[record.status] ?? record.status,
-              createdAt: new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(record.createdAt),
+              createdAt: new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(record.createdAt),
               religion: record.religion ?? "",
               bloodGroup: record.bloodGroup ?? "",
               currentAddress: record.currentAddress ?? "",

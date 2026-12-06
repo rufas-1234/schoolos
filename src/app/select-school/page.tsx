@@ -57,7 +57,7 @@ export default async function SelectSchoolPage({
               {resumeDate && (
                 <p className="mt-1 text-xs">
                   Access is scheduled to resume on{" "}
-                  {new Date(`${resumeDate}T00:00:00.000Z`).toLocaleDateString("en", {
+                  {new Date(`${resumeDate}T00:00:00.000Z`).toLocaleDateString("en-GB", {
                     dateStyle: "long",
                     timeZone: "UTC",
                   })}.

@@ -26,7 +26,7 @@ export default async function UserLogsPage({ searchParams }: { searchParams: Pro
     .orderBy(desc(auditLogs.createdAt), desc(auditLogs.id))
     .limit(1000);
   const initialQuery = typeof params.search === "string" ? params.search.slice(0, 120) : "";
-  const dateTime = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: context.schoolTimezone });
+  const dateTime = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: context.schoolTimezone });
 
   return <div className="space-y-6">
     <header>

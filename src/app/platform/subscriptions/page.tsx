@@ -7,7 +7,7 @@ import { requirePlatformAdmin } from "@/lib/platform-access";
 import { AssignPlanForm, ConfirmInvoicePaymentForm, CreateInvoiceForm, EditSchoolSubscriptionForm, RemoveSchoolSubscriptionForm } from "./subscription-forms";
 
 export const dynamic = "force-dynamic";
-const dateLabel = (date: Date | null) => date ? new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(date) : "—";
+const dateLabel = (date: Date | null) => date ? new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(date) : "—";
 
 export default async function PlatformSubscriptionsPage({ searchParams }: { searchParams: Promise<{ search?: string | string[] }> }) {
   await requirePlatformAdmin();

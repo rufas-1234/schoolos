@@ -227,7 +227,7 @@ export async function printCurrentPage(options: PrintOptions = {}) {
         ?? target.querySelector<HTMLElement>(".school-print-letterhead h1, .exam-report-school-name, .academic-progress-school p")?.textContent?.trim();
       printIdentity.textContent = schoolName || "SchoolOS";
       const generatedAt = document.createElement("span");
-      generatedAt.textContent = `Official school record - ${new Intl.DateTimeFormat("en", {
+      generatedAt.textContent = `Official school record - ${new Intl.DateTimeFormat("en-GB", {
         dateStyle: "medium",
         timeStyle: "short",
       }).format(new Date())}`;

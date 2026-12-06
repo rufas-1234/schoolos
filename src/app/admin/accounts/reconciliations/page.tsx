@@ -215,7 +215,7 @@ export default async function BankReconciliationsPage({
                         {row.status}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-slate-600">{new Date(row.createdAt).toLocaleDateString()}</td>
+                    <td className="px-4 py-3 text-slate-600">{new Date(row.createdAt).toLocaleDateString("en-GB", { dateStyle: "medium" })}</td>
                   </tr>
                 ))}
               </tbody>

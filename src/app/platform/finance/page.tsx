@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 type SearchParams = { search?: string | string[]; period?: string | string[] };
 const first = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] ?? "" : value ?? "";
-const dateLabel = (date: Date | null) => date ? new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(date) : "—";
+const dateLabel = (date: Date | null) => date ? new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(date) : "—";
 const moduleLabel = (value: string) => value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 
 function Metric({ label, value, detail, icon: Icon }: { label: string; value: string | number; detail: string; icon: typeof Wallet }) {

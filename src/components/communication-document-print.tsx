@@ -54,7 +54,7 @@ type SchoolIdentity = {
 
 function displayDate(value: string | Date, timezone: string) {
   const date = value instanceof Date ? value : new Date(`${value}T12:00:00`);
-  return new Intl.DateTimeFormat("en", { dateStyle: "long", timeZone: timezone }).format(date);
+  return new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: timezone }).format(date);
 }
 
 export function CommunicationDocumentPrint({

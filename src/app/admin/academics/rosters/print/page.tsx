@@ -159,7 +159,7 @@ export default async function ClassRosterPrintPage({
           </section>
         );
       })}
-      <p className="pt-4 text-xs text-slate-500 print:text-black">Generated {new Date().toLocaleDateString()} · Total enrolled: {totalStudents}</p>
+      <p className="pt-4 text-xs text-slate-500 print:text-black">Generated {new Date().toLocaleDateString("en-GB", { dateStyle: "medium" })} · Total enrolled: {totalStudents}</p>
     </main>
   );
 }

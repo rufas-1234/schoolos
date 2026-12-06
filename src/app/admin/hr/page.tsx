@@ -380,7 +380,7 @@ export default async function HumanResourcesPage({
                   </div>
                   <time dateTime={staff.startDate ?? undefined} className="text-xs font-medium text-slate-500">
                     {staff.startDate
-                      ? new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(
+                      ? new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(
                           new Date(`${staff.startDate}T00:00:00`),
                         )
                       : ""}

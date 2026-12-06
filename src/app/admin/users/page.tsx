@@ -119,7 +119,7 @@ export default async function UsersPage({
             roleFilter: roleIdsByMembership.get(membership.membershipId)?.join("|") ?? "",
             schoolAccessFilter: membership.membershipStatus === "active" ? "Enabled" : "Disabled",
             accountStatusFilter: membership.accountActive ? "Active" : "Inactive",
-            createdAt: new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(membership.createdAt),
+            createdAt: new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(membership.createdAt),
           },
         }))}
         initialQuery={typeof search === "string" ? search.slice(0, 120) : ""}

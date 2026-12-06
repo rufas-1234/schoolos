@@ -28,7 +28,7 @@ function isNotificationItem(value: unknown): value is NotificationItem {
 function formatDate(value: string) {
   const date = new Date(`${value}T12:00:00Z`);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat("en", {
+  return new Intl.DateTimeFormat("en-GB", {
     dateStyle: "medium",
     timeZone: "UTC",
   }).format(date);

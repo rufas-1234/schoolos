@@ -189,7 +189,7 @@ export default async function PlatformSchoolsPage({ searchParams }: { searchPara
           rows={orderedWorkspaces.map((school) => {
             const progress = Math.round((school.completed / school.steps.length) * 100);
             const suspensionDetails = school.suspendedAt
-              ? `${school.isSuspended ? "Active" : "Ended"}: ${school.suspensionReason || "No reason recorded"}${school.suspensionEndsOn ? ` · ${school.isSuspended ? "Through" : "Ended"} ${new Date(`${school.suspensionEndsOn}T00:00:00.000Z`).toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" })}` : ""}`
+              ? `${school.isSuspended ? "Active" : "Ended"}: ${school.suspensionReason || "No reason recorded"}${school.suspensionEndsOn ? ` · ${school.isSuspended ? "Through" : "Ended"} ${new Date(`${school.suspensionEndsOn}T00:00:00.000Z`).toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "UTC" })}` : ""}`
               : "";
             return {
               id: school.publicId,
@@ -211,7 +211,7 @@ export default async function PlatformSchoolsPage({ searchParams }: { searchPara
                 onboardingFilter: school.completed < school.steps.length ? "incomplete" : "complete",
                 suspension: suspensionDetails,
                 workspaceId: school.publicId,
-                created: new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(school.createdAt),
+                created: new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(school.createdAt),
               },
               actions: (
                 <SchoolManagementControls

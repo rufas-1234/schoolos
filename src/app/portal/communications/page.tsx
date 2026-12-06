@@ -23,7 +23,7 @@ const categoryLabels: Record<string, string> = {
 };
 
 function displayDate(date: string, timezone: string) {
-  return new Intl.DateTimeFormat("en", { dateStyle: "long", timeZone: timezone })
+  return new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: timezone })
     .format(new Date(`${date}T12:00:00`));
 }
 

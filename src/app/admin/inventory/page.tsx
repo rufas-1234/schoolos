@@ -34,7 +34,17 @@ function formatCurrency(value: string | number, currency: string): string {
 }
 
 function formatDate(value: Date | string): string {
-  return value instanceof Date ? value.toLocaleString() : value;
+  const dateOnly = typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+  const date = value instanceof Date
+    ? value
+    : dateOnly
+      ? new Date(`${value}T00:00:00.000Z`)
+      : new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "medium",
+    ...(dateOnly ? { timeZone: "UTC" } : { timeStyle: "short" }),
+  }).format(date);
 }
 
 type SearchParams = {

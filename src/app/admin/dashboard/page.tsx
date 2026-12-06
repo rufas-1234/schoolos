@@ -196,7 +196,7 @@ export default async function DashboardPage() {
     <div className="space-y-5 md:space-y-8">
       <section className="md:hidden">
         <p className="text-xs font-medium text-slate-500">
-          {new Intl.DateTimeFormat("en", { weekday: "long", month: "short", day: "numeric" }).format(new Date())}
+          {new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(new Date())}
         </p>
         <div className="mt-1 flex items-center justify-between gap-3">
           <div className="min-w-0">
@@ -243,7 +243,7 @@ export default async function DashboardPage() {
       <div className="hidden flex-col justify-between gap-4 md:flex md:flex-row md:items-end">
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-violet-700">
-            {new Intl.DateTimeFormat("en", { dateStyle: "full" }).format(new Date())}
+            {new Intl.DateTimeFormat("en-GB", { dateStyle: "full" }).format(new Date())}
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
             Welcome to your workspace
@@ -431,7 +431,7 @@ export default async function DashboardPage() {
                       {formatActivity(item.action, item.resourceType)}
                     </p>
                     <p className="mt-1 text-xs text-slate-500">
-                      {item.actorName} · {new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(item.createdAt)}
+                      {item.actorName} · {new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" }).format(item.createdAt)}
                     </p>
                   </div>
                 </li>

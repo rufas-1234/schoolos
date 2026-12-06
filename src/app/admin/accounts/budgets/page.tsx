@@ -194,7 +194,7 @@ export default async function BudgetsPage({
                         {budget.status}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-slate-600">{new Date(budget.createdAt).toLocaleDateString()}</td>
+                    <td className="px-4 py-3 text-slate-600">{new Date(budget.createdAt).toLocaleDateString("en-GB", { dateStyle: "medium" })}</td>
                   </tr>
                 ))}
               </tbody>
