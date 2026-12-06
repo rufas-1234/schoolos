@@ -236,7 +236,6 @@ export default async function PlatformSchoolsPage({ searchParams }: { searchPara
             typeFilter: selectedType === "all" ? "" : selectedType,
             onboardingFilter: onboardingOnly ? "incomplete" : "",
           }}
-          hideDefaultView
           showRowNumber={false}
           showActionLabels
           mobileCardView
