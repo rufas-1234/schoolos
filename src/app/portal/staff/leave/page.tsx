@@ -110,7 +110,6 @@ export default async function MyStaffLeavePage() {
         <header className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
           <p className="text-sm font-semibold text-slate-600">Staff workspace{staff.employeeCode ? ` · ${staff.employeeCode}` : ""}</p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900">My leave</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Apply for leave and check your entitlements and request decisions.</p>
         </header>
 
         <section aria-label="Leave summary" className="grid gap-3 sm:grid-cols-3">

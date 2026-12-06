@@ -461,7 +461,6 @@ export default async function LibraryPage({
         <div>
           <p className="text-sm font-semibold text-violet-700">School operations</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950">{sectionTitle(section)}</h1>
-          <p className="mt-1 max-w-2xl text-sm text-slate-600">Manage books, categories, subjects, memberships, and book circulation.</p>
         </div>
         {addAction}
       </header>

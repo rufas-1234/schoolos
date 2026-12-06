@@ -93,7 +93,6 @@ export default async function AdmissionDeskPage() {
       <header>
         <p className="text-sm font-medium text-rose-900">Student Info</p>
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Admission Desk</h1>
-        <p className="mt-2 text-sm text-slate-600">Share the online registration link, review submitted students, then approve or reject each admission.</p>
       </header>
 
       <section className="flex flex-col gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 sm:flex-row sm:items-center sm:justify-between">

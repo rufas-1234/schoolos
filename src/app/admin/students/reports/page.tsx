@@ -36,9 +36,6 @@ export default async function StudentReportsPage() {
       <header className="border-b border-slate-200 pb-5">
         <p className="text-sm font-semibold uppercase tracking-wide text-violet-700">Student Info</p>
         <h1 className="mt-2 text-3xl font-bold text-slate-950">Student Reports</h1>
-        <p className="mt-2 max-w-2xl text-sm text-slate-600">
-          Open a supported report to filter the records, review the results, and print or save them as a PDF.
-        </p>
       </header>
       <section aria-label="Available student reports" className="grid gap-4 md:grid-cols-2">
         {availableReports.map(({ title, description, href, icon: Icon }) => (

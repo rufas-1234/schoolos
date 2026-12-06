@@ -223,11 +223,6 @@ export default async function DormitoryPortalPage({
             <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950">
               {section === "residents" ? "Room assignments" : "Dormitory overview"}
             </h1>
-            <p className="mt-1 max-w-2xl text-sm text-slate-600">
-              {section === "residents"
-                ? "Assign beds, review current residents, and check students out when they leave."
-                : "Monitor room capacity and occupancy, and jump into the daily boarding workflows."}
-            </p>
           </div>
           <Link href="/admin/dormitories?section=overview"
             className="inline-flex h-11 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">

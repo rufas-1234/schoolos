@@ -64,7 +64,6 @@ export default async function PlatformConfigurePage() {
         <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-100 text-violet-700"><Settings2 size={23}/></span>
         <p className="mt-5 text-xs font-bold uppercase tracking-[0.18em] text-violet-700">SchoolOS platform</p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Configure school platforms</h1>
-        <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-600">Manage workspace onboarding, approvals, subscription plans, billing, and member access from one place. Each card opens the live platform controls for that area.</p>
       </header>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

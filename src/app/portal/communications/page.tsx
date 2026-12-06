@@ -67,7 +67,6 @@ export default async function PortalCommunicationsPage() {
         <header>
           <p className="text-sm font-semibold text-slate-600">{context.schoolName}</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">School letters and notices</h1>
-          <p className="mt-2 text-sm text-slate-600">Official published messages for your school community.</p>
         </header>
         {documents.length ? <div className="space-y-5">
           {documents.map((document) => <article key={document.publicId} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">

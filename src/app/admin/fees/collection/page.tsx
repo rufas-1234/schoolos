@@ -363,7 +363,6 @@ export default async function FeeCollectionPage({
         <div>
           <p className="text-sm font-semibold text-violet-700">Finance</p>
           <h1 className="mt-1 text-2xl font-bold text-slate-900">Fee collection</h1>
-          <p className="mt-2 text-sm text-slate-600">Find invoices, review payments and collect full or partial balances.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <AdminActionDialog label="Quick add payment" title="Quick add payment" openWhenSearchParam={{ name: "action", value: "add-payment" }}>

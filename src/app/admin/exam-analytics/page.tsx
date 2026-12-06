@@ -741,7 +741,6 @@ export default async function ExamAnalyticsPage({
         <div>
           <p className="text-sm font-semibold text-violet-700">Examinations · Analytics</p>
           <h1 className="mt-1 text-3xl font-bold text-slate-950">Exam Analytics</h1>
-          <p className="mt-2 max-w-3xl text-sm text-slate-600">Compare published results across classes, streams, subjects, and students. Choose a report view and filters; score calculations follow the selected exam rules.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <DownloadAnalyticsCsv

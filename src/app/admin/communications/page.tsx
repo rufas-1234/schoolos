@@ -178,7 +178,6 @@ export default async function CommunicationsPage({
         <div>
           <p className="text-sm font-semibold text-violet-700">School workspace</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Letters and notices</h1>
-          <p className="mt-2 max-w-3xl text-sm text-slate-600">Create formal correspondence, announcements, meeting notices, circulars, memos, and invitations with a consistent school letterhead and printable signatures.</p>
         </div>
         <AdminActionDialog
           label={creatingNotice ? "Create a notice" : "Create document"}
@@ -193,9 +192,6 @@ export default async function CommunicationsPage({
           />
         </AdminActionDialog>
       </header>
-      <section className="rounded-2xl border border-violet-100 bg-violet-50 p-4 text-sm leading-6 text-violet-950">
-        <strong>Publication workflow:</strong> Save drafts while preparing a document. Publishing marks it as an official school communication and makes it available for printing. Archived records stay in the register for reference.
-      </section>
       <AdminDataTable
         title="School communications"
         mobileCardView

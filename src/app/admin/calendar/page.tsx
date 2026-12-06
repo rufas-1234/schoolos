@@ -69,7 +69,6 @@ export default async function SchoolCalendarPage({ searchParams }: { searchParam
         <div>
           <p className="text-sm font-semibold text-violet-700">School workspace</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">School calendar</h1>
-          <p className="mt-2 text-sm text-slate-600">Terms, exams, holidays, and scheduled school events in one calendar.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href="/admin/academics?section=terms" className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Manage terms &amp; exams</Link>

@@ -369,7 +369,6 @@ export default async function DormitoriesPage({ searchParams }: { searchParams: 
     <header>
       <p className="text-sm font-semibold text-violet-700">School operations</p>
       <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950">{sectionTitle}</h1>
-      <p className="mt-1 max-w-3xl text-sm text-slate-600">Manage dormitories, rooms, bed capacity, student assignments, and checkouts.</p>
     </header>
 
     {section === "overview" && <>

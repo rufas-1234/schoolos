@@ -274,7 +274,6 @@ export default async function StudentBehaviorReportsPage({
         <div>
           <p className="text-sm font-semibold text-violet-700 print:text-black">Behavior</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Behavior reports &amp; rankings</h1>
-          <p className="mt-2 max-w-3xl text-sm text-slate-600">Rank positive conduct and recorded incidents for the selected school year and filters.</p>
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">
           <DownloadCsv fileName={`student-behavior-${report}.csv`} headers={csvHeaders} rows={csvRows} />

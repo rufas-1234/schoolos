@@ -303,7 +303,6 @@ export default async function InventoryReportsPage({ searchParams }: { searchPar
         <div>
           <p className="text-sm font-semibold text-violet-700">Operations · Inventory module</p>
           <h1 className="mt-1 text-3xl font-bold text-slate-950">Reports</h1>
-          <p className="mt-2 max-w-3xl text-sm text-slate-600">Review current stock, stock movements, low stock, assets, and maintenance.</p>
         </div>
       </header>
 

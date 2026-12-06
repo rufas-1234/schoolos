@@ -283,7 +283,6 @@ export default async function LibraryReportsPage({
         <div>
           <p className="text-sm font-semibold text-violet-700">Library operations</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950">Library reports</h1>
-          <p className="mt-1 max-w-2xl text-sm text-slate-600">Print filtered circulation, catalog inventory, and membership reports.</p>
         </div>
         <PrintButton label="Print report" targetId="library-report-print" pageOrientation="landscape" />
       </header>

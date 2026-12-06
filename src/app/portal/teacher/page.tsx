@@ -1029,9 +1029,6 @@ export default async function TeacherPortalPage({
                 <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
                   Welcome, {teacherName}
                 </h1>
-                <p className="mt-2 max-w-3xl text-sm text-slate-500">
-                  Your teaching activity and responsibilities at a glance.
-                </p>
               </div>
               <PrintButton targetId="teacher-portal-print" />
             </header>

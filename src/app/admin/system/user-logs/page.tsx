@@ -32,7 +32,6 @@ export default async function UserLogsPage({ searchParams }: { searchParams: Pro
     <header>
       <p className="text-sm font-medium text-violet-700">System</p>
       <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">User Logs</h1>
-      <p className="mt-2 text-sm text-slate-500">Review recent changes made by users in this school workspace.</p>
     </header>
     <AdminDataTable
       title="User activity logs"

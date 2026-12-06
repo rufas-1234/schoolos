@@ -51,7 +51,6 @@ export default async function StudentBehaviorPage({ searchParams }: { searchPara
       <header>
         <p className="text-sm font-medium text-violet-700">Behavior</p>
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{incidentsOnly ? "Student incident reports" : "Behavior overview"}</h1>
-        <p className="mt-2 text-sm text-slate-500">Record positive conduct, incidents, and follow-up actions. Records also appear in each student profile.</p>
       </header>
       <StudentBehaviorNavigation active={incidentsOnly ? "incidents" : "records"} />
       <AdminDataTable title={incidentsOnly ? "Student incident reports" : "Student behavior records"} initialQuery={search} mobileCardView columns={[

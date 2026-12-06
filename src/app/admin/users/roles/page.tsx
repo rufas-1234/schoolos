@@ -238,9 +238,6 @@ export default async function UserRolesPage({
       <header>
         <p className="text-sm font-medium text-violet-700">Administration</p>
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">User roles</h1>
-        <p className="mt-2 max-w-3xl text-sm text-slate-500">
-          Set up school roles, create login accounts, and manage individual access.
-        </p>
       </header>
 
       <RoleManagementSections sections={[

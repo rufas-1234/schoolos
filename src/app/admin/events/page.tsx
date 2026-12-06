@@ -97,7 +97,6 @@ export default async function SchoolEventsPage({ searchParams }: { searchParams:
       <div>
         <p className="text-sm font-semibold text-violet-700">School operations</p>
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">School events</h1>
-        <p className="mt-2 max-w-3xl text-sm text-slate-600">Schedule and manage school activities, meetings, trips, sports, and community events. Scheduled events also appear in the school calendar.</p>
       </div>
       <AdminActionDialog label="Create event" title="Create a school event" className="w-[min(96vw,48rem)]">
         <SchoolEventForm />

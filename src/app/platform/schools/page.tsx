@@ -152,7 +152,7 @@ export default async function PlatformSchoolsPage({ searchParams }: { searchPara
   return <main className="min-h-screen bg-slate-50 px-4 py-6 text-slate-900 sm:px-6 lg:px-8 lg:py-8">
     <div className="mx-auto max-w-7xl space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-        <div className="min-w-0"><p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-700">SchoolOS platform</p><h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">School workspaces</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Review new applications, follow each school’s setup progress, and manage workspace access.</p></div>
+        <div className="min-w-0"><p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-700">SchoolOS platform</p><h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">School workspaces</h1></div>
         <div className="flex flex-wrap items-center gap-2"><Link href="/platform/finance" className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">School finance</Link><Link href="/platform/accounts" className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">Account recovery</Link></div>
       </header>
 

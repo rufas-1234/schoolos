@@ -178,11 +178,6 @@ export default async function LibraryPortalPage({
             <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950">
               {section === "circulation" ? "Issue and return books" : "Library overview"}
             </h1>
-            <p className="mt-1 max-w-2xl text-sm text-slate-600">
-              {section === "circulation"
-                ? "Check out books and review upcoming or overdue returns."
-                : "A quick view of your catalog, members, and lending activity."}
-            </p>
           </div>
           <Link href="/admin/library?section=books"
             className="inline-flex min-h-10 items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">

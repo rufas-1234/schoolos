@@ -139,7 +139,6 @@ export default async function PlatformPayrollPage({ searchParams }: { searchPara
           <p className="text-sm font-semibold uppercase tracking-widest text-violet-700">SchoolOS platform</p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900">Staff payroll</h1>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-            Review recorded payroll across active school workspaces and record staff payments against each school&apos;s own accounts.
           </p>
           <p className="mt-3 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
             Use this after paying staff externally. SchoolOS records the expense and marks payroll paid; it does not transfer funds.

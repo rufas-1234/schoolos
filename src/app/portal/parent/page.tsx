@@ -168,9 +168,6 @@ export default async function ParentPortalPage() {
         <header className="rounded-3xl bg-gradient-to-br from-violet-800 to-indigo-900 p-6 text-white shadow-lg sm:p-9">
           <p className="text-sm font-semibold uppercase tracking-[0.16em] text-violet-200">Your family workspace</p>
           <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Welcome, {context.user.name}</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-violet-100">
-            Follow your children’s school placement, published progress, attendance, and fee invoices.
-          </p>
         </header>
 
         {children.length === 0 ? (

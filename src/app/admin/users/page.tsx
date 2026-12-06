@@ -63,9 +63,6 @@ export default async function UsersPage({
         <div>
           <p className="text-sm font-medium text-violet-700">Administration</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Users</h1>
-          <p className="mt-2 max-w-3xl text-sm text-slate-500">
-            Review accounts with access to {context.schoolName} and manage their school roles.
-          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 self-start">
           <AdminActionDialog label="Quick add user" title="Quick add school user">

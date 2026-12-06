@@ -15,7 +15,6 @@ export default async function SystemSettingsPage() {
     <header>
       <p className="text-sm font-medium text-violet-700">System</p>
       <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">System Settings</h1>
-      <p className="mt-2 text-sm text-slate-500">Manage the settings that configure your school workspace.</p>
     </header>
     <div className="grid gap-4 sm:grid-cols-2">
       {settingsLinks.map(({ href, title, description, icon: Icon }) => (
