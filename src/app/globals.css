@@ -3284,6 +3284,11 @@ h6 {
     padding: 0 !important;
   }
 
+  body.print-target-active:has(.fee-statement-card) [data-print-target].fee-invoice-page:not(.fee-invoice-card) {
+    width: 100% !important;
+    max-width: none !important;
+  }
+
   body.print-target-active [data-print-target].fee-receipt-page {
     max-width: 148mm !important;
     margin-right: auto !important;
