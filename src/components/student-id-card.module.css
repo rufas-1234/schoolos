@@ -208,6 +208,8 @@ h3.studentName {
 
 .printAttribution {
   display: none;
+  align-items: center;
+  gap: 0.6mm;
 }
 
 @media print {
@@ -275,10 +277,16 @@ h3.studentName {
     z-index: 3;
     bottom: 1mm;
     left: 3.5%;
-    display: block;
+    display: flex;
     color: #fff;
     font-size: 1.5mm;
     font-weight: 700;
     line-height: 1;
+  }
+
+  .printAttribution img {
+    width: 3mm;
+    height: 3mm;
+    object-fit: contain;
   }
 }

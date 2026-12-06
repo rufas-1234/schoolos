@@ -76,7 +76,10 @@ export function ExamAccessCard({
         <div>
           <span>Exam dates</span>
           <b>{displayDate(examStartDate)} – {displayDate(examEndDate)}</b>
-          <small className={styles.printAttribution}>Powered by SchoolOS</small>
+          <small className={styles.printAttribution}>
+            <Image src="/schoolos-favicon.svg" alt="" width={16} height={16} unoptimized />
+            <span>Powered by SchoolOS</span>
+          </small>
         </div>
         <strong className={isException ? styles.exceptionBadge : styles.clearedBadge}>
           {isException

@@ -697,9 +697,17 @@
   }
 
   .printAttribution {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: 0.6mm;
     color: #c7d2fe;
     font-size: 1.5mm;
     line-height: 1;
+  }
+
+  .printAttribution img {
+    width: 3mm;
+    height: 3mm;
+    object-fit: contain;
   }
 }

@@ -2304,8 +2304,19 @@ h6 {
   }
 
   body.print-target-active [data-print-target] .print-document-powered-by {
+    display: inline-flex;
+    align-items: center;
+    gap: 1mm;
     font-weight: 700;
     white-space: nowrap;
+  }
+
+  body.print-target-active [data-print-target] .print-document-powered-logo {
+    display: block;
+    flex: 0 0 auto;
+    width: 4mm;
+    height: 4mm;
+    object-fit: contain;
   }
 
   body.print-target-active [data-print-target] .print-document-footer > span:first-of-type:last-of-type {
