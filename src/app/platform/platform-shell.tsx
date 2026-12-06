@@ -8,6 +8,7 @@ import { ChevronLeft, ChevronRight, CreditCard, KeyRound, Menu, Palette, Search,
 import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
 import { SchoolOSLogo } from "@/components/schoolos-logo";
+import { SystemFooter } from "@/components/system-footer";
 import { AccountProfilePhotoUpload } from "@/components/account-profile-photo-upload";
 import { NotificationBell } from "@/components/notification-bell";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -150,7 +151,7 @@ export function PlatformShell({
         </aside>
       </div>}
 
-      <div className={cn("min-h-screen transition-[padding] duration-200 ease-out motion-reduce:transition-none", leftExpanded ? "lg:pl-[260px]" : "lg:pl-[68px]", rightExpanded ? "2xl:pr-[260px]" : "2xl:pr-0")}>
+      <div className={cn("flex min-h-screen flex-col transition-[padding] duration-200 ease-out motion-reduce:transition-none", leftExpanded ? "lg:pl-[260px]" : "lg:pl-[68px]", rightExpanded ? "2xl:pr-[260px]" : "2xl:pr-0")}>
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-3 text-slate-900 shadow-sm sm:px-5 md:h-[76px] md:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <button type="button" onClick={() => setMobileOpen(true)} aria-label="Open navigation" aria-expanded={mobileOpen} className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 lg:hidden"><Menu size={20}/></button>
@@ -189,7 +190,8 @@ export function PlatformShell({
             </Popover>
           </div>
         </header>
-        <main className="min-h-[calc(100vh-4rem)] md:min-h-[calc(100vh-76px)]">{children}</main>
+        <main className="flex-1">{children}</main>
+        <SystemFooter />
       </div>
 
       <div id="platform-right-sidebar" className={cn("print:hidden fixed inset-y-0 right-0 z-10 hidden overflow-hidden border-l border-slate-200 bg-white transition-[width] duration-200 ease-out motion-reduce:transition-none 2xl:block", rightExpanded ? "w-[260px]" : "w-0")}>

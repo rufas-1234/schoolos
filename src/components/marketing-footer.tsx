@@ -1,15 +1,6 @@
 import Link from "next/link";
 import { SchoolOSLogo } from "@/components/schoolos-logo";
-
-const footerLinks = [
-  { href: "/#platform", label: "Platform" },
-  { href: "/#features", label: "Features" },
-  { href: "/demo", label: "Book a demo" },
-  { href: "/pricing", label: "Pricing" },
-  { href: "/guide", label: "User guide" },
-  { href: "/contact", label: "Contact" },
-  { href: "/login", label: "Sign in" },
-];
+import { marketingFooterLinks } from "@/components/marketing-footer-links";
 
 export function MarketingFooter() {
   return (
@@ -23,7 +14,7 @@ export function MarketingFooter() {
           <p className="mt-2 text-xs text-slate-500">A thoughtful workspace for the work of school.</p>
         </div>
         <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-5 gap-y-3 text-xs font-semibold text-slate-600">
-          {footerLinks.map(({ href, label }) => (
+          {marketingFooterLinks.map(({ href, label }) => (
             <Link key={label} href={href} className="transition hover:text-violet-800">
               {label}
             </Link>

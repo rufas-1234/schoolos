@@ -47,6 +47,7 @@ import { WorkspaceQuickSearch } from "@/components/workspace-quick-search";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { NotificationBell } from "@/components/notification-bell";
 import { SchoolOSAttribution, SchoolOSLogo } from "@/components/schoolos-logo";
+import { SystemFooter } from "@/components/system-footer";
 import { schoolLogoSource } from "@/lib/school-logo";
 import { selectSchool } from "@/app/select-school/actions";
 import { TeacherPortalShell } from "@/app/portal/teacher/teacher-portal-shell";
@@ -1051,7 +1052,7 @@ export function AdminShell({
       )}
 
       <div className={cn(
-        "admin-shell-content transition-[padding] duration-200 ease-out motion-reduce:transition-none",
+        "admin-shell-content flex min-h-dvh flex-col transition-[padding] duration-200 ease-out motion-reduce:transition-none",
         desktopSidebarExpanded ? "lg:pl-[260px]" : "lg:pl-[68px]",
         desktopRightSidebarExpanded ? "2xl:pr-[260px]" : "2xl:pr-0",
       )}>
@@ -1236,7 +1237,8 @@ export function AdminShell({
             )}
           </div>
         )}
-        <main className="admin-shell-main mx-auto max-w-[1500px] px-3 py-5 sm:px-5 sm:py-7 lg:px-8 lg:py-9">{children}</main>
+        <main className="admin-shell-main mx-auto w-full max-w-[1500px] flex-1 px-3 py-5 sm:px-5 sm:py-7 lg:px-8 lg:py-9">{children}</main>
+        <SystemFooter />
       </div>
       <nav aria-label="Mobile primary navigation" className="admin-mobile-bottom-navigation print:hidden fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-[35] flex items-stretch justify-around rounded-2xl border px-2 py-1.5 backdrop-blur-2xl lg:hidden">
         {mobilePrimaryNavigation.map((item) => {

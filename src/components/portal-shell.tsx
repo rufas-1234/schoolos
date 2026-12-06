@@ -30,6 +30,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { NotificationBell } from "@/components/notification-bell";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SchoolOSAttribution } from "@/components/schoolos-logo";
+import { SystemFooter } from "@/components/system-footer";
 import { schoolLogoSource } from "@/lib/school-logo";
 import { cn } from "@/lib/utils";
 
@@ -354,7 +355,7 @@ export function PortalShell({
       </aside>
 
       <div className={cn(
-        "portal-shell-content min-w-0",
+        "portal-shell-content flex min-h-dvh min-w-0 flex-col",
         systemWorkspace && cn(
           primarySidebarExpanded ? "lg:pl-[260px]" : "lg:pl-[68px]",
           secondarySidebarExpanded ? "2xl:pr-[260px]" : "2xl:pr-0",
@@ -577,6 +578,7 @@ export function PortalShell({
           </div>
         </div>
         {children}
+        <SystemFooter />
       </div>
       {systemWorkspace && (
         <aside

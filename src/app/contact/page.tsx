@@ -10,10 +10,19 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Contact SchoolOS | Talk to our team",
   description:
-    "Talk to the SchoolOS team about a demo, school plans, or getting your school workspace started.",
+    "Contact SchoolOS about a demo, school plans, workspace support, or an issue to report.",
 };
 
-export default function ContactPage() {
+export default async function ContactPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ topic?: string | string[] }>;
+}) {
+  const search = await searchParams;
+  const requestedTopic = Array.isArray(search.topic) ? search.topic[0] : search.topic;
+  const isReportRequest = requestedTopic === "report";
+  const defaultTopic =
+    isReportRequest ? "Report an issue or security concern" : undefined;
   const configuredEmail = process.env.CONTACT_EMAIL?.trim();
   const contactEmail =
     configuredEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(configuredEmail)
@@ -77,7 +86,7 @@ export default function ContactPage() {
             <div className="mx-auto w-full max-w-[660px] lg:max-w-none">
             {contactEmail ? (
               <>
-                <ContactForm contactEmail={contactEmail} />
+                <ContactForm contactEmail={contactEmail} defaultTopic={defaultTopic} />
                 <p className="mt-4 text-center text-xs text-slate-500">
                   Prefer email?{" "}
                   <a
@@ -98,12 +107,14 @@ export default function ContactPage() {
                   Contact SchoolOS
                 </span>
                 <h2 className="mt-5 text-2xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-3xl">
-                  Let&apos;s get you to the right place.
+                  {isReportRequest
+                    ? "Issue reporting is not configured yet."
+                    : "Let's get you to the right place."}
                 </h2>
                 <p className="mt-3 text-sm leading-6 text-slate-600">
-                  Our direct contact channel is being set up. You can still
-                  explore plans or sign in to reach your school administrator
-                  for workspace support.
+                  {isReportRequest
+                    ? "For immediate account or workspace concerns, contact your school administrator. Do not share passwords, access tokens, or student and staff records here."
+                    : "Our direct contact channel is being set up. You can still explore plans or sign in to reach your school administrator for workspace support."}
                 </p>
                 <div className="mt-6 flex flex-col gap-3 sm:flex-row">
                   <Link

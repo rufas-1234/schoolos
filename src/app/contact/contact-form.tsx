@@ -6,7 +6,13 @@ import { ArrowUpRight, Mail } from "lucide-react";
 const fieldClass =
   "mt-2 h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100";
 
-export function ContactForm({ contactEmail }: { contactEmail: string }) {
+export function ContactForm({
+  contactEmail,
+  defaultTopic,
+}: {
+  contactEmail: string;
+  defaultTopic?: string;
+}) {
   const [draftReady, setDraftReady] = useState(false);
 
   function prepareEmail(event: FormEvent<HTMLFormElement>) {
@@ -72,11 +78,19 @@ export function ContactForm({ contactEmail }: { contactEmail: string }) {
         </label>
         <label className="block text-sm font-semibold text-slate-800">
           How can we help?
-          <select name="topic" required className={`${fieldClass} appearance-none`}>
+          <select
+            name="topic"
+            required
+            defaultValue={defaultTopic ?? "Book a demo"}
+            className={`${fieldClass} appearance-none`}
+          >
             <option value="Book a demo">Book a demo</option>
             <option value="Plan recommendation">Help choosing a plan</option>
             <option value="School onboarding">School onboarding</option>
             <option value="Other question">Something else</option>
+            <option value="Report an issue or security concern">
+              Report an issue or security concern
+            </option>
           </select>
         </label>
       </div>
