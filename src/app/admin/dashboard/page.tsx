@@ -26,7 +26,6 @@ import {
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { schoolLogoSource } from "@/lib/school-logo";
-import { WorkspaceQuickSearch } from "@/components/workspace-quick-search";
 import { getSchoolAcademicYearSelection } from "@/lib/academic-year-selection";
 import { AttendanceTrendChart, type AttendanceTrendPoint } from "./attendance-trend-chart";
 import { SchoolLaunchpad } from "./school-launchpad";
@@ -264,10 +263,6 @@ export default async function DashboardPage() {
             <ArrowUpRight size={14} />
           </Link>
         </div>
-      </div>
-
-      <div className="mx-auto hidden w-full max-w-5xl sm:block">
-        <WorkspaceQuickSearch instanceId="dashboard-center-search" variant="hero" />
       </div>
 
       {(pendingStudentCount > 0 || pendingStaffCount > 0) && (

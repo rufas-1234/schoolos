@@ -473,6 +473,7 @@ export function AdminDataTable({
   showActionLabels = false,
   printButtonLabel = "Print",
   mobileCardView = false,
+  compactMobileCards = false,
   fitTableToContainer = false,
   nowrapActions = false,
   detailsOnlyColumns = [],
@@ -496,6 +497,7 @@ export function AdminDataTable({
   showActionLabels?: boolean;
   printButtonLabel?: string;
   mobileCardView?: boolean;
+  compactMobileCards?: boolean;
   fitTableToContainer?: boolean;
   nowrapActions?: boolean;
   detailsOnlyColumns?: string[];
@@ -742,7 +744,7 @@ export function AdminDataTable({
                   column.key !== primaryColumn.key && column.key !== admissionColumn?.key,
                 );
                 return (
-                  <article key={row.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <article key={row.id} className={`rounded-xl border border-slate-200 bg-white shadow-sm ${compactMobileCards ? "p-3" : "p-4"}`}>
                     <header className="flex min-w-0 items-start justify-between gap-3">
                       <div className="min-w-0">
                         {row.clickableColumns?.includes(primaryColumn.key) ? (
@@ -770,16 +772,16 @@ export function AdminDataTable({
                         </span>
                       )}
                     </header>
-                    <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-3 border-t border-slate-100 pt-3">
+                    <dl className={`grid grid-cols-2 gap-x-3 border-t border-slate-100 ${compactMobileCards ? "mt-2 gap-y-2 pt-2" : "mt-3 gap-y-3 pt-3"}`}>
                       {detailColumns.map((column) => (
                         <div key={column.key} className="min-w-0">
                           <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{column.label}</dt>
-                          <dd className="mt-0.5 break-words text-sm text-slate-800">{row.values[column.key] || "—"}</dd>
+                          <dd className={`mt-0.5 break-words text-slate-800 ${compactMobileCards ? "text-xs" : "text-sm"}`}>{row.values[column.key] || "—"}</dd>
                         </div>
                       ))}
                     </dl>
                     {(row.actions || !hideDefaultView) && (
-                      <div className={`mt-3 flex items-center gap-2 border-t border-slate-100 pt-3 ${nowrapActions ? "flex-nowrap" : "flex-wrap"}`}>
+                      <div className={`flex items-center gap-2 border-t border-slate-100 ${compactMobileCards ? "mt-2 pt-2" : "mt-3 pt-3"} ${nowrapActions ? "flex-nowrap" : "flex-wrap"}`}>
                         {!hideDefaultView && (
                           <AdminRecordDialog mode="view" showLabel={showActionLabels} title={`View ${title.toLocaleLowerCase()} record`}>
                             <RecordDetails columns={columns} values={row.values} horizontal={horizontalRecordDetails} />
