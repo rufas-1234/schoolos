@@ -5,6 +5,7 @@ import { auditLogs, schools, uploadedFiles } from "@/db/schema";
 import { requireSchoolMember, requireSchoolPermission } from "@/lib/access-control";
 import { getObjectStorage, isObjectStorageConfigured } from "@/lib/storage";
 import { getBoundedRequest, maxUploadRequestBodyBytes } from "@/lib/request-body-limit";
+import { hasImageCacheKey, setPrivateImageCacheHeaders } from "@/lib/image-cache";
 
 export const runtime = "nodejs";
 
@@ -25,7 +26,7 @@ function isValidImageSignature(contentType: string, bytes: Uint8Array): boolean 
     String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const context = await requireSchoolMember();
   const [school] = await db.select({ logoUrl: schools.logoUrl })
     .from(schools).where(eq(schools.id, context.schoolId)).limit(1);
@@ -44,6 +45,12 @@ export async function GET() {
   if (!storedFile || !allowedTypes.has(storedFile.contentType)) {
     return Response.json({ error: "School logo not found." }, { status: 404 });
   }
+  if (!hasImageCacheKey(request, objectKey)) {
+    return Response.json({ error: "School logo not found." }, {
+      status: 404,
+      headers: { "Cache-Control": "private, no-store" },
+    });
+  }
   const response = await getObjectStorage().downloadObject({
     objectKey: storedFile.storageKey,
     fileName: storedFile.fileName,
@@ -51,7 +58,7 @@ export async function GET() {
   });
   if (!response) return Response.json({ error: "School logo not found." }, { status: 404 });
   const headers = new Headers(response.headers);
-  headers.set("Cache-Control", "private, no-store");
+  setPrivateImageCacheHeaders(headers);
   headers.set("X-Content-Type-Options", "nosniff");
   return new Response(response.body, { status: response.status, headers });
 }

@@ -87,6 +87,20 @@ export class S3CompatibleStorage implements ObjectStorage {
       Key: input.objectKey,
       ResponseContentDisposition: `${input.disposition ?? "attachment"}; filename="${safeFileName(input.fileName)}"`,
     });
+    if (input.disposition === "inline") {
+      const object = await this.client.send(command);
+      if (!object.Body) return new Response(null, { status: 404 });
+      const headers = new Headers({
+        "Cache-Control": "private, no-store",
+        "Content-Disposition": `inline; filename="${safeFileName(input.fileName)}"`,
+        "Content-Type": object.ContentType ?? "application/octet-stream",
+        "X-Content-Type-Options": "nosniff",
+      });
+      if (object.ContentLength !== undefined) {
+        headers.set("Content-Length", String(object.ContentLength));
+      }
+      return new Response(object.Body.transformToWebStream(), { headers });
+    }
     return Response.redirect(await getSignedUrl(this.client, command, { expiresIn: 300 }), 302);
   }
 

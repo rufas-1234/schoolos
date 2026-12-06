@@ -6,7 +6,15 @@ import { AccountProfilePhotoUpload } from "@/components/account-profile-photo-up
 
 const initialState: AccountProfileState = {};
 
-export function AccountProfileForm({ name, hasProfilePhoto }: { name: string; hasProfilePhoto: boolean }) {
+export function AccountProfileForm({
+  name,
+  hasProfilePhoto,
+  profilePhotoVersion,
+}: {
+  name: string;
+  hasProfilePhoto: boolean;
+  profilePhotoVersion: string | null;
+}) {
   const [state, formAction, pending] = useActionState(updateAccountProfile, initialState);
 
   return (
@@ -17,7 +25,7 @@ export function AccountProfileForm({ name, hasProfilePhoto }: { name: string; ha
           Update your name and profile photo.
         </p>
       </div>
-      <AccountProfilePhotoUpload hasProfilePhoto={hasProfilePhoto} />
+      <AccountProfilePhotoUpload hasProfilePhoto={hasProfilePhoto} profilePhotoVersion={profilePhotoVersion} />
       <label className="block space-y-1.5 text-sm font-medium text-slate-700">
         Name
         <input

@@ -7,6 +7,7 @@ import { matchesFileSignature } from "@/lib/file-signature";
 import { isOwnedUserProfilePhotoKey } from "@/lib/profile-photo-policy";
 import { getBoundedRequest, maxUploadRequestBodyBytes } from "@/lib/request-body-limit";
 import { getObjectStorage, isObjectStorageConfigured } from "@/lib/storage";
+import { hasImageCacheKey, setPrivateImageCacheHeaders } from "@/lib/image-cache";
 
 export const runtime = "nodejs";
 
@@ -26,7 +27,7 @@ async function getActiveUser() {
   return signedInUser?.isActive ? signedInUser : null;
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const signedInUser = await getActiveUser();
   if (!signedInUser) {
     return Response.json({ error: "Sign in to view your profile photo." }, { status: 401 });
@@ -36,6 +37,12 @@ export async function GET() {
   }
 
   try {
+    if (!hasImageCacheKey(request, signedInUser.image)) {
+      return Response.json({ error: "Profile photo not found." }, {
+        status: 404,
+        headers: { "Cache-Control": "private, no-store" },
+      });
+    }
     const response = await getObjectStorage().downloadObject({
       objectKey: signedInUser.image,
       fileName: "profile-photo",
@@ -44,7 +51,7 @@ export async function GET() {
     if (!response) return Response.json({ error: "Profile photo not found." }, { status: 404 });
 
     const responseHeaders = new Headers(response.headers);
-    responseHeaders.set("Cache-Control", "private, no-store");
+    setPrivateImageCacheHeaders(responseHeaders);
     responseHeaders.set("X-Content-Type-Options", "nosniff");
     return new Response(response.body, { status: response.status, headers: responseHeaders });
   } catch (error) {
@@ -132,5 +139,5 @@ export async function POST(request: Request) {
     }
   }
 
-  return Response.json({ success: true });
+  return Response.json({ success: true, version: uploadedObjectKey });
 }

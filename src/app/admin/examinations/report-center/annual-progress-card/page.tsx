@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { PrintButton } from "@/components/print-button";
+import { studentPhotoSource } from "@/lib/image-cache";
 import { SearchableSelect } from "@/components/searchable-select";
 import { SmartFilterForm } from "@/components/smart-filter-form";
 import { db } from "@/db";
@@ -707,7 +708,7 @@ export default async function AnnualProgressCardPage({
   const roster = [...rosterByStudent.values()].map((row) => ({
     ...row,
     photoUrl: canViewPhotos && row.profilePhoto?.profilePhoto?.objectKey && row.profilePhoto.profilePhoto.fileName
-      ? `/api/admin/students/${row.studentPublicId}/photo`
+      ? studentPhotoSource(row.studentPublicId, row.profilePhoto.profilePhoto.objectKey)
       : null,
   }));
   const classTeacherIds = [...new Set(rawRoster.flatMap((row) =>

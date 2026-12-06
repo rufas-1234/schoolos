@@ -52,6 +52,7 @@ import { schoolLogoSource } from "@/lib/school-logo";
 import { selectSchool } from "@/app/select-school/actions";
 import { TeacherPortalShell } from "@/app/portal/teacher/teacher-portal-shell";
 import { getTeacherPortalHomeHref } from "@/app/portal/teacher/teacher-portal-navigation";
+import { withImageCacheKey } from "@/lib/image-cache";
 
 type NavigationChild = {
   id: string;
@@ -463,6 +464,7 @@ export function AdminShell({
   schoolAddress,
   userName,
   hasProfilePhoto,
+  profilePhotoVersion,
   roleNames,
   permissions,
   activeSchoolPublicId,
@@ -482,6 +484,7 @@ export function AdminShell({
   schoolAddress: string | null;
   userName: string;
   hasProfilePhoto: boolean;
+  profilePhotoVersion: string | null;
   roleNames: string[];
   permissions: string[];
   activeSchoolPublicId: string;
@@ -1136,7 +1139,7 @@ export function AdminShell({
               >
                 <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-700">
                   {hasProfilePhoto
-                    ? <Image src="/api/account/profile-photo" unoptimized width={40} height={40} alt="" className="h-full w-full object-cover" />
+                    ? <Image src={profilePhotoVersion ? withImageCacheKey("/api/account/profile-photo", profilePhotoVersion) : "/api/account/profile-photo"} unoptimized width={40} height={40} alt="" className="h-full w-full object-cover" />
                     : <UserRound size={18} aria-hidden="true" />}
                 </span>
               </button>

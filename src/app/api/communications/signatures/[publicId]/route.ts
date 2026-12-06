@@ -9,6 +9,7 @@ import {
 } from "@/db/schema";
 import { requireSchoolMember } from "@/lib/access-control";
 import { getObjectStorage } from "@/lib/storage";
+import { setPrivateImageCacheHeaders } from "@/lib/image-cache";
 
 const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
 
@@ -85,7 +86,7 @@ export async function GET(
   });
   if (!response) return notFound();
   const headers = new Headers(response.headers);
-  headers.set("Cache-Control", "private, no-store");
+  setPrivateImageCacheHeaders(headers);
   headers.set("Content-Type", file.contentType);
   headers.set("X-Content-Type-Options", "nosniff");
   return new Response(response.body, { status: response.status, headers });

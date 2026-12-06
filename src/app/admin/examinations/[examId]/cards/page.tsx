@@ -20,6 +20,7 @@ import {
 import { requireSchoolPermission } from "@/lib/access-control";
 import { formatFeeReportDate, calculateOutstandingInvoiceBalance, parseMoneyToMinorUnits } from "@/lib/fees-policy";
 import { getExamCardEligibility } from "@/lib/exam-card-policy";
+import { studentPhotoSource } from "@/lib/image-cache";
 import { schoolLogoSource } from "@/lib/school-logo";
 import { ExamCardRegister, type ExamCardRecord } from "./exam-card-register";
 import styles from "./exam-cards.module.css";
@@ -235,7 +236,7 @@ export default async function ExaminationCardsPage({
       rollNumber: row.rollNumber,
       className: row.className,
       sectionName: row.sectionName,
-      photoUrl: photo?.objectKey ? `/api/admin/students/${row.publicId}/photo` : null,
+      photoUrl: photo?.objectKey ? studentPhotoSource(row.publicId, photo.objectKey) : null,
       eligibility,
       invoiceCount: balance.invoiceCount,
       outstandingInvoiceCount: balance.outstandingInvoiceCount,

@@ -12,6 +12,7 @@ import {
 } from "@/db/schema";
 import { SmartFilterForm } from "@/components/smart-filter-form";
 import { requireSchoolPermission } from "@/lib/access-control";
+import { studentPhotoSource } from "@/lib/image-cache";
 import { schoolLogoSource } from "@/lib/school-logo";
 import { StudentIdPrintRegister, type StudentIdCardRecord } from "./student-id-print-register";
 import styles from "./student-ids.module.css";
@@ -95,7 +96,7 @@ export default async function StudentIdsPage({ searchParams }: { searchParams: S
       admissionNumber: row.admissionNumber,
       className: row.className,
       yearName: row.yearName,
-      photoUrl: row.photoObjectKey ? `/api/admin/students/${row.publicId}/photo` : null,
+      photoUrl: row.photoObjectKey ? studentPhotoSource(row.publicId, row.photoObjectKey) : null,
     });
   }
   const selectionKey = [

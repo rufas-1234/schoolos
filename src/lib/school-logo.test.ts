@@ -3,7 +3,8 @@ import { schoolLogoSource } from "./school-logo";
 
 describe("school logo source", () => {
   it("uses the authorized school endpoint for private uploaded objects", () => {
-    expect(schoolLogoSource("school-public-id/logo.png")).toBe("/api/admin/settings/logo");
+    expect(schoolLogoSource("school-public-id/logo.png"))
+      .toBe("/api/admin/settings/logo?v=school-public-id%2Flogo.png");
   });
 
   it("preserves previously configured HTTPS logos", () => {

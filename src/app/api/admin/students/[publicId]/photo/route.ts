@@ -3,11 +3,12 @@ import { db } from "@/db";
 import { students, uploadedFiles } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { getObjectStorage } from "@/lib/storage";
+import { hasImageCacheKey, setPrivateImageCacheHeaders } from "@/lib/image-cache";
 
 export const runtime = "nodejs";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ publicId: string }> },
 ) {
   const { publicId } = await params;
@@ -24,6 +25,12 @@ export async function GET(
     !photo.objectKey.startsWith(`${context.schoolPublicId}/`)
   ) {
     return Response.json({ error: "Student photo not found." }, { status: 404 });
+  }
+  if (!hasImageCacheKey(request, photo.objectKey)) {
+    return Response.json({ error: "Student photo not found." }, {
+      status: 404,
+      headers: { "Cache-Control": "private, no-store" },
+    });
   }
 
   const [storedFile] = await db
@@ -48,5 +55,10 @@ export async function GET(
     fileName: storedFile.fileName,
     disposition: "inline",
   });
-  return photoResponse ?? Response.json({ error: "Student photo not found." }, { status: 404 });
+  if (!photoResponse) return Response.json({ error: "Student photo not found." }, { status: 404 });
+  const headers = new Headers(photoResponse.headers);
+  setPrivateImageCacheHeaders(headers);
+  headers.set("Content-Type", storedFile.contentType);
+  headers.set("X-Content-Type-Options", "nosniff");
+  return new Response(photoResponse.body, { status: photoResponse.status, headers });
 }

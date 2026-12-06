@@ -6,10 +6,12 @@ export function AccountSecurityContent({
   schoolName,
   userName,
   hasProfilePhoto,
+  profilePhotoVersion,
 }: {
   schoolName: string;
   userName: string;
   hasProfilePhoto: boolean;
+  profilePhotoVersion: string | null;
 }) {
   return (
     <main className="mx-auto max-w-2xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
@@ -25,7 +27,7 @@ export function AccountSecurityContent({
           </div>
         </div>
       </header>
-      <AccountProfileForm name={userName} hasProfilePhoto={hasProfilePhoto} />
+      <AccountProfileForm name={userName} hasProfilePhoto={hasProfilePhoto} profilePhotoVersion={profilePhotoVersion} />
       <AccountPasswordForm />
     </main>
   );

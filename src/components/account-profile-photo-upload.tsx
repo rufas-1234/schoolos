@@ -4,12 +4,19 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { UserRound } from "lucide-react";
+import { withImageCacheKey } from "@/lib/image-cache";
 
-export function AccountProfilePhotoUpload({ hasProfilePhoto }: { hasProfilePhoto: boolean }) {
+export function AccountProfilePhotoUpload({
+  hasProfilePhoto,
+  profilePhotoVersion,
+}: {
+  hasProfilePhoto: boolean;
+  profilePhotoVersion: string | null;
+}) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
-  const [photoVersion, setPhotoVersion] = useState(0);
+  const [photoVersion, setPhotoVersion] = useState(profilePhotoVersion);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -22,12 +29,17 @@ export function AccountProfilePhotoUpload({ hasProfilePhoto }: { hasProfilePhoto
       const body = new FormData();
       body.set("file", file);
       const response = await fetch("/api/account/profile-photo", { method: "POST", body });
-      const result = await response.json() as { error?: string };
+      const result = await response.json() as { error?: string; version?: string };
       if (!response.ok) {
         setError(result.error ?? "Your profile photo could not be uploaded.");
         return;
       }
-      setPhotoVersion(Date.now());
+      if (!result.version) {
+        setError("Your photo was uploaded, but its cache version was not returned. Refresh to see the update.");
+        router.refresh();
+        return;
+      }
+      setPhotoVersion(result.version);
       setSuccess("Profile photo updated.");
       router.refresh();
     } catch (uploadError) {
@@ -42,7 +54,7 @@ export function AccountProfilePhotoUpload({ hasProfilePhoto }: { hasProfilePhoto
     <div className="flex min-w-0 items-center gap-3">
       <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-50 text-slate-500">
         {hasProfilePhoto
-          ? <Image key={photoVersion} src={`/api/account/profile-photo?v=${photoVersion}`} unoptimized width={56} height={56} alt="Your profile photo" className="h-full w-full object-cover" />
+          ? <Image key={photoVersion} src={photoVersion ? withImageCacheKey("/api/account/profile-photo", photoVersion) : "/api/account/profile-photo"} unoptimized width={56} height={56} alt="Your profile photo" className="h-full w-full object-cover" />
           : <UserRound size={24} aria-hidden="true" />}
       </div>
       <div className="min-w-0 space-y-1">

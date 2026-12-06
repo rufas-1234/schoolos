@@ -13,6 +13,7 @@ import { AccountProfilePhotoUpload } from "@/components/account-profile-photo-up
 import { NotificationBell } from "@/components/notification-bell";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { PlatformSignOutButton } from "./schools/sign-out-button";
+import { withImageCacheKey } from "@/lib/image-cache";
 
 const links = [
   { href: "/platform/schools", label: "School workspaces", icon: School, group: "Workspaces" },
@@ -32,11 +33,13 @@ export function PlatformShell({
   userName,
   userEmail,
   hasProfilePhoto,
+  profilePhotoVersion,
 }: {
   children: ReactNode;
   userName: string;
   userEmail: string;
   hasProfilePhoto: boolean;
+  profilePhotoVersion: string | null;
 }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -172,7 +175,7 @@ export function PlatformShell({
                   className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
                 >
                   {hasProfilePhoto
-                    ? <Image src="/api/account/profile-photo" unoptimized width={40} height={40} alt="" className="h-full w-full rounded-xl object-cover" />
+                    ? <Image src={profilePhotoVersion ? withImageCacheKey("/api/account/profile-photo", profilePhotoVersion) : "/api/account/profile-photo"} unoptimized width={40} height={40} alt="" className="h-full w-full rounded-xl object-cover" />
                     : <UserRound size={18} aria-hidden="true" />}
                 </button>
               </PopoverTrigger>
@@ -181,7 +184,7 @@ export function PlatformShell({
                 <p className="mt-1 truncate text-sm font-semibold">{userName}</p>
                 <p className="truncate text-sm text-slate-600">{userEmail}</p>
                 <div className="mt-3 border-t border-slate-100 pt-3">
-                  <AccountProfilePhotoUpload hasProfilePhoto={hasProfilePhoto} />
+                  <AccountProfilePhotoUpload hasProfilePhoto={hasProfilePhoto} profilePhotoVersion={profilePhotoVersion} />
                 </div>
                 <div className="mt-4 border-t border-slate-100 pt-3">
                   <PlatformSignOutButton />

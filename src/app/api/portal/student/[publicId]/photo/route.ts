@@ -3,11 +3,12 @@ import { db } from "@/db";
 import { students, uploadedFiles, userStudentLinks } from "@/db/schema";
 import { requireSchoolMember } from "@/lib/access-control";
 import { getObjectStorage } from "@/lib/storage";
+import { hasImageCacheKey, setPrivateImageCacheHeaders } from "@/lib/image-cache";
 
 export const runtime = "nodejs";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ publicId: string }> },
 ) {
   const [{ publicId }, context] = await Promise.all([params, requireSchoolMember()]);
@@ -43,6 +44,12 @@ export async function GET(
   ) {
     return Response.json({ error: "Student photo not found." }, { status: 404 });
   }
+  if (!hasImageCacheKey(request, photo.objectKey)) {
+    return Response.json({ error: "Student photo not found." }, {
+      status: 404,
+      headers: { "Cache-Control": "private, no-store" },
+    });
+  }
 
   const [storedFile] = await db.select({
     storageKey: uploadedFiles.storageKey,
@@ -64,7 +71,8 @@ export async function GET(
   });
   if (!response) return Response.json({ error: "Student photo not found." }, { status: 404 });
   const headers = new Headers(response.headers);
-  headers.set("Cache-Control", "private, no-store");
+  setPrivateImageCacheHeaders(headers);
+  headers.set("Content-Type", storedFile.contentType);
   headers.set("X-Content-Type-Options", "nosniff");
   return new Response(response.body, { status: response.status, headers });
 }

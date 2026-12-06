@@ -8,6 +8,7 @@ import {
   AdminRecordDialog,
   type AdminTableFilter,
 } from "@/components/admin-data-table";
+import { studentPhotoSource } from "@/lib/image-cache";
 import {
   academicYears,
   classLevels,
@@ -642,7 +643,7 @@ export default async function StudentsPage({
                     canViewFeeHistory={canViewFeeHistory}
                     dormitoryAssignment={dormitoryByStudent.get(record.id) ?? null}
                     photoUrl={record.additionalDetails?.profilePhoto?.objectKey
-                      ? `/api/admin/students/${record.publicId}/photo`
+                      ? studentPhotoSource(record.publicId, record.additionalDetails.profilePhoto.objectKey)
                       : null}
                     examHistory={(examHistoryByStudent.get(record.id) ?? []).map((exam) => ({
                       ...exam,

@@ -32,7 +32,7 @@ export async function getSchoolOSLogoResponse() {
   });
   if (!response) return Response.json({ error: "SchoolOS logo not found." }, { status: 404 });
   const headers = new Headers(response.headers);
-  headers.set("Cache-Control", "no-store");
+  headers.set("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400");
   headers.set("X-Content-Type-Options", "nosniff");
   return new Response(response.body, { status: response.status, headers });
 }

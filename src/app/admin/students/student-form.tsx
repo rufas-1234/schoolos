@@ -8,6 +8,7 @@ import { RequiredMark } from "@/components/required-mark";
 import { PhoneNumberInput } from "@/components/phone-number-input";
 import { SearchableSelect } from "@/components/searchable-select";
 import type { StudentAdditionalDetails, StudentFieldSettings } from "@/db/schema";
+import { studentPhotoSource } from "@/lib/image-cache";
 import { createStudent, updateStudent } from "./actions";
 
 type BranchOption = { id: number; label: string };
@@ -889,7 +890,7 @@ function ProfilePhotoField({
   }
 
   const previewUrl = localPreview ?? (
-    record && objectKey ? `/api/admin/students/${record.publicId}/photo` : null
+    record && objectKey ? studentPhotoSource(record.publicId, objectKey) : null
   );
 
   return (

@@ -55,6 +55,7 @@ export default async function AccountSecurityPage() {
         schoolName={context.schoolName}
         userName={context.user.name}
         hasProfilePhoto={Boolean(context.user.image?.startsWith(`${context.user.id}/`))}
+        profilePhotoVersion={context.user.image?.startsWith(`${context.user.id}/`) ? context.user.image : null}
       />
     </PortalShell>
   );

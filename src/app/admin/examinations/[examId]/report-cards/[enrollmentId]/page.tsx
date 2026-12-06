@@ -3,6 +3,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
+import { studentPhotoSource } from "@/lib/image-cache";
 import {
   academicTerms,
   academicYears,
@@ -419,7 +420,7 @@ export default async function ReportCardPage({
   const photo = record.profilePhoto?.profilePhoto;
   const photoAllowed = context.grantedPermissions.includes("students.view");
   const photoUrl = photoAllowed && photo?.objectKey && photo.fileName
-    ? `/api/admin/students/${record.studentPublicId}/photo`
+    ? studentPhotoSource(record.studentPublicId, photo.objectKey)
     : null;
   const schoolLogo = schoolLogoSource(record.schoolLogoUrl);
 

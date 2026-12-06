@@ -12,6 +12,7 @@ export default async function PlatformLayout({ children }: { children: ReactNode
       userName={user.name}
       userEmail={user.email}
       hasProfilePhoto={Boolean(user.image?.startsWith(`${user.id}/`))}
+      profilePhotoVersion={user.image?.startsWith(`${user.id}/`) ? user.image : null}
     >
       {children}
     </PlatformShell>

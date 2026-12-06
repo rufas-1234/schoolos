@@ -23,6 +23,7 @@ import { FamilyPortalShell } from "@/app/portal/family-portal-shell";
 import { requireSchoolMember } from "@/lib/access-control";
 import { calculateOutstandingInvoiceBalance, formatFeeReportDate, parseMoneyToMinorUnits } from "@/lib/fees-policy";
 import { getExamCardEligibility } from "@/lib/exam-card-policy";
+import { studentPhotoSource } from "@/lib/image-cache";
 import { schoolLogoSource } from "@/lib/school-logo";
 import examStyles from "@/app/admin/examinations/[examId]/cards/exam-cards.module.css";
 import idStyles from "@/app/admin/students/ids/student-ids.module.css";
@@ -157,7 +158,7 @@ export default async function StudentCardsPage() {
       className: enrollment?.className ?? null,
       yearName: enrollment?.yearName ?? null,
       photoUrl: student.photoObjectKey
-        ? `/api/portal/student/${student.publicId}/photo`
+        ? studentPhotoSource(student.publicId, student.photoObjectKey, "portal")
         : null,
     };
   });
@@ -258,7 +259,7 @@ export default async function StudentCardsPage() {
       className: row.className,
       sectionName: row.sectionName,
       photoUrl: row.photoObjectKey
-        ? `/api/portal/student/${row.publicId}/photo`
+        ? studentPhotoSource(row.publicId, row.photoObjectKey, "portal")
         : null,
       eligibility: getExamCardEligibility(balance.balanceMinor, clearanceReason),
       invoiceCount: balance.invoiceCount,

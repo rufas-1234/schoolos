@@ -12,6 +12,7 @@ import { requireSchoolMember, requireSchoolPermission } from "@/lib/access-contr
 import { matchesFileSignature } from "@/lib/file-signature";
 import { getObjectStorage, isObjectStorageConfigured } from "@/lib/storage";
 import { getBoundedRequest, maxUploadRequestBodyBytes } from "@/lib/request-body-limit";
+import { setPrivateImageCacheHeaders } from "@/lib/image-cache";
 
 export const runtime = "nodejs";
 
@@ -90,7 +91,8 @@ export async function GET(
   });
   if (!response) return signatureNotFound();
   const headers = new Headers(response.headers);
-  headers.set("Cache-Control", "private, no-store");
+  if (signatureId !== null) setPrivateImageCacheHeaders(headers);
+  else headers.set("Cache-Control", "private, no-store");
   headers.set("X-Content-Type-Options", "nosniff");
   return new Response(response.body, { status: response.status, headers });
 }

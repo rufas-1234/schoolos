@@ -14,7 +14,7 @@ export async function GET() {
 
   return new Response(favicon, {
     headers: {
-      "Cache-Control": "no-store",
+      "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
       "Content-Type": "image/png",
       "X-Content-Type-Options": "nosniff",
     },
