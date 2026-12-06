@@ -41,6 +41,10 @@ import { FinanceOverviewNavigation } from "./finance-overview-navigation";
 
 export const dynamic = "force-dynamic";
 
+const quickActionBaseClass = "inline-flex min-h-11 w-full min-w-0 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-center text-xs font-semibold leading-tight transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 sm:text-sm";
+const primaryQuickActionClass = `${quickActionBaseClass} bg-violet-700 text-white hover:bg-violet-800`;
+const secondaryQuickActionClass = `${quickActionBaseClass} border border-slate-200 bg-white text-slate-700 hover:bg-slate-50`;
+
 async function cachedFeeOverviewQuery<T>(
   schoolId: number,
   today: string,
@@ -105,6 +109,9 @@ export async function FinanceOverviewPage({
   const canManageFees = permissions.has("fees.manage") || permissions.has("payments.record");
   const canManageAccounts = mode === "finance" && permissions.has("accounts.manage");
   const canManageInventory = mode === "finance" && permissions.has("inventory.manage");
+  const hasQuickActions = mode === "fees"
+    ? canManageFees || permissions.has("fees.manage")
+    : canManageAccounts || canManageInventory;
   const usePlainSurfaces = mode === "finance";
   const canSelectAcademicYear = context.grantedPermissions.some((permission) => [
     "academics.manage",
@@ -539,7 +546,7 @@ export async function FinanceOverviewPage({
       selectedAcademicYearId={academicYearSelection?.selectedYear?.id ?? null}
     >
       <main className="print-report-page min-w-0 space-y-5 bg-[#f5f6f8] p-4 sm:p-6 lg:p-8">
-        <header className={`print:hidden flex flex-col gap-4 bg-white p-5 sm:flex-row sm:items-end sm:justify-between sm:p-7 ${usePlainSurfaces ? "rounded-2xl" : "rounded-[28px] border border-slate-100 shadow-sm"}`}>
+        <header className={`print:hidden bg-white p-5 sm:p-7 ${usePlainSurfaces ? "rounded-2xl" : "rounded-[28px] border border-slate-100 shadow-sm"}`}>
           <div className="min-w-0">
             <p className="text-sm font-semibold text-violet-700">{mode === "fees" ? "Finance · Fees" : "School operations"}</p>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">{mode === "fees" ? "Fees overview" : "Finance overview"}</h1>
@@ -548,40 +555,6 @@ export async function FinanceOverviewPage({
                 ? "A live summary of fee collections, outstanding invoices, and recent receipts."
                 : "A single view of fee collections, account activity, and school stock and assets."}
             </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {mode === "fees" && canManageFees && (
-              <Link href="/admin/fees/collection?action=add-payment" className="inline-flex h-10 items-center gap-2 rounded-full bg-violet-700 px-4 text-sm font-semibold text-white transition hover:bg-violet-800">
-                Add payment <ArrowUpRight size={15} aria-hidden="true" />
-              </Link>
-            )}
-            {mode === "fees" && permissions.has("fees.manage") && <>
-              <Link href="/admin/fees?section=invoices" className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
-                Generate invoices <ArrowUpRight size={15} aria-hidden="true" />
-              </Link>
-              <Link href="/admin/fees?section=structure" className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
-                Add fee structure <ArrowUpRight size={15} aria-hidden="true" />
-              </Link>
-              <Link href="/admin/fees?section=discounts" className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
-                Manage discounts <ArrowUpRight size={15} aria-hidden="true" />
-              </Link>
-            </>}
-            {canManageAccounts && <>
-              <Link href="/admin/accounts?section=income" className="inline-flex h-10 items-center gap-2 rounded-full bg-violet-700 px-4 text-sm font-semibold text-white transition hover:bg-violet-800">
-                Add income <ArrowUpRight size={15} aria-hidden="true" />
-              </Link>
-              <Link href="/admin/accounts?section=expenses" className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
-                Add expense <ArrowUpRight size={15} aria-hidden="true" />
-              </Link>
-              <Link href="/admin/accounts?section=bank" className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
-                Add bank account <ArrowUpRight size={15} aria-hidden="true" />
-              </Link>
-            </>}
-            {canManageInventory && (
-              <Link href="/admin/inventory?view=assets" className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
-                Register asset <ArrowUpRight size={15} aria-hidden="true" />
-              </Link>
-            )}
           </div>
         </header>
 
@@ -592,6 +565,46 @@ export async function FinanceOverviewPage({
           canManageAccounts={canManageAccounts}
           canManageInventory={canManageInventory}
         />
+
+        {hasQuickActions && (
+          <section aria-label="Finance quick actions" className={`space-y-3 bg-white p-4 sm:p-5 ${usePlainSurfaces ? "rounded-2xl" : "rounded-[24px] border border-slate-100 shadow-sm"}`}>
+            <h2 className="text-sm font-bold uppercase tracking-wide text-slate-700">Quick actions</h2>
+            <nav aria-label="Quick actions" className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+              {mode === "fees" && canManageFees && (
+                <Link href="/admin/fees/collection?action=add-payment" className={primaryQuickActionClass}>
+                  Add payment <ArrowUpRight size={15} className="shrink-0" aria-hidden="true" />
+                </Link>
+              )}
+              {mode === "fees" && permissions.has("fees.manage") && <>
+                <Link href="/admin/fees?section=invoices" className={secondaryQuickActionClass}>
+                  Generate invoices <ArrowUpRight size={15} className="shrink-0" aria-hidden="true" />
+                </Link>
+                <Link href="/admin/fees?section=structure" className={secondaryQuickActionClass}>
+                  Add fee structure <ArrowUpRight size={15} className="shrink-0" aria-hidden="true" />
+                </Link>
+                <Link href="/admin/fees?section=discounts" className={secondaryQuickActionClass}>
+                  Manage discounts <ArrowUpRight size={15} className="shrink-0" aria-hidden="true" />
+                </Link>
+              </>}
+              {canManageAccounts && <>
+                <Link href="/admin/accounts?section=income" className={primaryQuickActionClass}>
+                  Add income <ArrowUpRight size={15} className="shrink-0" aria-hidden="true" />
+                </Link>
+                <Link href="/admin/accounts?section=expenses" className={secondaryQuickActionClass}>
+                  Add expense <ArrowUpRight size={15} className="shrink-0" aria-hidden="true" />
+                </Link>
+                <Link href="/admin/accounts?section=bank" className={secondaryQuickActionClass}>
+                  Add bank account <ArrowUpRight size={15} className="shrink-0" aria-hidden="true" />
+                </Link>
+              </>}
+              {canManageInventory && (
+                <Link href="/admin/inventory?view=assets" className={secondaryQuickActionClass}>
+                  Register asset <ArrowUpRight size={15} className="shrink-0" aria-hidden="true" />
+                </Link>
+              )}
+            </nav>
+          </section>
+        )}
 
         <section id="finance-overview-report" className="print-report-content space-y-5 print:space-y-4">
           <header className={`print-report-heading bg-white p-5 sm:p-6 print:rounded-none print:border-0 print:p-0 print:shadow-none ${usePlainSurfaces ? "rounded-2xl" : "rounded-[26px] border border-slate-100 shadow-sm"}`}>
@@ -702,24 +715,27 @@ export async function FinanceOverviewPage({
           </aside>
         )}
 
-        <section aria-label="Finance workspace shortcuts" className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {canManageFees && <>
-            <ShortcutCard plain={usePlainSurfaces} href="/admin/fees/collection" title="Fee collection" description="Find student invoices, record payments, and review balances." />
-            <ShortcutCard plain={usePlainSurfaces} href="/admin/fees/reports" title="Fee reports" description="Review fee collections, reversals, and outstanding balances." />
-            {permissions.has("fees.manage") && <ShortcutCard plain={usePlainSurfaces} href="/admin/fees" title="Fee setup" description="Manage fee structures, discounts, and scholarships." />}
-          </>}
-          {canManageAccounts && <>
-            <ShortcutCard plain={usePlainSurfaces} href="/admin/accounts?section=income" title="Income" description="Add income and review transaction status." />
-            <ShortcutCard plain={usePlainSurfaces} href="/admin/accounts?section=profit" title="Profit & loss" description="Review income and expense totals for a selected period." />
-            <ShortcutCard plain={usePlainSurfaces} href="/admin/accounts?section=expenses" title="Expenses" description="Add expenses and review approval status." />
-            <ShortcutCard plain={usePlainSurfaces} href="/admin/accounts/budgets" title="Budgets" description="Set income and expense targets, approve budgets, and compare them with actuals." />
-            <ShortcutCard plain={usePlainSurfaces} href="/admin/accounts?section=bank" title="Bank accounts" description="Review school cash and bank account balances." />
-            <ShortcutCard plain={usePlainSurfaces} href="/admin/accounts?section=reports" title="Accounts reports" description="Filter, print, and export finance activity." />
-          </>}
-          {canManageInventory && <>
-            <ShortcutCard plain={usePlainSurfaces} href="/admin/inventory" title="Inventory" description="Open stock levels, items, and recent movements." />
-            <ShortcutCard plain={usePlainSurfaces} href="/admin/inventory?view=assets" title="Assets" description="Register school property and review asset value and locations." />
-          </>}
+        <section aria-label="Finance workspace shortcuts" className="space-y-3">
+          <h2 className="text-sm font-bold uppercase tracking-wide text-slate-700">Explore finance</h2>
+          <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {canManageFees && <>
+              <ShortcutCard plain={usePlainSurfaces} href="/admin/fees/collection" title="Fee collection" description="Find student invoices, record payments, and review balances." />
+              <ShortcutCard plain={usePlainSurfaces} href="/admin/fees/reports" title="Fee reports" description="Review fee collections, reversals, and outstanding balances." />
+              {permissions.has("fees.manage") && <ShortcutCard plain={usePlainSurfaces} href="/admin/fees" title="Fee setup" description="Manage fee structures, discounts, and scholarships." />}
+            </>}
+            {canManageAccounts && <>
+              <ShortcutCard plain={usePlainSurfaces} href="/admin/accounts?section=income" title="Income" description="Add income and review transaction status." />
+              <ShortcutCard plain={usePlainSurfaces} href="/admin/accounts?section=profit" title="Profit & loss" description="Review income and expense totals for a selected period." />
+              <ShortcutCard plain={usePlainSurfaces} href="/admin/accounts?section=expenses" title="Expenses" description="Add expenses and review approval status." />
+              <ShortcutCard plain={usePlainSurfaces} href="/admin/accounts/budgets" title="Budgets" description="Set income and expense targets, approve budgets, and compare them with actuals." />
+              <ShortcutCard plain={usePlainSurfaces} href="/admin/accounts?section=bank" title="Bank accounts" description="Review school cash and bank account balances." />
+              <ShortcutCard plain={usePlainSurfaces} href="/admin/accounts?section=reports" title="Accounts reports" description="Filter, print, and export finance activity." />
+            </>}
+            {canManageInventory && <>
+              <ShortcutCard plain={usePlainSurfaces} href="/admin/inventory" title="Inventory" description="Open stock levels, items, and recent movements." />
+              <ShortcutCard plain={usePlainSurfaces} href="/admin/inventory?view=assets" title="Assets" description="Register school property and review asset value and locations." />
+            </>}
+          </div>
         </section>
 
         {(canManageFees || canManageAccounts || canManageInventory) && <section className="grid min-w-0 gap-4 xl:grid-cols-2">

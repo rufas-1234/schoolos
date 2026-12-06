@@ -51,7 +51,7 @@ export function FinanceOverviewNavigation({
 
   return (
     <>
-      <label className="block space-y-1.5 text-sm font-medium text-slate-700 lg:hidden">
+      <label className="block space-y-1.5 text-sm font-medium text-slate-700 xl:hidden">
         {mode === "fees" ? "Fees section" : "Finance section"}
         <select
           aria-label={mode === "fees" ? "Fees section" : "Finance section"}
@@ -62,13 +62,13 @@ export function FinanceOverviewNavigation({
           {options.map((option) => <option key={option.href} value={option.href}>{option.label}</option>)}
         </select>
       </label>
-      <nav aria-label={mode === "fees" ? "Fee sections" : "Finance sections"} className="hidden flex-wrap gap-2 lg:flex">
+      <nav aria-label={mode === "fees" ? "Fee sections" : "Finance sections"} className="hidden max-w-full flex-nowrap gap-2 overflow-x-auto pb-1 xl:flex">
         {options.map((option, index) => (
           <Link
             key={option.href}
             href={option.href}
             aria-current={index === 0 ? "page" : undefined}
-            className={`rounded-full px-4 py-2.5 text-sm font-semibold transition ${index === 0 ? "bg-violet-700 text-white" : mode === "finance" ? "bg-white text-slate-600 hover:bg-violet-50 hover:text-violet-800" : "border border-slate-100 bg-white text-slate-600 hover:bg-violet-50 hover:text-violet-800"}`}
+            className={`shrink-0 whitespace-nowrap rounded-full px-3 py-2 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 sm:px-4 sm:py-2.5 sm:text-sm ${index === 0 ? "bg-violet-700 text-white" : mode === "finance" ? "bg-white text-slate-600 hover:bg-violet-50 hover:text-violet-800" : "border border-slate-100 bg-white text-slate-600 hover:bg-violet-50 hover:text-violet-800"}`}
           >
             {option.label}
           </Link>
