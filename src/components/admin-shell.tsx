@@ -8,6 +8,7 @@ import {
   BookOpen,
   BookMarked,
   Award,
+  Bell,
   BusFront,
   ClipboardCheck,
   BedDouble,
@@ -18,7 +19,6 @@ import {
   CircleDollarSign,
   Trophy,
   ChartNoAxesCombined,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   GraduationCap,
@@ -33,6 +33,7 @@ import {
   School,
   Settings,
   Users,
+  UserRound,
   UserRoundCog,
   Wrench,
   X,
@@ -45,6 +46,7 @@ import { studentSections } from "@/lib/student-sections";
 import { cn } from "@/lib/utils";
 import { WorkspaceQuickSearch } from "@/components/workspace-quick-search";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SchoolOSAttribution, SchoolOSLogo } from "@/components/schoolos-logo";
 import { schoolLogoSource } from "@/lib/school-logo";
 import { selectSchool } from "@/app/select-school/actions";
@@ -1084,6 +1086,22 @@ export function AdminShell({
           <WorkspaceQuickSearch compactOnMobile />
 
           <div className="flex items-center gap-2">
+            <Popover>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="Notifications"
+                  title="Notifications"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
+                >
+                  <Bell size={18} aria-hidden="true" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-72 border border-slate-200 bg-white p-4 text-slate-900 shadow-xl">
+                <h2 className="text-sm font-semibold">Notifications</h2>
+                <p className="mt-2 text-sm text-slate-600">No notifications right now.</p>
+              </PopoverContent>
+            </Popover>
             <ThemeToggle />
             {permissions.some((permission) => [
               "academics.manage",
@@ -1125,24 +1143,26 @@ export function AdminShell({
             <div className="mx-1 hidden h-8 w-px bg-slate-200 sm:block" />
             <div className="relative">
               <button
+                type="button"
+                aria-label="User profile"
+                title="User profile"
                 className="flex items-center gap-2 rounded-xl p-1.5 pr-2 hover:bg-white/50"
                 onClick={() => setMenuOpen((value) => !value)}
                 aria-expanded={menuOpen}
                 aria-haspopup="menu"
               >
-                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-900 text-sm font-semibold text-white">
+                <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-700">
                   {hasProfilePhoto
-                    ? <Image src="/api/account/profile-photo" unoptimized width={36} height={36} alt="" className="h-full w-full rounded-lg object-cover" />
-                    : userName.slice(0, 1).toUpperCase()}
+                    ? <Image src="/api/account/profile-photo" unoptimized width={40} height={40} alt="" className="h-full w-full object-cover" />
+                    : <UserRound size={18} aria-hidden="true" />}
                 </span>
-                <span className="hidden max-w-36 text-left sm:block">
-                  <span className="block truncate text-sm font-medium text-slate-900">{userName}</span>
-                  <span className="block truncate text-xs text-slate-500">{roleLabel}</span>
-                </span>
-                <ChevronDown size={16} className="hidden text-slate-500 sm:block" />
               </button>
               {menuOpen && (
                 <div className="absolute right-0 top-12 z-30 w-64 rounded-xl border border-slate-100 bg-white p-1.5 shadow-xl">
+                  <div className="border-b border-slate-100 px-3 py-2">
+                    <p className="truncate text-sm font-semibold text-slate-900">{userName}</p>
+                    <p className="truncate text-xs text-slate-500">{roleLabel}</p>
+                  </div>
                   {multiSchoolEnabled && schoolChoices.length > 1 && (
                     <div className="border-b border-slate-100 px-3 py-2">
                       <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">School workspace</p>
