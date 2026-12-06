@@ -1132,7 +1132,7 @@ function TransactionTable({
           <header data-print-qr-header="" className="border-b-2 border-violet-700 pb-5">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-700">Official income receipt</p>
             <h1 className="mt-2 text-3xl font-bold">{schoolName}</h1>
-            <p className="mt-2 text-sm text-slate-600">Receipt no. RCPT-{transaction.publicId.toUpperCase()}</p>
+            <p className="mt-2 text-sm text-slate-600">Receipt no. RCPT-{String(transaction.id).padStart(6, "0")}</p>
           </header>
           <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
             <ReceiptField label="Received from" value={transaction.payee ?? "Not specified"} />
