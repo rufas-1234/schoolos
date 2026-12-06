@@ -237,6 +237,7 @@ export default async function PlatformSchoolsPage({ searchParams }: { searchPara
           showRowNumber={false}
           showActionLabels
           mobileCardView
+          fitTableToContainer
           toolbarLayout="grid"
           toolbarActions={<CreateSchoolForm />}
           emptyMessage="No school workspaces are available."

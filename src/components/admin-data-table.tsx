@@ -464,6 +464,7 @@ export function AdminDataTable({
   showActionLabels = false,
   printButtonLabel = "Print",
   mobileCardView = false,
+  fitTableToContainer = false,
 }: {
   title: string;
   columns: AdminTableColumn[];
@@ -482,6 +483,7 @@ export function AdminDataTable({
   showActionLabels?: boolean;
   printButtonLabel?: string;
   mobileCardView?: boolean;
+  fitTableToContainer?: boolean;
 }) {
   const [query, setQuery] = useState(initialQuery);
   const [sortKey, setSortKey] = useState<string | null>(null);
@@ -769,18 +771,22 @@ export function AdminDataTable({
             </div>
           )}
           <div className={`${mobileCardView ? "hidden " : ""}overflow-x-auto sm:block print:block`}>
-            <table className="w-full min-w-max border-collapse text-left text-sm">
+            <table className={`w-full ${fitTableToContainer ? "table-fixed" : "min-w-max"} border-collapse text-left text-sm`}>
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   {showRowNumber && (
                     <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">No.</th>
                   )}
                   {columns.map((column) => (
-                    <th scope="col" key={column.key} className="whitespace-nowrap px-4 py-3 font-semibold">
+                    <th
+                      scope="col"
+                      key={column.key}
+                      className={`${fitTableToContainer ? "whitespace-normal px-3" : "whitespace-nowrap px-4"} py-3 font-semibold`}
+                    >
                       <button
                         type="button"
                         onClick={() => changeSort(column.key)}
-                        className="inline-flex items-center gap-1 text-left hover:text-violet-700"
+                        className={`inline-flex items-center gap-1 text-left hover:text-violet-700 ${fitTableToContainer ? "flex-wrap" : ""}`}
                         aria-label={`Sort by ${column.label}${sortKey === column.key ? `, currently ${sortDirection === "asc" ? "ascending" : "descending"}` : ""}`}
                       >
                         {column.label}
@@ -789,7 +795,7 @@ export function AdminDataTable({
                     </th>
                   ))}
                   {hasActions && (
-                    <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold print:hidden">
+                    <th scope="col" className={`whitespace-nowrap ${fitTableToContainer ? "px-3" : "px-4"} py-3 font-semibold print:hidden`}>
                       Actions
                     </th>
                   )}
@@ -804,7 +810,7 @@ export function AdminDataTable({
                       </td>
                     )}
                     {columns.map((column) => (
-                      <td key={column.key} className="px-4 py-3">
+                      <td key={column.key} className={`${fitTableToContainer ? "break-words px-3" : "px-4"} py-3`}>
                         {row.values[column.key] ? (
                           row.clickableColumns?.includes(column.key) ? (
                             <AdminRecordDialog
@@ -819,8 +825,8 @@ export function AdminDataTable({
                       </td>
                     ))}
                     {hasActions && (
-                      <td className="px-4 py-3 print:hidden">
-                        <div className="flex min-w-max items-center gap-2">
+                      <td className={`${fitTableToContainer ? "px-3" : "px-4"} py-3 print:hidden`}>
+                        <div className={`flex items-center gap-2 ${fitTableToContainer ? "min-w-0 flex-wrap" : "min-w-max"}`}>
                           {!hideDefaultView && (
                             <AdminRecordDialog mode="view" showLabel={showActionLabels} title={`View ${title.toLocaleLowerCase()} record`}>
                               <RecordDetails columns={columns} values={row.values} />

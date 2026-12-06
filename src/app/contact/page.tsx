@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, CalendarDays, MessageCircle, Sparkles } from "lucide-react";
+import { ArrowRight, CalendarDays, MessageCircle } from "lucide-react";
 import { MarketingHeader } from "@/components/marketing-header";
 import { MarketingFooter } from "@/components/marketing-footer";
 import { ContactForm } from "./contact-form";
@@ -32,8 +32,7 @@ export default function ContactPage() {
         <section className="mx-auto max-w-[1240px] px-5 pb-12 pt-5 sm:px-8 sm:pb-16 sm:pt-9 lg:px-10 lg:pb-20">
           <div className="grid items-start gap-8 md:gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-center lg:gap-14">
             <div className="max-w-[560px]">
-              <span className="inline-flex items-center gap-2 rounded-full border border-violet-100 bg-white/80 px-3.5 py-2 text-xs font-semibold text-violet-800 shadow-sm">
-                <Sparkles size={14} className="text-orange-600" />
+              <span className="inline-flex items-center rounded-full border border-violet-100 bg-white/80 px-3.5 py-2 text-xs font-semibold text-violet-800 shadow-sm">
                 We&apos;re here to help
               </span>
               <h1 className="!normal-case mt-5 text-4xl font-semibold leading-[1.05] tracking-[-0.06em] text-slate-950 sm:text-5xl xl:text-6xl">

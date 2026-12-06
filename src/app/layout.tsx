@@ -13,10 +13,7 @@ export const metadata: Metadata = {
   title: "SchoolOS | School management",
   description: "A secure school management workspace.",
   icons: {
-    icon: [
-      { url: "/schoolos-favicon.svg", type: "image/svg+xml" },
-      { url: "/favicon.ico", sizes: "any" },
-    ],
+    icon: "/api/platform/branding/logo",
     apple: "/schoolos-apple-touch-icon.png",
   },
 };

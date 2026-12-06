@@ -15,7 +15,6 @@ import {
   LayoutDashboard,
   Library,
   ShieldCheck,
-  Sparkles,
   Users,
   Wallet,
 } from "lucide-react";
@@ -118,7 +117,6 @@ function ProductPreview() {
                 ))}
               </div>
               <div className="mt-8 hidden rounded-xl bg-orange-50 p-3 sm:block">
-                <Sparkles size={15} className="text-orange-600" />
                 <p className="mt-2 text-[10px] font-semibold text-slate-800">One calmer school day</p>
                 <p className="mt-1 text-[9px] leading-4 text-slate-500">
                   Your school&apos;s work, connected.
@@ -313,8 +311,8 @@ export default function Home() {
             <div aria-hidden="true" className="pointer-events-none absolute -right-28 -top-32 h-96 w-96 rounded-full border border-violet-200/50" />
             <div aria-hidden="true" className="pointer-events-none absolute -right-8 -top-12 h-64 w-64 rounded-full border border-orange-200/50" />
             <div className="relative">
-              <span className="inline-flex items-center gap-2 rounded-full border border-violet-100 bg-white/80 px-3 py-1.5 text-[11px] font-semibold text-violet-800">
-                <Sparkles size={13} className="text-orange-600" /> One school. One shared view.
+              <span className="inline-flex items-center rounded-full border border-violet-100 bg-white/80 px-3 py-1.5 text-[11px] font-semibold text-violet-800">
+                One school. One shared view.
               </span>
               <h2 className="!normal-case mt-6 max-w-xl text-3xl font-semibold leading-tight tracking-[-0.05em] text-slate-950 sm:text-5xl">
                 Built around the real rhythm of school life.
