@@ -3088,8 +3088,8 @@ h6 {
 
   .fee-statement-items .print-row-number-cell {
     box-sizing: border-box;
-    width: 3%;
-    min-width: 4mm;
+    width: 2.5%;
+    min-width: 3.5mm;
     padding: 0.3mm 0.1mm;
     font-size: 6pt;
   }
@@ -3110,6 +3110,13 @@ h6 {
   .fee-statement-items td:nth-child(7) { width: 10%; }
   .fee-statement-items th:nth-child(8),
   .fee-statement-items td:nth-child(8) { width: 9%; }
+
+  .fee-statement-items:has(.print-row-number-cell) th:first-child,
+  .fee-statement-items:has(.print-row-number-cell) td:first-child {
+    width: 2.5% !important;
+    min-width: 3.5mm !important;
+    max-width: 5mm;
+  }
 
   .fee-statement-items:has(.print-row-number-cell) th:nth-child(2),
   .fee-statement-items:has(.print-row-number-cell) td:nth-child(2) { width: 13.5%; }
