@@ -579,6 +579,7 @@ export default async function StudentsPage({
             id: record.id,
             searchableText: `status:${record.status}`,
             clickableColumns: ["name"],
+            mobileProfileParam: { name: "profile", value: record.publicId },
             values: {
               studentId: record.publicId,
               admissionNumber: record.admissionNumber ?? "",

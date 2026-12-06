@@ -35,6 +35,7 @@ export type AdminTableRow = {
   values: Record<string, string>;
   searchableText?: string;
   clickableColumns?: string[];
+  mobileProfileParam?: { name: string; value: string };
   actions?: ReactNode;
 };
 
@@ -128,6 +129,15 @@ function useDialogFeedback(dialogRef: { current: HTMLDialogElement | null }) {
   }, [dialogRef, stopObserving]);
 
   return { openDialog, stopObserving };
+}
+
+function hasHiddenAncestor(element: HTMLElement): boolean {
+  let ancestor = element.parentElement;
+  while (ancestor) {
+    if (window.getComputedStyle(ancestor).display === "none") return true;
+    ancestor = ancestor.parentElement;
+  }
+  return false;
 }
 
 export function AdminActionDialog({
@@ -241,7 +251,7 @@ export function AdminRecordDialog({
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    if (shouldOpen) openDialog();
+    if (shouldOpen && !hasHiddenAncestor(dialog)) openDialog();
     else if (dialog.open) dialog.close();
   }, [shouldOpen, openDialog]);
 
@@ -506,6 +516,9 @@ export function AdminDataTable({
 }) {
   const visibleColumns = columns.filter((column) => !detailsOnlyColumns.includes(column.key));
   const [query, setQuery] = useState(initialQuery);
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
   const [pageSize, setPageSize] = useState(10);
@@ -738,6 +751,7 @@ export function AdminDataTable({
                 const primaryColumn = visibleColumns.find((column) =>
                   row.clickableColumns?.includes(column.key),
                 ) ?? visibleColumns[0];
+                const mobileProfileParam = row.mobileProfileParam;
                 if (!primaryColumn) return null;
                 const admissionColumn = visibleColumns.find((column) => column.key === "admissionNumber");
                 const detailColumns = visibleColumns.filter((column) =>
@@ -747,7 +761,19 @@ export function AdminDataTable({
                   <article key={row.id} className={`rounded-xl border border-slate-200 bg-white shadow-sm ${compactMobileCards ? "p-3" : "p-4"}`}>
                     <header className="flex min-w-0 items-start justify-between gap-3">
                       <div className="min-w-0">
-                        {row.clickableColumns?.includes(primaryColumn.key) ? (
+                        {mobileProfileParam ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const nextParams = new URLSearchParams(searchParams.toString());
+                              nextParams.set(mobileProfileParam.name, mobileProfileParam.value);
+                              router.push(`${pathname}?${nextParams.toString()}`, { scroll: false });
+                            }}
+                            className="break-words text-left font-semibold text-violet-800 underline decoration-violet-300 underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
+                          >
+                            {row.values[primaryColumn.key] || "Record"}
+                          </button>
+                        ) : row.clickableColumns?.includes(primaryColumn.key) ? (
                           <AdminRecordDialog
                             mode="view"
                             title={row.values[primaryColumn.key]}
