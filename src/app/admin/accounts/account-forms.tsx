@@ -66,16 +66,18 @@ export function AccountSectionSelect({
 function ActionForm({
   action,
   title,
+  titleClassName = "text-slate-900",
   children,
 }: {
   action: (state: AccountActionState, formData: FormData) => Promise<AccountActionState>;
   title: string;
+  titleClassName?: string;
   children: ReactNode;
 }) {
   const [state, formAction, pending] = useActionState(action, {});
   return (
     <form action={formAction} className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
-      <h3 className="font-semibold text-slate-900">{title}</h3>
+      <h3 className={`font-semibold ${titleClassName}`}>{title}</h3>
       {children}
       {state.error && <p role="alert" className="text-sm text-rose-700">{state.error}</p>}
       {state.success && <p role="status" className="text-sm text-emerald-700">{state.message ?? "Saved successfully."}</p>}
@@ -194,7 +196,7 @@ export function AccountForms({
         </div>
       </ActionForm>}
 
-      {section === "income" && <ActionForm action={createAccountTransaction} title="Add income">
+      {section === "income" && <ActionForm action={createAccountTransaction} title="Add income" titleClassName="text-blue-700">
         <input type="hidden" name="transactionType" value="income" />
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <CategoryField type="income" options={incomeAccounts} />
@@ -208,7 +210,7 @@ export function AccountForms({
         </div>
       </ActionForm>}
 
-      {section === "expenses" && <ActionForm action={createAccountTransaction} title="Add expense">
+      {section === "expenses" && <ActionForm action={createAccountTransaction} title="Add expense" titleClassName="text-blue-700">
         <input type="hidden" name="transactionType" value="expense" />
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <CategoryField type="expense" options={expenseAccounts} />
