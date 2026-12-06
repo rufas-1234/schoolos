@@ -188,23 +188,25 @@ export default async function StudentFeeStatementPage({
       {statementLines.length === 0 ? (
         <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600 print:hidden">This student has no generated fee invoices to include in a statement.</p>
       ) : (
-        <article className="fee-statement-card space-y-5 rounded-2xl border border-slate-200 bg-white p-6">
+        <article className="fee-statement-card space-y-4 rounded-2xl border border-violet-100 bg-white p-4 shadow-sm sm:space-y-5 sm:p-6">
           <SchoolPrintLetterhead schoolName={school.name} logoUrl={school.logoUrl} address={school.address} phone={school.phone} email={school.email} />
-          <header className="flex flex-wrap items-start justify-between gap-5 border-b-2 border-violet-800 pb-4">
+          <header className="fee-invoice-title-row flex flex-wrap items-start justify-between gap-4 border-b-2 border-violet-200 pb-4">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-violet-700">Student fee statement</p>
-              <h2 className="mt-1 text-xl font-bold text-slate-950">Consolidated fee statement</h2>
+              <p className="fee-invoice-eyebrow">Official student fee statement</p>
+              <h2 className="fee-invoice-title">CONSOLIDATED STATEMENT</h2>
             </div>
-            <div className="text-right text-sm text-slate-600">
-              <p><span className="font-semibold text-slate-900">Statement date</span> · {today}</p>
-              <p><span className="font-semibold text-slate-900">Invoices included</span> · {statementLines.length}</p>
+            <div className="fee-invoice-number-block text-sm">
+              <span>STATEMENT DATE</span>
+              <strong>{formatCalendarDateLabel(today)}</strong>
+              <span>{statementLines.length} invoices included</span>
             </div>
           </header>
 
           <section className="fee-invoice-parties grid gap-5 sm:grid-cols-2">
             <div>
               <h3>STUDENT</h3>
-              <p className="font-semibold">Admission No. {student.admissionNumber || "—"}</p>
+              <p className="font-semibold">{student.firstName} {student.lastName}</p>
+              <p>Admission No. {student.admissionNumber || "—"}</p>
             </div>
             <div>
               <h3>BILL TO</h3>
@@ -214,9 +216,21 @@ export default async function StudentFeeStatementPage({
             </div>
           </section>
 
+          <section className="fee-statement-balance flex flex-wrap items-center justify-between gap-3 rounded-xl border border-violet-100 bg-violet-50 px-4 py-3">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wide text-violet-800">Outstanding balance</p>
+              <p className="mt-1 text-xs text-slate-600">Current balance across included invoices</p>
+            </div>
+            <div className="flex flex-wrap justify-end gap-x-5 gap-y-1 text-right">
+              {[...currencyTotals].map(([currency, totals]) => (
+                <p key={currency} className="font-bold text-slate-950">{currency} {money(totals.balance)}</p>
+              ))}
+            </div>
+          </section>
+
           <div className="overflow-x-auto">
             <table className="fee-invoice-items fee-statement-items w-full min-w-[800px] border-collapse text-left text-sm">
-              <thead><tr><th>Inv. / Due</th><th>Acad. Period</th><th>Fee</th><th className="text-right">Amt.</th><th className="text-right">Disc.</th><th className="text-right">Paid</th><th className="text-right">Bal.</th><th>Status</th></tr></thead>
+              <thead><tr><th>Invoice / due</th><th>Academic period</th><th>Fee</th><th className="text-right">Amount</th><th className="text-right">Discount</th><th className="text-right">Paid</th><th className="text-right">Balance</th><th>Status</th></tr></thead>
               <tbody>{statementLines.map((line) => (
                 <tr key={line.id}>
                   <td><span className="font-semibold">{line.invoiceNumber}</span><span className="block text-xs text-slate-500">Due {formatCalendarDateLabel(line.dueDate)}</span></td>
@@ -226,20 +240,21 @@ export default async function StudentFeeStatementPage({
                   <td className="text-right">{line.currency} {money(line.discount)}</td>
                   <td className="text-right">{line.currency} {money(line.paid)}</td>
                   <td className="text-right font-semibold">{line.currency} {money(line.balance)}</td>
-                  <td className="capitalize">{line.status}</td>
+                  <td><span className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold capitalize ${line.status === "paid" ? "bg-emerald-50 text-emerald-700" : line.status === "partial" ? "bg-amber-50 text-amber-800" : "bg-violet-50 text-violet-800"}`}>{line.status}</span></td>
                 </tr>
               ))}</tbody>
             </table>
           </div>
 
-          <section className="fee-statement-totals ml-auto grid max-w-xl grid-cols-[1fr_auto_auto_auto] gap-x-4 gap-y-2 border-t border-slate-200 pt-4 text-right text-xs sm:text-sm">
-            <span className="text-left font-semibold text-slate-600">Currency</span><span className="font-semibold text-slate-600">Invoiced</span><span className="font-semibold text-slate-600">Paid</span><span className="font-semibold text-slate-600">Balance</span>
+          <section aria-label="Statement totals by currency" className="fee-statement-totals ml-auto grid w-full max-w-xl gap-3 border-t border-slate-200 pt-4 sm:grid-cols-2">
             {[...currencyTotals].map(([currency, totals]) => (
-              <div key={currency} className="contents">
-                <span className="text-left font-semibold text-slate-900">{currency}</span>
-                <span>{currency} {money(Math.max(0, totals.amount - totals.discount + totals.fine))}</span>
-                <span>{currency} {money(totals.paid)}</span>
-                <strong className="text-slate-950">{currency} {money(totals.balance)}</strong>
+              <div key={currency} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">{currency} totals</h3>
+                <dl className="mt-2 space-y-1.5 text-sm">
+                  <div className="flex justify-between gap-3"><dt className="text-slate-600">Invoiced</dt><dd className="font-medium">{currency} {money(Math.max(0, totals.amount - totals.discount + totals.fine))}</dd></div>
+                  <div className="flex justify-between gap-3"><dt className="text-slate-600">Paid</dt><dd className="font-medium">{currency} {money(totals.paid)}</dd></div>
+                  <div className="flex justify-between gap-3 border-t border-slate-200 pt-1.5"><dt className="font-semibold text-slate-900">Balance due</dt><dd className="font-bold text-violet-800">{currency} {money(totals.balance)}</dd></div>
+                </dl>
               </div>
             ))}
           </section>
