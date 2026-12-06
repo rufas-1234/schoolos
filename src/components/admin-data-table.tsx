@@ -202,6 +202,7 @@ export function AdminRecordDialog({
   wide = false,
   showLabel = false,
   triggerLabel,
+  triggerClassName = "",
   initialOpen = false,
   openWhenSearchParam,
   children,
@@ -210,7 +211,8 @@ export function AdminRecordDialog({
   mode?: "view" | "edit";
   wide?: boolean;
   showLabel?: boolean;
-  triggerLabel?: string;
+  triggerLabel?: ReactNode;
+  triggerClassName?: string;
   initialOpen?: boolean;
   openWhenSearchParam?: { name: string; value: string };
   children: ReactNode;
@@ -257,7 +259,7 @@ export function AdminRecordDialog({
         aria-label={`${actionLabel} ${title}`}
         title={`${actionLabel} ${title}`}
         className={triggerLabel
-          ? "cursor-pointer text-left text-slate-700 focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+          ? `cursor-pointer text-left text-slate-700 focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${triggerClassName}`
           : `inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 transition hover:border-violet-200 hover:bg-violet-50 hover:text-violet-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${showLabel ? "px-2.5" : "w-9"}`}
       >
         {triggerLabel ? triggerLabel : (
@@ -426,18 +428,25 @@ export function AdminDeleteButton({
 function RecordDetails({
   columns,
   values,
+  horizontal = false,
 }: {
   columns: AdminTableColumn[];
   values: Record<string, string>;
+  horizontal?: boolean;
 }) {
   return (
-    <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+    <dl className={horizontal ? "divide-y divide-slate-100" : "grid gap-x-6 gap-y-4 sm:grid-cols-2"}>
       {columns.map((column) => (
-        <div key={column.key} className="min-w-0 border-b border-slate-100 pb-3 last:border-0">
+        <div
+          key={column.key}
+          className={horizontal
+            ? "grid min-w-0 grid-cols-[minmax(6rem,0.35fr)_minmax(0,1fr)] items-start gap-4 py-3 first:pt-0 last:pb-0"
+            : "min-w-0 border-b border-slate-100 pb-3 last:border-0"}
+        >
           <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
             {column.label}
           </dt>
-          <dd className="mt-1 break-words text-sm text-slate-900">
+          <dd className={`${horizontal ? "min-w-0" : "mt-1"} break-words text-sm text-slate-900`}>
             {values[column.key] || "Not provided"}
           </dd>
         </div>
@@ -465,6 +474,9 @@ export function AdminDataTable({
   printButtonLabel = "Print",
   mobileCardView = false,
   fitTableToContainer = false,
+  detailsOnlyColumns = [],
+  nowrapColumns = [],
+  horizontalRecordDetails = false,
 }: {
   title: string;
   columns: AdminTableColumn[];
@@ -484,7 +496,11 @@ export function AdminDataTable({
   printButtonLabel?: string;
   mobileCardView?: boolean;
   fitTableToContainer?: boolean;
+  detailsOnlyColumns?: string[];
+  nowrapColumns?: string[];
+  horizontalRecordDetails?: boolean;
 }) {
+  const visibleColumns = columns.filter((column) => !detailsOnlyColumns.includes(column.key));
   const [query, setQuery] = useState(initialQuery);
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
@@ -715,12 +731,12 @@ export function AdminDataTable({
           {mobileCardView && (
             <div className="grid gap-3 p-3 sm:hidden print:hidden">
               {(printAll ? visibleRows : pageRows).map((row) => {
-                const primaryColumn = columns.find((column) =>
+                const primaryColumn = visibleColumns.find((column) =>
                   row.clickableColumns?.includes(column.key),
-                ) ?? columns[0];
+                ) ?? visibleColumns[0];
                 if (!primaryColumn) return null;
-                const admissionColumn = columns.find((column) => column.key === "admissionNumber");
-                const detailColumns = columns.filter((column) =>
+                const admissionColumn = visibleColumns.find((column) => column.key === "admissionNumber");
+                const detailColumns = visibleColumns.filter((column) =>
                   column.key !== primaryColumn.key && column.key !== admissionColumn?.key,
                 );
                 return (
@@ -733,7 +749,7 @@ export function AdminDataTable({
                             title={row.values[primaryColumn.key]}
                             triggerLabel={row.values[primaryColumn.key]}
                           >
-                            <RecordDetails columns={columns} values={row.values} />
+                            <RecordDetails columns={columns} values={row.values} horizontal={horizontalRecordDetails} />
                           </AdminRecordDialog>
                         ) : (
                           <h3 className="break-words font-semibold text-slate-900">
@@ -777,11 +793,11 @@ export function AdminDataTable({
                   {showRowNumber && (
                     <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">No.</th>
                   )}
-                  {columns.map((column) => (
+                  {visibleColumns.map((column) => (
                     <th
                       scope="col"
                       key={column.key}
-                      className={`${fitTableToContainer ? "whitespace-normal px-3" : "whitespace-nowrap px-4"} py-3 font-semibold`}
+                      className={`${fitTableToContainer && !nowrapColumns.includes(column.key) ? "whitespace-normal px-3" : "whitespace-nowrap px-4"} py-3 font-semibold`}
                     >
                       <button
                         type="button"
@@ -809,27 +825,41 @@ export function AdminDataTable({
                         {(printAll ? 0 : firstRowNumber - 1) + index + 1}
                       </td>
                     )}
-                    {columns.map((column) => (
-                      <td key={column.key} className={`${fitTableToContainer ? "break-words px-3" : "px-4"} py-3`}>
-                        {row.values[column.key] ? (
-                          row.clickableColumns?.includes(column.key) ? (
+                    {visibleColumns.map((column) => {
+                      const value = row.values[column.key];
+                      const noWrap = nowrapColumns.includes(column.key);
+                      const cellContent = !value
+                        ? <span className="text-slate-400">—</span>
+                        : row.clickableColumns?.includes(column.key)
+                          ? (
                             <AdminRecordDialog
                               mode="view"
-                              title={row.values[column.key]}
-                              triggerLabel={row.values[column.key]}
+                              title={value}
+                              triggerLabel={value}
+                              triggerClassName={noWrap ? "block max-w-full truncate" : ""}
                             >
-                              <RecordDetails columns={columns} values={row.values} />
+                              <RecordDetails columns={columns} values={row.values} horizontal={horizontalRecordDetails} />
                             </AdminRecordDialog>
-                          ) : row.values[column.key]
-                        ) : <span className="text-slate-400">—</span>}
-                      </td>
-                    ))}
+                          )
+                          : noWrap
+                            ? <span className="block truncate" title={value}>{value}</span>
+                            : value;
+
+                      return (
+                        <td
+                          key={column.key}
+                          className={`${fitTableToContainer ? noWrap ? "overflow-hidden px-3" : "break-words px-3" : "px-4"} py-3`}
+                        >
+                          {cellContent}
+                        </td>
+                      );
+                    })}
                     {hasActions && (
                       <td className={`${fitTableToContainer ? "px-3" : "px-4"} py-3 print:hidden`}>
                         <div className={`flex items-center gap-2 ${fitTableToContainer ? "min-w-0 flex-wrap" : "min-w-max"}`}>
                           {!hideDefaultView && (
                             <AdminRecordDialog mode="view" showLabel={showActionLabels} title={`View ${title.toLocaleLowerCase()} record`}>
-                              <RecordDetails columns={columns} values={row.values} />
+                              <RecordDetails columns={columns} values={row.values} horizontal={horizontalRecordDetails} />
                             </AdminRecordDialog>
                           )}
                           {row.actions}

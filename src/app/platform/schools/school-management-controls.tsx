@@ -1,7 +1,9 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { AdminActionDialog } from "@/components/admin-data-table";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -69,7 +71,23 @@ export function SchoolManagementControls({
   const canManageSuspension = !archived && !deleted && status === "active";
 
   return (
-    <div className="w-full space-y-3">
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label={`Actions for ${name}`}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-violet-200 hover:bg-violet-50 hover:text-violet-800"
+        >
+          Actions
+          <ChevronDown size={14} aria-hidden="true" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="end"
+        side="bottom"
+        className="max-h-[min(80dvh,38rem)] w-[min(92vw,24rem)] overflow-y-auto border border-slate-200 bg-white p-3 shadow-xl"
+      >
+        <div className="w-full space-y-3">
       {canManageSuspension && suspended && (
         <form
           action={reinstatementAction}
@@ -315,6 +333,8 @@ export function SchoolManagementControls({
           </form>
         </div>
       </AdminActionDialog>}
-    </div>
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }

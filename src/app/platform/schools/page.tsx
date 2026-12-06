@@ -183,6 +183,9 @@ export default async function PlatformSchoolsPage({ searchParams }: { searchPara
             { key: "onboarding", label: "Onboarding" },
             { key: "suspension", label: "Suspension details" },
           ]}
+          detailsOnlyColumns={["contact", "onboarding", "suspension"]}
+          nowrapColumns={["workspace"]}
+          horizontalRecordDetails
           rows={orderedWorkspaces.map((school) => {
             const progress = Math.round((school.completed / school.steps.length) * 100);
             const suspensionDetails = school.suspendedAt
