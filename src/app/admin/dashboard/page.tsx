@@ -240,7 +240,7 @@ export default async function DashboardPage() {
         </div>
       </section>
 
-      <div className="hidden flex-col justify-between gap-4 md:flex 2xl:flex-row 2xl:items-end">
+      <div className="hidden flex-col justify-between gap-4 md:flex md:flex-row md:items-end">
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-violet-700">
             {new Intl.DateTimeFormat("en", { dateStyle: "full" }).format(new Date())}
@@ -252,16 +252,16 @@ export default async function DashboardPage() {
             Welcome back, {context.user.name.split(" ")[0]}. Here&apos;s your school at a glance.
           </p>
         </div>
-        <div className="flex w-full min-w-0 flex-nowrap items-center gap-2 overflow-x-auto pb-1 2xl:w-auto 2xl:max-w-[60%]">
-          {canManageCommunications && <Link href="/admin/communications?action=create-notice" className="inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-violet-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-violet-800"><Megaphone size={17}/>Create a notice</Link>}
-          {canAddStudents && <Link href="/admin/students?action=add" className="inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-violet-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-violet-800"><GraduationCap size={17}/>Add student</Link>}
-          {canAddStaff && <Link href="/admin/staff?action=add" className="inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm hover:border-violet-200 hover:bg-violet-50"><BriefcaseBusiness size={17}/>Add staff</Link>}
+        <div className="flex shrink-0 flex-nowrap items-center gap-1">
+          {canManageCommunications && <Link href="/admin/communications?action=create-notice" className="inline-flex h-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg bg-violet-700 px-2 text-xs font-semibold text-white shadow-sm hover:bg-violet-800"><Megaphone size={14}/>Create a notice</Link>}
+          {canAddStudents && <Link href="/admin/students?action=add" className="inline-flex h-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg bg-violet-700 px-2 text-xs font-semibold text-white shadow-sm hover:bg-violet-800"><GraduationCap size={14}/>Add student</Link>}
+          {canAddStaff && <Link href="/admin/staff?action=add" className="inline-flex h-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 shadow-sm hover:border-violet-200 hover:bg-violet-50"><BriefcaseBusiness size={14}/>Add staff</Link>}
           <Link
             href="/admin/settings"
-            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
+            className="inline-flex h-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
           >
             Configure school
-            <ArrowUpRight size={16} />
+            <ArrowUpRight size={14} />
           </Link>
         </div>
       </div>
