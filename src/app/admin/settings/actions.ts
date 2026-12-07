@@ -47,7 +47,7 @@ function revalidateCurrencyPages() {
     "/admin/fees",
     "/admin/fees/collection",
     "/admin/fees/reports",
-    "/portal/finance",
+    "/admin/finance",
     "/portal/student",
   ]) revalidatePath(path);
 }

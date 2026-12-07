@@ -30,7 +30,7 @@ const dormitoryNavigation = [
   { href: "/admin/dormitories/reports", label: "Reports", icon: BookOpenCheck },
 ];
 
-const financeOverview = { href: "/portal/finance", label: "Overview", icon: LayoutDashboard };
+const financeOverview = { href: "/admin/finance", label: "Overview", icon: LayoutDashboard };
 
 function financeNavigation(permissions: readonly string[]) {
   const canManageFees = permissions.includes("fees.manage") || permissions.includes("payments.record");

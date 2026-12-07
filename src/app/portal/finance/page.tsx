@@ -1,7 +1,7 @@
-import { FinanceOverviewPage } from "./finance-overview";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
 export default function FinancePortalPage() {
-  return <FinanceOverviewPage />;
+  redirect("/admin/finance");
 }

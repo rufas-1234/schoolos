@@ -14,7 +14,7 @@ export function getWorkspaceHomePath(
   }
   if (granted.has("staff.manage")) return "/admin/hr";
   if (granted.has("accounts.manage") || granted.has("fees.manage") || granted.has("payments.record")) {
-    return "/portal/finance";
+    return "/admin/finance";
   }
   if (granted.has("dormitories.manage")) return "/portal/dormitories";
   if (granted.has("library.manage")) return "/portal/library";

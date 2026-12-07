@@ -53,6 +53,7 @@ import { selectSchool } from "@/app/select-school/actions";
 import { TeacherPortalShell } from "@/app/portal/teacher/teacher-portal-shell";
 import { getTeacherPortalHomeHref } from "@/app/portal/teacher/teacher-portal-navigation";
 import { withImageCacheKey } from "@/lib/image-cache";
+import { buildAdminMobileNavigation } from "@/lib/admin-mobile-navigation";
 
 type NavigationChild = {
   id: string;
@@ -594,8 +595,9 @@ export function AdminShell({
       setDesktopSidebarExpanded(true);
     }
   }, [desktopSidebarExpanded, focusedModuleHref]);
-  const mobilePrimaryNavigation = visibleNavigation.slice(0, 4);
-  const mobileMoreNavigation = rightSidebarItems.slice(4);
+  const mobilePrimaryNavigation = buildAdminMobileNavigation(visibleNavigation, permissions);
+  const mobilePrimaryHrefs = new Set(mobilePrimaryNavigation.map((item) => item.href));
+  const mobileMoreNavigation = rightSidebarItems.filter((item) => !mobilePrimaryHrefs.has(item.href));
   const mobileMoreActive = mobileMoreNavigation.some((item) => {
     const itemPath = item.href.split("?")[0];
     return pathname === itemPath || pathname.startsWith(`${itemPath}/`);
@@ -688,8 +690,6 @@ export function AdminShell({
           ? activeFeesSection?.label ?? "Fees"
         : pathname.startsWith("/admin/library")
           ? activeLibrarySection?.label ?? "Library"
-        : pathname === "/portal/finance"
-          ? "Finance overview"
         : pathname.startsWith("/admin/dormitories")
           ? activeDormitorySection?.label ?? "Dormitories"
         : pathname === "/admin/account-security"

@@ -172,7 +172,6 @@ function revalidateFees(schoolId: number) {
   revalidatePath("/admin/fees/collection/carry-forward");
   revalidatePath("/admin/fees/reports");
   revalidatePath("/admin/finance");
-  revalidatePath("/portal/finance");
 }
 
 function duplicateError(label: string): FeeActionState {

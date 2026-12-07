@@ -64,7 +64,6 @@ function revalidateAccounts() {
   revalidatePath("/admin/accounts/budgets");
   revalidatePath("/admin/accounts/budgets/[publicId]", "page");
   revalidatePath("/admin/finance");
-  revalidatePath("/portal/finance");
   revalidatePath("/admin/hr/payroll");
 }
 
