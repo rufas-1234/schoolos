@@ -423,18 +423,44 @@
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-orange-50"] {
+  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-orange-50"],
+.dark :is(.admin-shell-main, .portal-shell-content)
+  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-orange-100"] {
   background-color: #431407;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-violet-100"] {
+  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-violet-100"],
+.dark :is(.admin-shell-main, .portal-shell-content)
+  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-violet-200"] {
   background-color: #1c3567;
+}
+
+.dark :is(.admin-shell-main, .portal-shell-content)
+  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-blue-50"] {
+  background-color: #172554;
+}
+
+.dark :is(.admin-shell-main, .portal-shell-content)
+  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-indigo-50"] {
+  background-color: #1e1b4b;
+}
+
+.dark :is(.admin-shell-main, .portal-shell-content)
+  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-indigo-200"] {
+  background-color: #312e81;
+}
+
+.dark :is(.admin-shell-main, .portal-shell-content)
+  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-fuchsia-50"] {
+  background-color: #4a044e;
 }
 
 /* Accent text otherwise keeps dark-mode-inappropriate colors from light mode. */
 .dark :is(.admin-shell-main, .portal-shell-content)
   :not(.exam-report-document):not(.exam-report-document *)[class~="text-amber-700"],
+.dark :is(.admin-shell-main, .portal-shell-content)
+  :not(.exam-report-document):not(.exam-report-document *)[class~="text-amber-600"],
 .dark :is(.admin-shell-main, .portal-shell-content)
   :not(.exam-report-document):not(.exam-report-document *)[class~="text-amber-800"],
 .dark :is(.admin-shell-main, .portal-shell-content)
@@ -445,10 +471,20 @@
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-blue-800"] {
+  :not(.exam-report-document):not(.exam-report-document *)[class~="text-blue-300"],
+.dark :is(.admin-shell-main, .portal-shell-content)
+  :not(.exam-report-document):not(.exam-report-document *)[class~="text-blue-700"],
+.dark :is(.admin-shell-main, .portal-shell-content)
+  :not(.exam-report-document):not(.exam-report-document *)[class~="text-blue-800"],
+.dark :is(.admin-shell-main, .portal-shell-content)
+  :not(.exam-report-document):not(.exam-report-document *)[class~="text-blue-900"],
+.dark :is(.admin-shell-main, .portal-shell-content)
+  :not(.exam-report-document):not(.exam-report-document *)[class~="text-blue-950"] {
   color: #bfdbfe !important;
 }
 
+.dark :is(.admin-shell-main, .portal-shell-content)
+  :not(.exam-report-document):not(.exam-report-document *)[class~="text-emerald-600"],
 .dark :is(.admin-shell-main, .portal-shell-content)
   :not(.exam-report-document):not(.exam-report-document *)[class~="text-emerald-700"],
 .dark :is(.admin-shell-main, .portal-shell-content)
@@ -461,7 +497,11 @@
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-orange-700"] {
+  :not(.exam-report-document):not(.exam-report-document *)[class~="text-orange-600"],
+.dark :is(.admin-shell-main, .portal-shell-content)
+  :not(.exam-report-document):not(.exam-report-document *)[class~="text-orange-700"],
+.dark :is(.admin-shell-main, .portal-shell-content)
+  :not(.exam-report-document):not(.exam-report-document *)[class~="text-orange-800"] {
   color: #fed7aa !important;
 }
 
@@ -484,6 +524,8 @@
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content)
+  :not(.exam-report-document):not(.exam-report-document *)[class~="text-sky-600"],
+.dark :is(.admin-shell-main, .portal-shell-content)
   :not(.exam-report-document):not(.exam-report-document *)[class~="text-sky-700"],
 .dark :is(.admin-shell-main, .portal-shell-content)
   :not(.exam-report-document):not(.exam-report-document *)[class~="text-sky-800"],
@@ -492,6 +534,23 @@
 .dark :is(.admin-shell-main, .portal-shell-content)
   :not(.exam-report-document):not(.exam-report-document *)[class~="text-sky-950"] {
   color: #bae6fd !important;
+}
+
+.dark :is(.admin-shell-main, .portal-shell-content)
+  :not(.exam-report-document):not(.exam-report-document *)[class~="text-indigo-700"] {
+  color: #c7d2fe !important;
+}
+
+.dark :is(.admin-shell-main, .portal-shell-content)
+  :not(.exam-report-document):not(.exam-report-document *)[class~="text-fuchsia-700"] {
+  color: #f0abfc !important;
+}
+
+.dark :is(.admin-shell-main, .portal-shell-content)
+  :not(.exam-report-document):not(.exam-report-document *)[class~="text-violet-100"],
+.dark :is(.admin-shell-main, .portal-shell-content)
+  :not(.exam-report-document):not(.exam-report-document *)[class~="text-violet-200"] {
+  color: #ddd6fe !important;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content)
