@@ -5,6 +5,7 @@ import { PortalShell } from "@/components/portal-shell";
 import { TeacherPortalShell } from "@/app/portal/teacher/teacher-portal-shell";
 import { getTeacherPortalAccess } from "@/app/portal/teacher/teacher-portal-access";
 import { getTeacherPortalHomeHref } from "@/app/portal/teacher/teacher-portal-navigation";
+import { AdminWorkspaceShell, adminPagePermissions } from "@/app/admin/admin-workspace-shell";
 import { db } from "@/db";
 import { staffLeaveBalances, staffLeaveRequests, staffLeaveTypes, staffMembers } from "@/db/schema";
 import { requireSchoolMember } from "@/lib/access-control";
@@ -104,6 +105,8 @@ export default async function MyStaffLeavePage() {
   }
   const leaveTypes = [...leaveTypesById.values()];
   const portalAccess = await getTeacherPortalAccess(context.schoolId, context.membershipId);
+  const adminPermissionSet = new Set<string>(adminPagePermissions);
+  const canUseAdminWorkspace = portalAccess.permissions.some((permission) => adminPermissionSet.has(permission));
 
   const content = (
     <main className="space-y-6 p-4 sm:p-6 lg:p-8">
@@ -170,6 +173,10 @@ export default async function MyStaffLeavePage() {
         </section>
     </main>
   );
+
+  if (canUseAdminWorkspace) {
+    return <AdminWorkspaceShell>{content}</AdminWorkspaceShell>;
+  }
 
   if (portalAccess.isTeacher) {
     return (
