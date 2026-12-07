@@ -162,14 +162,18 @@ export default async function ClassRoutinePrintPage({
             <table data-print-no-numbers className="print-report-table w-full min-w-[52rem] border-collapse text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-600">
                 <tr>
-                  <th scope="col">Time</th>
-                  {weekdays.map((day) => <th key={day.value} scope="col">{day.label}</th>)}
+                  <th className="border border-slate-300 p-3" scope="col">Time</th>
+                  {weekdays.map((day) => (
+                    <th key={day.value} className="border border-slate-300 p-3" scope="col">
+                      {day.label}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
                 {timeSlots.map((slot) => (
                   <tr key={`${slot.startsAt}-${slot.endsAt}`}>
-                    <th scope="row" className="whitespace-nowrap font-semibold">
+                    <th scope="row" className="whitespace-nowrap border border-slate-300 p-3 font-semibold">
                       {slot.startsAt}–{slot.endsAt}
                     </th>
                     {weekdays.map((day) => {
@@ -194,7 +198,7 @@ export default async function ClassRoutinePrintPage({
                         ].filter((name, index, names) => names.indexOf(name) === index)
                         : [];
                       return (
-                        <td key={day.value}>
+                        <td key={day.value} className="border border-slate-300 p-3">
                           {routine ? (
                             <>
                               <p className="font-semibold">{routine.subjectName}</p>
