@@ -777,38 +777,46 @@ export function AdminShell({
       "admin-shell-sidebar print:hidden flex h-full flex-col overflow-hidden border-r border-slate-200 bg-white py-5 transition-[padding] duration-200 motion-reduce:transition-none",
       compact ? "w-[68px] items-center px-2" : "w-[260px] px-4",
     )}>
-      <Link href={homeHref} onClick={() => setOpen(false)} aria-label={compact ? `${schoolName} dashboard` : undefined} title={compact ? schoolName : undefined} className={cn("mb-5 flex items-center gap-3 px-1", compact && "justify-center")}>
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f38020] text-white shadow-sm">
-          {schoolLogo
-            ? <Image src={schoolLogo} unoptimized width={40} height={40} alt="" className="h-full w-full rounded-xl bg-white object-contain" />
-            : <GraduationCap size={24} />}
-        </span>
-        <span className={cn("min-w-0", compact && "hidden")}>
-          <span className="block truncate text-sm font-semibold text-slate-900">{schoolName}</span>
-          <span className="mt-0.5 block text-xs text-slate-500">
-            {workspaceIsPractice ? "Practice workspace" : "School workspace"}
-          </span>
-        </span>
-      </Link>
-
-      {desktop && (
-        <button
-          type="button"
-          aria-label={anyDesktopSidebarExpanded ? "Collapse sidebars" : "Expand sidebars"}
-          aria-controls="admin-left-sidebar admin-workspace-sidebar"
-          aria-expanded={anyDesktopSidebarExpanded}
-          onClick={() => {
-            const nextExpanded = !anyDesktopSidebarExpanded;
-            if (!nextExpanded && focusedModule) showAllModules();
-            window.localStorage.setItem("schoolos-admin-sidebar", nextExpanded ? "expanded" : "collapsed");
-            setDesktopSidebarExpanded(nextExpanded);
-            setDesktopRightSidebarExpanded(nextExpanded);
-          }}
-          className="mb-3 flex h-9 w-9 items-center justify-center rounded-md text-slate-500 transition hover:bg-slate-100"
+      <div className={cn("mb-3 flex items-center", compact ? "justify-center" : "justify-between")}>
+        <Link
+          href={homeHref}
+          onClick={() => setOpen(false)}
+          aria-label={compact ? `${schoolName} dashboard` : undefined}
+          title={compact ? schoolName : undefined}
+          className={cn("min-w-0 items-center gap-3 px-1", compact ? "flex justify-center" : "flex flex-1")}
         >
-          {anyDesktopSidebarExpanded ? <ChevronLeft size={17} aria-hidden="true" /> : <ChevronRight size={17} aria-hidden="true" />}
-        </button>
-      )}
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f38020] text-white shadow-sm">
+            {schoolLogo
+              ? <Image src={schoolLogo} unoptimized width={40} height={40} alt="" className="h-full w-full rounded-xl bg-white object-contain" />
+              : <GraduationCap size={24} />}
+          </span>
+          <span className={cn("min-w-0", compact && "hidden")}>
+            <span className="block truncate text-sm font-semibold text-slate-900">{schoolName}</span>
+            <span className="mt-0.5 block text-xs text-slate-500">
+              {workspaceIsPractice ? "Practice workspace" : "School workspace"}
+            </span>
+          </span>
+        </Link>
+
+        {desktop && !compact && (
+          <button
+            type="button"
+            aria-label={anyDesktopSidebarExpanded ? "Collapse sidebars" : "Expand sidebars"}
+            aria-controls="admin-left-sidebar admin-workspace-sidebar"
+            aria-expanded={anyDesktopSidebarExpanded}
+            onClick={() => {
+              const nextExpanded = !anyDesktopSidebarExpanded;
+              if (!nextExpanded && focusedModule) showAllModules();
+              window.localStorage.setItem("schoolos-admin-sidebar", nextExpanded ? "expanded" : "collapsed");
+              setDesktopSidebarExpanded(nextExpanded);
+              setDesktopRightSidebarExpanded(nextExpanded);
+            }}
+            className="ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-slate-500 transition hover:bg-slate-100"
+          >
+            {anyDesktopSidebarExpanded ? <ChevronLeft size={17} aria-hidden="true" /> : <ChevronRight size={17} aria-hidden="true" />}
+          </button>
+        )}
+      </div>
 
       {focusedModule && (
         <div className={cn("mb-3", compact ? "w-full" : "") }>
@@ -835,6 +843,7 @@ export function AdminShell({
           aria-label="Expand navigation and search"
           onClick={() => {
             expandDesktopSidebar();
+            setDesktopRightSidebarExpanded(true);
             window.setTimeout(() => leftSidebarSearchRef.current?.focus(), 40);
           }}
           className="mb-3 flex h-9 w-9 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100"
