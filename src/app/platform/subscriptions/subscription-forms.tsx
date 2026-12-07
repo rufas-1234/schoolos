@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { AdminActionDialog } from "@/components/admin-data-table";
-import { assignSchoolPlan, confirmSubscriptionInvoice, createSubscriptionInvoice, removeSchoolSubscription, updateSchoolSubscription, type SubscriptionActionState } from "./actions";
+import { assignSchoolPlan, confirmSubscriptionInvoice, createSubscriptionInvoice, extendSchoolTrial, removeSchoolSubscription, updateSchoolSubscription, type SubscriptionActionState } from "./actions";
 
 type Choice = { id: number; label: string };
 type SchoolSubscriptionValue = {
@@ -53,6 +53,36 @@ export function RemoveSchoolSubscriptionForm({ subscriptionId, school }: { subsc
       <p className="text-sm leading-6 text-slate-700">This removes the subscription assignment for {school}. The school will have full access without plan restrictions. Existing invoices remain in billing history.</p>
       {state.error&&<p role="alert" className="text-sm text-rose-700">{state.error}</p>}{state.success&&<p role="status" className="text-sm text-emerald-700">{state.success}</p>}
       <button disabled={pending} className="rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{pending?"Removing…":"Remove subscription"}</button>
+    </form>
+  </AdminActionDialog>;
+}
+
+export function ExtendSchoolTrialForm({
+  subscriptionId,
+  school,
+  trialEndsAt,
+}: {
+  subscriptionId: number;
+  school: string;
+  trialEndsAt: Date;
+}) {
+  const [state, action, pending] = useActionState<SubscriptionActionState, FormData>(extendSchoolTrial, {});
+  return <AdminActionDialog label="Extend trial" title={`Extend ${school} trial`}>
+    <form action={action} className="space-y-4 p-5">
+      <input type="hidden" name="subscriptionId" value={subscriptionId}/>
+      <p className="text-sm leading-6 text-slate-600">
+        Current trial end: {trialEndsAt.toLocaleDateString("en-GB", { dateStyle: "medium" })}. If it has expired, the extension starts today; otherwise, days are added to the existing end date.
+      </p>
+      <label className="block space-y-1 text-sm font-medium">
+        Extend by (days)
+        <input required name="extensionDays" type="number" min={1} max={365} defaultValue={7} className="h-11 w-full rounded-xl border border-slate-200 px-3"/>
+      </label>
+      <label className="block space-y-1 text-sm font-medium">
+        Reason
+        <textarea required name="reason" minLength={10} maxLength={500} rows={3} className="w-full rounded-xl border border-slate-200 px-3 py-2" placeholder="Why is this school receiving a trial extension?"/>
+      </label>
+      {state.error&&<p role="alert" className="text-sm text-rose-700">{state.error}</p>}{state.success&&<p role="status" className="text-sm text-emerald-700">{state.success}</p>}
+      <button disabled={pending} className="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{pending?"Extending…":"Extend trial"}</button>
     </form>
   </AdminActionDialog>;
 }

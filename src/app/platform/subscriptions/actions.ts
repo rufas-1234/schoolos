@@ -5,13 +5,82 @@ import { and, countDistinct, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
-import { schools, schoolSubscriptions, studentEnrollments, subscriptionInvoices, subscriptionPlans } from "@/db/schema";
-import { getSubscriptionPeriodEnd } from "@/lib/subscription-policy";
+import { auditLogs, schools, schoolSubscriptions, studentEnrollments, subscriptionInvoices, subscriptionPlans } from "@/db/schema";
+import { getExtendedTrialEnd, getSubscriptionPeriodEnd } from "@/lib/subscription-policy";
 import { requirePlatformAdmin } from "@/lib/platform-access";
 
 export type SubscriptionActionState = { error?: string; success?: string };
 const positiveId = z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().positive().safe());
 const localDateTime = z.string().refine((value) => value === "" || Number.isFinite(new Date(value).getTime()));
+
+export async function extendSchoolTrial(_previous: SubscriptionActionState, formData: FormData): Promise<SubscriptionActionState> {
+  const actor = await requirePlatformAdmin();
+  const parsed = z.object({
+    subscriptionId: positiveId,
+    extensionDays: z.string().regex(/^\d{1,3}$/).transform(Number).pipe(z.number().int().min(1).max(365)),
+    reason: z.string().trim().min(10).max(500),
+  }).safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: "Enter an extension from 1 to 365 days and a reason of at least 10 characters." };
+
+  const outcome = await db.transaction(async (tx) => {
+    const [subscription] = await tx.select({
+      id: schoolSubscriptions.id,
+      publicId: schoolSubscriptions.publicId,
+      schoolId: schools.id,
+      schoolPublicId: schools.publicId,
+      schoolName: schools.name,
+      schoolStatus: schools.status,
+      isPracticeWorkspace: schools.isPracticeWorkspace,
+      archivedAt: schools.archivedAt,
+      deletedAt: schools.deletedAt,
+      status: schoolSubscriptions.status,
+      trialEndsAt: schoolSubscriptions.trialEndsAt,
+    }).from(schoolSubscriptions)
+      .innerJoin(schools, eq(schools.id, schoolSubscriptions.schoolId))
+      .where(eq(schoolSubscriptions.id, parsed.data.subscriptionId))
+      .for("update")
+      .limit(1);
+    if (!subscription || subscription.isPracticeWorkspace || subscription.archivedAt ||
+      subscription.deletedAt || subscription.schoolStatus !== "active") return "school-unavailable";
+    if (subscription.status !== "trialing" || !subscription.trialEndsAt) return "not-trialing";
+
+    const now = new Date();
+    const trialEndsAt = getExtendedTrialEnd(
+      subscription.trialEndsAt,
+      parsed.data.extensionDays,
+      now,
+    );
+    await tx.update(schoolSubscriptions).set({
+      trialEndsAt,
+      currentPeriodEnd: trialEndsAt,
+    }).where(eq(schoolSubscriptions.id, subscription.id));
+    await tx.insert(auditLogs).values({
+      schoolId: subscription.schoolId,
+      actorUserId: actor.id,
+      action: "school.subscription.trial_extended",
+      resourceType: "school_subscription",
+      resourcePublicId: subscription.publicId,
+      changedFields: ["trialEndsAt", "currentPeriodEnd"],
+      metadata: {
+        schoolPublicId: subscription.schoolPublicId,
+        schoolName: subscription.schoolName,
+        extensionDays: String(parsed.data.extensionDays),
+        previousTrialEndsAt: subscription.trialEndsAt.toISOString(),
+        trialEndsAt: trialEndsAt.toISOString(),
+        reason: parsed.data.reason,
+      },
+    });
+    return trialEndsAt;
+  });
+
+  if (outcome === "school-unavailable") return { error: "That active school workspace could not be found." };
+  if (outcome === "not-trialing") return { error: "Only a school subscription with an existing trial can be extended." };
+
+  revalidatePath("/platform/subscriptions");
+  revalidatePath("/subscription");
+  revalidatePath("/admin/dashboard");
+  return { success: `Trial extended through ${outcome.toLocaleDateString("en-GB", { dateStyle: "medium" })}.` };
+}
 
 export async function updateSchoolSubscription(_previous: SubscriptionActionState, formData: FormData): Promise<SubscriptionActionState> {
   await requirePlatformAdmin();

@@ -116,3 +116,14 @@ export function getSubscriptionPeriodEnd(start: Date, interval: string) {
   else end.setMonth(end.getMonth() + 1);
   return end;
 }
+
+export function getExtendedTrialEnd(currentTrialEnd: Date, extensionDays: number, now = new Date()) {
+  if (!Number.isSafeInteger(extensionDays) || extensionDays < 1 || extensionDays > 365) {
+    throw new RangeError("Trial extension must be between 1 and 365 days.");
+  }
+  if (!Number.isFinite(currentTrialEnd.getTime()) || !Number.isFinite(now.getTime())) {
+    throw new RangeError("Trial dates must be valid.");
+  }
+  const extensionStart = currentTrialEnd > now ? currentTrialEnd : now;
+  return new Date(extensionStart.getTime() + extensionDays * 86_400_000);
+}
