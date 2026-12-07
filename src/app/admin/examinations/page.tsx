@@ -157,6 +157,22 @@ export default async function ExaminationsPage({
         .where(eq(examTypes.schoolId, context.schoolId)).orderBy(asc(examTypes.name))
   ]);
   const branchFilter = resolveBranchFilterId(branches, rawBranchId);
+  const examTypePageSize = parsePageSize(rawPageSize);
+  const examTypePageCount = Math.max(1, Math.ceil(examTypesList.length / examTypePageSize));
+  const requestedExamTypePage = typeof rawPage === "string" && /^\d+$/.test(rawPage) ? Number(rawPage) : 1;
+  const examTypePage = Number.isSafeInteger(requestedExamTypePage)
+    ? Math.min(Math.max(1, requestedExamTypePage), examTypePageCount)
+    : 1;
+  const pageExamTypes = examTypesList.slice(
+    (examTypePage - 1) * examTypePageSize,
+    examTypePage * examTypePageSize,
+  );
+  const examTypeHrefForPage = (targetPage: number) =>
+    `/admin/examinations?${new URLSearchParams({
+      section: "types",
+      page: String(targetPage),
+      pageSize: String(examTypePageSize),
+    }).toString()}`;
   const isManager = canConfigure || canPublish;
   const userTeacherIds = !isManager
     ? (await db.select({ id: teachers.id }).from(teachers)
@@ -723,10 +739,19 @@ export default async function ExaminationsPage({
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full min-w-[560px] text-left text-sm">
                   <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-3">Exam type</th><th className="p-3">Branch</th><th className="p-3">Average-passing exam</th><th className="p-3">Average mark</th></tr></thead>
-                  <tbody>{examTypesList.map((type) => <tr key={type.id} className="border-t"><td className="p-3 font-semibold">{type.name}</td><td className="p-3">{type.branchName ?? "All branches"}</td><td className="p-3">{type.averagePassing ? "Yes" : "No"}</td><td className="p-3">{type.averageMark}</td></tr>)}</tbody>
+                  <tbody>{pageExamTypes.map((type) => <tr key={type.id} className="border-t"><td className="p-3 font-semibold">{type.name}</td><td className="p-3">{type.branchName ?? "All branches"}</td><td className="p-3">{type.averagePassing ? "Yes" : "No"}</td><td className="p-3">{type.averageMark}</td></tr>)}</tbody>
                 </table>
               </div>
             ) : <p className="mt-4 rounded-xl bg-slate-50 p-5 text-sm text-slate-500">No exam types have been created.</p>}
+            {examTypesList.length > 0 && (
+              <TablePagination
+                ariaLabel="Exam types"
+                currentPage={examTypePage}
+                pageSize={examTypePageSize}
+                totalRows={examTypesList.length}
+                hrefForPage={examTypeHrefForPage}
+              />
+            )}
           </div>
         </section>
       )}
