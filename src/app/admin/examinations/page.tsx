@@ -547,18 +547,22 @@ export default async function ExaminationsPage({
       classSection.academicYearId === assessment.academicYearId,
     )),
   );
-  const marksPageSize = parsePageSize(rawPageSize);
-  const marksPageCount = Math.max(1, Math.ceil(filteredAssessments.length / marksPageSize));
-  const requestedMarksPage = typeof rawPage === "string" && /^\d+$/.test(rawPage) ? Number(rawPage) : 1;
-  const marksPage = Number.isSafeInteger(requestedMarksPage)
-    ? Math.min(Math.max(1, requestedMarksPage), marksPageCount)
+  const assessmentPageSize = parsePageSize(rawPageSize);
+  const assessmentPageCount = Math.max(1, Math.ceil(filteredAssessments.length / assessmentPageSize));
+  const requestedAssessmentPage = typeof rawPage === "string" && /^\d+$/.test(rawPage) ? Number(rawPage) : 1;
+  const assessmentPage = Number.isSafeInteger(requestedAssessmentPage)
+    ? Math.min(Math.max(1, requestedAssessmentPage), assessmentPageCount)
     : 1;
-  const marksPageAssessments = filteredAssessments.slice(
-    (marksPage - 1) * marksPageSize,
-    marksPage * marksPageSize,
+  const pageAssessments = filteredAssessments.slice(
+    (assessmentPage - 1) * assessmentPageSize,
+    assessmentPage * assessmentPageSize,
   );
-  const marksHrefForPage = (targetPage: number) => {
-    const params = new URLSearchParams({ section: "marks", page: String(targetPage), pageSize: String(marksPageSize) });
+  const assessmentHrefForPage = (targetSection: "marks" | "schedule", targetPage: number) => {
+    const params = new URLSearchParams({
+      section: targetSection,
+      page: String(targetPage),
+      pageSize: String(assessmentPageSize),
+    });
     if (search) params.set("search", search);
     if (branchFilter) params.set("branchId", String(branchFilter));
     if (examFilter) params.set("examId", String(examFilter));
@@ -567,6 +571,8 @@ export default async function ExaminationsPage({
     if (subjectFilter) params.set("subjectId", String(subjectFilter));
     return `/admin/examinations?${params.toString()}`;
   };
+  const marksHrefForPage = (targetPage: number) => assessmentHrefForPage("marks", targetPage);
+  const scheduleHrefForPage = (targetPage: number) => assessmentHrefForPage("schedule", targetPage);
   const visibleAssessments = filteredAssessments;
   const assessmentIds = visibleAssessments.map((assessment) => assessment.id);
   const assessmentComponents = assessmentIds.length
@@ -821,7 +827,7 @@ export default async function ExaminationsPage({
           <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
             <table className="w-full min-w-[860px] text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-3">Date</th><th className="p-3">Branch</th><th className="p-3">Exam</th><th className="p-3">Class</th><th className="p-3">Subject</th><th className="p-3">Maximum marks</th><th className="p-3">Marks entered</th><th className="p-3">Status</th><th className="p-3">Action</th></tr></thead>
-              <tbody>{marksPageAssessments.map((row) => {
+              <tbody>{pageAssessments.map((row) => {
                 const entered = markRows.filter((mark) => mark.examSubjectId === row.id && mark.marks !== null).length;
                 const rosterCount = markRows.filter((mark) => mark.examSubjectId === row.id).length;
                 const attendanceRoster = attendanceRosterBySubjectId.get(row.id) ?? [];
@@ -846,8 +852,8 @@ export default async function ExaminationsPage({
           </div>
           <TablePagination
             ariaLabel="Marks register"
-            currentPage={marksPage}
-            pageSize={marksPageSize}
+            currentPage={assessmentPage}
+            pageSize={assessmentPageSize}
             totalRows={filteredAssessments.length}
             hrefForPage={marksHrefForPage}
           />
@@ -893,9 +899,16 @@ export default async function ExaminationsPage({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-3">Date</th><th className="p-3">Branch</th><th className="p-3">Exam</th><th className="p-3">Type</th><th className="p-3">Class</th><th className="p-3">Subject</th><th className="p-3">Actions</th></tr></thead>
-              <tbody>{visibleAssessments.map((row) => <tr key={row.id} className="border-t"><td className="p-3">{formatCalendarDateLabel(row.examDate)}</td><td className="p-3">{row.branchName ?? "All branches"}</td><td className="p-3">{row.examName}</td><td className="p-3">{row.examTypeName ?? "Not set"}</td><td className="p-3">{row.className}</td><td className="p-3">{row.subjectName} <span className="text-xs text-slate-500">{row.subjectCode}</span></td><td className="p-3"><Link className="font-semibold text-violet-700" href={`/admin/examinations/${row.examId}`}>Edit schedule</Link></td></tr>)}</tbody>
+              <tbody>{pageAssessments.map((row) => <tr key={row.id} className="border-t"><td className="p-3">{formatCalendarDateLabel(row.examDate)}</td><td className="p-3">{row.branchName ?? "All branches"}</td><td className="p-3">{row.examName}</td><td className="p-3">{row.examTypeName ?? "Not set"}</td><td className="p-3">{row.className}</td><td className="p-3">{row.subjectName} <span className="text-xs text-slate-500">{row.subjectCode}</span></td><td className="p-3"><Link className="font-semibold text-violet-700" href={`/admin/examinations/${row.examId}`}>Edit schedule</Link></td></tr>)}</tbody>
             </table>
           </div>
+          <TablePagination
+            ariaLabel="Exam schedule"
+            currentPage={assessmentPage}
+            pageSize={assessmentPageSize}
+            totalRows={filteredAssessments.length}
+            hrefForPage={scheduleHrefForPage}
+          />
           {visibleAssessments.length === 0 && <p className="mt-4 rounded-xl bg-slate-50 p-5 text-sm text-slate-500">No scheduled subjects are available.</p>}
         </section>
       )}
