@@ -59,6 +59,7 @@ export function FeeInvoiceFilters({
         options={classes}
         defaultValue={selectedClass}
         placeholder="Search classes..."
+        dependsOn={["branchId"]}
         emptyLabel="No classes found."
         autoSubmit
       />
@@ -68,6 +69,7 @@ export function FeeInvoiceFilters({
         options={sections}
         defaultValue={selectedSection}
         placeholder="Search sections..."
+        dependsOn={["branchId", "classLevelId"]}
         emptyLabel="No sections found."
         autoSubmit
       />

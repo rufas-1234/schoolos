@@ -768,6 +768,7 @@ export default async function ExaminationReportPage({
       lastName: row.lastName,
       admissionNumber: row.admissionNumber,
       rollNumber: row.rollNumber,
+      sectionId: row.sectionId,
       sectionName: row.sectionName,
       classTeacherId: row.classTeacherId,
       className: examClass?.className ?? "",
@@ -997,19 +998,49 @@ export default async function ExaminationReportPage({
               options={[{ value: "", label: "Select an exam" }, ...examOptions.map((option) => ({ value: String(option.id), label: `${option.name} · ${option.yearName}${option.status !== "published" ? ` · ${option.status}` : ""}` }))]}
               placeholder="Search examinations..." />
             <SearchableSelect label="Class" name="classId" defaultValue={String(examClass?.id ?? "")} required
-              options={[{ value: "", label: "Select a class" }, ...classes.map((item) => ({ value: String(item.id), label: item.className }))]}
+              options={[{ value: "", label: "Select a class" }, ...classes.map((item) => ({
+                value: String(item.id),
+                label: item.className,
+                parentValues: { examId: String(examDetails?.id ?? "") },
+              }))]}
+              dependsOn={["examId"]}
               placeholder="Search classes..." />
             <SearchableSelect label="Section" name="sectionId" defaultValue={String(examSection?.id ?? "")} disabled={!sections.length}
-              options={[{ value: "", label: "All sections" }, ...sections.map((item) => ({ value: String(item.id), label: item.name }))]}
+              options={[{ value: "", label: "All sections" }, ...sections.map((item) => ({
+                value: String(item.id),
+                label: item.name,
+                parentValues: {
+                  examId: String(examDetails?.id ?? ""),
+                  classId: String(examClass?.id ?? ""),
+                },
+              }))]}
+              dependsOn={["examId", "classId"]}
               placeholder={sections.length ? "Search sections..." : "Select an exam and class first"} />
             {reportType === "subject-wise-marksheet" && (
               <SearchableSelect label="Subject" name="subjectId" defaultValue={String(selectedSubject?.id ?? "")} required
-                options={[{ value: "", label: "Select a subject" }, ...assessments.map((item) => ({ value: String(item.id), label: item.name }))]}
+                options={[{ value: "", label: "Select a subject" }, ...assessments.map((item) => ({
+                  value: String(item.id),
+                  label: item.name,
+                  parentValues: {
+                    examId: String(examDetails?.id ?? ""),
+                    classId: String(examClass?.id ?? ""),
+                  },
+                }))]}
+                dependsOn={["examId", "classId"]}
                 placeholder="Search subjects..." />
             )}
             {hasResults && (
               <SearchableSelect label="Student" name="enrollmentId" defaultValue={String(activeResult?.enrollmentId ?? "")} required={needsStudent} disabled={!results.length}
-                options={[{ value: "", label: "Select a student" }, ...results.map((row) => ({ value: String(row.enrollmentId), label: `${row.name}${row.admissionNumber ? ` · ${row.admissionNumber}` : ""}` }))]}
+                options={[{ value: "", label: "Select a student" }, ...results.map((row) => ({
+                  value: String(row.enrollmentId),
+                  label: `${row.name}${row.admissionNumber ? ` · ${row.admissionNumber}` : ""}`,
+                  parentValues: {
+                    examId: String(examDetails?.id ?? ""),
+                    classId: String(examClass?.id ?? ""),
+                    sectionId: String(row.sectionId),
+                  },
+                }))]}
+                dependsOn={["examId", "classId", "sectionId"]}
                 placeholder={results.length ? "Search students..." : "Select an exam and class first"} />
             )}
             <div className="flex items-end gap-2">

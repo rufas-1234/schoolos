@@ -229,7 +229,12 @@ export default async function FeeCollectionPage({
       statusFilterCondition,
       inArray(matchingInvoices.status, ["unpaid", "partial"]),
     )),
-    db.select({ id: classLevels.id, name: classLevels.name, branchName: schoolBranches.name })
+    db.select({
+      id: classLevels.id,
+      name: classLevels.name,
+      branchId: schoolBranches.id,
+      branchName: schoolBranches.name,
+    })
       .from(classLevels)
       .innerJoin(schoolBranches, and(
         eq(schoolBranches.id, classLevels.branchId),
@@ -240,6 +245,8 @@ export default async function FeeCollectionPage({
     db.select({
       id: classSections.id,
       name: classSections.name,
+      classLevelId: classLevels.id,
+      branchId: schoolBranches.id,
       className: classLevels.name,
       branchName: schoolBranches.name,
       yearName: academicYears.name,
@@ -323,13 +330,21 @@ export default async function FeeCollectionPage({
   ];
   const classOptions: SearchableSelectOption[] = [
     { value: "", label: "All classes" },
-    ...classes.map((item) => ({ value: String(item.id), label: item.name })),
+    ...classes.map((item) => ({
+      value: String(item.id),
+      label: item.name,
+      parentValues: { branchId: String(item.branchId) },
+    })),
   ];
   const sectionOptions: SearchableSelectOption[] = [
     { value: "", label: "All sections" },
     ...sections.map((section) => ({
       value: String(section.id),
       label: `${section.className} / ${section.name} (${section.yearName})`,
+      parentValues: {
+        branchId: String(section.branchId),
+        classLevelId: String(section.classLevelId),
+      },
     })),
   ];
   const totalOutstanding = rows.reduce((total, invoice) => total + Math.max(0, invoice.balance), 0);

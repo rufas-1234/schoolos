@@ -784,7 +784,12 @@ export default async function AnnualProgressCardPage({
           label="Class"
           name="classLevelId"
           defaultValue={String(selectedClass?.id ?? "")}
-          options={classOptions.map((item) => ({ value: String(item.id), label: item.label }))}
+          options={classOptions.map((item) => ({
+            value: String(item.id),
+            label: item.label,
+            parentValues: { academicYearId: String(selectedYear?.id ?? "") },
+          }))}
+          dependsOn={["academicYearId"]}
           placeholder="Select a class with published results..."
           required
         />
@@ -797,9 +802,14 @@ export default async function AnnualProgressCardPage({
             ...studentProgress.map((student) => ({
               value: String(student.studentId),
               label: `${student.name}${student.admissionNumber ? ` · ${student.admissionNumber}` : ""}`,
+              parentValues: {
+                academicYearId: String(selectedYear?.id ?? ""),
+                classLevelId: String(selectedClass?.id ?? ""),
+              },
             })),
           ]}
           placeholder="Search students..."
+          dependsOn={["academicYearId", "classLevelId"]}
         />
         <div className="flex items-end gap-2">
           <button className="rounded-lg bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white">Generate report</button>

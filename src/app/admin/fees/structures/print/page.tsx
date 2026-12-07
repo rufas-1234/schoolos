@@ -81,8 +81,8 @@ export default async function FeeStructurePrintPage({
     : "class";
   const requestedBranchValue = typeof params.branchId === "string" ? params.branchId : undefined;
   const requestedYearValue = typeof params.yearId === "string" ? params.yearId : undefined;
-  const termId = parseId(params.termId);
-  const classLevelId = parseId(params.classLevelId);
+  let termId = parseId(params.termId);
+  let classLevelId = parseId(params.classLevelId);
   if ((params.sort !== undefined && typeof params.sort !== "string") ||
       (params.branchId !== undefined && params.branchId !== "" && parseId(params.branchId) === null) ||
       (params.yearId !== undefined && params.yearId !== "" && parseId(params.yearId) === null) ||
@@ -111,6 +111,12 @@ export default async function FeeStructurePrintPage({
       (yearId !== null && !years.some((item) => item.id === yearId)) ||
       (termId !== null && !terms.some((item) => item.id === termId)) ||
       (classLevelId !== null && !classes.some((item) => item.id === classLevelId))) notFound();
+  if (termId !== null && yearId !== null &&
+      terms.find((item) => item.id === termId)?.academicYearId !== yearId) termId = null;
+  if (classLevelId !== null && branchId !== null &&
+      classes.find((item) => item.id === classLevelId)?.branchId !== branchId) classLevelId = null;
+  const visibleTerms = terms.filter((item) => yearId === null || item.academicYearId === yearId);
+  const visibleClasses = classes.filter((item) => branchId === null || item.branchId === branchId);
 
   const rows = await db.select({
     id: feeStructures.id,
@@ -242,13 +248,13 @@ export default async function FeeStructurePrintPage({
         <label className="text-sm font-medium">Term
           <select name="termId" defaultValue={termId?.toString() ?? ""} className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3">
             <option value="">All terms</option>
-            {terms.map((term) => <option key={term.id} value={term.id}>{term.name}</option>)}
+            {visibleTerms.map((term) => <option key={term.id} value={term.id}>{term.name}</option>)}
           </select>
         </label>
         <label className="text-sm font-medium">Class
           <select name="classLevelId" defaultValue={classLevelId?.toString() ?? ""} className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3">
             <option value="">All classes</option>
-            {classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            {visibleClasses.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
         </label>
       </SmartFilterForm>

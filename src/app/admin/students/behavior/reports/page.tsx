@@ -129,11 +129,23 @@ export default async function StudentBehaviorReportsPage({
     .map(([id, name]) => ({ value: String(id), label: name }));
   const classOptions = [...new Map(sections
     .filter((item) => !branchId || item.branchId === branchId)
-    .map((item) => [item.classLevelId, item.className]))]
-    .map(([id, name]) => ({ value: String(id), label: name }));
+    .map((item) => [item.classLevelId, { name: item.className, branchId: item.branchId }]))]
+    .map(([id, item]) => ({
+      value: String(id),
+      label: item.name,
+      parentValues: { branchId: String(item.branchId), yearId: String(yearId ?? "") },
+    }));
   const sectionOptions = sections
     .filter((item) => (!branchId || item.branchId === branchId) && (!classLevelId || item.classLevelId === classLevelId))
-    .map((item) => ({ value: String(item.id), label: `${item.className} · ${item.name}` }));
+    .map((item) => ({
+      value: String(item.id),
+      label: `${item.className} · ${item.name}`,
+      parentValues: {
+        branchId: String(item.branchId),
+        classLevelId: String(item.classLevelId),
+        yearId: String(yearId ?? ""),
+      },
+    }));
   const categories = [...new Set([
     "positive", "classroom", "attendance", "uniform", "peer_conflict", "bullying", "property", "safety", "other",
     ...configuredCategories.map((item) => item.name),
@@ -301,8 +313,8 @@ export default async function StudentBehaviorReportsPage({
           <DateInput name="to" defaultValue={to} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3" />
         </label>
         <SearchableSelect label="Branch" name="branchId" options={[{ value: "", label: "All branches" }, ...branchOptions]} defaultValue={branchId ? String(branchId) : ""} placeholder="Search branches..." />
-        <SearchableSelect label="Class" name="classLevelId" options={[{ value: "", label: "All classes" }, ...classOptions]} defaultValue={classLevelId ? String(classLevelId) : ""} placeholder="Search classes..." />
-        <SearchableSelect label="Section" name="sectionId" options={[{ value: "", label: "All sections" }, ...sectionOptions]} defaultValue={sectionId ? String(sectionId) : ""} placeholder="Search sections..." />
+        <SearchableSelect label="Class" name="classLevelId" options={[{ value: "", label: "All classes" }, ...classOptions]} defaultValue={classLevelId ? String(classLevelId) : ""} placeholder="Search classes..." dependsOn={["branchId", "yearId"]} />
+        <SearchableSelect label="Section" name="sectionId" options={[{ value: "", label: "All sections" }, ...sectionOptions]} defaultValue={sectionId ? String(sectionId) : ""} placeholder="Search sections..." dependsOn={["branchId", "classLevelId", "yearId"]} />
         <SearchableSelect label="Incident type" name="category" options={[{ value: "", label: "All incident types" }, ...categories.map((item) => ({ value: item, label: label(item) }))]} defaultValue={category} placeholder="Search incident types..." />
         <label className="space-y-1 text-sm font-medium text-slate-700 sm:col-span-2 xl:col-span-3">Search student or incident details
           <input type="search" name="search" defaultValue={search} maxLength={120} placeholder="Student name, admission number, or incident details" className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3" />

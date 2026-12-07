@@ -122,6 +122,7 @@ export default async function MultiClassStudentsPage({
     : [];
   const sectionOptions = sections.map((section) => ({
     id: section.id,
+    classLevelId: section.classLevelId,
     label: `${section.className} · ${section.name}`,
   }));
   const selectedSection = sections.find((section) => section.id === sectionId);
@@ -244,19 +245,33 @@ export default async function MultiClassStudentsPage({
           <SearchableSelect
             label="Class"
             name="classLevelId"
-            options={classes.map((classLevel) => ({ value: String(classLevel.id), label: classLevel.name }))}
+            options={classes.map((classLevel) => ({
+              value: String(classLevel.id),
+              label: classLevel.name,
+              parentValues: { branchId: String(classLevel.branchId) },
+            }))}
             required={classSectionCriteriaRequired}
             defaultValue={classValue ?? ""}
             placeholder="Search classes..."
+            dependsOn={["branchId"]}
             disabled={!classes.length}
           />
           <SearchableSelect
             label="Section"
             name="sectionId"
-            options={sectionOptions.map((section) => ({ value: String(section.id), label: section.label }))}
+            options={sectionOptions.map((section) => ({
+              value: String(section.id),
+              label: section.label,
+              parentValues: {
+                branchId: String(branchId ?? ""),
+                academicYearId: String(academicYearId ?? ""),
+                classLevelId: String(section.classLevelId),
+              },
+            }))}
             required={classSectionCriteriaRequired}
             defaultValue={sectionValue ?? ""}
             placeholder="Search sections..."
+            dependsOn={["branchId", "academicYearId", "classLevelId"]}
             disabled={!sectionOptions.length}
           />
           <SearchableSelect
@@ -267,10 +282,17 @@ export default async function MultiClassStudentsPage({
               ...eligibleStudents.map((student) => ({
                 value: student.publicId,
                 label: `${student.firstName} ${student.lastName}${student.admissionNumber ? ` · ${student.admissionNumber}` : ""}`,
+                parentValues: {
+                  branchId: String(branchId ?? ""),
+                  academicYearId: String(academicYearId ?? ""),
+                  classLevelId: String(classLevelId ?? ""),
+                  sectionId: String(sectionId ?? ""),
+                },
               })),
             ]}
             defaultValue={studentPublicId ?? ""}
             placeholder="Search students..."
+            dependsOn={["branchId", "academicYearId", "classLevelId", "sectionId"]}
             disabled={!eligibleStudents.length}
           />
         </SmartFilterForm>

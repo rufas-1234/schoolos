@@ -40,8 +40,15 @@ export default async function StudentIdsPage({ searchParams }: { searchParams: S
       .where(and(eq(schoolBranches.schoolId, context.schoolId), eq(schoolBranches.status, "active"))).orderBy(asc(schoolBranches.name)),
     db.select({ id: classLevels.id, name: classLevels.name, branchId: classLevels.branchId }).from(classLevels)
       .where(eq(classLevels.schoolId, context.schoolId)).orderBy(asc(classLevels.name)),
-    db.select({ id: classSections.id, name: classSections.name, classLevelId: classSections.classLevelId, yearId: classSections.academicYearId })
+    db.select({
+      id: classSections.id,
+      name: classSections.name,
+      classLevelId: classSections.classLevelId,
+      branchId: classLevels.branchId,
+      yearId: classSections.academicYearId,
+    })
       .from(classSections).innerJoin(academicYears, and(eq(academicYears.id, classSections.academicYearId), eq(academicYears.schoolId, context.schoolId), eq(academicYears.status, "active")))
+      .innerJoin(classLevels, and(eq(classLevels.id, classSections.classLevelId), eq(classLevels.schoolId, context.schoolId)))
       .where(eq(classSections.schoolId, context.schoolId)).orderBy(asc(classSections.name)),
     db.select({ id: academicYears.id, name: academicYears.name }).from(academicYears)
       .where(and(eq(academicYears.schoolId, context.schoolId), eq(academicYears.status, "active"))).orderBy(desc(academicYears.startDate)),
@@ -49,9 +56,16 @@ export default async function StudentIdsPage({ searchParams }: { searchParams: S
 
   const rawSearch = first(query.search).trim().slice(0, 100);
   const branchId = validOption(first(query.branch), branches);
-  const classId = validOption(first(query.class), classes);
-  const sectionId = validOption(first(query.section), sections);
+  let classId = validOption(first(query.class), classes);
+  let sectionId = validOption(first(query.section), sections);
   const yearId = validOption(first(query.year), years);
+  if (classId && branchId && classes.find((item) => item.id === classId)?.branchId !== branchId) classId = undefined;
+  const visibleSections = sections.filter((item) =>
+    (!branchId || item.branchId === branchId) &&
+    (!classId || item.classLevelId === classId) &&
+    (!yearId || item.yearId === yearId),
+  );
+  if (sectionId && !visibleSections.some((item) => item.id === sectionId)) sectionId = undefined;
   const rawStatus = first(query.status);
   const status = ["active", "inactive", "disabled", "admitted"].includes(rawStatus) ? rawStatus : "active";
   const searchPattern = `%${rawSearch.replace(/[\\%_]/g, "\\$&")}%`;
@@ -121,7 +135,7 @@ export default async function StudentIdsPage({ searchParams }: { searchParams: S
         </label>
         <label>Branch<select name="branch" defaultValue={branchId ? String(branchId) : ""}><option value="">All branches</option>{branches.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
         <label>Class<select name="class" defaultValue={classId ? String(classId) : ""}><option value="">All classes</option>{classes.filter((item) => !branchId || item.branchId === branchId).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-        <label>Section<select name="section" defaultValue={sectionId ? String(sectionId) : ""}><option value="">All sections</option>{sections.filter((item) => (!classId || item.classLevelId === classId) && (!yearId || item.yearId === yearId)).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+        <label>Section<select name="section" defaultValue={sectionId ? String(sectionId) : ""}><option value="">All sections</option>{visibleSections.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
         <label>Academic year<select name="year" defaultValue={yearId ? String(yearId) : ""}><option value="">Current year</option>{years.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
         <label>Status<select name="status" defaultValue={status}><option value="active">Active</option><option value="admitted">Admitted</option><option value="inactive">Inactive</option><option value="disabled">Disabled</option></select></label>
       </SmartFilterForm>

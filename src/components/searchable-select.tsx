@@ -4,10 +4,13 @@ import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } f
 import { createPortal } from "react-dom";
 import { ChevronDown } from "lucide-react";
 import { RequiredMark } from "@/components/required-mark";
+import { useSmartFilterContext } from "@/components/smart-filter-form";
+import { filterDependentOptions } from "@/lib/filter-options";
 
 export type SearchableSelectOption = {
   value: string;
   label: string;
+  parentValues?: Record<string, string | string[]>;
 };
 
 function escapePattern(value: string): string {
@@ -27,6 +30,7 @@ export function SearchableSelect({
   onValueChange,
   hidden = false,
   inputClassName,
+  dependsOn = [],
 }: {
   label: string;
   name: string;
@@ -40,11 +44,17 @@ export function SearchableSelect({
   onValueChange?: (value: string) => void;
   hidden?: boolean;
   inputClassName?: string;
+  dependsOn?: string[];
 }) {
+  const filterContext = useSmartFilterContext();
+  const registerDependent = filterContext?.registerDependent;
+  const availableOptions = filterDependentOptions(options, dependsOn, filterContext?.values ?? {});
   const listId = useId();
-  const initialValue = options.some((option) => option.value === defaultValue) ? defaultValue : "";
-  const [selectedValue, setSelectedValue] = useState(initialValue);
-  const selectedOption = options.find((option) => option.value === selectedValue);
+  const initialValue = availableOptions.some((option) => option.value === defaultValue) ? defaultValue : "";
+  const [localSelectedValue, setLocalSelectedValue] = useState(initialValue);
+  const hasContextValue = Boolean(filterContext && Object.prototype.hasOwnProperty.call(filterContext.values, name));
+  const selectedValue = hasContextValue ? filterContext?.values[name] ?? "" : localSelectedValue;
+  const selectedOption = availableOptions.find((option) => option.value === selectedValue);
   const [query, setQuery] = useState(selectedValue ? selectedOption?.label ?? "" : "");
   const [open, setOpen] = useState(false);
   const [showAllOptions, setShowAllOptions] = useState(false);
@@ -55,9 +65,16 @@ export function SearchableSelect({
   const [dialogPortal, setDialogPortal] = useState<HTMLDialogElement | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const filterQuery = showAllOptions || (open && selectedValue && query === selectedOption?.label) ? "" : query;
-  const filteredOptions = options
+  const filteredOptions = availableOptions
     .filter((option) => option.label.toLocaleLowerCase().includes(filterQuery.trim().toLocaleLowerCase()))
     .slice(0, 40);
+  const effectiveSelectedValue = selectedOption ? selectedValue : "";
+  const selectionInvalidated = hasContextValue && !selectedValue && Boolean(localSelectedValue);
+
+  useEffect(() => {
+    if (!registerDependent || !dependsOn.length) return;
+    return registerDependent(name, dependsOn, options);
+  }, [dependsOn, name, options, registerDependent]);
 
   const updateMenuPlacement = useCallback(() => {
     const input = inputRef.current;
@@ -119,12 +136,13 @@ export function SearchableSelect({
   }, [dialogPortal]);
 
   function choose(option: SearchableSelectOption) {
-    setSelectedValue(option.value);
+    setLocalSelectedValue(option.value);
     setQuery("");
     setOpen(false);
     setShowAllOptions(false);
     setActiveIndex(-1);
     onValueChange?.(option.value);
+    filterContext?.setValue(name, option.value);
     const form = inputRef.current?.form;
     if (autoSubmit || form?.hasAttribute("data-smart-filter")) {
       window.setTimeout(() => {
@@ -202,7 +220,7 @@ export function SearchableSelect({
       <label htmlFor={`${listId}-input`}>
         {label} {required && <RequiredMark />}
       </label>
-      <input type="hidden" name={name} value={selectedValue} disabled={disabled} />
+      <input type="hidden" name={name} value={effectiveSelectedValue} disabled={disabled} />
       <input
         ref={inputRef}
         id={`${listId}-input`}
@@ -210,10 +228,10 @@ export function SearchableSelect({
         type="text"
         role="combobox"
         autoComplete="off"
-        value={!open && selectedOption ? selectedOption.label : query}
+        value={!open && selectionInvalidated ? "" : !open && selectedOption ? selectedOption.label : query}
         required={required}
         disabled={disabled}
-        pattern={required ? (selectedValue ? escapePattern(options.find((option) => option.value === selectedValue)?.label ?? "") : "(?!)") : undefined}
+        pattern={required ? (effectiveSelectedValue ? escapePattern(selectedOption?.label ?? "") : "(?!)") : undefined}
         aria-autocomplete="list"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
@@ -223,18 +241,19 @@ export function SearchableSelect({
           if (disabled) return;
           setOpen(true);
           updateMenuPlacement();
-          setShowAllOptions(!query);
-          if (selectedValue) setQuery("");
+          setShowAllOptions(selectionInvalidated || !query);
+          if (selectedValue || selectionInvalidated) setQuery("");
         }}
         onBlur={() => setOpen(false)}
         onKeyDown={handleKeyDown}
         onChange={(event) => {
           setQuery(event.target.value);
-          setSelectedValue("");
+          setLocalSelectedValue("");
           setShowAllOptions(false);
           setActiveIndex(-1);
           setOpen(true);
           onValueChange?.("");
+          filterContext?.setValue(name, "");
         }}
         className={inputClassName ?? "cloudflare-search-input w-full min-w-0 rounded-md border border-[#d9d9d9] bg-white px-3 py-2 pr-10 text-[13px] text-[#202124] outline-none placeholder:text-[#777] focus:border-[#a6a6a6] focus:ring-2 focus:ring-[#f3f3f3] disabled:cursor-not-allowed disabled:opacity-60"}
       />

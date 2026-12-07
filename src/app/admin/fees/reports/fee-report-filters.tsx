@@ -56,6 +56,7 @@ export function FeeReportFilters({
         options={classes}
         defaultValue={selectedClass}
         placeholder="Search classes..."
+        dependsOn={["branchId"]}
       />
       <SearchableSelect
         label="Section"
@@ -63,6 +64,7 @@ export function FeeReportFilters({
         options={sections}
         defaultValue={selectedSection}
         placeholder="Search sections..."
+        dependsOn={["branchId", "classLevelId"]}
       />
       <SearchableSelect
         label="Fee type"

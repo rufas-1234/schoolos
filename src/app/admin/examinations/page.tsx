@@ -642,6 +642,10 @@ export default async function ExaminationsPage({
       branchId: assessment.classBranchId,
       branchName: assessment.branchName,
     }])).values()];
+  const classBranchById = new Map(classOptions.map((classLevel) => [
+    classLevel.id,
+    String(classLevel.branchId),
+  ]));
   const subjectOptions = [...new Map(authorizedAssessments.map((assessment) => [assessment.subjectId, {
     id: assessment.subjectId,
     name: assessment.subjectName,
@@ -663,10 +667,23 @@ export default async function ExaminationsPage({
         options={[{ value: "", label: "All exams" }, ...exams.map((exam) => ({ value: String(exam.id), label: exam.name }))]}
         placeholder="Search exams..." inputClassName="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 pr-10 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:ring-2 focus:ring-violet-100" />
       <SearchableSelect label="Class" name="classLevelId" defaultValue={classFilter?.toString() ?? ""}
-        options={[{ value: "", label: "All classes" }, ...classOptions.map((classLevel) => ({ value: String(classLevel.id), label: classLevel.name }))]}
+        options={[{ value: "", label: "All classes" }, ...classOptions.map((classLevel) => ({
+          value: String(classLevel.id),
+          label: classLevel.name,
+          parentValues: { branchId: String(classLevel.branchId) },
+        }))]}
+        dependsOn={["branchId"]}
         placeholder="Search classes..." inputClassName="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 pr-10 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:ring-2 focus:ring-violet-100" />
       <SearchableSelect label="Section" name="sectionId" defaultValue={sectionFilter?.toString() ?? ""}
-        options={[{ value: "", label: "All sections" }, ...sectionOptions.filter((classSection) => !classFilter || classSection.classLevelId === classFilter).map((classSection) => ({ value: String(classSection.id), label: classSection.name }))]}
+        options={[{ value: "", label: "All sections" }, ...sectionOptions.map((classSection) => ({
+          value: String(classSection.id),
+          label: classSection.name,
+          parentValues: {
+            branchId: classBranchById.get(classSection.classLevelId) ?? "",
+            classLevelId: String(classSection.classLevelId),
+          },
+        }))]}
+        dependsOn={["branchId", "classLevelId"]}
         placeholder="Search sections..." inputClassName="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 pr-10 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:ring-2 focus:ring-violet-100" />
       <SearchableSelect label="Subject" name="subjectId" defaultValue={subjectFilter?.toString() ?? ""}
         options={[{ value: "", label: "All subjects" }, ...subjectOptions.map((subject) => ({ value: String(subject.id), label: subject.name }))]}

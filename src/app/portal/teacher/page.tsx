@@ -34,6 +34,7 @@ import { getExamSubjectTeacherSectionScope } from "@/lib/exam-subject-teacher-sc
 import { getTeacherMarkAttendanceState, matchesTeacherExamAssessment } from "@/lib/teacher-portal-policy";
 import { AttendanceTrendChart, type AttendanceTrendPoint } from "@/app/admin/dashboard/attendance-trend-chart";
 import { PrintButton } from "@/components/print-button";
+import { SearchableSelect } from "@/components/searchable-select";
 import { SmartFilterForm } from "@/components/smart-filter-form";
 import { WorkspaceQuickSearch } from "@/components/workspace-quick-search";
 import { TeacherPortalShell } from "./teacher-portal-shell";
@@ -510,6 +511,7 @@ export default async function TeacherPortalPage({
     ? await db.select({
       examClassId: examClasses.id,
       sectionId: classSections.id,
+      classLevelId: classLevels.id,
       sectionName: classSections.name,
       className: classLevels.name,
     }).from(examClasses)
@@ -538,10 +540,27 @@ export default async function TeacherPortalPage({
     options.push({ id: section.sectionId, name: section.sectionName });
     sectionsByExamClass.set(section.examClassId, options);
   }
-  const assessmentSections = [...new Map(assessmentSectionRows.map((section) => [
-    section.sectionId,
-    { id: section.sectionId, label: `${section.className} · ${section.sectionName}` },
-  ])).values()].sort((a, b) => a.label.localeCompare(b.label));
+  const assessmentSectionsById = new Map<number, {
+    id: number;
+    label: string;
+    classLevelId: number;
+    examIds: Set<string>;
+  }>();
+  for (const section of assessmentSectionRows) {
+    const option = assessmentSectionsById.get(section.sectionId) ?? {
+      id: section.sectionId,
+      label: `${section.className} · ${section.sectionName}`,
+      classLevelId: section.classLevelId,
+      examIds: new Set<string>(),
+    };
+    for (const assessment of assessmentRows) {
+      if (assessment.examClassId === section.examClassId) option.examIds.add(String(assessment.examId));
+    }
+    assessmentSectionsById.set(section.sectionId, option);
+  }
+  const assessmentSections = [...assessmentSectionsById.values()]
+    .map((section) => ({ ...section, examIds: [...section.examIds] }))
+    .sort((a, b) => a.label.localeCompare(b.label));
   const assessments = assessmentRows.map((assessment) => {
     const sections = sectionsByExamClass.get(assessment.examClassId) ?? [];
     return {
@@ -920,10 +939,18 @@ export default async function TeacherPortalPage({
     `${assignment.branchName} ${assignment.yearName} ${assignment.className} ${assignment.sectionName} ${assignment.subjectName} ${assignment.subjectCode}`
       .toLocaleLowerCase().includes(normalizedSearch),
   );
-  const assessmentClasses = [...new Map(assessments.map((assessment) => [
-    assessment.classLevelId,
-    { id: assessment.classLevelId, label: assessment.className },
-  ])).values()].sort((a, b) => a.label.localeCompare(b.label));
+  const assessmentClassesById = new Map<number, { id: number; label: string; examIds: string[] }>();
+  for (const assessment of assessments) {
+    const option = assessmentClassesById.get(assessment.classLevelId) ?? {
+      id: assessment.classLevelId,
+      label: assessment.className,
+      examIds: [],
+    };
+    if (!option.examIds.includes(String(assessment.examId))) option.examIds.push(String(assessment.examId));
+    assessmentClassesById.set(assessment.classLevelId, option);
+  }
+  const assessmentClasses = [...assessmentClassesById.values()]
+    .sort((a, b) => a.label.localeCompare(b.label));
   const filteredAssessments = assessments.filter((assessment) =>
     matchesTeacherExamAssessment(assessment, {
       status: assessmentStatusFilter,
@@ -1615,9 +1642,9 @@ function SectionFilter({
   examTitle?: string;
   examTitles?: [number, string][];
   sectionId?: string;
-  sections?: { id: number; label: string }[];
+  sections?: { id: number; label: string; classLevelId?: number; examIds?: string[] }[];
   classLevelId?: string;
-  classes?: { id: number; label: string }[];
+  classes?: { id: number; label: string; examIds?: string[] }[];
 }) {
   const showAssessmentFilters = showStatus && examTitles.length > 0;
   return (
@@ -1662,28 +1689,41 @@ function SectionFilter({
       )}
       {showAssessmentFilters && (
         <>
-          <label className="block space-y-1.5 text-sm font-medium text-slate-700">
-            Section
-            <select
-              name="sectionId"
-              defaultValue={sectionId}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-900"
-            >
-              <option value="">All sections</option>
-              {sections.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-            </select>
-          </label>
-          <label className="block space-y-1.5 text-sm font-medium text-slate-700">
-            Class
-            <select
-              name="classLevelId"
-              defaultValue={classLevelId}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-900"
-            >
-              <option value="">All classes</option>
-              {classes.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-            </select>
-          </label>
+          <SearchableSelect
+            label="Section"
+            name="sectionId"
+            defaultValue={sectionId}
+            options={[
+              { value: "", label: "All sections" },
+              ...sections.map((item) => ({
+                value: String(item.id),
+                label: item.label,
+                parentValues: {
+                  ...(item.classLevelId === undefined ? {} : { classLevelId: String(item.classLevelId) }),
+                  ...(item.examIds === undefined ? {} : { examTitle: item.examIds }),
+                },
+              })),
+            ]}
+            dependsOn={["examTitle", "classLevelId"]}
+            placeholder="Search sections..."
+            inputClassName="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-900"
+          />
+          <SearchableSelect
+            label="Class"
+            name="classLevelId"
+            defaultValue={classLevelId}
+            options={[
+              { value: "", label: "All classes" },
+              ...classes.map((item) => ({
+                value: String(item.id),
+                label: item.label,
+                parentValues: item.examIds ? { examTitle: item.examIds } : undefined,
+              })),
+            ]}
+            dependsOn={["examTitle"]}
+            placeholder="Search classes..."
+            inputClassName="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-900"
+          />
         </>
       )}
       <div className="flex gap-2">

@@ -207,9 +207,14 @@ export default async function StudentAttendanceReportsPage({
           options={[{ value: "", label: "All class sections" }, ...branchSections.map((section) => ({
             value: String(section.id),
             label: `${section.label} ${section.sectionName} · ${section.yearName}`,
+            parentValues: {
+              branchId: String(section.branchId),
+              yearId: String(section.academicYearId),
+            },
           }))]}
           defaultValue={selectedSection ? String(selectedSection.id) : ""}
-          placeholder="Search class sections..." disabled={!branchSections.length} />
+          placeholder="Search class sections..." disabled={!branchSections.length}
+          dependsOn={["branchId", "yearId"]} />
         <label className="block space-y-1.5 text-sm font-medium text-slate-700">
           From <DateInput name="start" defaultValue={startDate} required
             className="block rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5" />

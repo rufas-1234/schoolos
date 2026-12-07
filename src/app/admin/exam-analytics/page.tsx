@@ -767,16 +767,46 @@ export default async function ExamAnalyticsPage({
           options={reportOptions.map((option) => ({ value: option.value, label: option.label }))}
           placeholder="Choose a report..." />
         <SearchableSelect label="Class" name="classId" defaultValue={String(selectedClass?.id ?? "")}
-          options={[{ value: "", label: "All classes" }, ...classRows.map((item) => ({ value: String(item.id), label: `${item.branchName} · ${item.className}` }))]}
+          options={[{ value: "", label: "All classes" }, ...classRows.map((item) => ({
+            value: String(item.id),
+            label: `${item.branchName} · ${item.className}`,
+            parentValues: { examId: String(selectedExam?.id ?? "") },
+          }))]}
+          dependsOn={["examId"]}
           placeholder="Search classes..." />
         <SearchableSelect label="Section / stream" name="sectionId" defaultValue={String(selectedSection?.id ?? "")}
-          options={[{ value: "", label: "All sections" }, ...sectionRows.map((item) => ({ value: String(item.id), label: `${item.className} · ${item.name}` }))]}
+          options={[{ value: "", label: "All sections" }, ...sectionRows.map((item) => ({
+            value: String(item.id),
+            label: `${item.className} · ${item.name}`,
+            parentValues: {
+              examId: String(selectedExam?.id ?? ""),
+              classId: String(classRows.find((classRow) => classRow.classLevelId === item.classLevelId)?.id ?? ""),
+            },
+          }))]}
+          dependsOn={["examId", "classId"]}
           placeholder="Search sections..." />
         <SearchableSelect label="Subject" name="subjectId" defaultValue={String(assessmentRows.find((item) => item.id === requestedSubjectId)?.id ?? "")}
-          options={[{ value: "", label: "All subjects" }, ...assessmentRows.map((item) => ({ value: String(item.id), label: `${item.className} · ${item.subjectName}` }))]}
+          options={[{ value: "", label: "All subjects" }, ...assessmentRows.map((item) => ({
+            value: String(item.id),
+            label: `${item.className} · ${item.subjectName}`,
+            parentValues: {
+              examId: String(selectedExam?.id ?? ""),
+              classId: String(classRows.find((classRow) => classRow.classLevelId === item.classLevelId)?.id ?? ""),
+            },
+          }))]}
+          dependsOn={["examId", "classId"]}
           placeholder="Search subjects..." />
         <SearchableSelect label="Student" name="studentId" defaultValue={String(results.find((row) => row.enrollmentId === requestedStudentId)?.enrollmentId ?? "")}
-          options={[{ value: "", label: "All students" }, ...roster.map((row) => ({ value: String(row.enrollmentId), label: `${row.firstName} ${row.lastName} · ${row.className} ${row.sectionName}` }))]}
+          options={[{ value: "", label: "All students" }, ...roster.map((row) => ({
+            value: String(row.enrollmentId),
+            label: `${row.firstName} ${row.lastName} · ${row.className} ${row.sectionName}`,
+            parentValues: {
+              examId: String(selectedExam?.id ?? ""),
+              classId: String(classRows.find((classRow) => classRow.classLevelId === row.classLevelId)?.id ?? ""),
+              sectionId: String(row.sectionId),
+            },
+          }))]}
+          dependsOn={["examId", "classId", "sectionId"]}
           placeholder="Search students..." />
         <div className="flex items-end gap-2 xl:col-span-6">
           <button type="submit" className="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-violet-800">Apply filters</button>
