@@ -1,7 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { saveStudentSettings, generateMissingStudentIdentifiers, type StudentSettingsActionState } from "./actions";
+import { saveStudentSettings, type StudentSettingsActionState } from "./actions";
 import { useActionState } from "react";
 import type { StudentFieldSettings } from "@/db/schema";
 import { studentSettingFields } from "@/lib/student-settings";
@@ -21,30 +20,23 @@ export function StudentSettingsForm({
     saveStudentSettings,
     {},
   );
-  const [generation, setGeneration] = useState<StudentSettingsActionState>({});
-  const [isGenerating, startGeneration] = useTransition();
   const groups = new Map<string, (typeof studentSettingFields)[number][]>();
   for (const field of studentSettingFields) {
     groups.set(field.group, [...(groups.get(field.group) ?? []), field]);
-  }
-
-  function generate() {
-    setGeneration({});
-    startGeneration(async () => setGeneration(await generateMissingStudentIdentifiers()));
   }
 
   return (
     <div className="space-y-6">
       <header>
         <h1 className="text-2xl font-bold text-slate-900">Student Settings</h1>
-        <p className="mt-1 text-sm text-slate-600">Choose which fields appear in staff forms and public registration. Admission and roll numbers are generated automatically.</p>
+        <p className="mt-1 text-sm text-slate-600">Choose which fields appear in staff forms and public registration, and configure admission and roll number formats. Generate identifiers for selected students from the Student ID cards register.</p>
       </header>
 
       <form action={formAction} className="space-y-6">
         <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
           <div>
-            <h2 className="font-semibold text-slate-900">Automatic identifiers</h2>
-            <p className="mt-1 text-sm text-slate-600">Use a sequence token in each format. Examples: <code>STU-{"{YY}"}-{"{SEQ:4}"}</code> and <code>{"{SEQ:3}"}</code>. Supported tokens: {"{SEQ}"}, {"{SEQ:n}"}, {"{YYYY}"}, {"{YY}"}, {"{MM}"}, {"{DD}"}.</p>
+            <h2 className="font-semibold text-slate-900">Identifier formats</h2>
+            <p className="mt-1 text-sm text-slate-600">Identifiers are generated only when requested from the Student ID cards register. Use a sequence token in each format. Examples: <code>STU-{"{YY}"}-{"{SEQ:4}"}</code> and <code>{"{SEQ:3}"}</code>. Supported tokens: {"{SEQ}"}, {"{SEQ:n}"}, {"{YYYY}"}, {"{YY}"}, {"{MM}"}, {"{DD}"}.</p>
           </div>
           <div className="grid gap-4 md:grid-cols-2">
             <label className="space-y-1.5 text-sm font-medium text-slate-700">
@@ -117,17 +109,6 @@ export function StudentSettingsForm({
         </button>
       </form>
 
-      <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
-        <div>
-          <h2 className="font-semibold text-slate-900">Generate identifiers for current students</h2>
-          <p className="mt-1 text-sm text-slate-600">Fill missing admission numbers and roll numbers for currently enrolled students. Existing numbers are kept unchanged.</p>
-        </div>
-        {generation.error && <p role="alert" className="text-sm text-rose-700">{generation.error}</p>}
-        {generation.success && <p role="status" className="text-sm text-emerald-700">{generation.success}</p>}
-        <button type="button" onClick={generate} disabled={isGenerating} className="rounded-lg border border-violet-200 bg-violet-50 px-4 py-2 text-sm font-semibold text-violet-800 hover:bg-violet-100 disabled:opacity-60">
-          {isGenerating ? "Generating..." : "Generate missing identifiers"}
-        </button>
-      </section>
     </div>
   );
 }

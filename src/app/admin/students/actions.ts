@@ -2,7 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
-import { and, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm";
 import { revalidatePath, updateTag } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
@@ -277,6 +277,168 @@ async function generateIdentifier(
   throw new Error(`Unable to generate an unused ${kind} number.`);
 }
 
+const studentIdentifierGenerationSchema = z.object({
+  sectionId: idField,
+  studentPublicIds: z.array(z.string().uuid()).min(1).max(1000),
+});
+
+export async function generateStudentIdentifiersForSection(
+  _previousState: StudentActionState,
+  formData: FormData,
+): Promise<StudentActionState> {
+  const context = await requireSchoolPermission("students.update");
+  const result = studentIdentifierGenerationSchema.safeParse({
+    sectionId: readFormValue(formData, "sectionId"),
+    studentPublicIds: formData.getAll("studentPublicId").filter(
+      (value): value is string => typeof value === "string",
+    ),
+  });
+  if (!result.success) {
+    return { error: "Select a section and one or more students before generating identifiers." };
+  }
+  const studentPublicIds = [...new Set(result.data.studentPublicIds)];
+
+  const outcome = await db.transaction(async (tx) => {
+    const [section] = await tx
+      .select({
+        id: classSections.id,
+        academicYearId: classSections.academicYearId,
+      })
+      .from(classSections)
+      .innerJoin(academicYears, and(
+        eq(academicYears.id, classSections.academicYearId),
+        eq(academicYears.schoolId, context.schoolId),
+        eq(academicYears.status, "active"),
+      ))
+      .where(and(
+        eq(classSections.id, result.data.sectionId),
+        eq(classSections.schoolId, context.schoolId),
+      ))
+      .for("update")
+      .limit(1);
+    if (!section) return "section-not-found";
+
+    await tx.insert(studentSettings).values({
+      schoolId: context.schoolId,
+      fields: defaultStudentFieldSettings,
+    }).onDuplicateKeyUpdate({ set: { schoolId: context.schoolId } });
+    const [settings] = await tx.select().from(studentSettings)
+      .where(eq(studentSettings.schoolId, context.schoolId)).for("update").limit(1);
+    if (!settings) throw new Error("Student identifier settings could not be initialized.");
+
+    const selectedStudents = await tx
+      .select({
+        studentId: students.id,
+        publicId: students.publicId,
+        admissionNumber: students.admissionNumber,
+        admissionDate: students.admissionDate,
+        enrollmentId: studentEnrollments.id,
+        rollNumber: studentEnrollments.rollNumber,
+      })
+      .from(studentEnrollments)
+      .innerJoin(students, and(
+        eq(students.id, studentEnrollments.studentId),
+        eq(students.schoolId, context.schoolId),
+      ))
+      .where(and(
+        eq(studentEnrollments.schoolId, context.schoolId),
+        eq(studentEnrollments.academicYearId, section.academicYearId),
+        eq(studentEnrollments.classSectionId, section.id),
+        inArray(studentEnrollments.status, ["pending", "enrolled"]),
+        inArray(students.publicId, studentPublicIds),
+      ))
+      .orderBy(asc(students.id));
+    if (selectedStudents.length !== studentPublicIds.length) return "roster-changed";
+
+    const today = new Date().toISOString().slice(0, 10);
+    let admissionSequence = settings.nextAdmissionSequence;
+    let rollSequence = settings.nextRollSequence;
+    let admissionCount = 0;
+    let rollCount = 0;
+
+    for (const student of selectedStudents) {
+      const identifierDate = student.admissionDate ?? today;
+      if (student.admissionNumber === null) {
+        const generated = await generateIdentifier(
+          tx,
+          context.schoolId,
+          settings.admissionFormat,
+          admissionSequence,
+          "admission",
+          identifierDate,
+        );
+        await tx.update(students)
+          .set({ admissionNumber: generated.value })
+          .where(and(
+            eq(students.id, student.studentId),
+            eq(students.schoolId, context.schoolId),
+            isNull(students.admissionNumber),
+          ));
+        admissionSequence = generated.nextSequence;
+        admissionCount++;
+      }
+      if (student.rollNumber === null) {
+        const generated = await generateIdentifier(
+          tx,
+          context.schoolId,
+          settings.rollFormat,
+          rollSequence,
+          "roll",
+          identifierDate,
+        );
+        await tx.update(studentEnrollments)
+          .set({ rollNumber: generated.value })
+          .where(and(
+            eq(studentEnrollments.id, student.enrollmentId),
+            eq(studentEnrollments.schoolId, context.schoolId),
+            isNull(studentEnrollments.rollNumber),
+          ));
+        rollSequence = generated.nextSequence;
+        rollCount++;
+      }
+    }
+
+    if (admissionCount || rollCount) {
+      await tx.update(studentSettings).set({
+        nextAdmissionSequence: admissionSequence,
+        nextRollSequence: rollSequence,
+      }).where(eq(studentSettings.id, settings.id));
+      await tx.insert(auditLogs).values({
+        schoolId: context.schoolId,
+        actorUserId: context.user.id,
+        action: "student.identifiers.generated",
+        resourceType: "student_section",
+        resourcePublicId: context.schoolPublicId,
+        changedFields: [
+          `sectionId:${section.id}`,
+          `admissionNumbers:${admissionCount}`,
+          `rollNumbers:${rollCount}`,
+        ],
+      });
+    }
+
+    return { admissionCount, rollCount };
+  });
+
+  if (outcome === "section-not-found") {
+    return { error: "Choose a section in the active academic year." };
+  }
+  if (outcome === "roster-changed") {
+    return { error: "The selected students no longer match this section. Refresh the list and try again." };
+  }
+
+  revalidateStudentPages();
+  revalidatePath("/admin/admissions");
+  revalidatePath("/admin/students/ids");
+  revalidatePath("/portal/student/cards");
+  return {
+    success: true,
+    message: outcome.admissionCount || outcome.rollCount
+      ? `Generated ${outcome.admissionCount} admission number(s) and ${outcome.rollCount} roll number(s).`
+      : "The selected students already have admission and roll numbers.",
+  };
+}
+
 function studentInsertValues(
   schoolId: number,
   branchId: number,
@@ -366,9 +528,6 @@ export async function createStudent(
         schoolId: context.schoolId,
         fields: defaultStudentFieldSettings,
       }).onDuplicateKeyUpdate({ set: { schoolId: context.schoolId } });
-      const [identifierSettings] = await tx.select().from(studentSettings)
-        .where(eq(studentSettings.schoolId, context.schoolId)).for("update").limit(1);
-      if (!identifierSettings) throw new Error("Student identifier settings could not be initialized.");
 
       const [branch] = await tx
         .select({ id: schoolBranches.id })
@@ -438,23 +597,6 @@ export async function createStudent(
         if (!category) return "category-not-found";
       }
 
-      const generatedAdmission = await generateIdentifier(
-        tx,
-        context.schoolId,
-        identifierSettings.admissionFormat,
-        identifierSettings.nextAdmissionSequence,
-        "admission",
-        admissionDate,
-      );
-      const generatedRoll = await generateIdentifier(
-        tx,
-        context.schoolId,
-        identifierSettings.rollFormat,
-        identifierSettings.nextRollSequence,
-        "roll",
-        admissionDate,
-      );
-
       const [createdStudent] = await tx
         .insert(students)
         .values({
@@ -462,7 +604,7 @@ export async function createStudent(
           ...studentInsertValues(
             context.schoolId,
             admission.branchId,
-            generatedAdmission.value,
+            null,
             admissionDate,
             admission,
           ),
@@ -475,14 +617,10 @@ export async function createStudent(
         studentId: createdStudent.id,
         academicYearId: admission.academicYearId,
         classSectionId: admission.classSectionId,
-        rollNumber: generatedRoll.value,
+        rollNumber: null,
         status: "pending",
         enrolledAt: admissionDate,
       });
-      await tx.update(studentSettings).set({
-        nextAdmissionSequence: generatedAdmission.nextSequence,
-        nextRollSequence: generatedRoll.nextSequence,
-      }).where(eq(studentSettings.id, identifierSettings.id));
       await tx.insert(auditLogs).values({
         schoolId: context.schoolId,
         actorUserId: context.user.id,
@@ -492,8 +630,6 @@ export async function createStudent(
         changedFields: [
           "branchId",
           "categoryId",
-          "admissionNumber",
-          "rollNumber",
           "academicYearId",
           "classSectionId",
           "dateOfBirth",
@@ -642,9 +778,6 @@ export async function createPublicStudentAdmissionApplication(
         schoolId: school.id,
         fields: defaultStudentFieldSettings,
       }).onDuplicateKeyUpdate({ set: { schoolId: school.id } });
-      const [identifierSettings] = await tx.select().from(studentSettings)
-        .where(eq(studentSettings.schoolId, school.id)).for("update").limit(1);
-      if (!identifierSettings) throw new Error("Student identifier settings could not be initialized.");
 
       const [branch] = await tx.select({ id: schoolBranches.id }).from(schoolBranches).where(and(
         eq(schoolBranches.id, admission.branchId),
@@ -684,28 +817,12 @@ export async function createPublicStudentAdmissionApplication(
         if (!category) return "category-not-found";
       }
 
-      const generatedAdmission = await generateIdentifier(
-        tx,
-        school.id,
-        identifierSettings.admissionFormat,
-        identifierSettings.nextAdmissionSequence,
-        "admission",
-        admissionDate,
-      );
-      const generatedRoll = await generateIdentifier(
-        tx,
-        school.id,
-        identifierSettings.rollFormat,
-        identifierSettings.nextRollSequence,
-        "roll",
-        admissionDate,
-      );
       const [createdStudent] = await tx.insert(students).values({
         publicId,
         ...studentInsertValues(
           school.id,
           admission.branchId,
-          generatedAdmission.value,
+          null,
           admissionDate,
           admission,
         ),
@@ -717,14 +834,10 @@ export async function createPublicStudentAdmissionApplication(
         studentId: createdStudent.id,
         academicYearId: admission.academicYearId,
         classSectionId: admission.classSectionId,
-        rollNumber: generatedRoll.value,
+        rollNumber: null,
         status: "pending",
         enrolledAt: admissionDate,
       });
-      await tx.update(studentSettings).set({
-        nextAdmissionSequence: generatedAdmission.nextSequence,
-        nextRollSequence: generatedRoll.nextSequence,
-      }).where(eq(studentSettings.id, identifierSettings.id));
       return "created";
     });
 
@@ -735,7 +848,7 @@ export async function createPublicStudentAdmissionApplication(
     if (outcome === "category-not-found") return { error: "Choose a category belonging to the selected branch." };
   } catch (error) {
     if (isDuplicateEntryError(error)) {
-      return { error: "We could not assign a unique admission number. Please submit again." };
+      return { error: "A duplicate student record was detected. Review the details and submit again." };
     }
     console.error("Public student admission application could not be saved.", error);
     return { error: "Your registration could not be saved. Please try again later." };

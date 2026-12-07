@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, like, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { Printer, CreditCard } from "lucide-react";
 import { db } from "@/db";
 import {
@@ -67,7 +67,7 @@ export default async function StudentIdsPage({ searchParams }: { searchParams: S
   );
   if (sectionId && !visibleSections.some((item) => item.id === sectionId)) sectionId = undefined;
   const rawStatus = first(query.status);
-  const status = ["active", "inactive", "disabled", "admitted"].includes(rawStatus) ? rawStatus : "active";
+  const status = ["active", "admitted", "pending", "inactive", "disabled"].includes(rawStatus) ? rawStatus : "active";
   const searchPattern = `%${rawSearch.replace(/[\\%_]/g, "\\$&")}%`;
   const conditions = [eq(students.schoolId, context.schoolId), eq(students.status, status)];
   if (rawSearch) conditions.push(or(
@@ -86,11 +86,17 @@ export default async function StudentIdsPage({ searchParams }: { searchParams: S
     firstName: students.firstName,
     lastName: students.lastName,
     admissionNumber: students.admissionNumber,
+    rollNumber: studentEnrollments.rollNumber,
     photoObjectKey: sql<string | null>`JSON_UNQUOTE(JSON_EXTRACT(${students.additionalDetails}, '$.profilePhoto.objectKey'))`,
+    sectionId: classSections.id,
     className: classLevels.name,
     yearName: academicYears.name,
   }).from(students)
-    .leftJoin(studentEnrollments, and(eq(studentEnrollments.studentId, students.id), eq(studentEnrollments.schoolId, context.schoolId), eq(studentEnrollments.status, "enrolled")))
+    .leftJoin(studentEnrollments, and(
+      eq(studentEnrollments.studentId, students.id),
+      eq(studentEnrollments.schoolId, context.schoolId),
+      inArray(studentEnrollments.status, ["enrolled", "pending"]),
+    ))
     .leftJoin(academicYears, and(eq(academicYears.id, studentEnrollments.academicYearId), eq(academicYears.schoolId, context.schoolId), eq(academicYears.status, "active")))
     .leftJoin(classSections, and(eq(classSections.id, studentEnrollments.classSectionId), eq(classSections.schoolId, context.schoolId)))
     .leftJoin(classLevels, and(eq(classLevels.id, classSections.classLevelId), eq(classLevels.schoolId, context.schoolId)))
@@ -108,6 +114,7 @@ export default async function StudentIdsPage({ searchParams }: { searchParams: S
       publicId: row.publicId,
       name: `${row.firstName} ${row.lastName}`.trim(),
       admissionNumber: row.admissionNumber,
+      rollNumber: row.rollNumber,
       className: row.className,
       yearName: row.yearName,
       photoUrl: row.photoObjectKey ? studentPhotoSource(row.publicId, row.photoObjectKey) : null,
@@ -126,7 +133,7 @@ export default async function StudentIdsPage({ searchParams }: { searchParams: S
     <main className={styles.page}>
       <header className={styles.heading}>
         <div className={styles.headingIcon}><CreditCard size={21} /></div>
-        <div><p className={styles.eyebrow}>STUDENT SERVICES</p><h1>Student ID cards</h1><p>Find students, select a class list, and print school ID cards in one batch.</p></div>
+        <div><p className={styles.eyebrow}>STUDENT SERVICES</p><h1>Student ID cards</h1><p>Filter and search a section list, generate missing identifiers only when needed, then print selected ID cards.</p></div>
       </header>
 
       <SmartFilterForm method="get" action="/admin/students/ids" className={styles.filters}>
@@ -137,12 +144,14 @@ export default async function StudentIdsPage({ searchParams }: { searchParams: S
         <label>Class<select name="class" defaultValue={classId ? String(classId) : ""}><option value="">All classes</option>{classes.filter((item) => !branchId || item.branchId === branchId).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
         <label>Section<select name="section" defaultValue={sectionId ? String(sectionId) : ""}><option value="">All sections</option>{visibleSections.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
         <label>Academic year<select name="year" defaultValue={yearId ? String(yearId) : ""}><option value="">Current year</option>{years.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-        <label>Status<select name="status" defaultValue={status}><option value="active">Active</option><option value="admitted">Admitted</option><option value="inactive">Inactive</option><option value="disabled">Disabled</option></select></label>
+        <label>Status<select name="status" defaultValue={status}><option value="active">Active</option><option value="admitted">Admitted</option><option value="pending">Pending</option><option value="inactive">Inactive</option><option value="disabled">Disabled</option></select></label>
       </SmartFilterForm>
 
       <StudentIdPrintRegister
         key={selectionKey}
         records={records}
+        sectionId={sectionId ?? null}
+        canGenerate={context.grantedPermissions.includes("students.update")}
         schoolName={school?.name ?? context.schoolName}
         schoolLogo={schoolLogoSource(school?.logoUrl ?? null)}
         schoolPhone={school?.phone ?? null}

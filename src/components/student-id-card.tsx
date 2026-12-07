@@ -7,6 +7,7 @@ export type StudentIdCardRecord = {
   publicId: string;
   name: string;
   admissionNumber: string | null;
+  rollNumber?: string | null;
   className: string | null;
   yearName: string | null;
   photoUrl: string | null;

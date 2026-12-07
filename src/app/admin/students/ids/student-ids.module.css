@@ -126,6 +126,7 @@
 }
 
 .selectButton,
+.generateButton,
 .printButton {
   display: inline-flex;
   height: 38px;
@@ -152,10 +153,44 @@
   box-shadow: 0 3px 8px #1e1b4b2b;
 }
 
+.generateForm {
+  display: flex;
+}
+
+.generateButton {
+  border: 1px solid #047857;
+  background: #ecfdf5;
+  color: #065f46;
+}
+
+.generateButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
 .selectButton:disabled,
 .printButton:disabled {
   cursor: not-allowed;
   opacity: 0.48;
+}
+
+.generationHint,
+.generationError,
+.generationSuccess {
+  margin: 0;
+  font-size: 12px;
+}
+
+.generationHint {
+  color: #64748b;
+}
+
+.generationError {
+  color: #be123c;
+}
+
+.generationSuccess {
+  color: #047857;
 }
 
 .cardGrid {
@@ -666,9 +701,14 @@
   }
 
   .selectButton,
+  .generateButton,
   .printButton {
     flex: 1;
     padding: 0 8px;
+  }
+
+  .generateForm {
+    flex: 1;
   }
 
   .cardGrid {
