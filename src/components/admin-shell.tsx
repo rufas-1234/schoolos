@@ -28,6 +28,7 @@ import {
   MoreHorizontal,
   MessageSquareText,
   PackageOpen,
+  PartyPopper,
   Search,
   School,
   Settings,
@@ -77,11 +78,11 @@ type NavigationItem = {
 const navigation: NavigationItem[] = [
   { href: "/admin/dashboard", label: "Overview", icon: LayoutDashboard, permission: "dashboard.view" },
   { href: "/admin/calendar", label: "Calendar", icon: CalendarDays, permission: "dashboard.view", permissionAlternatives: ["academics.manage", "school.settings.manage", "examinations.create", "results.enter", "results.approve", "results.publish", "communications.manage", "roles.manage"] },
-  { href: "/admin/events", label: "Events", icon: CalendarDays, permission: "communications.manage", permissionAlternatives: ["school.settings.manage", "roles.manage"] },
+  { href: "/admin/events", label: "Events", icon: PartyPopper, permission: "communications.manage", permissionAlternatives: ["school.settings.manage", "roles.manage"] },
   {
     href: "/admin/academics/overview",
     label: "Academics",
-    icon: CalendarDays,
+    icon: GraduationCap,
     permission: "academics.manage",
     permissionAlternatives: ["school.settings.manage"],
     children: [

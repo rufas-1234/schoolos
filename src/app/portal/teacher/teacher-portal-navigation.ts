@@ -14,6 +14,7 @@ import {
   LayoutDashboard,
   Megaphone,
   PackageOpen,
+  PartyPopper,
   School,
   Settings,
   UsersRound,
@@ -66,7 +67,7 @@ export function buildTeacherPortalNavigation(
       ? [{ href: "/admin/calendar", label: "Calendar", icon: CalendarDays }]
       : []),
     ...(hasPermission("communications.manage", "school.settings.manage", "roles.manage")
-      ? [{ href: "/admin/events", label: "Events", icon: CalendarDays }]
+      ? [{ href: "/admin/events", label: "Events", icon: PartyPopper }]
       : []),
     ...(hasPermission("results.enter")
       ? [
@@ -76,7 +77,7 @@ export function buildTeacherPortalNavigation(
       ]
       : []),
     ...(hasPermission("academics.manage", "school.settings.manage")
-      ? [{ href: "/admin/academics/overview", label: "Academics", icon: CalendarDays }]
+      ? [{ href: "/admin/academics/overview", label: "Academics", icon: GraduationCap }]
       : []),
     ...(hasPermission("students.view", "students.update")
       ? [{ href: "/admin/students", label: "Students", icon: GraduationCap }]
