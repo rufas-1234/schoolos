@@ -77,6 +77,7 @@ export async function extendSchoolTrial(_previous: SubscriptionActionState, form
   if (outcome === "not-trialing") return { error: "Only a school subscription with an existing trial can be extended." };
 
   revalidatePath("/platform/subscriptions");
+  revalidatePath("/platform/schools");
   revalidatePath("/subscription");
   revalidatePath("/admin/dashboard");
   return { success: `Trial extended through ${outcome.toLocaleDateString("en-GB", { dateStyle: "medium" })}.` };

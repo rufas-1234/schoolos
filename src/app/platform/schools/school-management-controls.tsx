@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { AdminActionDialog } from "@/components/admin-data-table";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ExtendSchoolTrialForm } from "../subscriptions/subscription-forms";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -41,6 +42,7 @@ type SchoolManagementControlsProps = {
   deleted: boolean;
   suspended: boolean;
   hasSuspensionRecord: boolean;
+  trialSubscription: { id: number; trialEndsAt: Date } | null;
 };
 
 function ActionMessage({ state }: { state: SchoolManagementState }) {
@@ -60,6 +62,7 @@ export function SchoolManagementControls({
   deleted,
   suspended,
   hasSuspensionRecord,
+  trialSubscription,
 }: SchoolManagementControlsProps) {
   const [reviewState, reviewAction, reviewPending] = useActionState<SchoolManagementState, FormData>(reviewSchool, {});
   const [editState, editAction, editPending] = useActionState<SchoolManagementState, FormData>(updateSchool, {});
@@ -89,6 +92,13 @@ export function SchoolManagementControls({
         className="max-h-[min(80dvh,38rem)] w-[min(92vw,24rem)] overflow-y-auto border border-slate-200 bg-white p-3 shadow-xl"
       >
         <div className="w-full space-y-3">
+      {trialSubscription && status === "active" && !archived && !deleted && (
+        <ExtendSchoolTrialForm
+          subscriptionId={trialSubscription.id}
+          school={name}
+          trialEndsAt={trialSubscription.trialEndsAt}
+        />
+      )}
       {canManageSuspension && suspended && (
         <form
           action={reinstatementAction}

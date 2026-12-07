@@ -57,7 +57,7 @@ export default async function PlatformSchoolsPage({ searchParams }: { searchPara
     db.select({ schoolId: classLevels.schoolId, total: count() }).from(classLevels).groupBy(classLevels.schoolId),
     db.select({ schoolId: studentEnrollments.schoolId, total: countDistinct(studentEnrollments.studentId) }).from(studentEnrollments).where(eq(studentEnrollments.status, "enrolled")).groupBy(studentEnrollments.schoolId),
     db.select({ schoolId: staffMembers.schoolId, total: count() }).from(staffMembers).where(eq(staffMembers.status, "active")).groupBy(staffMembers.schoolId),
-    db.select({ schoolId: schoolSubscriptions.schoolId, status: schoolSubscriptions.status, trialEndsAt: schoolSubscriptions.trialEndsAt, plan: subscriptionPlans.name }).from(schoolSubscriptions).innerJoin(subscriptionPlans, eq(subscriptionPlans.id, schoolSubscriptions.planId)),
+    db.select({ id: schoolSubscriptions.id, schoolId: schoolSubscriptions.schoolId, status: schoolSubscriptions.status, trialEndsAt: schoolSubscriptions.trialEndsAt, plan: subscriptionPlans.name }).from(schoolSubscriptions).innerJoin(subscriptionPlans, eq(subscriptionPlans.id, schoolSubscriptions.planId)),
     db.select({
       schoolId: schoolPlanRequests.schoolId,
       plan: subscriptionPlans.name,
@@ -226,6 +226,16 @@ export default async function PlatformSchoolsPage({ searchParams }: { searchPara
                   deleted={school.deletedAt !== null}
                   suspended={school.isSuspended}
                   hasSuspensionRecord={Boolean(school.suspendedAt)}
+                  trialSubscription={
+                    !school.isPracticeWorkspace &&
+                    school.status === "active" &&
+                    !school.archivedAt &&
+                    !school.deletedAt &&
+                    school.subscription?.status === "trialing" &&
+                    school.subscription.trialEndsAt
+                      ? { id: school.subscription.id, trialEndsAt: school.subscription.trialEndsAt }
+                      : null
+                  }
                 />
               ),
             };
