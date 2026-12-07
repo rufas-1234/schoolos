@@ -3,6 +3,7 @@ export type RankedWorkspaceSearchResult = {
   title: string;
   description: string;
   href: string;
+  openInNewTab?: boolean;
   category: string;
   searchTerms?: string[];
 };
@@ -63,6 +64,7 @@ export function feePaymentWorkspaceResult(payment: {
       payment.paidAt,
     ].filter(Boolean).join(" · "),
     href: `/admin/fees/receipt/${encodeURIComponent(payment.publicId)}`,
+    openInNewTab: true,
     category: "Fees",
     searchTerms: [
       payment.studentName,

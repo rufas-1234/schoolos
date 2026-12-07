@@ -59,7 +59,7 @@ function ActionForm({
       {state.error && <p role="alert" className="text-sm text-rose-600">{state.error}</p>}
       {state.message && <p role="status" className="text-sm text-emerald-700">{state.message}</p>}
       {state.receiptUrl && (
-        <Link href={state.receiptUrl} className="inline-flex rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800">
+        <Link href={state.receiptUrl} target="_blank" rel="noopener noreferrer" className="inline-flex rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800">
           Print receipt
         </Link>
       )}

@@ -102,6 +102,7 @@ export type WorkspaceSearchResult = {
   title: string;
   description: string;
   href: string;
+  openInNewTab?: boolean;
   category: "Pages" | "Users" | "Students" | "Staff" | "Academics" | "Examinations" | "Inventory" | "Library" | "Dormitories" | "Transport" | "Fees" | "Accounts" | "Communications" | "Clubs" | "Events" | "Tools";
   searchTerms?: string[];
 };
@@ -1365,6 +1366,7 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
       title: invoice.invoiceNumber,
       description: `Fee invoice · ${invoice.studentName} ${invoice.studentLastName} · ${invoice.admissionNumber ?? "No admission number"} · ${invoice.currency} ${invoice.amount} · Due ${invoice.dueDate} · ${invoice.status}`,
       href: `/admin/fees/invoices/print?invoiceId=${encodeURIComponent(invoice.publicId)}`,
+      openInNewTab: true,
       category: "Fees",
       searchTerms: [
         `${invoice.studentName} ${invoice.studentLastName}`,
@@ -1396,6 +1398,7 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
       title: advance.receiptNumber ?? "Advance fee payment",
       description: `Carry-forward fee credit · ${advance.firstName} ${advance.lastName} · ${advance.admissionNumber ?? "No admission number"}`,
       href: `/admin/fees/collection/carry-forward/receipt/${advance.publicId}`,
+      openInNewTab: true,
       category: "Fees",
     });
   }

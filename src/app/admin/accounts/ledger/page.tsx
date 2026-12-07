@@ -303,7 +303,14 @@ export default async function GeneralLedgerPage({
                     <span className="block text-xs text-slate-500">{row.entryNumber}</span>
                   </td>
                   <td className="px-4 py-3">
-                    <a href={sourceHref(row)} className="font-semibold text-violet-700 hover:underline">{sourceLabel(row.sourceType)}</a>
+                    <a
+                      href={sourceHref(row)}
+                      target={["fee_payment", "fee_payment_reversal", "fee_advance_received"].includes(row.sourceType) ? "_blank" : undefined}
+                      rel={["fee_payment", "fee_payment_reversal", "fee_advance_received"].includes(row.sourceType) ? "noopener noreferrer" : undefined}
+                      className="font-semibold text-violet-700 hover:underline"
+                    >
+                      {sourceLabel(row.sourceType)}
+                    </a>
                     <span className="block max-w-44 truncate text-xs text-slate-500" title={row.sourcePublicId}>{row.sourcePublicId}</span>
                   </td>
                   <td className="px-4 py-3"><span className="font-semibold">{row.accountCode}</span><span className="block">{row.accountName}</span></td>

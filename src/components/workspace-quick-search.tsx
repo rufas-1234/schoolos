@@ -195,6 +195,10 @@ export function WorkspaceQuickSearch({
   function openResult(result: WorkspaceSearchResult) {
     setFocused(false);
     setQuery("");
+    if (result.openInNewTab) {
+      window.open(result.href, "_blank", "noopener,noreferrer");
+      return;
+    }
     router.push(result.href);
   }
 

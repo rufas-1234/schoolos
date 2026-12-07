@@ -282,9 +282,9 @@ export default async function FeeCarryForwardPage({
         date: transaction.createdAt.toISOString().slice(0, 10),
       },
       actions: transaction.transactionType === "received"
-        ? <Link href={`/admin/fees/collection/carry-forward/receipt/${transaction.publicId}`} className="text-xs font-semibold text-violet-700 hover:text-violet-900">Print receipt</Link>
+        ? <Link href={`/admin/fees/collection/carry-forward/receipt/${transaction.publicId}`} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-violet-700 hover:text-violet-900">Print receipt</Link>
         : transaction.paymentPublicId
-          ? <Link href={`/admin/fees/receipt/${transaction.paymentPublicId}`} className="text-xs font-semibold text-violet-700 hover:text-violet-900">View payment receipt</Link>
+          ? <Link href={`/admin/fees/receipt/${transaction.paymentPublicId}`} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-violet-700 hover:text-violet-900">View payment receipt</Link>
           : undefined,
     };
   });

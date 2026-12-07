@@ -310,6 +310,8 @@ export function StudentProfileDetails({
                 </p>
                 <Link
                   href={`/admin/fees/invoices/statement?studentId=${feeHistory.studentId}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="rounded-lg border border-violet-200 px-3 py-2 text-sm font-semibold text-violet-800 hover:bg-violet-50"
                 >
                   Print fee statement
@@ -337,6 +339,8 @@ export function StudentProfileDetails({
                       </p>
                       <Link
                         href={`/admin/fees/invoices/print?invoiceId=${encodeURIComponent(invoice.publicId)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
                         className="text-sm font-semibold text-violet-800 underline underline-offset-2"
                       >
                         Open invoice
@@ -350,7 +354,7 @@ export function StudentProfileDetails({
                             <li key={payment.publicId} className="rounded-lg bg-slate-50 p-3">
                               <div className="flex flex-wrap items-start justify-between gap-2">
                                 <div>
-                                  <Link href={`/admin/fees/receipt/${encodeURIComponent(payment.publicId)}`} className="text-sm font-semibold text-violet-800 underline underline-offset-2">
+                                  <Link href={`/admin/fees/receipt/${encodeURIComponent(payment.publicId)}`} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-violet-800 underline underline-offset-2">
                                     {payment.receiptNumber}
                                   </Link>
                                   <p className="mt-1 text-xs capitalize text-slate-500">

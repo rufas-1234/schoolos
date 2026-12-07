@@ -431,6 +431,8 @@ export default async function FeeCollectionPage({
           currency: selectedCurrency,
           ...(sort !== "recent" ? { sort } : {}),
         }).toString()}`}
+        target="_blank"
+        rel="noopener noreferrer"
         className="inline-flex rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
       >
         Print all filtered invoices
@@ -490,26 +492,26 @@ export default async function FeeCollectionPage({
                 <div className="mt-2 flex gap-3 text-xs font-semibold text-violet-700">
                   {latestReceipt ? (
                     <>
-                      <Link href={`/admin/fees/receipt/${latestReceipt.publicId}`}>Print receipt</Link>
+                      <Link href={`/admin/fees/receipt/${latestReceipt.publicId}`} target="_blank" rel="noopener noreferrer">Print receipt</Link>
                       {invoiceReceipts.length > 1 && (
                         <details className="relative">
                           <summary className="cursor-pointer">Other receipts</summary>
                           <div className="absolute z-10 mt-1 grid max-h-48 min-w-max gap-2 overflow-auto rounded-lg border border-slate-200 bg-white p-3 shadow-lg">
                             {invoiceReceipts.slice(1).map((receipt) => (
-                              <Link key={receipt.publicId} href={`/admin/fees/receipt/${receipt.publicId}`}>
+                              <Link key={receipt.publicId} href={`/admin/fees/receipt/${receipt.publicId}`} target="_blank" rel="noopener noreferrer">
                                 {receipt.receiptNumber}
                               </Link>
                             ))}
                           </div>
                         </details>
                       )}
-                      <Link href={`/admin/fees/invoices/print?invoiceId=${invoice.publicId}`}>View invoice</Link>
+                      <Link href={`/admin/fees/invoices/print?invoiceId=${invoice.publicId}`} target="_blank" rel="noopener noreferrer">View invoice</Link>
                     </>
                   ) : (
-                    <Link href={`/admin/fees/invoices/print?invoiceId=${invoice.publicId}`}>Print invoice</Link>
+                    <Link href={`/admin/fees/invoices/print?invoiceId=${invoice.publicId}`} target="_blank" rel="noopener noreferrer">Print invoice</Link>
                   )}
-                  <Link href={`/admin/fees/invoices/print?studentId=${invoice.studentId}`}>Print student invoices</Link>
-                  <Link href={`/admin/fees/invoices/statement?studentId=${invoice.studentId}`}>Print consolidated statement</Link>
+                  <Link href={`/admin/fees/invoices/print?studentId=${invoice.studentId}`} target="_blank" rel="noopener noreferrer">Print student invoices</Link>
+                  <Link href={`/admin/fees/invoices/statement?studentId=${invoice.studentId}`} target="_blank" rel="noopener noreferrer">Print consolidated statement</Link>
                   <AdminRecordDialog title={`Edit invoice ${invoice.invoiceNumber}`}>
                     <EditFeeInvoiceForm invoice={{
                       id: invoice.id,

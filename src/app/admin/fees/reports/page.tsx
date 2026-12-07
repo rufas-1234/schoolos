@@ -688,7 +688,7 @@ export default async function FeeReportsPage({
               <td className="px-4 py-3">{payment.currency} {payment.amount}</td>
               <td className="px-4 py-3">{payment.currency} {payment.reversedAmount}</td>
               <td className="px-4 py-3">{payment.currency} {payment.fineAmount}</td>
-              <td className="px-4 py-3"><Link className="font-semibold text-violet-700 hover:text-violet-900" href={`/admin/fees/receipt/${payment.publicId}`}>{payment.receiptNumber}</Link></td>
+              <td className="px-4 py-3"><Link className="font-semibold text-violet-700 hover:text-violet-900" href={`/admin/fees/receipt/${payment.publicId}`} target="_blank" rel="noopener noreferrer">{payment.receiptNumber}</Link></td>
             </tr>
           ))}
         </ReportTable>
@@ -711,7 +711,7 @@ export default async function FeeReportsPage({
               <td className="px-4 py-3 capitalize">{reversal.reversalType}</td>
               <td className="px-4 py-3">{reversal.currency} {reversal.amount}</td>
               <td className="px-4 py-3">{reversal.reason}{reversal.reference ? ` · Ref ${reversal.reference}` : ""}</td>
-              <td className="px-4 py-3"><Link className="font-semibold text-violet-700 hover:text-violet-900" href={`/admin/fees/receipt/${reversal.paymentPublicId}`}>{reversal.receiptNumber}</Link></td>
+              <td className="px-4 py-3"><Link className="font-semibold text-violet-700 hover:text-violet-900" href={`/admin/fees/receipt/${reversal.paymentPublicId}`} target="_blank" rel="noopener noreferrer">{reversal.receiptNumber}</Link></td>
             </tr>
           ))}
         </ReportTable>

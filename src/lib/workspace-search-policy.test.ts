@@ -98,6 +98,7 @@ describe("workspace search policy", () => {
     expect(result).toMatchObject({
       id: "fee-payment-payment-public-id",
       href: "/admin/fees/receipt/payment-public-id",
+      openInNewTab: true,
       category: "Fees",
       description: expect.stringContaining("KES 250.00"),
       searchTerms: expect.arrayContaining(["S-104", "MPESA-8821", "Term two tuition"]),
