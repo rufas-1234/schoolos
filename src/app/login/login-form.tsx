@@ -17,8 +17,7 @@ export function LoginForm() {
 
   useEffect(() => {
     if (!redirectTo) return;
-    const timer = window.setTimeout(() => router.replace(redirectTo), 650);
-    return () => window.clearTimeout(timer);
+    router.replace(redirectTo);
   }, [redirectTo, router]);
 
   async function finishSignIn() {

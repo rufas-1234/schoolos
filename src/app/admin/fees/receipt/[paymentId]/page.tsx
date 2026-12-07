@@ -18,6 +18,7 @@ import {
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { ReceiptActions } from "../../receipt-actions";
+import { FeeEmailAction } from "../../fee-email-action";
 import { FeePaymentReversalForm } from "../../fee-forms";
 import { SchoolPrintLetterhead } from "@/components/school-print-letterhead";
 import { feeDisplayName, parseMoneyToMinorUnits } from "@/lib/fees-policy";
@@ -133,7 +134,10 @@ export default async function FeeReceiptPage({
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Official payment receipt</p>
           <h2 className="mt-1 text-xl font-bold">Receipt no. {receipt.receiptNumber}</h2>
         </div>
-        <ReceiptActions />
+        <div className="flex items-center gap-3 print:hidden">
+          <FeeEmailAction documentType="receipt" publicId={receipt.publicId} />
+          <ReceiptActions />
+        </div>
       </header>
       <section className="fee-receipt-total rounded-2xl border border-emerald-100 bg-emerald-50 p-5">
         <p className="text-xs font-bold uppercase tracking-wide text-emerald-800">Amount received</p>

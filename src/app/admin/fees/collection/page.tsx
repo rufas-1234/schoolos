@@ -30,6 +30,7 @@ import {
 import type { SearchableSelectOption } from "@/components/searchable-select";
 import { FeeInvoiceFilters } from "./fee-invoice-filters";
 import { BulkFeePaymentForm, EditFeeInvoiceForm, RecordFeePaymentForm, type FeeOption } from "../fee-forms";
+import { FeeEmailAction } from "../fee-email-action";
 import { PaginationPageSize } from "@/components/pagination-page-size";
 import { parsePageSize } from "@/components/pagination-utils";
 
@@ -490,6 +491,7 @@ export default async function FeeCollectionPage({
                 <p className="mt-1 text-sm text-slate-500">{feeDisplayName(invoice.typeName)}{invoice.termName ? ` · ${invoice.termName}` : ""} · due {invoice.dueDate}</p>
                 <p className="mt-2 text-xs text-slate-400">Invoice {invoice.invoiceNumber} · {invoice.createdAt.toISOString().slice(0, 10)}</p>
                 <div className="mt-2 flex gap-3 text-xs font-semibold text-violet-700">
+                  <FeeEmailAction documentType="invoice" publicId={invoice.publicId} />
                   {latestReceipt ? (
                     <>
                       <Link href={`/admin/fees/receipt/${latestReceipt.publicId}`} target="_blank" rel="noopener noreferrer">Print receipt</Link>

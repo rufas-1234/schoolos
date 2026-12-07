@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { getSupabasePublicConfig } from "@/lib/supabase/config";
+import { shouldRefreshSupabaseSession } from "@/lib/supabase/session-refresh-policy";
 import { contentLengthError, maxUploadRequestBodyBytes } from "@/lib/request-body-limit";
 
 export async function proxy(request: NextRequest) {
@@ -19,6 +20,9 @@ export async function proxy(request: NextRequest) {
 
   const config = getSupabasePublicConfig();
   if (!config) return NextResponse.next();
+  if (!shouldRefreshSupabaseSession(request.nextUrl.pathname, request.method)) {
+    return NextResponse.next({ request });
+  }
 
   let response = NextResponse.next({ request });
   const supabase = createServerClient(config.url, config.key, {

@@ -1,7 +1,7 @@
 "use server";
 
 import { and, eq, inArray, or } from "drizzle-orm";
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { db } from "@/db";
 import {
   permissions,
@@ -9,25 +9,15 @@ import {
   roles,
   students,
   staffMembers,
-  user,
   userRoles,
   userStudentLinks,
 } from "@/db/schema";
 import { getCurrentUserSchoolMemberships, requireSchoolMember } from "@/lib/access-control";
 import { getWorkspaceHomePath } from "@/lib/workspace-home-policy";
-import { auth } from "@/lib/auth";
 import { activeSchoolCookieName, isMultiSchoolEnabled, resolveSchoolChoice } from "@/lib/school-context-policy";
 import { isPlatformAdminEmail } from "@/lib/platform-admin-policy";
 
 export async function getSignedInWorkspacePath(): Promise<string> {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (session) {
-    const [account] = await db.select({ mustChangePassword: user.mustChangePassword })
-      .from(user)
-      .where(eq(user.id, session.user.id))
-      .limit(1);
-    if (account?.mustChangePassword) return "/account/first-login-password";
-  }
   const { user: signedInUser, memberships } = await getCurrentUserSchoolMemberships();
   if (!memberships.length) {
     return isPlatformAdminEmail(signedInUser.email) && isMultiSchoolEnabled()
@@ -44,39 +34,39 @@ export async function getSignedInWorkspacePath(): Promise<string> {
   if (!selectedMembership) return "/select-school";
 
   const context = await requireSchoolMember();
-  const granted = await db.select({ key: permissions.key })
-    .from(userRoles)
-    .innerJoin(roles, eq(userRoles.roleId, roles.id))
-    .innerJoin(rolePermissions, eq(roles.id, rolePermissions.roleId))
-    .innerJoin(permissions, eq(rolePermissions.permissionId, permissions.id))
-    .where(and(
-      eq(userRoles.membershipId, context.membershipId),
-      eq(roles.schoolId, context.schoolId),
-    ));
+  const [granted, studentLinks] = await Promise.all([
+    db.select({ key: permissions.key })
+      .from(userRoles)
+      .innerJoin(roles, eq(userRoles.roleId, roles.id))
+      .innerJoin(rolePermissions, eq(roles.id, rolePermissions.roleId))
+      .innerJoin(permissions, eq(rolePermissions.permissionId, permissions.id))
+      .where(and(
+        eq(userRoles.membershipId, context.membershipId),
+        eq(roles.schoolId, context.schoolId),
+      )),
+    db.select({ studentId: userStudentLinks.studentId, accessType: userStudentLinks.accessType })
+      .from(userStudentLinks)
+      .where(and(
+        eq(userStudentLinks.schoolId, context.schoolId),
+        eq(userStudentLinks.userId, context.user.id),
+        inArray(userStudentLinks.accessType, ["student", "parent"]),
+      )),
+  ]);
   const permissionKeys = [...new Set(granted.map(({ key }) => key))];
-  const studentLinks = await db.select({ studentId: userStudentLinks.studentId })
-    .from(userStudentLinks)
-    .where(and(
-      eq(userStudentLinks.schoolId, context.schoolId),
-      eq(userStudentLinks.userId, context.user.id),
-      eq(userStudentLinks.accessType, "student"),
-    ));
-  const parentLinks = await db.select({ studentId: userStudentLinks.studentId })
-    .from(userStudentLinks)
-    .where(and(
-      eq(userStudentLinks.schoolId, context.schoolId),
-      eq(userStudentLinks.userId, context.user.id),
-      eq(userStudentLinks.accessType, "parent"),
-    ));
+  const parentLinks = studentLinks.filter(({ accessType }) => accessType === "parent");
+  const linkedStudentIds = studentLinks
+    .filter(({ accessType }) => accessType === "student")
+    .map(({ studentId }) => studentId);
+  const linkedParentStudentIds = parentLinks.map(({ studentId }) => studentId);
   const [studentRecord, parentRecord, staffRecord] = await Promise.all([
     db.select({ id: students.id }).from(students)
       .where(and(
         eq(students.schoolId, context.schoolId),
         inArray(students.status, ["admitted", "active"]),
-        studentLinks.length
+        linkedStudentIds.length
           ? or(
             eq(students.email, context.user.email),
-            inArray(students.id, studentLinks.map(({ studentId }) => studentId)),
+            inArray(students.id, linkedStudentIds),
           )
           : eq(students.email, context.user.email),
       ))
@@ -85,10 +75,10 @@ export async function getSignedInWorkspacePath(): Promise<string> {
       .where(and(
         eq(students.schoolId, context.schoolId),
         inArray(students.status, ["admitted", "active"]),
-        parentLinks.length
+        linkedParentStudentIds.length
           ? or(
             eq(students.guardianEmail, context.user.email),
-            inArray(students.id, parentLinks.map(({ studentId }) => studentId)),
+            inArray(students.id, linkedParentStudentIds),
           )
           : eq(students.guardianEmail, context.user.email),
       ))

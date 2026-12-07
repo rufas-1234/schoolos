@@ -29,6 +29,13 @@ import {
 import { requireSchoolPermission } from "@/lib/access-control";
 import { isCalendarDate, isDateRangeWithin } from "@/lib/academic-policy";
 import { isDuplicateEntryError } from "@/lib/db-errors";
+import { sendTransactionalEmail, SmtpConfigurationError } from "@/lib/email";
+import {
+  buildFeeInvoiceEmail,
+  buildFeeReceiptEmail,
+  isValidEmailAddress,
+  resolveFeeEmailRecipient,
+} from "@/lib/fee-email";
 import {
   calculateOutstandingInvoiceBalance,
   calculateDiscountMinorUnits,
@@ -48,6 +55,7 @@ import { todayInTimezone } from "@/lib/school-date";
 export type FeeActionState = { error?: string; success?: boolean; message?: string; receiptUrl?: string };
 
 const idField = z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().positive().safe());
+const publicIdField = z.string().uuid();
 const nameField = z.string().trim().min(1).max(120);
 const optionalText = z.string().trim().max(500).transform((value) => value || null);
 const optionalDescription = z.string().trim().max(1000).transform((value) => value || null);
@@ -143,6 +151,169 @@ const reversalSchema = z.object({
 function value(formData: FormData, key: string): string {
   const field = formData.get(key);
   return typeof field === "string" ? field : "";
+}
+
+export async function sendFeeDocumentEmail(
+  _previousState: FeeActionState,
+  formData: FormData,
+): Promise<FeeActionState> {
+  const parsed = z.object({
+    documentType: z.enum(["invoice", "receipt"]),
+    publicId: publicIdField,
+  }).safeParse({
+    documentType: value(formData, "documentType"),
+    publicId: value(formData, "publicId"),
+  });
+  if (!parsed.success) return { error: "Select a valid invoice or receipt." };
+
+  const context = await requireSchoolPermission(
+    parsed.data.documentType === "invoice" ? "fees.manage" : ["payments.record", "fees.manage"],
+  );
+  const emailDocument = parsed.data.documentType === "invoice"
+    ? await getInvoiceEmail(context.schoolId, parsed.data.publicId)
+    : await getReceiptEmail(context.schoolId, parsed.data.publicId);
+  if (!emailDocument) {
+    return { error: `${parsed.data.documentType === "invoice" ? "Invoice" : "Receipt"} not found for this school.` };
+  }
+
+  const to = resolveFeeEmailRecipient(emailDocument.guardianEmail, emailDocument.studentEmail);
+  if (!to) {
+    return { error: "No valid guardian or student email address is on file." };
+  }
+  const replyTo = isValidEmailAddress(emailDocument.schoolEmail)
+    ? emailDocument.schoolEmail.trim()
+    : undefined;
+
+  try {
+    await sendTransactionalEmail({ to, replyTo, ...emailDocument.message });
+  } catch (error) {
+    if (error instanceof SmtpConfigurationError) return { error: error.message };
+    const code = typeof error === "object" && error !== null && "code" in error &&
+      typeof error.code === "string" ? error.code : "unknown";
+    console.error("Fee document email delivery failed.", { code });
+    return { error: "Email delivery failed. Check the SMTP settings and try again." };
+  }
+
+  return { success: true, message: `${emailDocument.label} sent to ${to}.` };
+}
+
+async function getInvoiceEmail(schoolId: number, publicId: string) {
+  const [invoice] = await db.select({
+    invoiceNumber: studentFeeInvoices.invoiceNumber,
+    amount: studentFeeInvoices.amount,
+    discountAmount: studentFeeInvoices.discountAmount,
+    currency: studentFeeInvoices.currency,
+    dueDate: studentFeeInvoices.dueDate,
+    studentName: students.firstName,
+    studentLastName: students.lastName,
+    guardianName: students.guardianName,
+    guardianEmail: students.guardianEmail,
+    studentEmail: students.email,
+    feeName: feeTypes.name,
+    schoolName: schools.name,
+    schoolEmail: schools.email,
+  }).from(studentFeeInvoices)
+    .innerJoin(students, and(
+      eq(students.id, studentFeeInvoices.studentId),
+      eq(students.schoolId, schoolId),
+    ))
+    .innerJoin(feeStructures, and(
+      eq(feeStructures.id, studentFeeInvoices.feeStructureId),
+      eq(feeStructures.schoolId, schoolId),
+    ))
+    .innerJoin(feeTypes, and(
+      eq(feeTypes.id, feeStructures.feeTypeId),
+      eq(feeTypes.schoolId, schoolId),
+    ))
+    .innerJoin(schools, eq(schools.id, schoolId))
+    .where(and(
+      eq(studentFeeInvoices.publicId, publicId),
+      eq(studentFeeInvoices.schoolId, schoolId),
+    ))
+    .limit(1);
+  if (!invoice) return null;
+
+  const studentName = `${invoice.studentName} ${invoice.studentLastName}`.trim();
+  return {
+    label: `Invoice ${invoice.invoiceNumber}`,
+    guardianEmail: invoice.guardianEmail,
+    studentEmail: invoice.studentEmail,
+    schoolEmail: invoice.schoolEmail,
+    message: buildFeeInvoiceEmail({
+      schoolName: invoice.schoolName,
+      studentName,
+      guardianName: invoice.guardianName,
+      invoiceNumber: invoice.invoiceNumber,
+      feeName: invoice.feeName,
+      currency: invoice.currency,
+      amount: invoice.amount,
+      discountAmount: invoice.discountAmount,
+      dueDate: invoice.dueDate,
+    }),
+  };
+}
+
+async function getReceiptEmail(schoolId: number, publicId: string) {
+  const [receipt] = await db.select({
+    receiptNumber: feePayments.receiptNumber,
+    amount: feePayments.amount,
+    paymentMethod: feePayments.paymentMethod,
+    reference: feePayments.reference,
+    paidAt: feePayments.paidAt,
+    invoiceNumber: studentFeeInvoices.invoiceNumber,
+    currency: studentFeeInvoices.currency,
+    studentName: students.firstName,
+    studentLastName: students.lastName,
+    guardianName: students.guardianName,
+    guardianEmail: students.guardianEmail,
+    studentEmail: students.email,
+    feeName: feeTypes.name,
+    schoolName: schools.name,
+    schoolEmail: schools.email,
+  }).from(feePayments)
+    .innerJoin(studentFeeInvoices, and(
+      eq(studentFeeInvoices.id, feePayments.invoiceId),
+      eq(studentFeeInvoices.schoolId, schoolId),
+    ))
+    .innerJoin(students, and(
+      eq(students.id, studentFeeInvoices.studentId),
+      eq(students.schoolId, schoolId),
+    ))
+    .innerJoin(feeStructures, and(
+      eq(feeStructures.id, studentFeeInvoices.feeStructureId),
+      eq(feeStructures.schoolId, schoolId),
+    ))
+    .innerJoin(feeTypes, and(
+      eq(feeTypes.id, feeStructures.feeTypeId),
+      eq(feeTypes.schoolId, schoolId),
+    ))
+    .innerJoin(schools, eq(schools.id, schoolId))
+    .where(and(
+      eq(feePayments.publicId, publicId),
+      eq(feePayments.schoolId, schoolId),
+    ))
+    .limit(1);
+  if (!receipt) return null;
+
+  return {
+    label: `Receipt ${receipt.receiptNumber}`,
+    guardianEmail: receipt.guardianEmail,
+    studentEmail: receipt.studentEmail,
+    schoolEmail: receipt.schoolEmail,
+    message: buildFeeReceiptEmail({
+      schoolName: receipt.schoolName,
+      studentName: `${receipt.studentName} ${receipt.studentLastName}`.trim(),
+      guardianName: receipt.guardianName,
+      receiptNumber: receipt.receiptNumber,
+      invoiceNumber: receipt.invoiceNumber,
+      feeName: receipt.feeName,
+      currency: receipt.currency,
+      amount: receipt.amount,
+      paidAt: receipt.paidAt.toISOString().replace("T", " ").slice(0, 16),
+      paymentMethod: receipt.paymentMethod,
+      reference: receipt.reference,
+    }),
+  };
 }
 
 function readEditId(formData: FormData): number | null | undefined {
