@@ -116,7 +116,11 @@ export default async function ClassRoutinePrintPage({
             <Link href="/admin/academics?section=routines" className="text-sm font-semibold text-violet-700">
               Back to routines
             </Link>
-            <PrintButton label="Print class routine" />
+            <PrintButton
+              label="Print class routine"
+              pageOrientation="landscape"
+              orientationSelector
+            />
           </div>
         </header>
 

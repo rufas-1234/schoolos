@@ -869,7 +869,7 @@ export default async function StudentPortalPage({
             <section id="timetable" className={`space-y-4 ${activeSection !== "timetable" ? "hidden" : ""}`}>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <SectionHeading title="Class timetable" description="Weekly lesson times for your current class section." />
-                {timetable.length > 0 && <PrintButton targetId="student-timetable-print" label="Print timetable" pageOrientation="landscape" />}
+                {timetable.length > 0 && <PrintButton targetId="student-timetable-print" label="Print timetable" pageOrientation="landscape" orientationSelector />}
               </div>
               <FilterForm
                 name="timetable"
