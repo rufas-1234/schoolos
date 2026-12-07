@@ -11,6 +11,7 @@ import {
   academicYears,
   academicHolidays,
   auditLogs,
+  classRoutineBlocks,
   classRoutines,
   classLevels,
   classSections,
@@ -768,7 +769,7 @@ export async function createClassSection(
           existingSection.academicYearId !== result.data.academicYearId ||
           existingSection.classLevelId !== result.data.classLevelId;
         if (structureChanged) {
-          const [[enrollmentCount], [routineCount]] = await Promise.all([
+          const [[enrollmentCount], [routineCount], [blockCount]] = await Promise.all([
             tx
               .select({ total: count() })
               .from(studentEnrollments)
@@ -784,8 +785,15 @@ export async function createClassSection(
               .where(
                 and(eq(classRoutines.schoolId, context.schoolId), eq(classRoutines.classSectionId, recordId)),
               ),
+            tx
+              .select({ total: count() })
+              .from(classRoutineBlocks)
+              .where(and(
+                eq(classRoutineBlocks.schoolId, context.schoolId),
+                eq(classRoutineBlocks.classSectionId, recordId),
+              )),
           ]);
-          if (Number(enrollmentCount.total) + Number(routineCount.total) > 0) {
+          if (Number(enrollmentCount.total) + Number(routineCount.total) + Number(blockCount.total) > 0) {
             return "section-has-linked-records";
           }
           if (existingSection.classTeacherId !== null) {
@@ -1214,6 +1222,21 @@ export async function deleteClassLevel(
             .from(classRoutines)
             .where(and(eq(classRoutines.schoolId, context.schoolId), or(...routineConditions)))
         : [];
+      const routineBlocks = sectionIds.length > 0
+        ? await tx.select({ id: classRoutineBlocks.id, publicId: classRoutineBlocks.publicId })
+            .from(classRoutineBlocks)
+            .where(and(
+              eq(classRoutineBlocks.schoolId, context.schoolId),
+              inArray(classRoutineBlocks.classSectionId, sectionIds),
+            ))
+        : [];
+      for (const block of routineBlocks) {
+        await tx.delete(classRoutineBlocks).where(and(
+          eq(classRoutineBlocks.id, block.id),
+          eq(classRoutineBlocks.schoolId, context.schoolId),
+        ));
+        await writeAudit(tx, context, "academic.class_routine_block.deleted_with_class", "class_routine_block", block.publicId, ["deleted"]);
+      }
       for (const routine of routines) {
         await tx.delete(classRoutines).where(and(
           eq(classRoutines.id, routine.id),
@@ -1354,7 +1377,7 @@ export async function deleteClassSection(formData: FormData): Promise<void> {
       .limit(1);
     if (!section) return "not-found";
 
-    const [[enrollmentCount], [routineCount], [eventCount]] = await Promise.all([
+    const [[enrollmentCount], [routineCount], [blockCount], [eventCount]] = await Promise.all([
       tx
         .select({ total: count() })
         .from(studentEnrollments)
@@ -1363,6 +1386,13 @@ export async function deleteClassSection(formData: FormData): Promise<void> {
         .select({ total: count() })
         .from(classRoutines)
         .where(and(eq(classRoutines.schoolId, context.schoolId), eq(classRoutines.classSectionId, recordId))),
+      tx
+        .select({ total: count() })
+        .from(classRoutineBlocks)
+        .where(and(
+          eq(classRoutineBlocks.schoolId, context.schoolId),
+          eq(classRoutineBlocks.classSectionId, recordId),
+        )),
       tx
         .select({ total: count() })
         .from(studentAcademicEvents)
@@ -1379,6 +1409,7 @@ export async function deleteClassSection(formData: FormData): Promise<void> {
     if (
       Number(enrollmentCount.total) +
         Number(routineCount.total) +
+        Number(blockCount.total) +
         Number(eventCount.total) >
       0
     ) {
@@ -1395,7 +1426,7 @@ export async function deleteClassSection(formData: FormData): Promise<void> {
   });
   if (outcome === "not-found") throw new Error("Class section was not found in this school.");
   if (outcome === "in-use") {
-    throw new Error("This section has enrollments, routines, or academic history. It cannot be deleted.");
+    throw new Error("This section has enrollments, routines, breaks, free periods, or academic history. It cannot be deleted.");
   }
 
   revalidatePath("/admin/academics");

@@ -11,6 +11,7 @@ import {
   academicYears,
   auditLogs,
   classRooms,
+  classRoutineBlocks,
   classRoutines,
   classLevels,
   classSections,
@@ -41,9 +42,11 @@ import {
   isCalendarDate,
   isDateRangeWithin,
   doTimeRangesOverlap,
+  findTimetableConflict,
   isValidDateRange,
   isValidEnrollmentOperation,
   isValidTimeRange,
+  type TimetableSlot,
 } from "@/lib/academic-policy";
 import type { AcademicActionState } from "./actions";
 
@@ -532,6 +535,7 @@ export async function createClassRoutine(
       .select({
         id: classSections.id,
         classLevelId: classSections.classLevelId,
+        academicYearId: classSections.academicYearId,
         branchId: classLevels.branchId,
         yearStatus: academicYears.status,
       })
@@ -588,43 +592,107 @@ export async function createClassRoutine(
       .select({
         id: classRoutines.id,
         classSectionId: classRoutines.classSectionId,
+        classSubjectId: classRoutines.classSubjectId,
         classRoomId: classRoutines.classRoomId,
         teacherId: classSubjects.teacherId,
         startsAt: classRoutines.startsAt,
         endsAt: classRoutines.endsAt,
       })
       .from(classRoutines)
-      .leftJoin(classSubjects, eq(classRoutines.classSubjectId, classSubjects.id))
+      .innerJoin(classSubjects, and(
+        eq(classRoutines.classSubjectId, classSubjects.id),
+        eq(classSubjects.schoolId, context.schoolId),
+      ))
+      .innerJoin(classSections, and(
+        eq(classSections.id, classRoutines.classSectionId),
+        eq(classSections.schoolId, context.schoolId),
+        eq(classSections.academicYearId, section.academicYearId),
+      ))
       .where(
         and(
           eq(classRoutines.schoolId, context.schoolId),
           eq(classRoutines.dayOfWeek, result.data.dayOfWeek),
         ),
       );
-    const overlaps = existingRoutines.filter((routine) =>
-      routine.id !== recordId &&
-      doTimeRangesOverlap(
-        result.data.startsAt,
-        result.data.endsAt,
-        routine.startsAt,
-        routine.endsAt,
-      ),
-    );
-    if (overlaps.some((routine) => routine.classSectionId === section.id)) {
-      return "section-time-conflict";
+    const existingBlocks = await tx
+      .select({
+        classSectionId: classRoutineBlocks.classSectionId,
+        startsAt: classRoutineBlocks.startsAt,
+        endsAt: classRoutineBlocks.endsAt,
+      })
+      .from(classRoutineBlocks)
+      .innerJoin(classSections, and(
+        eq(classSections.id, classRoutineBlocks.classSectionId),
+        eq(classSections.schoolId, context.schoolId),
+        eq(classSections.academicYearId, section.academicYearId),
+      ))
+      .where(and(
+        eq(classRoutineBlocks.schoolId, context.schoolId),
+        eq(classRoutineBlocks.dayOfWeek, result.data.dayOfWeek),
+      ));
+    const sectionIds = [...new Set([section.id, ...existingRoutines.map((routine) => routine.classSectionId)])];
+    const sectionTeacherAssignments = sectionIds.length
+      ? await tx
+          .select({
+            classSectionId: classSectionSubjectTeachers.classSectionId,
+            classSubjectId: classSectionSubjectTeachers.classSubjectId,
+            teacherId: classSectionSubjectTeachers.teacherId,
+          })
+          .from(classSectionSubjectTeachers)
+          .where(and(
+            eq(classSectionSubjectTeachers.schoolId, context.schoolId),
+            inArray(classSectionSubjectTeachers.classSectionId, sectionIds),
+          ))
+      : [];
+    const teachersByAssignment = new Map<string, number[]>();
+    for (const sectionTeacher of sectionTeacherAssignments) {
+      const key = `${sectionTeacher.classSectionId}:${sectionTeacher.classSubjectId}`;
+      const teachersForAssignment = teachersByAssignment.get(key) ?? [];
+      teachersForAssignment.push(sectionTeacher.teacherId);
+      teachersByAssignment.set(key, teachersForAssignment);
     }
-    if (
-      result.data.classRoomId !== null &&
-      overlaps.some((routine) => routine.classRoomId === result.data.classRoomId)
-    ) {
-      return "room-time-conflict";
-    }
-    if (
-      assignment.teacherId !== null &&
-      overlaps.some((routine) => routine.teacherId === assignment.teacherId)
-    ) {
-      return "teacher-time-conflict";
-    }
+    const candidateTeacherIds = [
+      ...(assignment.teacherId === null ? [] : [assignment.teacherId]),
+      ...(teachersByAssignment.get(`${section.id}:${assignment.id}`) ?? []),
+    ];
+    const existingSlots: TimetableSlot[] = [
+      ...existingRoutines
+        .filter((routine) => routine.id !== recordId)
+        .map((routine) => ({
+          classSectionId: routine.classSectionId,
+          classSubjectId: routine.classSubjectId,
+          classRoomId: routine.classRoomId,
+          teacherIds: [
+            ...(routine.teacherId === null ? [] : [routine.teacherId]),
+            ...(teachersByAssignment.get(`${routine.classSectionId}:${routine.classSubjectId}`) ?? []),
+          ],
+          dayOfWeek: result.data.dayOfWeek,
+          startsAt: routine.startsAt,
+          endsAt: routine.endsAt,
+        })),
+      ...existingBlocks.map((block) => ({
+        classSectionId: block.classSectionId,
+        classSubjectId: null,
+        classRoomId: null,
+        teacherIds: [],
+        dayOfWeek: result.data.dayOfWeek,
+        startsAt: block.startsAt,
+        endsAt: block.endsAt,
+      })),
+    ];
+    const conflict = findTimetableConflict({
+      classSectionId: section.id,
+      classSubjectId: assignment.id,
+      classRoomId: result.data.classRoomId,
+      teacherIds: candidateTeacherIds,
+      dayOfWeek: result.data.dayOfWeek,
+      startsAt: result.data.startsAt,
+      endsAt: result.data.endsAt,
+    }, existingSlots);
+    if (conflict === "subject") return "subject-time-conflict";
+    if (conflict === "section") return "section-time-conflict";
+    if (conflict === "room") return "room-time-conflict";
+    if (conflict === "teacher") return "teacher-time-conflict";
 
     if (recordId !== null && existingRoutine) {
       await tx
@@ -678,12 +746,246 @@ export async function createClassRoutine(
   if (outcome === "subject-class-mismatch") return { error: "Choose a subject assigned to the selected class." };
   if (outcome === "room-not-found") return { error: "Choose a classroom belonging to your school." };
   if (outcome === "room-branch-mismatch") return { error: "Choose a classroom at the selected class branch." };
-  if (outcome === "section-time-conflict") return { error: "That class section already has a routine during this time." };
+  if (outcome === "subject-time-conflict") return { error: "That subject is already scheduled for this section during this time." };
+  if (outcome === "section-time-conflict") return { error: "That class section already has a lesson, break, or free period during this time." };
   if (outcome === "room-time-conflict") return { error: "That classroom is already booked during this time." };
   if (outcome === "teacher-time-conflict") return { error: "That teacher is already assigned during this time." };
 
   revalidatePath("/admin/academics");
   return { success: true };
+}
+
+const classRoutineBlockSchema = z
+  .object({
+    sectionId: idField,
+    blockType: z.enum(["break", "free_period"]),
+    label: z.string().trim().min(1).max(120),
+    dayOfWeek: z.string().regex(/^[1-7]$/).transform(Number),
+    startsAt: z.string(),
+    endsAt: z.string(),
+  })
+  .refine((value) => isValidTimeRange(value.startsAt, value.endsAt), {
+    path: ["endsAt"],
+  });
+
+export async function createClassRoutineBlock(
+  _previousState: AcademicActionState,
+  formData: FormData,
+): Promise<AcademicActionState> {
+  const context = await requireSchoolPermission(["academics.manage", "school.settings.manage"]);
+  const recordId = readRecordId(formData);
+  if (recordId === undefined) return { error: "Invalid timetable block." };
+  const result = classRoutineBlockSchema.safeParse({
+    sectionId: readFormValue(formData, "sectionId"),
+    blockType: readFormValue(formData, "blockType"),
+    label: readFormValue(formData, "label"),
+    dayOfWeek: readFormValue(formData, "dayOfWeek"),
+    startsAt: readFormValue(formData, "startsAt"),
+    endsAt: readFormValue(formData, "endsAt"),
+  });
+  if (!result.success) return { error: "Choose the class section and enter a valid block and time period." };
+
+  const publicId = randomUUID();
+  const outcome = await db.transaction(async (tx) => {
+    const [school] = await tx
+      .select({ id: schools.id })
+      .from(schools)
+      .where(eq(schools.id, context.schoolId))
+      .for("update")
+      .limit(1);
+    if (!school) return "school-not-found";
+
+    const [existingBlock] = recordId === null
+      ? []
+      : await tx
+          .select({ id: classRoutineBlocks.id, publicId: classRoutineBlocks.publicId })
+          .from(classRoutineBlocks)
+          .where(and(
+            eq(classRoutineBlocks.id, recordId),
+            eq(classRoutineBlocks.schoolId, context.schoolId),
+          ))
+          .for("update")
+          .limit(1);
+    if (recordId !== null && !existingBlock) return "block-not-found";
+
+    const [section] = await tx
+      .select({
+        id: classSections.id,
+        yearStatus: academicYears.status,
+      })
+      .from(classSections)
+      .innerJoin(classLevels, and(
+        eq(classSections.classLevelId, classLevels.id),
+        eq(classLevels.schoolId, context.schoolId),
+      ))
+      .innerJoin(academicYears, and(
+        eq(classSections.academicYearId, academicYears.id),
+        eq(academicYears.schoolId, context.schoolId),
+      ))
+      .where(and(
+        eq(classSections.id, result.data.sectionId),
+        eq(classSections.schoolId, context.schoolId),
+      ))
+      .for("update")
+      .limit(1);
+    if (!section) return "section-not-found";
+    if (section.yearStatus === "archived") return "year-archived";
+
+    const existingRoutines = await tx
+      .select({
+        classSectionId: classRoutines.classSectionId,
+        classSubjectId: classRoutines.classSubjectId,
+        classRoomId: classRoutines.classRoomId,
+        startsAt: classRoutines.startsAt,
+        endsAt: classRoutines.endsAt,
+      })
+      .from(classRoutines)
+      .where(and(
+        eq(classRoutines.schoolId, context.schoolId),
+        eq(classRoutines.classSectionId, section.id),
+        eq(classRoutines.dayOfWeek, result.data.dayOfWeek),
+      ));
+    const existingBlocks = await tx
+      .select({
+        id: classRoutineBlocks.id,
+        classSectionId: classRoutineBlocks.classSectionId,
+        startsAt: classRoutineBlocks.startsAt,
+        endsAt: classRoutineBlocks.endsAt,
+      })
+      .from(classRoutineBlocks)
+      .where(and(
+        eq(classRoutineBlocks.schoolId, context.schoolId),
+        eq(classRoutineBlocks.classSectionId, section.id),
+        eq(classRoutineBlocks.dayOfWeek, result.data.dayOfWeek),
+      ));
+    const existingSlots: TimetableSlot[] = [
+      ...existingRoutines.map((routine) => ({
+        ...routine,
+        teacherIds: [],
+        dayOfWeek: result.data.dayOfWeek,
+      })),
+      ...existingBlocks
+        .filter((block) => block.id !== recordId)
+        .map((block) => ({
+          classSectionId: block.classSectionId,
+          classSubjectId: null,
+          classRoomId: null,
+          teacherIds: [],
+          dayOfWeek: result.data.dayOfWeek,
+          startsAt: block.startsAt,
+          endsAt: block.endsAt,
+        })),
+    ];
+    const conflict = findTimetableConflict({
+      classSectionId: section.id,
+      classSubjectId: null,
+      classRoomId: null,
+      teacherIds: [],
+      dayOfWeek: result.data.dayOfWeek,
+      startsAt: result.data.startsAt,
+      endsAt: result.data.endsAt,
+    }, existingSlots);
+    if (conflict) return "section-time-conflict";
+
+    if (existingBlock) {
+      await tx
+        .update(classRoutineBlocks)
+        .set({
+          classSectionId: section.id,
+          blockType: result.data.blockType,
+          label: result.data.label,
+          dayOfWeek: result.data.dayOfWeek,
+          startsAt: result.data.startsAt,
+          endsAt: result.data.endsAt,
+        })
+        .where(and(
+          eq(classRoutineBlocks.id, recordId!),
+          eq(classRoutineBlocks.schoolId, context.schoolId),
+        ));
+      await writeAudit(
+        tx,
+        context,
+        "academic.class_routine_block.updated",
+        "class_routine_block",
+        existingBlock.publicId,
+        ["classSectionId", "blockType", "label", "dayOfWeek", "startsAt", "endsAt"],
+      );
+      return "updated";
+    }
+
+    await tx.insert(classRoutineBlocks).values({
+      publicId,
+      schoolId: context.schoolId,
+      classSectionId: section.id,
+      blockType: result.data.blockType,
+      label: result.data.label,
+      dayOfWeek: result.data.dayOfWeek,
+      startsAt: result.data.startsAt,
+      endsAt: result.data.endsAt,
+    });
+    await writeAudit(
+      tx,
+      context,
+      "academic.class_routine_block.created",
+      "class_routine_block",
+      publicId,
+      ["classSectionId", "blockType", "label", "dayOfWeek", "startsAt", "endsAt"],
+    );
+    return "created";
+  });
+
+  if (outcome === "school-not-found") return { error: "The school record could not be verified." };
+  if (outcome === "block-not-found") return { error: "Timetable block was not found in this school." };
+  if (outcome === "section-not-found") return { error: "Choose a class section belonging to your school." };
+  if (outcome === "year-archived") return { error: "Archived academic years cannot have timetable blocks." };
+  if (outcome === "section-time-conflict") return { error: "That class section already has a lesson, break, or free period during this time." };
+
+  revalidatePath("/admin/academics");
+  return { success: true };
+}
+
+export async function deleteClassRoutineBlock(formData: FormData): Promise<void> {
+  const context = await requireSchoolPermission(["academics.delete", "school.settings.manage"]);
+  const result = z.object({ publicId: z.string().uuid() }).safeParse({
+    publicId: readFormValue(formData, "publicId"),
+  });
+  if (!result.success) throw new Error("Invalid timetable block request.");
+
+  await db.transaction(async (tx) => {
+    const [school] = await tx
+      .select({ id: schools.id })
+      .from(schools)
+      .where(eq(schools.id, context.schoolId))
+      .for("update")
+      .limit(1);
+    if (!school) throw new Error("The school record could not be verified.");
+    const [block] = await tx
+      .select({ id: classRoutineBlocks.id, publicId: classRoutineBlocks.publicId })
+      .from(classRoutineBlocks)
+      .where(and(
+        eq(classRoutineBlocks.publicId, result.data.publicId),
+        eq(classRoutineBlocks.schoolId, context.schoolId),
+      ))
+      .for("update")
+      .limit(1);
+    if (!block) throw new Error("Timetable block was not found in this school.");
+    await tx
+      .delete(classRoutineBlocks)
+      .where(and(
+        eq(classRoutineBlocks.id, block.id),
+        eq(classRoutineBlocks.schoolId, context.schoolId),
+      ));
+    await writeAudit(
+      tx,
+      context,
+      "academic.class_routine_block.deleted",
+      "class_routine_block",
+      block.publicId,
+      ["deleted"],
+    );
+  });
+
+  revalidatePath("/admin/academics");
 }
 
 export async function deleteClassRoutine(formData: FormData): Promise<void> {
@@ -1159,11 +1461,18 @@ export async function updateSubjectTeacher(
 
       const assignmentRoutines = await tx
         .select({
+          id: classRoutines.id,
+          classSectionId: classRoutines.classSectionId,
+          academicYearId: classSections.academicYearId,
           dayOfWeek: classRoutines.dayOfWeek,
           startsAt: classRoutines.startsAt,
           endsAt: classRoutines.endsAt,
         })
         .from(classRoutines)
+        .innerJoin(classSections, and(
+          eq(classSections.id, classRoutines.classSectionId),
+          eq(classSections.schoolId, context.schoolId),
+        ))
         .where(
           and(
             eq(classRoutines.schoolId, context.schoolId),
@@ -1172,6 +1481,9 @@ export async function updateSubjectTeacher(
         );
       const teacherRoutines = await tx
         .select({
+          id: classRoutines.id,
+          classSectionId: classRoutines.classSectionId,
+          academicYearId: classSections.academicYearId,
           dayOfWeek: classRoutines.dayOfWeek,
           startsAt: classRoutines.startsAt,
           endsAt: classRoutines.endsAt,
@@ -1184,6 +1496,10 @@ export async function updateSubjectTeacher(
           eq(classSectionSubjectTeachers.schoolId, context.schoolId),
           eq(classSectionSubjectTeachers.teacherId, teacher.id),
         ))
+        .innerJoin(classSections, and(
+          eq(classSections.id, classRoutines.classSectionId),
+          eq(classSections.schoolId, context.schoolId),
+        ))
         .where(
           and(
             eq(classRoutines.schoolId, context.schoolId),
@@ -1191,13 +1507,14 @@ export async function updateSubjectTeacher(
               eq(classSubjects.teacherId, teacher.id),
               isNotNull(classSectionSubjectTeachers.id),
             ),
-            ne(classSubjects.id, assignment.id),
           ),
         );
       if (
         assignmentRoutines.some((routine) =>
           teacherRoutines.some(
             (other) =>
+              other.id !== routine.id &&
+              other.academicYearId === routine.academicYearId &&
               other.dayOfWeek === routine.dayOfWeek &&
               doTimeRangesOverlap(
                 routine.startsAt,
@@ -1208,6 +1525,16 @@ export async function updateSubjectTeacher(
           ),
         )
       ) {
+        return "teacher-time-conflict";
+      }
+      if (assignmentRoutines.some((routine, index) =>
+        assignmentRoutines.slice(index + 1).some((other) =>
+          other.classSectionId !== routine.classSectionId &&
+          other.academicYearId === routine.academicYearId &&
+          other.dayOfWeek === routine.dayOfWeek &&
+          doTimeRangesOverlap(routine.startsAt, routine.endsAt, other.startsAt, other.endsAt),
+        ),
+      )) {
         return "teacher-time-conflict";
       }
     }
@@ -1284,6 +1611,7 @@ export async function assignSubjectTeacherToSection(
       const [section] = await tx.select({
         id: classSections.id,
         classLevelId: classSections.classLevelId,
+        academicYearId: classSections.academicYearId,
         yearStatus: academicYears.status,
       }).from(classSections)
         .innerJoin(academicYears, eq(academicYears.id, classSections.academicYearId))
@@ -1330,6 +1658,7 @@ export async function assignSubjectTeacherToSection(
       if (targetRoutines.length) {
         const teacherRoutines = await tx.select({
           id: classRoutines.id,
+          academicYearId: classSections.academicYearId,
           dayOfWeek: classRoutines.dayOfWeek,
           startsAt: classRoutines.startsAt,
           endsAt: classRoutines.endsAt,
@@ -1341,8 +1670,13 @@ export async function assignSubjectTeacherToSection(
             eq(classSectionSubjectTeachers.schoolId, context.schoolId),
             eq(classSectionSubjectTeachers.teacherId, teacher.id),
           ))
+          .innerJoin(classSections, and(
+            eq(classSections.id, classRoutines.classSectionId),
+            eq(classSections.schoolId, context.schoolId),
+          ))
           .where(and(
             eq(classRoutines.schoolId, context.schoolId),
+            eq(classSections.academicYearId, section.academicYearId),
             or(
               eq(classSubjects.teacherId, teacher.id),
               isNotNull(classSectionSubjectTeachers.id),

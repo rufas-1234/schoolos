@@ -23,10 +23,12 @@ import {
   createAcademicHoliday,
   createClassRoom,
   createClassRoutine,
+  createClassRoutineBlock,
   createSchoolBranch,
   assignSubjectTeacherToSection,
   deleteClassRoom,
   deleteClassRoutine,
+  deleteClassRoutineBlock,
   removeSubjectTeacherFromSection,
   placeStudent,
   recordEnrollmentOperation,
@@ -298,6 +300,128 @@ export function ClassRoutineForm({
   );
 }
 
+export function ClassRoutineBlockForm({
+  branches,
+  sections,
+  record,
+  defaultSectionId,
+  defaultDayOfWeek = 1,
+}: {
+  branches: Option[];
+  sections: (Option & { branchId: number; classLevelId: number })[];
+  defaultSectionId?: number;
+  defaultDayOfWeek?: number;
+  record?: {
+    id: number;
+    branchId: number;
+    classSectionId: number;
+    blockType: string;
+    label: string;
+    dayOfWeek: number;
+    startsAt: string;
+    endsAt: string;
+  };
+}) {
+  const [branchId, setBranchId] = useState(String(
+    record?.branchId ??
+      sections.find((section) => section.id === defaultSectionId)?.branchId ??
+      "",
+  ));
+  const [sectionId, setSectionId] = useState(String(record?.classSectionId ?? defaultSectionId ?? ""));
+  const [blockType, setBlockType] = useState(record?.blockType ?? "break");
+  const [label, setLabel] = useState(record?.label ?? "Break");
+  const availableSections = sections.filter((section) => String(section.branchId) === branchId);
+
+  return (
+    <ActionForm
+      title={record ? "Edit break or free period" : "Add break or free period"}
+      action={createClassRoutineBlock}
+      submitLabel={record ? "Save changes" : "Add block"}
+      recordId={record?.id}
+    >
+      <SearchableSelect
+        label="Branch"
+        name="branchId"
+        options={branches.map((branch) => ({ value: String(branch.id), label: branch.label }))}
+        defaultValue={branchId}
+        required
+        disabled={branches.length === 0}
+        placeholder={branches.length === 0 ? "Create a branch first" : "Search branches..."}
+        onValueChange={(value) => {
+          setBranchId(value);
+          setSectionId("");
+        }}
+      />
+      <SearchableSelect
+        key={branchId}
+        label="Class section"
+        name="sectionId"
+        options={availableSections.map((section) => ({ value: String(section.id), label: section.label }))}
+        defaultValue={sectionId}
+        required
+        disabled={!branchId || availableSections.length === 0}
+        placeholder={!branchId ? "Choose a branch first" : "Search sections..."}
+        onValueChange={setSectionId}
+      />
+      <label className="block space-y-1.5 text-sm font-medium text-slate-700">
+        Type <RequiredMark />
+        <select
+          name="blockType"
+          required
+          value={blockType}
+          onChange={(event) => {
+            const nextType = event.target.value;
+            setBlockType(nextType);
+            if (label === "Break" || label === "Free period") {
+              setLabel(nextType === "break" ? "Break" : "Free period");
+            }
+          }}
+          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none transition focus:border-violet-400 focus:bg-white"
+        >
+          <option value="break">Break</option>
+          <option value="free_period">Free period</option>
+        </select>
+      </label>
+      <label className="block space-y-1.5 text-sm font-medium text-slate-700">
+        Label <RequiredMark />
+        <input
+          name="label"
+          required
+          maxLength={120}
+          value={label}
+          onChange={(event) => setLabel(event.target.value)}
+          placeholder={blockType === "break" ? "Morning break" : "Free period"}
+          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none transition focus:border-violet-400 focus:bg-white"
+        />
+      </label>
+      <label className="block space-y-1.5 text-sm font-medium text-slate-700">
+        Day <RequiredMark />
+        <select
+          name="dayOfWeek"
+          required
+          defaultValue={String(record?.dayOfWeek ?? defaultDayOfWeek)}
+          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none transition focus:border-violet-400 focus:bg-white"
+        >
+          <option value="1">Monday</option>
+          <option value="2">Tuesday</option>
+          <option value="3">Wednesday</option>
+          <option value="4">Thursday</option>
+          <option value="5">Friday</option>
+          <option value="6">Saturday</option>
+          <option value="7">Sunday</option>
+        </select>
+      </label>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Starts at" name="startsAt" type="time" defaultValue={record?.startsAt} />
+        <Field label="Ends at" name="endsAt" type="time" defaultValue={record?.endsAt} />
+      </div>
+      <p className="text-xs text-slate-500">
+        Breaks and free periods apply to this section and cannot overlap a lesson or another block.
+      </p>
+    </ActionForm>
+  );
+}
+
 export function SchoolBranchList({
   branches,
   filters,
@@ -438,6 +562,7 @@ export function ClassRoutineList({
   assignments,
   rooms,
   routines,
+  blocks,
   canDelete,
 }: {
   branches: Option[];
@@ -464,9 +589,25 @@ export function ClassRoutineList({
     teacherName: string;
     roomNumber: string;
   }[];
+  blocks: {
+    id: number;
+    publicId: string;
+    branchId: number;
+    classLevelId: number;
+    classSectionId: number;
+    blockType: string;
+    label: string;
+    dayOfWeek: number;
+    startsAt: string;
+    endsAt: string;
+    branchName: string;
+    yearName: string;
+    sectionName: string;
+    className: string;
+  }[];
   canDelete: boolean;
 }) {
-  const firstScheduledSection = routines.find(
+  const firstScheduledSection = [...routines, ...blocks].find(
     (routine) =>
       classes.some(
         (classLevel) =>
@@ -501,6 +642,12 @@ export function ClassRoutineList({
       (!classLevelId || String(routine.classLevelId) === classLevelId) &&
       (!classSectionId || String(routine.classSectionId) === classSectionId),
   );
+  const filteredBlocks = blocks.filter(
+    (block) =>
+      (!branchId || String(block.branchId) === branchId) &&
+      (!classLevelId || String(block.classLevelId) === classLevelId) &&
+      (!classSectionId || String(block.classSectionId) === classSectionId),
+  );
   const selectedSection = visibleSections.find((section) => String(section.id) === classSectionId);
   const selectedRoutines = filteredRoutines
     .filter((routine) => String(routine.classSectionId) === classSectionId)
@@ -508,14 +655,20 @@ export function ClassRoutineList({
       first.startsAt.localeCompare(second.startsAt) ||
       first.endsAt.localeCompare(second.endsAt),
     );
+  const selectedBlocks = filteredBlocks
+    .filter((block) => String(block.classSectionId) === classSectionId)
+    .sort((first, second) =>
+      first.startsAt.localeCompare(second.startsAt) ||
+      first.endsAt.localeCompare(second.endsAt),
+    );
   const timeSlots = Array.from(
     new Map(
-      selectedRoutines.map((routine) => [
+      [...filteredRoutines, ...filteredBlocks].map((routine) => [
         `${routine.startsAt}-${routine.endsAt}`,
         { startsAt: routine.startsAt, endsAt: routine.endsAt },
       ]),
     ).values(),
-  );
+  ).sort((first, second) => first.startsAt.localeCompare(second.startsAt));
   const weekdays = [
     { value: 1, label: "Monday" },
     { value: 2, label: "Tuesday" },
@@ -532,7 +685,7 @@ export function ClassRoutineList({
       <div className="rounded-2xl border border-violet-100 bg-violet-50/60 px-4 py-3">
         <p className="text-sm font-semibold text-slate-800">Build the weekly timetable</p>
         <p className="mt-1 text-sm text-slate-600">
-          Select a branch, class, and section to view its routine. The list updates as you choose each filter.
+          Select a branch, class, and section to view lessons, breaks, and free periods. Empty cells indicate free periods.
         </p>
       </div>
       <div className="print:hidden grid gap-3 sm:grid-cols-3">
@@ -568,7 +721,7 @@ export function ClassRoutineList({
             <h2 className="font-semibold text-slate-900">Weekly timetable</h2>
             <p className="mt-1 text-sm text-slate-500">
               {criteriaSelected && selectedSection
-                ? `${selectedSection.label} · ${selectedRoutines.length} scheduled ${selectedRoutines.length === 1 ? "period" : "periods"}`
+                ? `${selectedSection.label} · ${selectedRoutines.length + selectedBlocks.length} scheduled ${selectedRoutines.length + selectedBlocks.length === 1 ? "period" : "periods"}`
                 : "Select a branch, class, and section to open its weekly timetable."}
             </p>
           </div>
@@ -597,8 +750,8 @@ export function ClassRoutineList({
                     <th key={day.value} scope="col" className="min-w-40 border-b border-slate-200 px-3 py-2 text-center font-semibold">
                       <span className="block">{day.label}</span>
                       {selectedSection && (
-                        <span className="mt-2 inline-flex">
-                          <AdminActionDialog label="Add period" title={`Add ${day.label} period`}>
+                        <div className="mt-2 flex flex-wrap justify-center gap-1">
+                          <AdminActionDialog label="Add lesson" title={`Add ${day.label} lesson`}>
                             <ClassRoutineForm
                               branches={branches}
                               sections={sections}
@@ -608,7 +761,15 @@ export function ClassRoutineList({
                               defaultDayOfWeek={day.value}
                             />
                           </AdminActionDialog>
-                        </span>
+                          <AdminActionDialog label="Add break/free" title={`Add ${day.label} break or free period`}>
+                            <ClassRoutineBlockForm
+                              branches={branches}
+                              sections={sections}
+                              defaultSectionId={selectedSection.id}
+                              defaultDayOfWeek={day.value}
+                            />
+                          </AdminActionDialog>
+                        </div>
                       )}
                     </th>
                   ))}
@@ -620,7 +781,7 @@ export function ClassRoutineList({
                     <td colSpan={8} className="px-5 py-12 text-center">
                       <p className="font-medium text-slate-800">No periods scheduled for this section yet.</p>
                       <p className="mt-1 text-sm text-slate-500">
-                        Use “Add routine” to add the first subject, day, and time.
+                        Add a lesson, break, or free period using the controls above.
                       </p>
                     </td>
                   </tr>
@@ -633,6 +794,12 @@ export function ClassRoutineList({
                       </th>
                       {weekdays.map((day) => {
                         const routine = selectedRoutines.find(
+                          (entry) =>
+                            entry.dayOfWeek === day.value &&
+                            entry.startsAt === slot.startsAt &&
+                            entry.endsAt === slot.endsAt,
+                        );
+                        const block = selectedBlocks.find(
                           (entry) =>
                             entry.dayOfWeek === day.value &&
                             entry.startsAt === slot.startsAt &&
@@ -666,9 +833,31 @@ export function ClassRoutineList({
                                   )}
                                 </div>
                               </div>
+                            ) : block ? (
+                              <div className="min-h-28 rounded-xl border border-amber-200 bg-amber-50 p-3">
+                                <p className="font-semibold text-amber-950">
+                                  {block.blockType === "break" ? "Break" : "Free period"}
+                                </p>
+                                <p className="mt-1 text-xs text-amber-900">{block.label}</p>
+                                <div className="mt-3 flex items-center gap-2">
+                                  <AdminRecordDialog title={`Edit ${block.label}`}>
+                                    <ClassRoutineBlockForm
+                                      branches={branches}
+                                      sections={sections}
+                                      record={block}
+                                    />
+                                  </AdminRecordDialog>
+                                  {canDelete && (
+                                    <form action={deleteClassRoutineBlock}>
+                                      <input type="hidden" name="publicId" value={block.publicId} />
+                                      <AdminDeleteButton label={`Delete ${block.label}`} />
+                                    </form>
+                                  )}
+                                </div>
+                              </div>
                             ) : (
-                              <div className="flex min-h-28 items-center justify-center rounded-xl border border-dashed border-slate-200 text-slate-300">
-                                —
+                              <div className="flex min-h-28 items-center justify-center rounded-xl border border-dashed border-slate-200 text-xs font-medium text-slate-400">
+                                Free period
                               </div>
                             )}
                           </td>

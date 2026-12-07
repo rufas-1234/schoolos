@@ -11,6 +11,7 @@ import {
   academicTerms,
   academicYears,
   classRooms,
+  classRoutineBlocks,
   classRoutines,
   classLevels,
   classSections,
@@ -418,7 +419,7 @@ export default async function StudentPortalPage({
   }
   const currentEnrollments = [...newestEnrollmentByStudent.values()];
   const currentSectionIds = [...new Set(currentEnrollments.map((enrollment) => enrollment.classSectionId))];
-  const timetable = currentSectionIds.length
+  const timetableLessons = currentSectionIds.length
     ? await db.select({
       classSectionId: classRoutines.classSectionId,
       dayOfWeek: classRoutines.dayOfWeek,
@@ -445,7 +446,31 @@ export default async function StudentPortalPage({
       ))
       .orderBy(classRoutines.dayOfWeek, classRoutines.startsAt)
     : [];
-  const weekdays = new Map([[1, "Monday"], [2, "Tuesday"], [3, "Wednesday"], [4, "Thursday"], [5, "Friday"]]);
+  const timetableBlocks = currentSectionIds.length
+    ? await db.select({
+      classSectionId: classRoutineBlocks.classSectionId,
+      dayOfWeek: classRoutineBlocks.dayOfWeek,
+      startsAt: classRoutineBlocks.startsAt,
+      endsAt: classRoutineBlocks.endsAt,
+      blockType: classRoutineBlocks.blockType,
+      label: classRoutineBlocks.label,
+    }).from(classRoutineBlocks)
+      .where(and(
+        eq(classRoutineBlocks.schoolId, context.schoolId),
+        inArray(classRoutineBlocks.classSectionId, currentSectionIds),
+      ))
+      .orderBy(classRoutineBlocks.dayOfWeek, classRoutineBlocks.startsAt)
+    : [];
+  const timetable = [
+    ...timetableLessons.map((lesson) => ({ ...lesson, entryType: "lesson" as const })),
+    ...timetableBlocks.map((block) => ({ ...block, entryType: "block" as const })),
+  ].sort((first, second) =>
+    first.dayOfWeek - second.dayOfWeek || first.startsAt.localeCompare(second.startsAt),
+  );
+  const weekdays = new Map([
+    [1, "Monday"], [2, "Tuesday"], [3, "Wednesday"], [4, "Thursday"],
+    [5, "Friday"], [6, "Saturday"], [7, "Sunday"],
+  ]);
 
   const reportGroups = new Map<string, {
     studentId: number;
@@ -877,49 +902,60 @@ export default async function StudentPortalPage({
                 placeholder=""
                 selectOptions={[
                   { value: "all", label: "All weekdays" },
-                  ...[1, 2, 3, 4, 5].map((day) => ({ value: String(day), label: weekdays.get(day) ?? `Day ${day}` })),
+                  ...[1, 2, 3, 4, 5, 6, 7].map((day) => ({ value: String(day), label: weekdays.get(day) ?? `Day ${day}` })),
                 ]}
               />
               {visibleTimetable.length ? (
-                <div id="student-timetable-print" className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div id="student-timetable-print" className="timetable-print-panel print-report-content overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                   <div className="grid gap-3 p-3 sm:hidden print:hidden">
-                    {visibleTimetable.map((lesson, index) => {
-                      const enrollment = currentEnrollments.find((entry) => entry.classSectionId === lesson.classSectionId);
+                    {visibleTimetable.map((entry, index) => {
+                      const enrollment = currentEnrollments.find((current) => current.classSectionId === entry.classSectionId);
                       const student = linkedStudents.find((entry) => entry.id === enrollment?.studentId);
+                      const title = entry.entryType === "lesson"
+                        ? entry.subjectName
+                        : entry.label;
                       return (
-                        <article key={`${lesson.classSectionId}-${lesson.dayOfWeek}-${lesson.startsAt}-${lesson.subjectName}-${index}`} className="rounded-xl border border-slate-200 p-4">
+                        <article key={`${entry.entryType}-${entry.classSectionId}-${entry.dayOfWeek}-${entry.startsAt}-${index}`} className="rounded-xl border border-slate-200 p-4">
                           <div className="flex items-start justify-between gap-3">
-                            <h3 className="font-bold text-slate-950">{lesson.subjectName}</h3>
-                            <span className="shrink-0 text-xs font-semibold text-violet-700">{weekdays.get(lesson.dayOfWeek) ?? `Day ${lesson.dayOfWeek}`}</span>
+                            <h3 className="font-bold text-slate-950">{title}</h3>
+                            <span className="shrink-0 text-xs font-semibold text-violet-700">{weekdays.get(entry.dayOfWeek) ?? `Day ${entry.dayOfWeek}`}</span>
                           </div>
-                          <p className="mt-2 text-sm text-slate-700">{lesson.startsAt}–{lesson.endsAt}</p>
-                          <p className="mt-1 text-xs text-slate-500">Room {lesson.roomNumber ?? "not assigned"}</p>
+                          <p className="mt-2 text-sm text-slate-700">{entry.startsAt}–{entry.endsAt}</p>
+                          <p className="mt-1 text-xs text-slate-500">
+                            {entry.entryType === "lesson"
+                              ? `Room ${entry.roomNumber ?? "not assigned"}`
+                              : entry.blockType === "break" ? "Break" : "Free period"}
+                          </p>
                           {linkedStudents.length > 1 && student && <p className="mt-1 text-xs text-slate-500">{student.firstName} {student.lastName}</p>}
                         </article>
                       );
                     })}
                   </div>
                   <div className="hidden overflow-x-auto sm:block print:block">
-                    <table data-print-no-numbers className="w-full min-w-[35rem] text-left text-sm">
+                    <table data-print-no-numbers className="print-report-table w-full min-w-[35rem] border-collapse text-left text-sm">
                       <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                         <tr>
                           <th className="px-4 py-3 font-semibold">Day</th>
                           <th className="px-4 py-3 font-semibold">Time</th>
-                          <th className="px-4 py-3 font-semibold">Subject</th>
+                          <th className="px-4 py-3 font-semibold">Type</th>
+                          <th className="px-4 py-3 font-semibold">Activity</th>
                           <th className="px-4 py-3 font-semibold">Room</th>
                           {linkedStudents.length > 1 && <th className="px-4 py-3 font-semibold">Student</th>}
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
-                        {visibleTimetable.map((lesson, index) => {
-                          const enrollment = currentEnrollments.find((entry) => entry.classSectionId === lesson.classSectionId);
+                        {visibleTimetable.map((entry, index) => {
+                          const enrollment = currentEnrollments.find((current) => current.classSectionId === entry.classSectionId);
                           const student = linkedStudents.find((entry) => entry.id === enrollment?.studentId);
                           return (
-                            <tr key={`${lesson.classSectionId}-${lesson.dayOfWeek}-${lesson.startsAt}-${lesson.subjectName}-${index}`}>
-                              <td className="px-4 py-3 font-medium text-slate-900">{weekdays.get(lesson.dayOfWeek) ?? `Day ${lesson.dayOfWeek}`}</td>
-                              <td className="px-4 py-3 text-slate-700">{lesson.startsAt}–{lesson.endsAt}</td>
-                              <td className="px-4 py-3 text-slate-700">{lesson.subjectName}</td>
-                              <td className="px-4 py-3 text-slate-700">{lesson.roomNumber ?? "Not assigned"}</td>
+                            <tr key={`${entry.entryType}-${entry.classSectionId}-${entry.dayOfWeek}-${entry.startsAt}-${index}`}>
+                              <td className="px-4 py-3 font-medium text-slate-900">{weekdays.get(entry.dayOfWeek) ?? `Day ${entry.dayOfWeek}`}</td>
+                              <td className="px-4 py-3 text-slate-700">{entry.startsAt}–{entry.endsAt}</td>
+                              <td className="px-4 py-3 text-slate-700">
+                                {entry.entryType === "lesson" ? "Lesson" : entry.blockType === "break" ? "Break" : "Free period"}
+                              </td>
+                              <td className="px-4 py-3 text-slate-700">{entry.entryType === "lesson" ? entry.subjectName : entry.label}</td>
+                              <td className="px-4 py-3 text-slate-700">{entry.entryType === "lesson" ? entry.roomNumber ?? "Not assigned" : "—"}</td>
                               {linkedStudents.length > 1 && (
                                 <td className="px-4 py-3 text-slate-700">{student ? `${student.firstName} ${student.lastName}` : "—"}</td>
                               )}

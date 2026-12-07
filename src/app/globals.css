@@ -2955,6 +2955,14 @@ h6 {
     break-inside: auto !important;
   }
 
+  .timetable-print-panel {
+    overflow: visible !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: white !important;
+    box-shadow: none !important;
+  }
+
   .print-report-panel > div:first-child {
     border-bottom: 1px solid var(--report-border);
     padding: 3mm 4mm;

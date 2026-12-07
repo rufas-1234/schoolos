@@ -72,6 +72,49 @@ export function doTimeRangesOverlap(
   return firstStart < secondEnd && secondStart < firstEnd;
 }
 
+export type TimetableSlot = {
+  classSectionId: number;
+  classSubjectId: number | null;
+  classRoomId: number | null;
+  teacherIds: readonly number[];
+  dayOfWeek: number;
+  startsAt: string;
+  endsAt: string;
+};
+
+export type TimetableConflict = "subject" | "section" | "room" | "teacher";
+
+export function findTimetableConflict(
+  candidate: TimetableSlot,
+  existingSlots: readonly TimetableSlot[],
+): TimetableConflict | null {
+  const overlappingSlots = existingSlots.filter((slot) =>
+    slot.dayOfWeek === candidate.dayOfWeek &&
+    doTimeRangesOverlap(candidate.startsAt, candidate.endsAt, slot.startsAt, slot.endsAt),
+  );
+
+  if (overlappingSlots.some((slot) => slot.classSectionId === candidate.classSectionId)) {
+    return overlappingSlots.some((slot) =>
+      slot.classSectionId === candidate.classSectionId &&
+      candidate.classSubjectId !== null &&
+      slot.classSubjectId === candidate.classSubjectId,
+    ) ? "subject" : "section";
+  }
+  if (
+    candidate.classRoomId !== null &&
+    overlappingSlots.some((slot) => slot.classRoomId === candidate.classRoomId)
+  ) {
+    return "room";
+  }
+  if (overlappingSlots.some((slot) =>
+    candidate.teacherIds.some((teacherId) => slot.teacherIds.includes(teacherId)),
+  )) {
+    return "teacher";
+  }
+
+  return null;
+}
+
 export function doDateRangesOverlap(
   firstStartDate: string,
   firstEndDate: string,

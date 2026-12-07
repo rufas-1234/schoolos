@@ -18,6 +18,7 @@ import {
   academicTerms,
   academicYears,
   classRooms,
+  classRoutineBlocks,
   classRoutines,
   classLevels,
   classSections,
@@ -132,6 +133,8 @@ export default async function AcademicStructurePage({
     schoolTeachers,
     rooms,
     routines,
+    routineBlocks,
+    routineTeachers,
     holidays,
     eligibleStudents,
     enrollments,
@@ -364,6 +367,53 @@ export default async function AcademicStructurePage({
         eq(classSections.academicYearId, selectedAcademicYear?.id ?? 0),
       ))
       .orderBy(asc(classRoutines.dayOfWeek), asc(classRoutines.startsAt)),
+    db
+      .select({
+        id: classRoutineBlocks.id,
+        publicId: classRoutineBlocks.publicId,
+        blockType: classRoutineBlocks.blockType,
+        label: classRoutineBlocks.label,
+        dayOfWeek: classRoutineBlocks.dayOfWeek,
+        startsAt: classRoutineBlocks.startsAt,
+        endsAt: classRoutineBlocks.endsAt,
+        branchId: classLevels.branchId,
+        classLevelId: classLevels.id,
+        classSectionId: classSections.id,
+        branchName: schoolBranches.name,
+        yearName: academicYears.name,
+        sectionName: classSections.name,
+        className: classLevels.name,
+      })
+      .from(classRoutineBlocks)
+      .innerJoin(classSections, eq(classRoutineBlocks.classSectionId, classSections.id))
+      .innerJoin(academicYears, eq(classSections.academicYearId, academicYears.id))
+      .innerJoin(classLevels, eq(classSections.classLevelId, classLevels.id))
+      .innerJoin(schoolBranches, eq(classLevels.branchId, schoolBranches.id))
+      .where(and(
+        eq(classRoutineBlocks.schoolId, context.schoolId),
+        eq(classLevels.schoolId, context.schoolId),
+        eq(classSections.academicYearId, selectedAcademicYear?.id ?? 0),
+      ))
+      .orderBy(asc(classRoutineBlocks.dayOfWeek), asc(classRoutineBlocks.startsAt)),
+    db
+      .select({
+        classSectionId: classSectionSubjectTeachers.classSectionId,
+        classSubjectId: classSectionSubjectTeachers.classSubjectId,
+        firstName: teachers.firstName,
+        lastName: teachers.lastName,
+      })
+      .from(classSectionSubjectTeachers)
+      .innerJoin(classSections, and(
+        eq(classSections.id, classSectionSubjectTeachers.classSectionId),
+        eq(classSections.schoolId, context.schoolId),
+        eq(classSections.academicYearId, selectedAcademicYear?.id ?? 0),
+      ))
+      .innerJoin(teachers, and(
+        eq(teachers.id, classSectionSubjectTeachers.teacherId),
+        eq(teachers.schoolId, context.schoolId),
+      ))
+      .where(eq(classSectionSubjectTeachers.schoolId, context.schoolId))
+      .orderBy(asc(teachers.lastName), asc(teachers.firstName)),
     db
       .select({
         id: academicHolidays.id,
@@ -1352,6 +1402,22 @@ export default async function AcademicStructurePage({
                 assignments={routineAssignmentOptions}
                 rooms={roomOptions}
                 canDelete={canDeleteAcademic}
+                blocks={routineBlocks.map((block) => ({
+                  id: block.id,
+                  publicId: block.publicId,
+                  branchId: block.branchId,
+                  classLevelId: block.classLevelId,
+                  classSectionId: block.classSectionId,
+                  blockType: block.blockType,
+                  label: block.label,
+                  dayOfWeek: block.dayOfWeek,
+                  startsAt: block.startsAt,
+                  endsAt: block.endsAt,
+                  branchName: block.branchName,
+                  yearName: block.yearName,
+                  sectionName: block.sectionName,
+                  className: block.className,
+                }))}
                 routines={routines.map((routine) => ({
                   id: routine.id,
                   publicId: routine.publicId,
@@ -1368,9 +1434,17 @@ export default async function AcademicStructurePage({
                   sectionName: routine.sectionName,
                   className: routine.className,
                   subjectName: routine.subjectName,
-                  teacherName: routine.teacherFirstName
-                    ? `${routine.teacherFirstName} ${routine.teacherLastName}`
-                    : "Not assigned",
+                  teacherName: [...new Set([
+                    ...(routine.teacherFirstName
+                      ? [`${routine.teacherFirstName} ${routine.teacherLastName}`]
+                      : []),
+                    ...routineTeachers
+                      .filter((entry) =>
+                        entry.classSectionId === routine.classSectionId &&
+                        entry.classSubjectId === routine.classSubjectId,
+                      )
+                      .map((entry) => `${entry.firstName} ${entry.lastName}`),
+                  ])].join(" · ") || "Not assigned",
                   roomNumber: routine.roomNumber ?? "",
                 }))}
               />

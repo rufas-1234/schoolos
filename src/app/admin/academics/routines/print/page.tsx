@@ -7,8 +7,10 @@ import {
   academicYears,
   classLevels,
   classRooms,
+  classRoutineBlocks,
   classRoutines,
   classSections,
+  classSectionSubjectTeachers,
   classSubjects,
   schoolBranches,
   subjects,
@@ -30,6 +32,8 @@ const weekdays = [
   { value: 3, label: "Wednesday" },
   { value: 4, label: "Thursday" },
   { value: 5, label: "Friday" },
+  { value: 6, label: "Saturday" },
+  { value: 7, label: "Sunday" },
 ];
 
 export default async function ClassRoutinePrintPage({
@@ -67,7 +71,10 @@ export default async function ClassRoutinePrintPage({
     .limit(1);
   if (!section) notFound();
 
-  const routines = await db.select({
+  const [routines, blocks, sectionTeachers] = await Promise.all([
+    db.select({
+    classSectionId: classRoutines.classSectionId,
+    classSubjectId: classRoutines.classSubjectId,
     dayOfWeek: classRoutines.dayOfWeek,
     startsAt: classRoutines.startsAt,
     endsAt: classRoutines.endsAt,
@@ -96,9 +103,35 @@ export default async function ClassRoutinePrintPage({
       eq(classRoutines.schoolId, context.schoolId),
       eq(classRoutines.classSectionId, section.id),
     ))
-    .orderBy(asc(classRoutines.startsAt), asc(classRoutines.dayOfWeek));
+    .orderBy(asc(classRoutines.startsAt), asc(classRoutines.dayOfWeek)),
+    db.select({
+      blockType: classRoutineBlocks.blockType,
+      label: classRoutineBlocks.label,
+      dayOfWeek: classRoutineBlocks.dayOfWeek,
+      startsAt: classRoutineBlocks.startsAt,
+      endsAt: classRoutineBlocks.endsAt,
+    }).from(classRoutineBlocks)
+      .where(and(
+        eq(classRoutineBlocks.schoolId, context.schoolId),
+        eq(classRoutineBlocks.classSectionId, section.id),
+      ))
+      .orderBy(asc(classRoutineBlocks.startsAt), asc(classRoutineBlocks.dayOfWeek)),
+    db.select({
+      classSubjectId: classSectionSubjectTeachers.classSubjectId,
+      teacherFirstName: teachers.firstName,
+      teacherLastName: teachers.lastName,
+    }).from(classSectionSubjectTeachers)
+      .innerJoin(teachers, and(
+        eq(classSectionSubjectTeachers.teacherId, teachers.id),
+        eq(teachers.schoolId, context.schoolId),
+      ))
+      .where(and(
+        eq(classSectionSubjectTeachers.schoolId, context.schoolId),
+        eq(classSectionSubjectTeachers.classSectionId, section.id),
+      )),
+  ]);
 
-  const timeSlots = [...new Map(routines.map((routine) => [
+  const timeSlots = [...new Map([...routines, ...blocks].map((routine) => [
     `${routine.startsAt}-${routine.endsAt}`,
     { startsAt: routine.startsAt, endsAt: routine.endsAt },
   ])).values()].sort((first, second) => first.startsAt.localeCompare(second.startsAt));
@@ -110,7 +143,7 @@ export default async function ClassRoutinePrintPage({
           <div>
             <p className="print-report-kicker">{section.branchName} · Class routine</p>
             <h1 className="text-2xl font-bold">{section.className} · {section.name}</h1>
-            <p>{section.yearName} · Monday to Friday · {routines.length} scheduled periods</p>
+            <p>{section.yearName} · Monday to Sunday · {routines.length + blocks.length} scheduled periods</p>
           </div>
           <div className="flex items-center gap-3 print:hidden">
             <Link href="/admin/academics?section=routines" className="text-sm font-semibold text-violet-700">
@@ -124,7 +157,7 @@ export default async function ClassRoutinePrintPage({
           </div>
         </header>
 
-        <section className="print-report-panel overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <section className="timetable-print-panel print-report-panel overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
           {timeSlots.length > 0 ? (
             <table data-print-no-numbers className="print-report-table w-full min-w-[52rem] border-collapse text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-600">
@@ -145,17 +178,37 @@ export default async function ClassRoutinePrintPage({
                         entry.startsAt === slot.startsAt &&
                         entry.endsAt === slot.endsAt,
                       );
+                      const block = blocks.find((entry) =>
+                        entry.dayOfWeek === day.value &&
+                        entry.startsAt === slot.startsAt &&
+                        entry.endsAt === slot.endsAt,
+                      );
+                      const routineTeacherNames = routine
+                        ? [
+                          ...(routine.teacherName
+                            ? [`${routine.teacherName} ${routine.teacherLastName}`]
+                            : []),
+                          ...sectionTeachers
+                            .filter((entry) => entry.classSubjectId === routine.classSubjectId)
+                            .map((entry) => `${entry.teacherFirstName} ${entry.teacherLastName}`),
+                        ].filter((name, index, names) => names.indexOf(name) === index)
+                        : [];
                       return (
                         <td key={day.value}>
                           {routine ? (
                             <>
                               <p className="font-semibold">{routine.subjectName}</p>
-                              <p>{routine.teacherName
-                                ? `${routine.teacherName} ${routine.teacherLastName}`
+                              <p>{routineTeacherNames.length
+                                ? routineTeacherNames.join(" · ")
                                 : "Teacher not assigned"}</p>
                               {routine.roomNumber && <p>Room {routine.roomNumber}</p>}
                             </>
-                          ) : "—"}
+                          ) : block ? (
+                            <>
+                              <p className="font-semibold">{block.blockType === "break" ? "Break" : "Free period"}</p>
+                              <p>{block.label}</p>
+                            </>
+                          ) : "Free period"}
                         </td>
                       );
                     })}

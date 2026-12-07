@@ -5,6 +5,7 @@ import {
   canTransitionAcademicYear,
   doDateRangesOverlap,
   doTimeRangesOverlap,
+  findTimetableConflict,
   isCalendarDate,
   isDateRangeWithin,
   isValidDateRange,
@@ -42,6 +43,58 @@ describe("class routine time policy", () => {
   it("detects intersecting periods but permits adjacent periods", () => {
     expect(doTimeRangesOverlap("08:00", "08:45", "08:30", "09:00")).toBe(true);
     expect(doTimeRangesOverlap("08:00", "08:45", "08:45", "09:30")).toBe(false);
+  });
+
+  it("detects same-section subject conflicts and permits adjacent periods", () => {
+    const candidate = {
+      classSectionId: 10,
+      classSubjectId: 20,
+      classRoomId: null,
+      teacherIds: [],
+      dayOfWeek: 1,
+      startsAt: "08:00",
+      endsAt: "08:45",
+    };
+    expect(findTimetableConflict(candidate, [{ ...candidate, startsAt: "08:30", endsAt: "09:00" }]))
+      .toBe("subject");
+    expect(findTimetableConflict(candidate, [{ ...candidate, startsAt: "08:45", endsAt: "09:00" }]))
+      .toBeNull();
+    expect(findTimetableConflict(candidate, [{
+      ...candidate,
+      classSectionId: 11,
+      classSubjectId: 21,
+    }])).toBeNull();
+    expect(findTimetableConflict(
+      { ...candidate, classSubjectId: null },
+      [{ ...candidate, startsAt: "08:30", endsAt: "09:00" }],
+    )).toBe("section");
+  });
+
+  it("detects section, room, and assigned-teacher conflicts", () => {
+    const candidate = {
+      classSectionId: 10,
+      classSubjectId: 20,
+      classRoomId: 30,
+      teacherIds: [40, 41],
+      dayOfWeek: 1,
+      startsAt: "08:00",
+      endsAt: "08:45",
+    };
+    const overlapping = { ...candidate, startsAt: "08:15", endsAt: "09:00" };
+    expect(findTimetableConflict(candidate, [{ ...overlapping, classSubjectId: 21 }]))
+      .toBe("section");
+    expect(findTimetableConflict(candidate, [{
+      ...overlapping,
+      classSectionId: 11,
+      classRoomId: 30,
+      teacherIds: [],
+    }])).toBe("room");
+    expect(findTimetableConflict(candidate, [{
+      ...overlapping,
+      classSectionId: 11,
+      classRoomId: null,
+      teacherIds: [41],
+    }])).toBe("teacher");
   });
 });
 

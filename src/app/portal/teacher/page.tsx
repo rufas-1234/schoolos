@@ -6,6 +6,7 @@ import {
   academicYears,
   classLevels,
   classRooms,
+  classRoutineBlocks,
   classRoutines,
   classSections,
   classSectionSubjectTeachers,
@@ -51,6 +52,8 @@ const weekdays = new Map([
   [3, "Wednesday"],
   [4, "Thursday"],
   [5, "Friday"],
+  [6, "Saturday"],
+  [7, "Sunday"],
 ]);
 
 const sectionTitles: Record<string, string> = {
@@ -183,6 +186,7 @@ export default async function TeacherPortalPage({
         ))
         .orderBy(asc(classLevels.name), asc(classSections.name), asc(subjects.name)) : Promise.resolve([]),
       showOverview || activeSection === "timetable" ? db.select({
+        classSectionId: classRoutines.classSectionId,
         dayOfWeek: classRoutines.dayOfWeek,
         startsAt: classRoutines.startsAt,
         endsAt: classRoutines.endsAt,
@@ -341,6 +345,64 @@ export default async function TeacherPortalPage({
         .orderBy(asc(academicYears.startDate), asc(classLevels.name), asc(classSections.name)) : Promise.resolve([]),
     ])
     : [[], [], [], []];
+
+  const timetableSectionRows = teacherIds.length && (showOverview || activeSection === "timetable")
+    ? await db.selectDistinct({ classSectionId: classSections.id })
+      .from(classSections)
+      .innerJoin(classLevels, and(
+        eq(classLevels.id, classSections.classLevelId),
+        eq(classLevels.schoolId, context.schoolId),
+        eq(classLevels.status, "active"),
+      ))
+      .innerJoin(academicYears, and(
+        eq(academicYears.id, classSections.academicYearId),
+        eq(academicYears.schoolId, context.schoolId),
+        eq(academicYears.status, "active"),
+      ))
+      .leftJoin(classSubjects, and(
+        eq(classSubjects.classLevelId, classLevels.id),
+        eq(classSubjects.schoolId, context.schoolId),
+      ))
+      .leftJoin(classSectionSubjectTeachers, and(
+        eq(classSectionSubjectTeachers.classSectionId, classSections.id),
+        eq(classSectionSubjectTeachers.classSubjectId, classSubjects.id),
+        eq(classSectionSubjectTeachers.schoolId, context.schoolId),
+      ))
+      .where(and(
+        eq(classSections.schoolId, context.schoolId),
+        or(
+          inArray(classSubjects.teacherId, teacherIds),
+          inArray(classSectionSubjectTeachers.teacherId, teacherIds),
+          inArray(classSections.classTeacherId, teacherIds),
+        ),
+      ))
+    : [];
+  const teacherTimetableSectionIds = timetableSectionRows.map((section) => section.classSectionId);
+  const timetableBlocks = teacherTimetableSectionIds.length
+    ? await db.select({
+      classSectionId: classRoutineBlocks.classSectionId,
+      dayOfWeek: classRoutineBlocks.dayOfWeek,
+      startsAt: classRoutineBlocks.startsAt,
+      endsAt: classRoutineBlocks.endsAt,
+      blockType: classRoutineBlocks.blockType,
+      label: classRoutineBlocks.label,
+      className: classLevels.name,
+      sectionName: classSections.name,
+    }).from(classRoutineBlocks)
+      .innerJoin(classSections, and(
+        eq(classSections.id, classRoutineBlocks.classSectionId),
+        eq(classSections.schoolId, context.schoolId),
+      ))
+      .innerJoin(classLevels, and(
+        eq(classLevels.id, classSections.classLevelId),
+        eq(classLevels.schoolId, context.schoolId),
+      ))
+      .where(and(
+        eq(classRoutineBlocks.schoolId, context.schoolId),
+        inArray(classRoutineBlocks.classSectionId, teacherTimetableSectionIds),
+      ))
+      .orderBy(asc(classRoutineBlocks.dayOfWeek), asc(classRoutineBlocks.startsAt))
+    : [];
 
   const sectionAssignments = teacherIds.length && (showOverview || activeSection === "classes")
     ? await db.select({
@@ -1001,9 +1063,17 @@ export default async function TeacherPortalPage({
         : isSubjectTeacher ? "Subject teacher" : "Class teacher",
     };
   });
-  const filteredRoutines = routinesWithRoles.filter((routine) =>
-    `${weekdays.get(routine.dayOfWeek) ?? "Other"} ${routine.startsAt} ${routine.endsAt} ${routine.className} ${routine.sectionName} ${routine.subjectName} ${routine.roomNumber ?? ""} ${routine.assignedTeacherName} ${routine.teacherRole}`
-      .toLocaleLowerCase().includes(normalizedSearch),
+  const filteredTimetableEntries = [
+    ...routinesWithRoles.map((routine) => ({ ...routine, entryType: "lesson" as const })),
+    ...timetableBlocks.map((block) => ({ ...block, entryType: "block" as const })),
+  ].filter((entry) =>
+    `${weekdays.get(entry.dayOfWeek) ?? "Other"} ${entry.startsAt} ${entry.endsAt} ${entry.className} ${entry.sectionName} ${
+      entry.entryType === "lesson"
+        ? `${entry.subjectName} ${entry.roomNumber ?? ""} ${entry.assignedTeacherName} ${entry.teacherRole}`
+        : `${entry.blockType} ${entry.label}`
+    }`.toLocaleLowerCase().includes(normalizedSearch),
+  ).sort((first, second) =>
+    first.dayOfWeek - second.dayOfWeek || first.startsAt.localeCompare(second.startsAt),
   );
   const grantedPermissions = new Set(context.grantedPermissions);
   const capabilities = [
@@ -1494,47 +1564,61 @@ export default async function TeacherPortalPage({
             {activeSection === "timetable" && <section id="timetable" className="space-y-4">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <SectionHeading title="My weekly timetable" description="Your subject-teaching periods and the schedules for classes you lead." />
-                {filteredRoutines.length > 0 && <PrintButton targetId="teacher-timetable-print" label="Print timetable" pageOrientation="landscape" orientationSelector />}
+                {filteredTimetableEntries.length > 0 && <PrintButton targetId="teacher-timetable-print" label="Print timetable" pageOrientation="landscape" orientationSelector />}
               </div>
               <SectionFilter section="timetable" search={search} />
-              {filteredRoutines.length ? (
-                <div id="teacher-timetable-print" className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              {filteredTimetableEntries.length ? (
+                <div id="teacher-timetable-print" className="timetable-print-panel print-report-content overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                   <div className="grid gap-3 p-3 sm:hidden print:hidden">
-                    {filteredRoutines.map((routine, index) => (
-                      <article key={`${routine.dayOfWeek}-${routine.startsAt}-${routine.className}-${routine.sectionName}-${routine.subjectName}-${index}`} className="rounded-xl border border-slate-200 p-4">
+                    {filteredTimetableEntries.map((entry, index) => (
+                      <article key={`${entry.entryType}-${entry.dayOfWeek}-${entry.startsAt}-${entry.className}-${entry.sectionName}-${index}`} className="rounded-xl border border-slate-200 p-4">
                         <div className="flex items-start justify-between gap-3">
-                          <h3 className="font-bold text-slate-950">{routine.subjectName}</h3>
-                          <span className="shrink-0 text-xs font-semibold text-violet-700">{weekdays.get(routine.dayOfWeek) ?? "Other"}</span>
+                          <h3 className="font-bold text-slate-950">
+                            {entry.entryType === "lesson"
+                              ? entry.subjectName
+                              : `${entry.blockType === "break" ? "Break" : "Free period"} · ${entry.label}`}
+                          </h3>
+                          <span className="shrink-0 text-xs font-semibold text-violet-700">{weekdays.get(entry.dayOfWeek) ?? "Other"}</span>
                         </div>
-                        <p className="mt-2 text-sm text-slate-700">{routine.startsAt}–{routine.endsAt}</p>
-                        <p className="mt-1 text-sm text-slate-600">{routine.className} · {routine.sectionName}</p>
-                        <p className="mt-1 text-xs text-slate-500">{routine.teacherRole} · Subject teacher: {routine.assignedTeacherName}</p>
-                        <p className="mt-1 text-xs text-slate-500">Room {routine.roomNumber ?? "not assigned"}</p>
+                        <p className="mt-2 text-sm text-slate-700">{entry.startsAt}–{entry.endsAt}</p>
+                        <p className="mt-1 text-sm text-slate-600">{entry.className} · {entry.sectionName}</p>
+                        {entry.entryType === "lesson" ? (
+                          <>
+                            <p className="mt-1 text-xs text-slate-500">{entry.teacherRole} · Subject teacher: {entry.assignedTeacherName}</p>
+                            <p className="mt-1 text-xs text-slate-500">Room {entry.roomNumber ?? "not assigned"}</p>
+                          </>
+                        ) : <p className="mt-1 text-xs text-slate-500">Section schedule block</p>}
                       </article>
                     ))}
                   </div>
                   <div className="hidden sm:block print:block">
                   <div className="overflow-x-auto">
-                    <table className="w-full min-w-[40rem] text-left text-sm">
+                    <table className="print-report-table w-full min-w-[40rem] border-collapse text-left text-sm">
                       <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                         <tr>
                           <th className="px-4 py-3 font-semibold">Day</th>
                           <th className="px-4 py-3 font-semibold">Time</th>
                           <th className="px-4 py-3 font-semibold">Class section</th>
-                          <th className="px-4 py-3 font-semibold">Subject</th>
+                          <th className="px-4 py-3 font-semibold">Type</th>
+                          <th className="px-4 py-3 font-semibold">Activity</th>
                           <th className="px-4 py-3 font-semibold">Assignment / teacher</th>
                           <th className="px-4 py-3 font-semibold">Room</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
-                        {filteredRoutines.map((routine, index) => (
-                          <tr key={`${routine.dayOfWeek}-${routine.startsAt}-${routine.className}-${routine.sectionName}-${routine.subjectName}-${index}`}>
-                            <td className="px-4 py-3 font-medium text-slate-900">{weekdays.get(routine.dayOfWeek) ?? "Other"}</td>
-                            <td className="px-4 py-3 text-slate-700">{routine.startsAt}–{routine.endsAt}</td>
-                            <td className="px-4 py-3 text-slate-700">{routine.className} · {routine.sectionName}</td>
-                            <td className="px-4 py-3 text-slate-700">{routine.subjectName}</td>
-                            <td className="px-4 py-3 text-slate-700">{routine.teacherRole} · {routine.assignedTeacherName}</td>
-                            <td className="px-4 py-3 text-slate-700">{routine.roomNumber ?? "—"}</td>
+                        {filteredTimetableEntries.map((entry, index) => (
+                          <tr key={`${entry.entryType}-${entry.dayOfWeek}-${entry.startsAt}-${entry.className}-${entry.sectionName}-${index}`}>
+                            <td className="px-4 py-3 font-medium text-slate-900">{weekdays.get(entry.dayOfWeek) ?? "Other"}</td>
+                            <td className="px-4 py-3 text-slate-700">{entry.startsAt}–{entry.endsAt}</td>
+                            <td className="px-4 py-3 text-slate-700">{entry.className} · {entry.sectionName}</td>
+                            <td className="px-4 py-3 text-slate-700">
+                              {entry.entryType === "lesson" ? "Lesson" : entry.blockType === "break" ? "Break" : "Free period"}
+                            </td>
+                            <td className="px-4 py-3 text-slate-700">{entry.entryType === "lesson" ? entry.subjectName : entry.label}</td>
+                            <td className="px-4 py-3 text-slate-700">
+                              {entry.entryType === "lesson" ? `${entry.teacherRole} · ${entry.assignedTeacherName}` : "—"}
+                            </td>
+                            <td className="px-4 py-3 text-slate-700">{entry.entryType === "lesson" ? entry.roomNumber ?? "—" : "—"}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -1543,7 +1627,7 @@ export default async function TeacherPortalPage({
                   </div>
                 </div>
               ) : (
-                <EmptyState>{search ? "No timetable lessons match your search." : "No timetable periods have been scheduled for your active-year subject assignments or appointed classes. Ask the school administrator to add the class routine."}</EmptyState>
+                <EmptyState>{search ? "No timetable entries match your search." : "No timetable periods have been scheduled for your active-year subject assignments or appointed classes. Ask the school administrator to add the class routine."}</EmptyState>
               )}
             </section>}
           </>

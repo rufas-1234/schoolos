@@ -1641,6 +1641,33 @@ export const classRoutines = mysqlTable(
   ],
 );
 
+export const classRoutineBlocks = mysqlTable(
+  "class_routine_blocks",
+  {
+    id: id(),
+    publicId: varchar("publicId", { length: 36 }).notNull().unique(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true })
+      .notNull()
+      .references(() => schools.id),
+    classSectionId: bigint("classSectionId", { mode: "number", unsigned: true })
+      .notNull()
+      .references(() => classSections.id),
+    blockType: varchar("blockType", { length: 20 }).notNull(),
+    label: varchar("label", { length: 120 }).notNull(),
+    dayOfWeek: int("dayOfWeek", { unsigned: true }).notNull(),
+    startsAt: varchar("startsAt", { length: 5 }).notNull(),
+    endsAt: varchar("endsAt", { length: 5 }).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("class_routine_blocks_school_section_day_idx").on(
+      table.schoolId,
+      table.classSectionId,
+      table.dayOfWeek,
+    ),
+  ],
+);
+
 export const studentEnrollments = mysqlTable(
   "student_enrollments",
   {

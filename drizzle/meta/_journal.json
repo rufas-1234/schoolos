@@ -617,6 +617,13 @@
       "when": 1796515349790,
       "tag": "0087_school_access_suspension",
       "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "5",
+      "when": 1796675696813,
+      "tag": "0088_cold_invaders",
+      "breakpoints": true
     }
   ]
 }
