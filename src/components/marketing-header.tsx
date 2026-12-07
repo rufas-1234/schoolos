@@ -21,7 +21,7 @@ export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
 
   return (
     <>
-      <header className="mx-auto flex max-w-[1240px] items-center justify-between px-5 py-5 sm:px-8 lg:px-10">
+      <header className="mx-auto flex max-w-[1240px] items-center justify-between px-3 py-4 sm:px-8 sm:py-5 lg:px-10">
         <Link href="/" aria-label="SchoolOS home" className="flex items-center gap-2.5">
           <SchoolOSLogo className="rounded-[14px] shadow-[0_7px_18px_-8px_rgba(243,128,32,0.85)]" />
           <span className="text-[19px] font-extrabold tracking-[-0.06em] text-slate-950">SchoolOS</span>
@@ -47,8 +47,8 @@ export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
           ))}
         </nav>
 
-        <div className="flex items-center gap-3">
-          <Link href="/login" className="hidden px-3 py-2 text-sm font-semibold text-slate-700 transition hover:text-violet-800 sm:inline-flex">
+        <div className="flex items-center gap-0.5 sm:gap-3">
+          <Link href="/login" className="inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-slate-200 bg-white px-1.5 text-[11px] font-semibold text-slate-700 transition hover:text-violet-800 sm:h-auto sm:rounded-none sm:border-0 sm:bg-transparent sm:px-3 sm:py-2 sm:text-sm">
             Sign in
           </Link>
           {canCreateSchool && (
@@ -61,9 +61,11 @@ export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
           )}
           <Link
             href="/login"
-            className="inline-flex h-10 items-center gap-2 rounded-full bg-slate-950 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-violet-800 sm:h-11 sm:px-5 sm:text-sm"
+            className="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-slate-950 px-1.5 text-[11px] font-semibold text-white shadow-sm transition hover:bg-violet-800 sm:h-11 sm:gap-2 sm:px-5 sm:text-sm"
           >
-            Open your workspace <ArrowUpRight size={15} />
+            <span className="sm:hidden">Open your space</span>
+            <span className="hidden sm:inline">Open your workspace</span>
+            <ArrowUpRight className="hidden min-[360px]:inline" size={15} />
           </Link>
         </div>
       </header>
@@ -96,12 +98,6 @@ export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
             {label}
           </Link>
         ))}
-        <Link
-          href="/login"
-          className="shrink-0 py-1.5 text-xs font-semibold text-slate-600 transition hover:text-violet-800 sm:hidden"
-        >
-          Sign in
-        </Link>
         {canCreateSchool && (
           <Link
             href="/signup"

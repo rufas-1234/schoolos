@@ -233,7 +233,7 @@ export default function Home() {
               <span className="block text-violet-700">all in sync.</span>
             </h1>
             <p className="mt-6 max-w-[470px] text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
-              The people, learning, and everyday work of your school—brought together in one thoughtful workspace.
+              Bring together your school&apos;s people, learning, and everyday work in one thoughtful workspace.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link
