@@ -71,6 +71,10 @@ function readRecordId(formData: FormData): number | null | undefined {
   return result.success ? result.data : undefined;
 }
 
+function revalidateTeacherProfiles() {
+  revalidatePath("/admin/academics/teachers/[teacherPublicId]", "page");
+}
+
 async function writeAudit(
   tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
   context: Awaited<ReturnType<typeof requireSchoolPermission>>,
@@ -1341,7 +1345,13 @@ export async function updateClassTeacherAssignment(
   if (outcome === "sections-not-found") return { error: "Create at least one section for this class and academic year first." };
   revalidatePath("/admin/academics");
   revalidatePath("/admin/examinations");
-  return { success: true, message: "The class teacher now oversees every section in this class." };
+  revalidateTeacherProfiles();
+  return {
+    success: true,
+    message: result.data.teacherId === null
+      ? "The class-teacher appointment has been cleared for every section."
+      : "The class teacher now oversees every section in this class.",
+  };
 }
 
 export async function setClassLevelStatus(
@@ -1562,7 +1572,13 @@ export async function updateSubjectTeacher(
     return { error: "That teacher already has a class routine during the selected period." };
   }
   revalidatePath("/admin/academics");
-  return { success: true };
+  revalidateTeacherProfiles();
+  return {
+    success: true,
+    message: result.data.teacherId === null
+      ? "The class-wide subject assignment has been removed."
+      : "The subject is assigned to this teacher across the class.",
+  };
 }
 
 const sectionSubjectTeacherSchema = z.object({
@@ -1780,7 +1796,8 @@ export async function assignSubjectTeacherToSection(
 
   revalidatePath("/admin/academics");
   revalidatePath("/portal/teacher");
-  return { success: true };
+  revalidateTeacherProfiles();
+  return { success: true, message: "The teacher is assigned to this subject and section." };
 }
 
 export async function removeSubjectTeacherFromSection(formData: FormData): Promise<void> {
@@ -1817,6 +1834,7 @@ export async function removeSubjectTeacherFromSection(formData: FormData): Promi
 
   revalidatePath("/admin/academics");
   revalidatePath("/portal/teacher");
+  revalidateTeacherProfiles();
 }
 
 const placementSchema = z.object({

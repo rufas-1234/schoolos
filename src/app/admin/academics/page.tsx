@@ -303,6 +303,7 @@ export default async function AcademicStructurePage({
     db
       .select({
         id: teachers.id,
+        publicId: teachers.publicId,
         firstName: teachers.firstName,
         lastName: teachers.lastName,
         employeeCode: teachers.employeeCode,
@@ -725,6 +726,14 @@ export default async function AcademicStructurePage({
     ])];
     return {
       id: teacher.id,
+      actions: (
+        <Link
+          href={`/admin/academics/teachers/${teacher.publicId}`}
+          className="inline-flex items-center rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-xs font-semibold text-violet-800 hover:bg-violet-100"
+        >
+          Open profile & assignments
+        </Link>
+      ),
       values: {
         branch: branchNames.join(", "),
         name: `${teacher.firstName} ${teacher.lastName}`,
@@ -1609,12 +1618,13 @@ function RecordList({
       initialQuery={initialQuery}
       requireSearchCriteria={Boolean(filters?.length)}
       toolbarActions={toolbarActions}
-      rows={records.map(({ id, values, searchableText, editForm, deleteForm }) => ({
+      rows={records.map(({ id, values, searchableText, editForm, deleteForm, actions: customActions }) => ({
         id,
         values,
         searchableText,
         actions: (
           <div className="flex items-center gap-2">
+            {customActions}
             {editForm && (
               <AdminRecordDialog title={`Edit ${title.toLocaleLowerCase()}`}>
                 {editForm}
