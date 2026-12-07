@@ -92,12 +92,19 @@ const navigation: NavigationItem[] = [
         href: "/admin/academics/overview",
         matchPath: "/admin/academics/overview",
       },
-      ...academicSections.map((section) => ({
-        id: section.id,
-        label: section.label,
-        href: `/admin/academics?section=${section.id}`,
-        matchQuery: { key: "section", value: section.id },
-      })),
+      ...academicSections.map((section) => section.id === "teachers"
+        ? {
+          id: section.id,
+          label: section.label,
+          href: "/admin/academics/teachers",
+          matchPath: "/admin/academics/teachers",
+        }
+        : {
+          id: section.id,
+          label: section.label,
+          href: `/admin/academics?section=${section.id}`,
+          matchQuery: { key: "section", value: section.id },
+        }),
     ],
   },
   {
@@ -422,7 +429,8 @@ function isNavigationChildActive(
   if (!child.href) return false;
   const childPath = child.matchPath ?? child.href.split("?")[0];
   return (
-    (childPath === pathname && (!child.matchQuery || searchParams.get(child.matchQuery.key) === child.matchQuery.value)) ||
+    ((childPath === pathname || (child.id === "teachers" && pathname.startsWith(`${childPath}/`))) &&
+      (!child.matchQuery || searchParams.get(child.matchQuery.key) === child.matchQuery.value)) ||
     (child.id === "accounts-profit" && pathname === "/admin/accounts" && searchParams.get("section") === null) ||
     (child.id === "stock-register" && pathname === "/admin/inventory" && searchParams.get("view") === null) ||
     (child.id === "fee-structure-create" && pathname === "/admin/fees" && searchParams.get("section") === "structures")
@@ -666,13 +674,15 @@ export function AdminShell({
     .find((item) => item.href === "/admin/dormitories")
     ?.children?.find((section) => section.matchQuery && searchParams.get(section.matchQuery.key) === section.matchQuery.value);
   const pageLabel = pathname.startsWith("/admin/academics")
-    ? pathname.startsWith("/admin/academics/attendance-reports")
-      ? "Student attendance reports"
-      : pathname.startsWith("/admin/academics/certificates")
-        ? "Certificates"
-      : pathname === "/admin/academics/overview"
-        ? "Academic Overview"
-      : activeSection?.label ?? "Academics"
+    ? pathname.startsWith("/admin/academics/teachers")
+      ? "Teachers"
+      : pathname.startsWith("/admin/academics/attendance-reports")
+        ? "Student attendance reports"
+        : pathname.startsWith("/admin/academics/certificates")
+          ? "Certificates"
+        : pathname === "/admin/academics/overview"
+          ? "Academic Overview"
+          : activeSection?.label ?? "Academics"
     : pathname.startsWith("/admin/system")
       ? pathname.endsWith("/user-logs") ? "User Logs" : "System Settings"
     : pathname.startsWith("/admin/students")

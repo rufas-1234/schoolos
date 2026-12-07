@@ -34,7 +34,7 @@ import {
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { academicSections, isAcademicSectionId } from "@/lib/academic-sections";
-import { classifyTeacherAcademicRole, isCalendarDate } from "@/lib/academic-policy";
+import { isCalendarDate } from "@/lib/academic-policy";
 import { AcademicQuickSearch } from "./academic-quick-search";
 import {
   AcademicTermForm,
@@ -93,6 +93,7 @@ export default async function AcademicStructurePage({
     attendanceDate: requestedAttendanceDate,
     notice: requestedNotice,
   } = await searchParams;
+  if (requestedSection === "teachers") redirect("/admin/academics/teachers");
   const sectionId =
     typeof requestedSection === "string" && isAcademicSectionId(requestedSection)
       ? requestedSection
@@ -518,26 +519,6 @@ export default async function AcademicStructurePage({
   const studentCountBySection = new Map(
     sectionStudentCounts.map((entry) => [entry.classSectionId, entry.studentCount]),
   );
-  const teacherAcademicYear = selectedAcademicYear;
-  const teacherYearSections = sections;
-  const teacherYearClassIds = new Set(teacherYearSections.map((section) => section.classLevelId));
-  const teacherYearSubjectAssignments = subjectAssignments.filter((assignment) =>
-    assignment.teacherId !== null && teacherYearClassIds.has(assignment.classLevelId),
-  );
-  const classSectionsByTeacher = new Map<number, typeof teacherYearSections>();
-  for (const section of teacherYearSections) {
-    if (section.classTeacherId === null) continue;
-    const assignedSections = classSectionsByTeacher.get(section.classTeacherId) ?? [];
-    assignedSections.push(section);
-    classSectionsByTeacher.set(section.classTeacherId, assignedSections);
-  }
-  const subjectsByTeacher = new Map<number, typeof teacherYearSubjectAssignments>();
-  for (const assignment of teacherYearSubjectAssignments) {
-    if (assignment.teacherId === null) continue;
-    const assignedSubjects = subjectsByTeacher.get(assignment.teacherId) ?? [];
-    assignedSubjects.push(assignment);
-    subjectsByTeacher.set(assignment.teacherId, assignedSubjects);
-  }
   const attendanceRoster =
     sectionId === "attendance" && activeAttendanceSection && canViewAttendance
       ? await db
@@ -667,100 +648,6 @@ export default async function AcademicStructurePage({
       label: branch.name,
     })),
   }];
-  const teacherRoleLabels = {
-    "subject-teacher": "Subject Teacher",
-    "class-teacher": "Class Teacher",
-    both: "Both",
-    unassigned: "Unassigned",
-  } as const;
-  const teacherDirectoryFilters: AdminTableFilter[] = [
-    ...branchFilters,
-    {
-      key: "roleFilter",
-      label: "teacher role",
-      options: Object.entries(teacherRoleLabels).map(([value, label]) => ({ value, label })),
-    },
-    {
-      key: "classSectionFilter",
-      label: "class / section",
-      options: teacherYearSections.map((section) => ({
-        value: String(section.id),
-        label: `${section.className} ${section.name}`,
-      })),
-    },
-    {
-      key: "subjectFilter",
-      label: "subject",
-      options: [...new Map(teacherYearSubjectAssignments.map((assignment) => [
-        assignment.subjectId,
-        { value: String(assignment.subjectId), label: assignment.subjectName },
-      ])).values()],
-    },
-  ];
-  const teacherDirectoryRecords = schoolTeachers.map((teacher) => {
-    const assignedClassSections = classSectionsByTeacher.get(teacher.id) ?? [];
-    const assignedSubjects = subjectsByTeacher.get(teacher.id) ?? [];
-    const role = classifyTeacherAcademicRole(assignedSubjects.length > 0, assignedClassSections.length > 0);
-    const assignedClassIds = new Set([
-      ...assignedClassSections.map((section) => section.classLevelId),
-      ...assignedSubjects.map((assignment) => assignment.classLevelId),
-    ]);
-    const allAssignedSections = teacherYearSections.filter((section) =>
-      section.classTeacherId === teacher.id || assignedClassIds.has(section.classLevelId),
-    );
-    const classSectionLabels = [...new Set(allAssignedSections.map((section) =>
-      `${section.className} ${section.name}`,
-    ))];
-    const subjectLabels = [...new Set(assignedSubjects.map((assignment) =>
-      `${assignment.className}: ${assignment.subjectName}`,
-    ))];
-    const branchIds = new Set([
-      teacher.branchId,
-      ...allAssignedSections.map((section) => section.branchId),
-      ...assignedSubjects.map((assignment) => assignment.branchId),
-    ]);
-    const branchNames = [...new Set([
-      teacher.branchName,
-      ...allAssignedSections.map((section) => section.branchName),
-      ...assignedSubjects.map((assignment) => assignment.branchName),
-    ])];
-    return {
-      id: teacher.id,
-      actions: (
-        <Link
-          href={`/admin/academics/teachers/${teacher.publicId}`}
-          className="inline-flex items-center rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-xs font-semibold text-violet-800 hover:bg-violet-100"
-        >
-          Open profile & assignments
-        </Link>
-      ),
-      values: {
-        branch: branchNames.join(", "),
-        name: `${teacher.firstName} ${teacher.lastName}`,
-        employeeCode: teacher.employeeCode ?? "",
-        email: teacher.email ?? "",
-        role: teacherRoleLabels[role],
-        classes: classSectionLabels.join(", ") || "—",
-        subjects: subjectLabels.join(", ") || "—",
-        status: teacher.status,
-        branchId: [...branchIds].map(String).join("|"),
-        roleFilter: role,
-        classSectionFilter: [...new Set(allAssignedSections.map((section) => section.id))].map(String).join("|"),
-        subjectFilter: [...new Set(assignedSubjects.map((assignment) => assignment.subjectId))].map(String).join("|"),
-      },
-      searchableText: [
-        teacher.firstName,
-        teacher.lastName,
-        teacher.employeeCode ?? "",
-        teacher.email ?? "",
-        teacher.phone ?? "",
-        teacherRoleLabels[role],
-        ...branchNames,
-        ...classSectionLabels,
-        ...subjectLabels,
-      ].join(" "),
-    };
-  });
   const yearFilters: AdminTableFilter[] = [{
     key: "academicYearId",
     label: "academic year",
@@ -1349,39 +1236,6 @@ export default async function AcademicStructurePage({
                 filters={classSubjectFilters}
               />
             )}
-            {sectionId === "teachers" && (
-              <div className="space-y-4">
-                <p className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
-                  {teacherAcademicYear
-                    ? <>Teaching roles and assignments reflect {teacherAcademicYear.name}. Use the academic year selector in the workspace header to change the records shown.</>
-                    : "Create an academic year to review teaching roles and assignments."}
-                </p>
-                <RecordList
-                  title="Teachers"
-                  columns={[
-                    { key: "branch", label: "Branch" },
-                    { key: "name", label: "Teacher" },
-                    { key: "employeeCode", label: "Employee code" },
-                    { key: "email", label: "Email" },
-                    { key: "role", label: "Teaching role" },
-                    { key: "classes", label: "Classes / sections" },
-                    { key: "subjects", label: "Subjects" },
-                    { key: "status", label: "Status" },
-                  ]}
-                  empty="No teachers are linked yet. Add a staff member in Human Resources and set their staff role to Teacher."
-                  toolbarActions={
-                    <Link
-                      href="/admin/staff"
-                      className="inline-flex items-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                    >
-                      Manage staff in Human Resources
-                    </Link>
-                  }
-                  records={teacherDirectoryRecords}
-                  filters={teacherDirectoryFilters}
-                />
-              </div>
-            )}
             {sectionId === "classrooms" && (
               <ClassRoomList
                 branches={allBranchOptions}
@@ -1618,13 +1472,12 @@ function RecordList({
       initialQuery={initialQuery}
       requireSearchCriteria={Boolean(filters?.length)}
       toolbarActions={toolbarActions}
-      rows={records.map(({ id, values, searchableText, editForm, deleteForm, actions: customActions }) => ({
+      rows={records.map(({ id, values, searchableText, editForm, deleteForm }) => ({
         id,
         values,
         searchableText,
         actions: (
           <div className="flex items-center gap-2">
-            {customActions}
             {editForm && (
               <AdminRecordDialog title={`Edit ${title.toLocaleLowerCase()}`}>
                 {editForm}

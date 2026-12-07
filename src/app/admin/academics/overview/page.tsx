@@ -197,7 +197,7 @@ export default async function AcademicOverviewPage() {
       tone: "sky" as const,
     },
     {
-      href: "/admin/academics?section=teachers",
+      href: "/admin/academics/teachers",
       label: "Total teachers",
       value: teacherCount,
       detail: "In the school teacher directory",

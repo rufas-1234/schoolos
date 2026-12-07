@@ -204,7 +204,7 @@ export default async function TeacherProfilePage({ params }: Props) {
   return (
     <main className="mx-auto max-w-7xl space-y-6 p-6">
       <Link
-        href="/admin/academics?section=teachers"
+        href="/admin/academics/teachers"
         className="inline-flex items-center gap-2 text-sm font-semibold text-violet-700 hover:text-violet-900"
       >
         <span aria-hidden="true">←</span> Back to teachers

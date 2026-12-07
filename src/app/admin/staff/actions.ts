@@ -645,7 +645,7 @@ async function ensureStaffAccount(
 
   const email = staff.email?.trim().toLowerCase() || `staff-${schoolId}-${staff.id}@accounts.schoolos.invalid`;
   let userId = accountUser?.id;
-  let setupUrl: string | null = null;
+  const setupUrl: string | null = null;
   let temporaryPassword: string | null = null;
   if (!userId) {
     const [emailOwner] = await tx.select({ id: user.id }).from(user).where(eq(user.email, email)).limit(1);
@@ -1633,6 +1633,86 @@ export async function updateStaffMember(
     ...(temporaryPassword
       ? { temporaryPassword, temporaryUsername: temporaryUsername ?? undefined }
       : {}),
+  };
+}
+
+export async function issueTeacherPasswordSetupLink(
+  _previousState: StaffActionState,
+  formData: FormData,
+): Promise<StaffActionState> {
+  const context = await requireSchoolPermission(["school.settings.manage", "staff.manage"]);
+  const teacherPublicId = z.string().uuid().safeParse(readFormValue(formData, "teacherPublicId"));
+  if (!teacherPublicId.success) return { error: "Choose a valid teacher profile." };
+
+  const outcome = await db.transaction(async (tx) => {
+    const [staff] = await tx.select({
+      publicId: staffMembers.publicId,
+      linkedUserId: staffMembers.linkedUserId,
+    }).from(teachers)
+      .innerJoin(staffMembers, and(
+        eq(staffMembers.id, teachers.staffMemberId),
+        eq(staffMembers.schoolId, context.schoolId),
+      ))
+      .where(and(
+        eq(teachers.publicId, teacherPublicId.data),
+        eq(teachers.schoolId, context.schoolId),
+      ))
+      .for("update")
+      .limit(1);
+    if (!staff) return { error: "The teacher profile was not found in this school." };
+    if (!staff.linkedUserId) return { error: "This teacher does not have a linked login account." };
+
+    const [membership] = await tx.select({ id: schoolMemberships.id })
+      .from(schoolMemberships)
+      .where(and(
+        eq(schoolMemberships.schoolId, context.schoolId),
+        eq(schoolMemberships.userId, staff.linkedUserId),
+        eq(schoolMemberships.status, "active"),
+      ))
+      .for("update")
+      .limit(1);
+    if (!membership) return { error: "This teacher does not have active login access for this school." };
+
+    const [otherActiveMembership] = await tx.select({ id: schoolMemberships.id })
+      .from(schoolMemberships)
+      .where(and(
+        eq(schoolMemberships.userId, staff.linkedUserId),
+        eq(schoolMemberships.status, "active"),
+        ne(schoolMemberships.schoolId, context.schoolId),
+      ))
+      .limit(1);
+    if (otherActiveMembership) {
+      return { error: "This account also belongs to another school. Contact platform support to change its password." };
+    }
+
+    const setupUrl = await issuePasswordSetupLink(tx, staff.linkedUserId);
+    await tx.insert(auditLogs).values({
+      schoolId: context.schoolId,
+      actorUserId: context.user.id,
+      action: "staff.login_access.credentials_reset",
+      resourceType: "staff_member",
+      resourcePublicId: staff.publicId,
+      changedFields: [
+        "credential.password",
+        "passwordSetupLink",
+        "user.isActive",
+        "user.mustChangePassword",
+        "session",
+      ],
+    });
+    return { setupUrl };
+  });
+
+  if ("error" in outcome) return { error: outcome.error };
+  revalidatePath("/admin/staff");
+  revalidatePath("/admin/users");
+  revalidatePath("/admin/users/roles");
+  revalidatePath("/admin/academics/teachers");
+  revalidatePath("/admin/academics/teachers/[teacherPublicId]", "page");
+  return {
+    success: true,
+    message: "The teacher's existing password has been replaced. Share the one-time setup link privately.",
+    setupUrl: outcome.setupUrl,
   };
 }
 

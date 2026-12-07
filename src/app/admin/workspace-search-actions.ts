@@ -49,6 +49,7 @@ import {
   transportFeeMasters,
   transportAssignments,
   schoolCommunications,
+  schoolBranches,
   schoolBudgets,
   schoolBankAccounts,
   schoolPrintFormats,
@@ -195,7 +196,7 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
         `academics-${section.id}`,
         section.label,
         section.description,
-        `/admin/academics?section=${section.id}`,
+        section.id === "teachers" ? "/admin/academics/teachers" : `/admin/academics?section=${section.id}`,
         [section.id, "academics"],
       );
     }
@@ -427,6 +428,7 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
     accountTransactionRows,
     bankReconciliationRows,
     budgetRows,
+    teacherRows,
     staffRows,
     staffApplicationRows,
     academicRows,
@@ -766,6 +768,38 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
         ))
         .orderBy(desc(schoolBudgets.startDate), desc(schoolBudgets.id))
         .limit(20)
+      : Promise.resolve([]),
+    canManageAcademics
+      ? db.select({
+        publicId: teachers.publicId,
+        firstName: teachers.firstName,
+        lastName: teachers.lastName,
+        employeeCode: teachers.employeeCode,
+        email: teachers.email,
+        branchName: schoolBranches.name,
+      }).from(teachers)
+        .innerJoin(schoolBranches, and(
+          eq(schoolBranches.id, teachers.branchId),
+          eq(schoolBranches.schoolId, context.schoolId),
+        ))
+        .where(and(
+          eq(teachers.schoolId, context.schoolId),
+          or(
+            tokenMatch(teachers.firstName),
+            tokenMatch(teachers.lastName),
+            tokenMatch(sql`concat(${teachers.firstName}, ' ', ${teachers.lastName})`),
+            fuzzyTextMatch(queryTokens,
+              teachers.firstName,
+              teachers.lastName,
+              sql`concat(${teachers.firstName}, ' ', ${teachers.lastName})`,
+            ),
+            like(sql`lower(${teachers.employeeCode})`, pattern),
+            tokenMatch(teachers.email),
+            tokenMatch(schoolBranches.name),
+          ),
+        ))
+        .orderBy(asc(teachers.lastName), asc(teachers.firstName))
+        .limit(30)
       : Promise.resolve([]),
     canManageStaff
       ? db.select({
@@ -1444,6 +1478,17 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
       description: [staff.jobTitle, staff.department, staff.employeeCode].filter(Boolean).join(" · "),
       href: `/admin/staff?profile=${encodeURIComponent(staff.publicId)}`,
       category: "Staff",
+    });
+  }
+  for (const teacher of teacherRows) {
+    const name = `${teacher.firstName} ${teacher.lastName}`;
+    results.push({
+      id: `teacher-${teacher.publicId}`,
+      title: name,
+      description: [teacher.branchName, teacher.employeeCode].filter(Boolean).join(" · "),
+      href: `/admin/academics/teachers/${teacher.publicId}`,
+      category: "Academics",
+      searchTerms: [teacher.firstName, teacher.lastName, teacher.employeeCode ?? "", teacher.email ?? "", teacher.branchName],
     });
   }
   for (const application of staffApplicationRows) {

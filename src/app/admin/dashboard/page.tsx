@@ -332,7 +332,7 @@ export default async function DashboardPage() {
             detail="Active teaching staff"
             icon={<BriefcaseBusiness size={19} />}
             color="peach"
-            href="/admin/academics?section=teachers"
+            href="/admin/academics/teachers"
           />
           <MetricCard
             title="Other staff"
