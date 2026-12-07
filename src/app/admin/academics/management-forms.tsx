@@ -466,9 +466,29 @@ export function ClassRoutineList({
   }[];
   canDelete: boolean;
 }) {
-  const [branchId, setBranchId] = useState("");
-  const [classLevelId, setClassLevelId] = useState("");
-  const [classSectionId, setClassSectionId] = useState("");
+  const firstScheduledSection = routines.find(
+    (routine) =>
+      classes.some(
+        (classLevel) =>
+          classLevel.id === routine.classLevelId &&
+          classLevel.branchId === routine.branchId,
+      ) &&
+      sections.some(
+        (section) =>
+          section.id === routine.classSectionId &&
+          section.classLevelId === routine.classLevelId &&
+          section.branchId === routine.branchId,
+      ),
+  );
+  const [branchId, setBranchId] = useState(
+    firstScheduledSection ? String(firstScheduledSection.branchId) : "",
+  );
+  const [classLevelId, setClassLevelId] = useState(
+    firstScheduledSection ? String(firstScheduledSection.classLevelId) : "",
+  );
+  const [classSectionId, setClassSectionId] = useState(
+    firstScheduledSection ? String(firstScheduledSection.classSectionId) : "",
+  );
   const visibleClasses = classes.filter((classLevel) => !branchId || String(classLevel.branchId) === branchId);
   const visibleSections = sections.filter(
     (section) =>
