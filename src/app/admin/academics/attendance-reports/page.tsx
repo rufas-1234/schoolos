@@ -1,3 +1,4 @@
+import { DateInput } from "@/components/ui/date-input";
 import { and, asc, eq, gte, like, lte, or } from "drizzle-orm";
 import { db } from "@/db";
 import {
@@ -210,11 +211,11 @@ export default async function StudentAttendanceReportsPage({
           defaultValue={selectedSection ? String(selectedSection.id) : ""}
           placeholder="Search class sections..." disabled={!branchSections.length} />
         <label className="block space-y-1.5 text-sm font-medium text-slate-700">
-          From <input type="date" name="start" defaultValue={startDate} required
+          From <DateInput name="start" defaultValue={startDate} required
             className="block rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5" />
         </label>
         <label className="block space-y-1.5 text-sm font-medium text-slate-700">
-          To <input type="date" name="end" defaultValue={endDate} required
+          To <DateInput name="end" defaultValue={endDate} required
             className="block rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5" />
         </label>
         <label className="block space-y-1.5 text-sm font-medium text-slate-700">

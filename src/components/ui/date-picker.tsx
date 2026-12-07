@@ -1,6 +1,7 @@
 "use client";
 
 import { format } from "date-fns";
+import { enGB } from "date-fns/locale";
 import { useState } from "react";
 import { CalendarIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -52,11 +53,11 @@ export function DatePicker({
             )}
           >
             <CalendarIcon aria-hidden="true" />
-            {selected ? format(selected, "PPP") : placeholder}
+            {selected ? format(selected, "dd/MM/yyyy") : placeholder}
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0" align="start">
-          <Calendar mode="single" selected={selected} onSelect={handleSelect} autoFocus />
+          <Calendar mode="single" locale={enGB} selected={selected} onSelect={handleSelect} autoFocus />
         </PopoverContent>
       </Popover>
       {name && (

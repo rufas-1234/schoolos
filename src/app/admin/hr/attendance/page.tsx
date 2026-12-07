@@ -1,3 +1,4 @@
+import { DateInput } from "@/components/ui/date-input";
 import { and, asc, eq, isNull, like, or } from "drizzle-orm";
 import { db } from "@/db";
 import { schoolBranches, schools, staffAttendance, staffMembers } from "@/db/schema";
@@ -131,7 +132,7 @@ export default async function StaffAttendancePage({
         />
         <label className="block space-y-1.5 text-sm font-medium text-slate-700">
           Attendance date
-          <input type="date" name="date" defaultValue={attendanceDate} required className="block rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5" />
+          <DateInput name="date" defaultValue={attendanceDate} required className="block rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5" />
         </label>
         <label className="block space-y-1.5 text-sm font-medium text-slate-700">
           Staff role

@@ -3,6 +3,7 @@
 import { useActionState, useMemo, useState } from "react";
 import { SearchableSelect } from "@/components/searchable-select";
 import { PhoneNumberInput } from "@/components/phone-number-input";
+import { DateInput } from "@/components/ui/date-input";
 import {
   createPublicStaffApplication,
   type StaffActionState,
@@ -206,9 +207,11 @@ export function PublicStaffRegistrationForm({
         <span>{field.label}{required && <span className="text-slate-900"> *</span>}</span>
         {type === "tel"
           ? <PhoneNumberInput name={field.name} required={required} className={inputClass} />
-          : textAreaFields.has(field.name)
-          ? <textarea {...props} rows={3} />
-          : <input {...props} />}
+          : type === "date"
+            ? <DateInput name={field.name} required={required} maxLength={2000} className={inputClass} />
+            : textAreaFields.has(field.name)
+              ? <textarea {...props} rows={3} />
+              : <input {...props} />}
       </label>
     );
   }

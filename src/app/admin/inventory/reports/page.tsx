@@ -1,3 +1,4 @@
+import { DateInput } from "@/components/ui/date-input";
 import Link from "next/link";
 import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
 import { db } from "@/db";
@@ -344,8 +345,8 @@ export default async function InventoryReportsPage({ searchParams }: { searchPar
         )}
         {report !== "stock" && report !== "low-stock" && (
           <>
-            <label className="text-sm text-slate-700">From<input name="from" type="date" defaultValue={from} className="mt-1 block h-10 rounded-lg border border-slate-200 px-3" /></label>
-            <label className="text-sm text-slate-700">To<input name="to" type="date" defaultValue={to} className="mt-1 block h-10 rounded-lg border border-slate-200 px-3" /></label>
+            <label className="text-sm text-slate-700">From<DateInput name="from"  defaultValue={from} className="mt-1 block h-10 rounded-lg border border-slate-200 px-3" /></label>
+            <label className="text-sm text-slate-700">To<DateInput name="to"  defaultValue={to} className="mt-1 block h-10 rounded-lg border border-slate-200 px-3" /></label>
           </>
         )}
         {(report === "stock" || report === "low-stock" || report === "movements") && (

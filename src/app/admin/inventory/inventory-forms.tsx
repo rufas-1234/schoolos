@@ -4,6 +4,7 @@ import { useActionState, useState, type ReactNode } from "react";
 import { AdminConfirmSubmitButton, AdminDeleteButton, AdminRecordDialog } from "@/components/admin-data-table";
 import { SearchableSelect, type SearchableSelectOption } from "@/components/searchable-select";
 import { PhoneNumberInput } from "@/components/phone-number-input";
+import { DateInput } from "@/components/ui/date-input";
 import {
   createInventoryAsset,
   createInventoryCategory,
@@ -162,9 +163,11 @@ function TextField({
   return (
     <label className="block text-sm text-slate-700">
       <span className="mb-1 block font-medium">{label}</span>
-      <input name={name} type={type} required={required} defaultValue={defaultValue ?? ""} placeholder={placeholder}
-        step={type === "number" ? "any" : undefined}
-        className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3" />
+      {type === "date"
+        ? <DateInput name={name} required={required} defaultValue={String(defaultValue ?? "")} placeholder={placeholder} className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3" />
+        : <input name={name} type={type} required={required} defaultValue={defaultValue ?? ""} placeholder={placeholder}
+          step={type === "number" ? "any" : undefined}
+          className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3" />}
     </label>
   );
 }

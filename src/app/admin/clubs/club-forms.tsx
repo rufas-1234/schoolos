@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/ui/date-input";
 import { useActionState } from "react";
 import { SearchableSelect } from "@/components/searchable-select";
 import { RequiredMark } from "@/components/required-mark";
@@ -52,7 +53,7 @@ export function ClubMembershipForm({ clubs, students, today }: { clubs: Option[]
   return <form action={action} className="grid gap-4 sm:grid-cols-2">
     <SearchableSelect label="Club" name="clubId" required options={clubs.map((item) => ({ value: String(item.id), label: item.label }))} placeholder="Search clubs..." inputClassName={selectInput} />
     <SearchableSelect label="Student" name="studentId" required options={students.map((item) => ({ value: String(item.id), label: item.label }))} placeholder="Search name or admission number..." inputClassName={selectInput} />
-    <label className="block space-y-1.5 text-sm font-medium text-slate-700">Join date <RequiredMark /><input type="date" name="joinedAt" required max={today} defaultValue={today} className={input} /></label>
+    <label className="block space-y-1.5 text-sm font-medium text-slate-700">Join date <RequiredMark /><DateInput name="joinedAt" required max={today} defaultValue={today} className={input} /></label>
     <label className="block space-y-1.5 text-sm font-medium text-slate-700">Leadership role <span className="font-normal text-slate-500">(optional)</span><input name="leadershipTitle" maxLength={80} placeholder="e.g. Chairperson" className={input} /></label>
     <div className="space-y-3 sm:col-span-2"><Feedback state={state} /><Save pending={pending} label="Add student" /></div>
   </form>;
@@ -88,7 +89,7 @@ export function ClubMeetingForm({ clubs }: { clubs: Option[] }) {
   const [state, action, pending] = useActionState<ClubActionState, FormData>(saveClubMeeting, {});
   return <form action={action} className="grid gap-4 sm:grid-cols-2">
     <SearchableSelect label="Club" name="clubId" required options={clubs.map((club) => ({ value: String(club.id), label: club.label }))} placeholder="Choose club..." inputClassName={selectInput} />
-    <label className="block space-y-1.5 text-sm font-medium text-slate-700">Meeting date <RequiredMark /><input name="meetingDate" type="date" required className={input} /></label>
+    <label className="block space-y-1.5 text-sm font-medium text-slate-700">Meeting date <RequiredMark /><DateInput name="meetingDate"  required className={input} /></label>
     <label className="block space-y-1.5 text-sm font-medium text-slate-700">Start time <RequiredMark /><input name="startTime" type="time" required className={input} /></label>
     <label className="block space-y-1.5 text-sm font-medium text-slate-700">End time<input name="endTime" type="time" className={input} /></label>
     <label className="block space-y-1.5 text-sm font-medium text-slate-700">Venue<input name="venue" maxLength={255} className={input} /></label>
@@ -103,7 +104,7 @@ export function ClubActivityForm({ clubs }: { clubs: Option[] }) {
   return <form action={action} className="grid gap-4 sm:grid-cols-2">
     <SearchableSelect label="Club" name="clubId" required options={clubs.map((club) => ({ value: String(club.id), label: club.label }))} placeholder="Choose club..." inputClassName={selectInput} />
     <label className="block space-y-1.5 text-sm font-medium text-slate-700">Activity name <RequiredMark /><input name="name" required minLength={3} maxLength={160} className={input} /></label>
-    <label className="block space-y-1.5 text-sm font-medium text-slate-700">Activity date <RequiredMark /><input name="activityDate" type="date" required className={input} /></label>
+    <label className="block space-y-1.5 text-sm font-medium text-slate-700">Activity date <RequiredMark /><DateInput name="activityDate"  required className={input} /></label>
     <label className="block space-y-1.5 text-sm font-medium text-slate-700">Activity time<input name="activityTime" type="time" className={input} /></label>
     <label className="block space-y-1.5 text-sm font-medium text-slate-700">Venue<input name="venue" maxLength={255} className={input} /></label>
     <label className="block space-y-1.5 text-sm font-medium text-slate-700">Estimated budget<input name="estimatedBudget" type="number" min="0" step="0.01" className={input} /></label>
@@ -118,7 +119,7 @@ export function ClubFinanceForm({ clubs }: { clubs: Option[] }) {
     <SearchableSelect label="Club" name="clubId" required options={clubs.map((club) => ({ value: String(club.id), label: club.label }))} placeholder="Choose club..." inputClassName={selectInput} />
     <label className="block space-y-1.5 text-sm font-medium text-slate-700">Transaction type<select name="transactionType" className={input}><option value="budget">Budget allocation</option><option value="income">Income</option><option value="expense">Expense</option></select></label>
     <label className="block space-y-1.5 text-sm font-medium text-slate-700">Amount<input name="amount" type="number" min="0.01" step="0.01" required className={input} /></label>
-    <label className="block space-y-1.5 text-sm font-medium text-slate-700">Date<input name="transactionDate" type="date" required className={input} /></label>
+    <label className="block space-y-1.5 text-sm font-medium text-slate-700">Date<DateInput name="transactionDate"  required className={input} /></label>
     <label className="block space-y-1.5 text-sm font-medium text-slate-700">Category<input name="category" required minLength={2} maxLength={80} className={input} /></label>
     <label className="block space-y-1.5 text-sm font-medium text-slate-700">Receipt number<input name="receiptNumber" maxLength={40} className={input} /></label>
     <label className="block space-y-1.5 text-sm font-medium text-slate-700 sm:col-span-2">Description<input name="description" required minLength={2} maxLength={500} className={input} /></label>

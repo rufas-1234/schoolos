@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/ui/date-input";
 import { useState, type FormEvent } from "react";
 import { CalendarDays, Check } from "lucide-react";
 
@@ -48,7 +49,7 @@ export function DemoBookingForm() {
       <div className="grid gap-5 sm:grid-cols-2">
         <label className="block text-sm font-semibold text-slate-800">
           Preferred date
-          <input name="preferredDate" type="date" required className={fieldClass} />
+          <DateInput name="preferredDate"  required className={fieldClass} />
         </label>
         <label className="block text-sm font-semibold text-slate-800">
           Preferred time

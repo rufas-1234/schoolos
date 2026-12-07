@@ -1,3 +1,4 @@
+import { DateInput } from "@/components/ui/date-input";
 import Link from "next/link";
 import { and, asc, count, desc, eq, gte, like, lt, lte, or, sql } from "drizzle-orm";
 import { PrintButton } from "@/components/print-button";
@@ -301,10 +302,10 @@ export default async function LibraryReportsPage({
         </label>
         {reportType === "circulation" && <>
           <label className="block space-y-1.5 text-sm font-medium text-slate-700">Issued from
-            <input type="date" name="from" defaultValue={from} className="h-11 w-full rounded-lg border border-slate-200 px-3 font-normal" />
+            <DateInput name="from" defaultValue={from} className="h-11 w-full rounded-lg border border-slate-200 px-3 font-normal" />
           </label>
           <label className="block space-y-1.5 text-sm font-medium text-slate-700">Issued to
-            <input type="date" name="to" defaultValue={to} className="h-11 w-full rounded-lg border border-slate-200 px-3 font-normal" />
+            <DateInput name="to" defaultValue={to} className="h-11 w-full rounded-lg border border-slate-200 px-3 font-normal" />
           </label>
         </>}
         {reportType !== "inventory" && <label className="block space-y-1.5 text-sm font-medium text-slate-700">Status

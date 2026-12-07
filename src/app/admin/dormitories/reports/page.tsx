@@ -1,3 +1,4 @@
+import { DateInput } from "@/components/ui/date-input";
 import Link from "next/link";
 import { and, asc, count, eq, gte, like, lte, or } from "drizzle-orm";
 import { PrintButton } from "@/components/print-button";
@@ -188,11 +189,11 @@ export default async function DormitoryReportsPage({
             { value: "completed", label: "Checked out" },
           ]} placeholder="Search statuses..." inputClassName={filterSelectClass} />
         <label className="block space-y-1.5 text-sm font-medium text-slate-700">From
-          <input type="date" name="start" defaultValue={start ?? ""} max={end ?? undefined}
+          <DateInput name="start" defaultValue={start ?? ""} max={end ?? undefined}
             className={filterInputClass} />
         </label>
         <label className="block space-y-1.5 text-sm font-medium text-slate-700">To
-          <input type="date" name="end" defaultValue={end ?? ""} min={start ?? undefined}
+          <DateInput name="end" defaultValue={end ?? ""} min={start ?? undefined}
             className={filterInputClass} />
         </label>
       </>}

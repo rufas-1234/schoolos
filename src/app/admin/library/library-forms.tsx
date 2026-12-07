@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/ui/date-input";
 import { useActionState, useState } from "react";
 import { AdminActionDialog, AdminConfirmSubmitButton } from "@/components/admin-data-table";
 import { PhoneNumberInput } from "@/components/phone-number-input";
@@ -132,7 +133,7 @@ export function CheckoutForm({
     <SearchableSelect label="Borrower" name="personRef" required
       options={members.map((member) => ({ value: String(member.id), label: member.label }))}
       placeholder={members.length ? "Search students, staff, and other members..." : "No active library members"} />
-    <label className="block text-sm">Due date<input name="dueDate" type="date" required min={minDate} defaultValue={dueDate} className="mt-1 h-10 w-full rounded-lg border px-3" /></label>
+    <label className="block text-sm">Due date<DateInput name="dueDate"  required min={minDate} defaultValue={dueDate} className="mt-1 h-10 w-full rounded-lg border px-3" /></label>
     <ActionFeedback state={state} />
     <div className="library-dialog-actions">
       <button type="submit" disabled={pending || members.length === 0} className="rounded-lg bg-violet-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{pending ? "Checking out..." : "Check out book"}</button>
@@ -159,7 +160,7 @@ export function LibraryIssueForm({
     <SearchableSelect label="Borrower" name="personRef" required
       options={members.map((member) => ({ value: String(member.id), label: member.label }))}
       placeholder={members.length ? "Search students, staff, and other members..." : "No active library members"} />
-    <label className="block text-sm">Due date<input name="dueDate" type="date" required min={minDate} defaultValue={dueDate} className="mt-1 h-10 w-full rounded-lg border px-3" /></label>
+    <label className="block text-sm">Due date<DateInput name="dueDate"  required min={minDate} defaultValue={dueDate} className="mt-1 h-10 w-full rounded-lg border px-3" /></label>
     <ActionFeedback state={state} />
     <button type="submit" disabled={pending || books.length === 0 || members.length === 0} className="w-full rounded-lg bg-violet-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{pending ? "Issuing..." : "Issue book"}</button>
   </form>;
@@ -294,7 +295,7 @@ export function LoanActions({ loanId, dueDate, currentDueDate }: { loanId: numbe
     </form>
     <form action={renewAction} className="flex items-center gap-1">
       <input type="hidden" name="loanId" value={loanId} />
-      <input name="dueDate" type="date" min={currentDueDate} defaultValue={dueDate} aria-label="Renewal due date" className="h-9 rounded-lg border px-2 text-xs" />
+      <DateInput name="dueDate"  min={currentDueDate} defaultValue={dueDate} aria-label="Renewal due date" className="h-9 rounded-lg border px-2 text-xs" />
       <button disabled={renewPending} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">{renewPending ? "..." : "Renew"}</button>
       <ActionFeedback state={renewState} />
     </form>

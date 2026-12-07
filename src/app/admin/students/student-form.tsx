@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/ui/date-input";
 import Image from "next/image";
 import { useActionState, useEffect, useId, useMemo, useRef, useState } from "react";
 import { AdminConfirmSubmitButton } from "@/components/admin-data-table";
@@ -308,9 +309,8 @@ export function StudentForm({
 
           <label className="space-y-1.5 text-sm font-medium text-slate-700">
             Admission date {fieldConfig("admissionDate").required && <RequiredMark />}
-            <input
+            <DateInput
               name="admissionDate"
-              type="date"
               required={fieldConfig("admissionDate").required}
               defaultValue={record?.admissionDate ?? new Date().toISOString().slice(0, 10)}
               className={inputClass}
@@ -683,19 +683,23 @@ function Field({
   return (
     <label hidden={!visible} className="space-y-1.5 text-sm font-medium text-slate-700">
       {label} {required && <RequiredMark />}
-      {type === "tel" ? <PhoneNumberInput name={name} defaultValue={defaultValue} required={required} className={inputClass} /> : <input
-        name={name}
-        type={type}
-        required={required}
-        defaultValue={defaultValue}
-        min={min}
-        max={max}
-        step={step}
-        minLength={minLength}
-        autoComplete={autoComplete}
-        maxLength={maxLength ?? (type === "date" || type === "number" ? undefined : 1000)}
-        className={inputClass}
-      />}
+      {type === "tel"
+        ? <PhoneNumberInput name={name} defaultValue={defaultValue} required={required} className={inputClass} />
+        : type === "date"
+          ? <DateInput name={name} defaultValue={defaultValue} required={required} min={min} max={max} className={inputClass} />
+          : <input
+            name={name}
+            type={type}
+            required={required}
+            defaultValue={defaultValue}
+            min={min}
+            max={max}
+            step={step}
+            minLength={minLength}
+            autoComplete={autoComplete}
+            maxLength={maxLength ?? (type === "number" ? undefined : 1000)}
+            className={inputClass}
+          />}
     </label>
   );
 }

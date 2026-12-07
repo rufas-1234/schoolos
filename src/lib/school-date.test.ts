@@ -7,7 +7,7 @@ describe("school-local calendar dates", () => {
   });
 
   it("formats calendar dates with the day before the month and year", () => {
-    expect(formatCalendarDateLabel("2026-03-08")).toBe("8 Mar 2026");
+    expect(formatCalendarDateLabel("2026-03-08")).toBe("08/03/2026");
   });
 
   it("preserves invalid calendar date values", () => {

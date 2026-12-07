@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { AdminConfirmSubmitButton } from "@/components/admin-data-table";
+import { DateInput } from "@/components/ui/date-input";
 import {
   schoolEventAudiences,
   schoolEventCategories,
@@ -62,7 +63,9 @@ function Field({
 }) {
   return <label className="block min-w-0 space-y-1.5 text-sm font-medium text-slate-700">
     {label}
-    <input name={name} type={type} required={required} defaultValue={defaultValue ?? ""} className={fieldClass} />
+    {type === "date"
+      ? <DateInput name={name} required={required} defaultValue={defaultValue ?? ""} className={fieldClass} />
+      : <input name={name} type={type} required={required} defaultValue={defaultValue ?? ""} className={fieldClass} />}
   </label>;
 }
 

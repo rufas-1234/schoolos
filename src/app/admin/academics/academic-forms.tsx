@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState, type ReactNode } from "rea
 import { RequiredMark } from "@/components/required-mark";
 import { AdminConfirmSubmitButton, AdminDeleteButton } from "@/components/admin-data-table";
 import { SearchableSelect } from "@/components/searchable-select";
+import { DateInput } from "@/components/ui/date-input";
 import {
   deleteAcademicTerm,
   createAcademicTerm,
@@ -484,16 +485,28 @@ export function Field({
   return (
     <label className="block space-y-1.5 text-sm font-medium text-slate-700">
       {label} {required && <RequiredMark />}
-      <input
-        name={name}
-        type={type}
-        required={required}
-        defaultValue={onChange ? undefined : defaultValue ?? ""}
-        value={onChange ? String(defaultValue ?? "") : undefined}
-        onChange={onChange ? (event) => onChange(event.target.value) : undefined}
-        placeholder={placeholder}
-        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none transition focus:border-violet-400 focus:bg-white"
-      />
+      {type === "date" ? (
+        <DateInput
+          name={name}
+          required={required}
+          defaultValue={onChange ? undefined : String(defaultValue ?? "")}
+          value={onChange ? String(defaultValue ?? "") : undefined}
+          onValueChange={onChange}
+          placeholder={placeholder}
+          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none transition focus:border-violet-400 focus:bg-white"
+        />
+      ) : (
+        <input
+          name={name}
+          type={type}
+          required={required}
+          defaultValue={onChange ? undefined : defaultValue ?? ""}
+          value={onChange ? String(defaultValue ?? "") : undefined}
+          onChange={onChange ? (event) => onChange(event.target.value) : undefined}
+          placeholder={placeholder}
+          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none transition focus:border-violet-400 focus:bg-white"
+        />
+      )}
     </label>
   );
 }

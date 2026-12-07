@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/ui/date-input";
 import { useActionState } from "react";
 import Link from "next/link";
 import { AdminConfirmSubmitButton } from "@/components/admin-data-table";
@@ -45,12 +46,12 @@ export function CreateBankReconciliationForm({
         />
         <label className="block text-sm font-medium text-slate-700">
           Statement start date
-          <input name="startDate" type="date" defaultValue={defaultStartDate} required
+          <DateInput name="startDate"  defaultValue={defaultStartDate} required
             className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3" />
         </label>
         <label className="block text-sm font-medium text-slate-700">
           Statement end date
-          <input name="endDate" type="date" defaultValue={defaultEndDate} required
+          <DateInput name="endDate"  defaultValue={defaultEndDate} required
             className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3" />
         </label>
         <label className="block text-sm font-medium text-slate-700">

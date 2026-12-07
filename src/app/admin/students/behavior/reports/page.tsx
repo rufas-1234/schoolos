@@ -1,3 +1,4 @@
+import { DateInput } from "@/components/ui/date-input";
 import { and, asc, desc, eq, gte, inArray, like, lte, or } from "drizzle-orm";
 import { DownloadCsv } from "@/components/download-csv";
 import { PrintButton } from "@/components/print-button";
@@ -294,10 +295,10 @@ export default async function StudentBehaviorReportsPage({
           </select>
         </label>
         <label className="space-y-1 text-sm font-medium text-slate-700">From
-          <input type="date" name="from" defaultValue={from} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3" />
+          <DateInput name="from" defaultValue={from} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3" />
         </label>
         <label className="space-y-1 text-sm font-medium text-slate-700">To
-          <input type="date" name="to" defaultValue={to} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3" />
+          <DateInput name="to" defaultValue={to} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3" />
         </label>
         <SearchableSelect label="Branch" name="branchId" options={[{ value: "", label: "All branches" }, ...branchOptions]} defaultValue={branchId ? String(branchId) : ""} placeholder="Search branches..." />
         <SearchableSelect label="Class" name="classLevelId" options={[{ value: "", label: "All classes" }, ...classOptions]} defaultValue={classLevelId ? String(classLevelId) : ""} placeholder="Search classes..." />

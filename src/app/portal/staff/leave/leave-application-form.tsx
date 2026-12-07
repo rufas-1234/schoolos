@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/ui/date-input";
 import { useActionState } from "react";
 import { applyForMyLeave } from "@/app/admin/hr/actions";
 
@@ -26,11 +27,11 @@ export function LeaveApplicationForm({
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block space-y-1.5 text-sm font-medium text-slate-700">
           Start date
-          <input name="startDate" type="date" required disabled={!leaveTypes.length} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3" />
+          <DateInput name="startDate"  required disabled={!leaveTypes.length} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3" />
         </label>
         <label className="block space-y-1.5 text-sm font-medium text-slate-700">
           End date
-          <input name="endDate" type="date" required disabled={!leaveTypes.length} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3" />
+          <DateInput name="endDate"  required disabled={!leaveTypes.length} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3" />
         </label>
       </div>
       <label className="block space-y-1.5 text-sm font-medium text-slate-700">

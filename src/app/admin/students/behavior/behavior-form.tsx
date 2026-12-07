@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/ui/date-input";
 import { useActionState } from "react";
 import { RequiredMark } from "@/components/required-mark";
 import { SearchableSelect, type SearchableSelectOption } from "@/components/searchable-select";
@@ -30,7 +31,7 @@ export function BehaviorRecordForm({ students, categories, actions, record }: { 
       <div className="grid gap-4 sm:grid-cols-2">
         <SearchableSelect label="Student" name="studentPublicId" options={students} required defaultValue={record?.studentPublicId} placeholder="Search by student name or admission number..." disabled={!students.length} />
         <label className="block space-y-1.5 text-sm font-medium text-slate-700">Incident date <RequiredMark />
-          <input type="date" name="incidentDate" required defaultValue={record?.incidentDate ?? new Date().toISOString().slice(0, 10)} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-900" />
+          <DateInput name="incidentDate" required defaultValue={record?.incidentDate ?? new Date().toISOString().slice(0, 10)} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-900" />
         </label>
         <SearchableSelect label="Student behaviour category" name="category" required options={categories} defaultValue={record?.category ?? "classroom"} placeholder="Search student behaviour categories..." disabled={!categories.length} />
         <label className="block space-y-1.5 text-sm font-medium text-slate-700">Severity <RequiredMark />
@@ -41,7 +42,7 @@ export function BehaviorRecordForm({ students, categories, actions, record }: { 
         </label>
         <SearchableSelect label="Action taken" name="actionTaken" required options={actions} defaultValue={record?.actionTaken ?? "counselling"} placeholder="Search actions..." disabled={!actions.length} />
         <label className="block space-y-1.5 text-sm font-medium text-slate-700">Follow-up date
-          <input type="date" name="followUpDate" defaultValue={record?.followUpDate ?? ""} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-900" />
+          <DateInput name="followUpDate" defaultValue={record?.followUpDate ?? ""} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-900" />
         </label>
       </div>
       {state.error && <p role="alert" className="text-sm text-rose-700">{state.error}</p>}

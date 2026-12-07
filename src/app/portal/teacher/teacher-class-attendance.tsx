@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/ui/date-input";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { CheckCheck, Search, Save } from "lucide-react";
@@ -80,8 +81,7 @@ export function TeacherClassAttendance({
         </label>
         <label className="block space-y-1.5 text-sm font-medium text-slate-700">
           Attendance date
-          <input
-            type="date"
+          <DateInput
             name="attendanceDate"
             required
             defaultValue={attendanceDate}

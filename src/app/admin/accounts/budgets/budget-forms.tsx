@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/ui/date-input";
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import { AdminConfirmSubmitButton } from "@/components/admin-data-table";
@@ -46,12 +47,12 @@ export function CreateBudgetForm({
         </label>
         <label className="block text-sm font-medium text-slate-700">
           Start date
-          <input name="startDate" type="date" required defaultValue={`${year}-01-01`}
+          <DateInput name="startDate"  required defaultValue={`${year}-01-01`}
             className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3" />
         </label>
         <label className="block text-sm font-medium text-slate-700">
           End date
-          <input name="endDate" type="date" required defaultValue={`${year}-12-31`}
+          <DateInput name="endDate"  required defaultValue={`${year}-12-31`}
             className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3" />
         </label>
         <label className="block text-sm font-medium text-slate-700">

@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { RequiredMark } from "@/components/required-mark";
 import { SearchableSelect } from "@/components/searchable-select";
+import { DateInput } from "@/components/ui/date-input";
 import { PrintButton } from "@/components/print-button";
 import { AdminDeleteButton } from "@/components/admin-data-table";
 import {
@@ -544,18 +545,28 @@ function Field({
   return (
     <label className="block space-y-1.5 text-sm font-medium text-slate-700">
       {label} {required && <RequiredMark />}
-      <input
-        name={name}
-        type={type}
-        required={required}
-        defaultValue={defaultValue}
-        placeholder={placeholder}
-        min={min}
-        max={max}
-        step={step}
-        maxLength={maxLength}
-        className={inputClass}
-      />
+      {type === "date"
+        ? <DateInput
+          name={name}
+          required={required}
+          defaultValue={defaultValue}
+          placeholder={placeholder}
+          min={min}
+          max={max}
+          className={inputClass}
+        />
+        : <input
+          name={name}
+          type={type}
+          required={required}
+          defaultValue={defaultValue}
+          placeholder={placeholder}
+          min={min}
+          max={max}
+          step={step}
+          maxLength={maxLength}
+          className={inputClass}
+        />}
     </label>
   );
 }

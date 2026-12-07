@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/ui/date-input";
 import { useActionState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { AdminConfirmSubmitButton, AdminRecordDialog } from "@/components/admin-data-table";
@@ -106,9 +107,11 @@ function TextField({
   return (
     <label className="block text-sm text-slate-700">
       <span className="mb-1 block font-medium">{label}</span>
-      <input name={name} type={type} required={required} defaultValue={defaultValue} placeholder={placeholder}
-        step={type === "number" ? "any" : undefined}
-        className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3" />
+      {type === "date"
+        ? <DateInput name={name} required={required} defaultValue={defaultValue ?? ""} placeholder={placeholder} className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3" />
+        : <input name={name} type={type} required={required} defaultValue={defaultValue} placeholder={placeholder}
+          step={type === "number" ? "any" : undefined}
+          className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3" />}
     </label>
   );
 }
@@ -397,7 +400,7 @@ export function PayrollPaymentForm({
         />
         <label className="block text-xs font-medium text-slate-700">
           Payment date
-          <input type="date" name="paidDate" required defaultValue={currentDate}
+          <DateInput name="paidDate" required defaultValue={currentDate}
             className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm" />
         </label>
         <label className="block text-xs font-medium text-slate-700">
@@ -463,8 +466,8 @@ export function ReviewTransactionForm({ transactionId }: { transactionId: number
 export function ProfitLossFilters({ from, to }: { from: string; to: string }) {
   return (
     <SmartFilterForm method="get" className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4">
-      <label className="text-sm text-slate-700">From<input name="from" type="date" defaultValue={from} className="mt-1 block h-10 rounded-lg border border-slate-200 px-3" /></label>
-      <label className="text-sm text-slate-700">To<input name="to" type="date" defaultValue={to} className="mt-1 block h-10 rounded-lg border border-slate-200 px-3" /></label>
+      <label className="text-sm text-slate-700">From<DateInput name="from"  defaultValue={from} className="mt-1 block h-10 rounded-lg border border-slate-200 px-3" /></label>
+      <label className="text-sm text-slate-700">To<DateInput name="to"  defaultValue={to} className="mt-1 block h-10 rounded-lg border border-slate-200 px-3" /></label>
       <button className="h-10 rounded-lg bg-violet-700 px-4 text-sm font-semibold text-white">Update report</button>
     </SmartFilterForm>
   );

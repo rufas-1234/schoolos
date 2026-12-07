@@ -2,6 +2,7 @@
 
 import { useActionState, useRef, useState } from "react";
 import { AdminConfirmSubmitButton } from "@/components/admin-data-table";
+import { DateInput } from "@/components/ui/date-input";
 import { archiveCommunication, saveCommunication, type CommunicationActionState } from "./actions";
 import { communicationTemplates } from "./communication-templates";
 import { capitalizeWords } from "@/lib/capitalize-words";
@@ -57,9 +58,11 @@ function Field({ label, name, defaultValue = "", type = "text", required = false
 }) {
   return <label className="block min-w-0 space-y-1.5 text-sm font-medium text-slate-700">
     {label}
-    <input name={name} type={type} required={required} defaultValue={defaultValue ?? ""}
-      onBlur={formatCapitalizedWords ? (event) => { event.currentTarget.value = capitalizeWords(event.currentTarget.value); } : undefined}
-      className={fieldClass} />
+    {type === "date"
+      ? <DateInput name={name} required={required} defaultValue={defaultValue ?? ""} className={fieldClass} />
+      : <input name={name} type={type} required={required} defaultValue={defaultValue ?? ""}
+        onBlur={formatCapitalizedWords ? (event) => { event.currentTarget.value = capitalizeWords(event.currentTarget.value); } : undefined}
+        className={fieldClass} />}
   </label>;
 }
 

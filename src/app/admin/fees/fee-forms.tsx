@@ -4,6 +4,7 @@ import { useActionState, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { SearchableSelect } from "@/components/searchable-select";
 import { RequiredMark } from "@/components/required-mark";
+import { DateInput } from "@/components/ui/date-input";
 import { AdminConfirmSubmitButton, AdminDeleteButton } from "@/components/admin-data-table";
 import {
   assignStudentFeeDiscount,
@@ -92,16 +93,24 @@ function Field({
   return (
     <label className="block space-y-1.5 text-sm font-medium text-slate-700">
       {label} {required && <RequiredMark />}
-      <input
-        name={name}
-        type={type}
-        required={required}
-        defaultValue={defaultValue ?? ""}
-        placeholder={placeholder}
-        min={type === "number" ? "0" : undefined}
-        step={type === "number" ? "0.01" : undefined}
-        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-violet-400 focus:bg-white"
-      />
+      {type === "date"
+        ? <DateInput
+          name={name}
+          required={required}
+          defaultValue={String(defaultValue ?? "")}
+          placeholder={placeholder}
+          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-violet-400 focus:bg-white"
+        />
+        : <input
+          name={name}
+          type={type}
+          required={required}
+          defaultValue={defaultValue ?? ""}
+          placeholder={placeholder}
+          min={type === "number" ? "0" : undefined}
+          step={type === "number" ? "0.01" : undefined}
+          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-violet-400 focus:bg-white"
+        />}
     </label>
   );
 }

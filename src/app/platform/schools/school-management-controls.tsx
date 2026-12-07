@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/ui/date-input";
 import { useActionState, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { AdminActionDialog } from "@/components/admin-data-table";
@@ -147,7 +148,7 @@ export function SchoolManagementControls({
             </label>
             <label className="block space-y-1.5 text-xs font-medium text-slate-700">
               Suspend through (optional)
-              <input name="suspensionEndsOn" type="date" className={fieldClass} />
+              <DateInput name="suspensionEndsOn"  className={fieldClass} />
               <span className="block font-normal text-slate-500">Access resumes the day after the selected date. Leave blank for an indefinite suspension.</span>
             </label>
             <button

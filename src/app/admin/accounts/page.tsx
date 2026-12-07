@@ -1,3 +1,4 @@
+import { DateInput } from "@/components/ui/date-input";
 import Link from "next/link";
 import { and, asc, desc, eq, gte, like, lte, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/mysql-core";
@@ -911,8 +912,8 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
                   placeholder="Description, category, payee, or reference"
                   className="mt-1 block h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3" />
               </label>
-              <label className="text-sm text-slate-700">From<input name="from" type="date" defaultValue={from} className="mt-1 block h-10 rounded-lg border border-slate-200 px-3" /></label>
-              <label className="text-sm text-slate-700">To<input name="to" type="date" defaultValue={to} className="mt-1 block h-10 rounded-lg border border-slate-200 px-3" /></label>
+              <label className="text-sm text-slate-700">From<DateInput name="from"  defaultValue={from} className="mt-1 block h-10 rounded-lg border border-slate-200 px-3" /></label>
+              <label className="text-sm text-slate-700">To<DateInput name="to"  defaultValue={to} className="mt-1 block h-10 rounded-lg border border-slate-200 px-3" /></label>
               <label className="text-sm text-slate-700">Transaction status
                 <select name="status" defaultValue={reportStatus} className="mt-1 block h-10 rounded-lg border border-slate-200 bg-white px-3">
                   <option value="all">All statuses</option><option value="approved">Approved</option>

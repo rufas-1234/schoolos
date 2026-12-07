@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/ui/date-input";
 import { useActionState } from "react";
 import Link from "next/link";
 import { RequiredMark } from "@/components/required-mark";
@@ -86,8 +87,7 @@ export function CertificateIssueForm({
       </label>
       <label className="block space-y-1.5 text-sm font-medium text-slate-700">
         Issue date <RequiredMark />
-        <input
-          type="date"
+        <DateInput
           name="issuedAt"
           required
           defaultValue={issueDate}

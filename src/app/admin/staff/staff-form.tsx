@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/ui/date-input";
 import {
   cloneElement,
   createContext,
@@ -276,8 +277,8 @@ export function StaffForm({
                 {staffGenders.map((value) => <option key={value} value={value}>{titleCase(value)}</option>)}
               </select>
             </Field>
-            <Field label="Date of birth"><input name="dateOfBirth" type="date" defaultValue={record?.dateOfBirth ?? ""} className={inputClass} /></Field>
-            <Field label="Joining date"><input name="startDate" type="date" defaultValue={record?.startDate ?? ""} className={inputClass} /></Field>
+            <Field label="Date of birth"><DateInput name="dateOfBirth"  defaultValue={record?.dateOfBirth ?? ""} className={inputClass} /></Field>
+            <Field label="Joining date"><DateInput name="startDate"  defaultValue={record?.startDate ?? ""} className={inputClass} /></Field>
             <Field label="Mobile number"><PhoneNumberInput name="phone" defaultValue={record?.phone} className={inputClass} /></Field>
             <Field label="Marital status">
               <select name="maritalStatus" defaultValue={record?.maritalStatus ?? ""} className={inputClass}>

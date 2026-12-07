@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/ui/date-input";
 import { useActionState } from "react";
 import {
   platformPayStaffPayrollRecord,
@@ -46,7 +47,7 @@ export function PlatformPayrollPaymentForm({
       </label>
       <label className="block space-y-1 text-xs font-medium text-slate-600">
         Payment date
-        <input type="date" name="paidDate" required defaultValue={currentDate} className={fieldClass} />
+        <DateInput name="paidDate" required defaultValue={currentDate} className={fieldClass} />
       </label>
       <label className="block space-y-1 text-xs font-medium text-slate-600">
         Reference (optional)

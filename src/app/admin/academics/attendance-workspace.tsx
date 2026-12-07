@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/ui/date-input";
 import { useActionState, useMemo, useState } from "react";
 import { CheckCheck, Save } from "lucide-react";
 import { PrintButton } from "@/components/print-button";
@@ -91,8 +92,7 @@ export function AttendanceWorkspace({
         />
         <label className="block space-y-1.5 text-sm font-medium text-slate-700">
           Attendance date <span className="text-rose-600" aria-hidden="true">*</span>
-          <input
-            type="date"
+          <DateInput
             name="attendanceDate"
             required
             defaultValue={attendanceDate}

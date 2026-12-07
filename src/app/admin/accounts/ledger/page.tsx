@@ -1,3 +1,4 @@
+import { DateInput } from "@/components/ui/date-input";
 import { and, asc, count, desc, eq, gte, like, lte, or, sum, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
@@ -233,11 +234,11 @@ export default async function GeneralLedgerPage({
       <SmartFilterForm method="get" className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5 print:hidden">
         <label className="block text-sm font-medium text-slate-700">
           From
-          <input type="date" name="from" defaultValue={from} className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3" />
+          <DateInput name="from" defaultValue={from} className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3" />
         </label>
         <label className="block text-sm font-medium text-slate-700">
           To
-          <input type="date" name="to" defaultValue={to} className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3" />
+          <DateInput name="to" defaultValue={to} className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3" />
         </label>
         <label className="block text-sm font-medium text-slate-700">
           Account

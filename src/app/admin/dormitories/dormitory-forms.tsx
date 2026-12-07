@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/ui/date-input";
 import { useActionState, useState } from "react";
 import {
   assignStudentToRoom,
@@ -87,7 +88,7 @@ export function StudentRoomAssignmentForm({
       options={rooms.map((room) => ({ value: String(room.id), label: room.label }))}
       placeholder="Search available rooms..." inputClassName={selectClass} />
     <label className="block space-y-1.5 text-sm font-medium text-slate-700">Move-in date <RequiredMark />
-      <input type="date" name="assignedAt" required defaultValue={today} max={today} className={inputClass} />
+      <DateInput name="assignedAt" required defaultValue={today} max={today} className={inputClass} />
     </label>
     <div className="flex items-end"><SubmitButton pending={pending} label="Assign room" /></div>
     <div className="sm:col-span-2"><Feedback state={state} /></div>
@@ -130,7 +131,7 @@ export function BulkStudentRoomAssignmentForm({
         options={rooms.map((room) => ({ value: String(room.id), label: room.label }))}
         placeholder="Search available rooms..." inputClassName={selectClass} />
       <label className="block space-y-1.5 text-sm font-medium text-slate-700">Move-in date <RequiredMark />
-        <input type="date" name="assignedAt" required defaultValue={today} max={today}
+        <DateInput name="assignedAt" required defaultValue={today} max={today}
           className={inputClass} />
       </label>
     </div>

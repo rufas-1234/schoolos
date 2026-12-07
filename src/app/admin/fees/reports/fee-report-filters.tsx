@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/ui/date-input";
 import { SearchableSelect, type SearchableSelectOption } from "@/components/searchable-select";
 import { SmartFilterForm } from "@/components/smart-filter-form";
 
@@ -37,10 +38,10 @@ export function FeeReportFilters({
   return (
     <SmartFilterForm method="get" className="print:hidden grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 xl:grid-cols-4">
       <label className="text-sm font-medium text-slate-700">From
-        <input type="date" name="from" defaultValue={from} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5" />
+        <DateInput name="from" defaultValue={from} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5" />
       </label>
       <label className="text-sm font-medium text-slate-700">To
-        <input type="date" name="to" defaultValue={to} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5" />
+        <DateInput name="to" defaultValue={to} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5" />
       </label>
       <SearchableSelect
         label="Branch"

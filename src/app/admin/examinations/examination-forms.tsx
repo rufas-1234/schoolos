@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/ui/date-input";
 import { useActionState, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -177,10 +178,10 @@ export function CreateExaminationForm({
           }} />
         </>}
         <label className="text-sm font-medium">Start date *
-          <input required type="date" name="startDate" value={examStartDate} onChange={(event) => setExamStartDate(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100" />
+          <DateInput required name="startDate" value={examStartDate} onValueChange={setExamStartDate} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100" />
         </label>
         <label className="text-sm font-medium">End date *
-          <input required type="date" name="endDate" value={examEndDate} onChange={(event) => setExamEndDate(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100" />
+          <DateInput required name="endDate" value={examEndDate} onValueChange={setExamEndDate} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100" />
         </label>
         <label className="text-sm font-medium">Exam Mark *
           <input readOnly value={totalMarks.toFixed(2)} className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm font-semibold tabular-nums text-slate-700" />
@@ -587,7 +588,7 @@ export function SubjectSettingsForm({
   return (
     <form action={action} className="mt-3 grid max-w-2xl gap-3 rounded-xl bg-slate-50 p-3 sm:grid-cols-[minmax(0,1fr)_8rem_auto]">
       <input type="hidden" name="examSubjectId" value={examSubjectId} />
-      <label className="text-xs font-medium">Date<input required type="date" name="examDate" defaultValue={examDate} className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100" /></label>
+      <label className="text-xs font-medium">Date<DateInput required  name="examDate" defaultValue={examDate} className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100" /></label>
       <label className="text-xs font-medium">Weight<input required type="number" step="0.01" min="0.01" name="weight" defaultValue={weight} className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm tabular-nums outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100" /></label>
       <div className="flex items-end"><SubmitButton pending={pending}>Update assessment</SubmitButton></div>
       <div className="sm:col-span-4"><Feedback state={state} /></div>
