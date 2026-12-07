@@ -37,7 +37,7 @@ export function StudentSettingsForm({
     <div className="space-y-6">
       <header>
         <h1 className="text-2xl font-bold text-slate-900">Student Settings</h1>
-        <p className="mt-1 text-sm text-slate-600">Choose which student fields appear and are required. Admission and roll numbers are generated automatically.</p>
+        <p className="mt-1 text-sm text-slate-600">Choose which fields appear in staff forms and public registration. Admission and roll numbers are generated automatically.</p>
       </header>
 
       <form action={formAction} className="space-y-6">
@@ -61,7 +61,7 @@ export function StudentSettingsForm({
         <section className="space-y-5 rounded-xl border border-slate-200 bg-white p-5">
           <div>
             <h2 className="font-semibold text-slate-900">Student form fields</h2>
-            <p className="mt-1 text-sm text-slate-600">Student names and the branch, academic year, class, and section required for admission placement cannot be disabled.</p>
+            <p className="mt-1 text-sm text-slate-600">Control staff and public-form visibility separately. Required fields are required wherever they are visible. Student names and admission placement fields cannot be hidden from public registration.</p>
           </div>
           {[...groups.entries()].map(([group, groupFields]) => (
             <fieldset key={group} className="space-y-3">
@@ -70,7 +70,7 @@ export function StudentSettingsForm({
                 {groupFields.map((field) => {
                   const setting = fields[field.name];
                   return (
-                    <div key={field.name} className="grid items-center gap-3 px-3 py-2.5 sm:grid-cols-[1fr_auto_auto]">
+                    <div key={field.name} className="grid items-center gap-3 px-3 py-2.5 sm:grid-cols-[1fr_auto_auto_auto]">
                       <span className="text-sm text-slate-700">{field.label}{field.locked ? " (always required)" : ""}</span>
                       <label className="flex items-center gap-2 text-xs text-slate-600">
                         <input
@@ -80,7 +80,17 @@ export function StudentSettingsForm({
                           disabled={field.locked}
                           className="accent-violet-700"
                         />
-                        Visible
+                        Staff form
+                      </label>
+                      <label className="flex items-center gap-2 text-xs text-slate-600">
+                        <input
+                          type="checkbox"
+                          name={`publicVisible:${field.name}`}
+                          defaultChecked={setting.publicVisible}
+                          disabled={field.locked || !setting.enabled}
+                          className="accent-violet-700"
+                        />
+                        Public form
                       </label>
                       <label className="flex items-center gap-2 text-xs text-slate-600">
                         <input

@@ -552,8 +552,15 @@ export async function createPublicStudentAdmissionApplication(
   const [savedSettings] = await db.select({ fields: studentSettings.fields })
     .from(studentSettings).where(eq(studentSettings.schoolId, school.id)).limit(1);
   const fieldSettings = normalizeStudentFieldSettings(savedSettings?.fields);
+  const publicFieldSettings = Object.fromEntries(studentSettingFields.map((field) => [
+    field.name,
+    {
+      ...fieldSettings[field.name],
+      enabled: fieldSettings[field.name].enabled && fieldSettings[field.name].publicVisible === true,
+    },
+  ]));
   for (const field of studentSettingFields) {
-    if (fieldSettings[field.name].enabled) continue;
+    if (publicFieldSettings[field.name].enabled) continue;
     if (field.name === "profilePhoto") {
       formData.set("profilePhotoFileName", "");
       formData.set("profilePhotoObjectKey", "");
@@ -567,7 +574,7 @@ export async function createPublicStudentAdmissionApplication(
       formData.set(field.name, "");
     }
   }
-  const requiredError = requiredStudentFieldError(formData, fieldSettings);
+  const requiredError = requiredStudentFieldError(formData, publicFieldSettings);
   if (requiredError) return { error: requiredError };
   const result = admissionSchema.safeParse({
     ...readPersonalDetails(formData),

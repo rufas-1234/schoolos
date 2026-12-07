@@ -60,7 +60,7 @@ export const studentSettingFields: readonly StudentSettingField[] = [
 export const defaultStudentFieldSettings: StudentFieldSettings = Object.fromEntries(
   studentSettingFields.map((field) => [
     field.name,
-    { enabled: true, required: field.required ?? false },
+    { enabled: true, required: field.required ?? false, publicVisible: true },
   ]),
 );
 
@@ -69,9 +69,11 @@ export function normalizeStudentFieldSettings(
 ): StudentFieldSettings {
   return Object.fromEntries(studentSettingFields.map((field) => {
     const saved = settings?.[field.name];
+    const enabled = field.locked ? true : saved?.enabled ?? true;
     return [field.name, {
-      enabled: field.locked ? true : saved?.enabled ?? true,
+      enabled,
       required: field.locked ? true : saved?.required ?? field.required ?? false,
+      publicVisible: field.locked ? true : enabled && (saved?.publicVisible ?? true),
     }];
   }));
 }

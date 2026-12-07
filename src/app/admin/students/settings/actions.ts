@@ -34,7 +34,10 @@ export async function saveStudentSettings(
   const fields: StudentFieldSettings = Object.fromEntries(studentSettingFields.map((field) => {
     const enabled = field.locked || formData.get(`enabled:${field.name}`) === "on";
     const required = field.locked || formData.get(`required:${field.name}`) === "on";
-    return [field.name, { enabled, required }];
+    const publicVisible = field.locked || (
+      enabled && formData.get(`publicVisible:${field.name}`) === "on"
+    );
+    return [field.name, { enabled, required, publicVisible }];
   }));
   for (const field of studentSettingFields) {
     if (fields[field.name].required && !fields[field.name].enabled) {
@@ -62,6 +65,7 @@ export async function saveStudentSettings(
   });
   revalidatePath("/admin/students/settings");
   revalidatePath("/admin/students");
+  revalidatePath(`/admission/${context.schoolPublicId}`);
   return { success: "Student settings saved." };
 }
 

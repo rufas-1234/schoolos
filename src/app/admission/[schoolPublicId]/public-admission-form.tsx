@@ -65,7 +65,9 @@ export function PublicAdmissionForm({
   const [uploading, setUploading] = useState<Record<string, boolean>>({});
   const [uploadError, setUploadError] = useState("");
 
-  const visibleFields = fieldDefinitions.filter((field) => fields[field.name]?.enabled);
+  const visibleFields = fieldDefinitions.filter((field) =>
+    fields[field.name]?.enabled && fields[field.name]?.publicVisible,
+  );
   const groupedFields = useMemo(() => {
     const groups = new Map<string, typeof visibleFields>();
     for (const field of visibleFields) {

@@ -27,9 +27,19 @@ describe("student settings", () => {
       phone: { enabled: false, required: false },
       firstName: { enabled: false, required: false },
     });
-    expect(settings.firstName).toEqual({ enabled: true, required: true });
-    expect(settings.classSectionId).toEqual({ enabled: true, required: true });
-    expect(settings.phone).toEqual({ enabled: false, required: false });
+    expect(settings.firstName).toEqual({ enabled: true, required: true, publicVisible: true });
+    expect(settings.classSectionId).toEqual({ enabled: true, required: true, publicVisible: true });
+    expect(settings.phone).toEqual({ enabled: false, required: false, publicVisible: false });
     expect(settings.guardianName).toEqual(defaultStudentFieldSettings.guardianName);
+  });
+
+  it("preserves explicit public form visibility and always shows locked fields", () => {
+    const settings = normalizeStudentFieldSettings({
+      nationalIdNumber: { enabled: true, required: false, publicVisible: false },
+      firstName: { enabled: false, required: false, publicVisible: false },
+    });
+
+    expect(settings.nationalIdNumber.publicVisible).toBe(false);
+    expect(settings.firstName.publicVisible).toBe(true);
   });
 });

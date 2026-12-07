@@ -461,6 +461,7 @@ export type StudentAdditionalDetails = {
 export type StudentFieldSetting = {
   enabled: boolean;
   required: boolean;
+  publicVisible?: boolean;
 };
 
 export type StudentFieldSettings = Record<string, StudentFieldSetting>;
