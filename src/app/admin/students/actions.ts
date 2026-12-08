@@ -872,17 +872,29 @@ export async function updateStudent(
   const requiredError = requiredStudentFieldError(formData, fieldSettings);
   if (requiredError) return { error: requiredError };
   const [existingStudent] = publicId.success
-    ? await db.select({ phone: students.phone })
+    ? await db.select({
+        phone: students.phone,
+        fatherPhone: students.fatherPhone,
+        motherPhone: students.motherPhone,
+        guardianPhone: students.guardianPhone,
+      })
       .from(students)
       .where(and(eq(students.publicId, publicId.data), eq(students.schoolId, context.schoolId)))
       .limit(1)
     : [];
   const personalDetails = readPersonalDetails(formData);
-  const preserveUnchangedPhone = !fieldSettings.phone.required &&
-    isUnchangedInvalidPhoneNumber(personalDetails.phone, existingStudent?.phone ?? null);
+  const preserveUnchangedPhones = {
+    phone: isUnchangedInvalidPhoneNumber(personalDetails.phone, existingStudent?.phone ?? null),
+    fatherPhone: isUnchangedInvalidPhoneNumber(personalDetails.fatherPhone, existingStudent?.fatherPhone ?? null),
+    motherPhone: isUnchangedInvalidPhoneNumber(personalDetails.motherPhone, existingStudent?.motherPhone ?? null),
+    guardianPhone: isUnchangedInvalidPhoneNumber(personalDetails.guardianPhone, existingStudent?.guardianPhone ?? null),
+  };
   const result = updateStudentSchema.safeParse({
     ...personalDetails,
-    phone: preserveUnchangedPhone ? "" : personalDetails.phone,
+    phone: preserveUnchangedPhones.phone ? "" : personalDetails.phone,
+    fatherPhone: preserveUnchangedPhones.fatherPhone ? "" : personalDetails.fatherPhone,
+    motherPhone: preserveUnchangedPhones.motherPhone ? "" : personalDetails.motherPhone,
+    guardianPhone: preserveUnchangedPhones.guardianPhone ? "" : personalDetails.guardianPhone,
     branchId: readFormValue(formData, "branchId"),
     admissionDate: readFormValue(formData, "admissionDate"),
   });
@@ -891,9 +903,21 @@ export async function updateStudent(
     return { error: issue ? `${String(issue.path.at(-1) ?? "Student details")}: ${issue.message}` : "Student record could not be saved. Check the details and try again." };
   }
 
-  const details = preserveUnchangedPhone && existingStudent?.phone
-    ? { ...result.data, phone: existingStudent.phone }
-    : result.data;
+  const details = {
+    ...result.data,
+    ...(preserveUnchangedPhones.phone && existingStudent?.phone
+      ? { phone: existingStudent.phone }
+      : {}),
+    ...(preserveUnchangedPhones.fatherPhone && existingStudent?.fatherPhone
+      ? { fatherPhone: existingStudent.fatherPhone }
+      : {}),
+    ...(preserveUnchangedPhones.motherPhone && existingStudent?.motherPhone
+      ? { motherPhone: existingStudent.motherPhone }
+      : {}),
+    ...(preserveUnchangedPhones.guardianPhone && existingStudent?.guardianPhone
+      ? { guardianPhone: existingStudent.guardianPhone }
+      : {}),
+  };
   const issueSetupLink = formData.get("issuePasswordSetup") === "true";
   if (!hasValidDocumentScope(details.additionalDetails, context.schoolPublicId)) {
     return { error: "The uploaded documents do not belong to this school." };
