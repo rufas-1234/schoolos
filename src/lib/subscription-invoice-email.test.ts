@@ -1,16 +1,14 @@
 import { describe, expect, it } from "vitest";
-import {
-  buildSubscriptionInvoiceEmail,
-  resolveSubscriptionInvoiceRecipient,
-} from "./subscription-invoice-email";
+import { buildSubscriptionInvoiceEmail } from "./subscription-invoice-email";
+import { resolveSchoolEmailRecipient } from "./school-email";
 
-describe("resolveSubscriptionInvoiceRecipient", () => {
+describe("resolveSchoolEmailRecipient", () => {
   it("prefers the school contact email and falls back to the administrator", () => {
-    expect(resolveSubscriptionInvoiceRecipient(" billing@example.com ", "admin@example.com"))
+    expect(resolveSchoolEmailRecipient(" billing@example.com ", "admin@example.com"))
       .toBe("billing@example.com");
-    expect(resolveSubscriptionInvoiceRecipient("invalid", "admin@example.com"))
+    expect(resolveSchoolEmailRecipient("invalid", "admin@example.com"))
       .toBe("admin@example.com");
-    expect(resolveSubscriptionInvoiceRecipient(null, null)).toBeNull();
+    expect(resolveSchoolEmailRecipient(null, null)).toBeNull();
   });
 });
 

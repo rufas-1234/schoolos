@@ -33,15 +33,24 @@ import {
 import { requirePlatformAdmin } from "@/lib/platform-access";
 import { createTrialSubscriptionForSchool } from "@/lib/school-provisioning";
 import { deleteSchoolWorkspaceRows } from "@/lib/school-workspace-deletion";
+import { sendTransactionalEmail } from "@/lib/email";
+import { buildSchoolApprovalEmail } from "@/lib/school-approval-email";
+import { resolveSchoolEmailRecipient } from "@/lib/school-email";
 import { getObjectStorage, isObjectStorageConfigured } from "@/lib/storage";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { optionalPhoneField } from "@/lib/phone-number-policy";
 
-export type SchoolManagementState = { error?: string; success?: string };
+export type SchoolManagementState = { error?: string; success?: string; warning?: string };
 
 type SchoolTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 class SchoolManagementError extends Error {}
+
+type SchoolApprovalEmailDetails = {
+  schoolName: string;
+  schoolEmail: string | null;
+  administratorEmail: string | null;
+};
 
 const reviewSchema = z.object({
   schoolPublicId: z.string().uuid(),
@@ -104,6 +113,7 @@ export async function reviewSchool(
   const { schoolPublicId, decision } = parsed.data;
   let manuallyConfirmedAdministratorId: string | null = null;
   let supabaseEmailConfirmation: "confirmed" | "already-confirmed" | "missing" | null = null;
+  let approvalEmailWarning: string | undefined;
 
   try {
     if (decision === "approve") {
@@ -169,10 +179,13 @@ export async function reviewSchool(
       }
     }
 
-    await db.transaction(async (tx) => {
+    const approvalEmailDetails = await db.transaction(async (tx) => {
+      let emailDetails: SchoolApprovalEmailDetails | null = null;
       const [school] = await tx.select({
         id: schools.id,
         publicId: schools.publicId,
+        name: schools.name,
+        email: schools.email,
         status: schools.status,
         archivedAt: schools.archivedAt,
         deletedAt: schools.deletedAt,
@@ -186,6 +199,7 @@ export async function reviewSchool(
         }
         const administrators = await tx.select({
           id: user.id,
+          email: user.email,
           emailVerified: user.emailVerified,
         })
           .from(schoolMemberships)
@@ -198,16 +212,25 @@ export async function reviewSchool(
             eq(roles.name, "School administrator"),
           ));
         const verifiedAdministrator = administrators.find((administrator) => administrator.emailVerified);
+        const overrideAdministrator = administrators.find(
+          (administrator) => administrator.id === manuallyConfirmedAdministratorId,
+        );
         if (!verifiedAdministrator) {
-          const overrideAdministrator = administrators.find(
-            (administrator) => administrator.id === manuallyConfirmedAdministratorId,
-          );
           if (!overrideAdministrator) {
             throw new SchoolManagementError("An active school administrator is required before approving this workspace. Reload and retry.");
           }
           await tx.update(user).set({ emailVerified: true })
             .where(eq(user.id, overrideAdministrator.id));
         }
+        const emailAdministrator = verifiedAdministrator ?? overrideAdministrator;
+        if (!emailAdministrator) {
+          throw new SchoolManagementError("An active school administrator is required before approving this workspace. Reload and retry.");
+        }
+        emailDetails = {
+          schoolName: school.name,
+          schoolEmail: school.email,
+          administratorEmail: emailAdministrator.email,
+        };
         await tx.update(schools).set({
           status: schoolWorkspaceStatuses.active,
           approvedAt: new Date(),
@@ -254,7 +277,30 @@ export async function reviewSchool(
           "approvedBy",
         ]);
       }
+      return emailDetails;
     });
+    if (approvalEmailDetails) {
+      const recipient = resolveSchoolEmailRecipient(
+        approvalEmailDetails.schoolEmail,
+        approvalEmailDetails.administratorEmail,
+      );
+      if (!recipient) {
+        approvalEmailWarning = "School approved, but no valid signup or administrator email was available for notification.";
+      } else {
+        try {
+          await sendTransactionalEmail({
+            to: recipient,
+            ...buildSchoolApprovalEmail({ schoolName: approvalEmailDetails.schoolName }),
+          });
+        } catch (error) {
+          console.error("School approval email delivery failed", {
+            schoolPublicId,
+            error: error instanceof Error ? error.message : "Unknown email delivery error",
+          });
+          approvalEmailWarning = "School approved, but the approval email could not be sent. Check SMTP configuration and contact the school directly.";
+        }
+      }
+    }
   } catch (error) {
     if (error instanceof SchoolManagementError) return { error: error.message };
     throw error;
@@ -274,6 +320,7 @@ export async function reviewSchool(
       : decision === "reject"
         ? "School application rejected."
         : "School returned to pending review; access is disabled until approval.",
+    ...(approvalEmailWarning ? { warning: approvalEmailWarning } : {}),
   };
 }
 

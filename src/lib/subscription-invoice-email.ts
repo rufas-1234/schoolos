@@ -1,5 +1,3 @@
-import { isValidEmailAddress } from "./fee-email";
-
 export type SubscriptionInvoiceEmailData = {
   schoolName: string;
   invoiceNumber: string;
@@ -9,17 +7,6 @@ export type SubscriptionInvoiceEmailData = {
   periodEnd: Date;
   dueAt: Date;
 };
-
-export function resolveSubscriptionInvoiceRecipient(
-  schoolEmail: string | null,
-  administratorEmail: string | null,
-): string | null {
-  for (const candidate of [schoolEmail, administratorEmail]) {
-    const email = candidate?.trim();
-    if (email && isValidEmailAddress(email)) return email;
-  }
-  return null;
-}
 
 function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (character) => {

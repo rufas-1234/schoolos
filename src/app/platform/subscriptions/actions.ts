@@ -6,8 +6,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
 import { auditLogs, roles, schoolMemberships, schools, schoolSubscriptions, studentEnrollments, subscriptionInvoices, subscriptionPlans, user, userRoles } from "@/db/schema";
-import { buildSubscriptionInvoiceEmail, resolveSubscriptionInvoiceRecipient, type SubscriptionInvoiceEmailData } from "@/lib/subscription-invoice-email";
+import { buildSubscriptionInvoiceEmail, type SubscriptionInvoiceEmailData } from "@/lib/subscription-invoice-email";
 import { sendTransactionalEmail } from "@/lib/email";
+import { resolveSchoolEmailRecipient } from "@/lib/school-email";
 import { getExtendedTrialEnd, getSubscriptionPeriodEnd } from "@/lib/subscription-policy";
 import { requirePlatformAdmin } from "@/lib/platform-access";
 
@@ -39,9 +40,9 @@ async function deliverSubscriptionInvoiceEmail(
   schoolId: number,
   schoolEmail: string | null,
 ) {
-  const schoolRecipient = resolveSubscriptionInvoiceRecipient(schoolEmail, null);
+  const schoolRecipient = resolveSchoolEmailRecipient(schoolEmail, null);
   const administratorEmail = schoolRecipient ? null : await getActiveSchoolAdministratorEmail(schoolId);
-  const recipient = resolveSubscriptionInvoiceRecipient(schoolEmail, administratorEmail);
+  const recipient = resolveSchoolEmailRecipient(schoolEmail, administratorEmail);
   if (!recipient) throw new MissingSubscriptionInvoiceRecipientError();
   await sendTransactionalEmail({
     to: recipient,

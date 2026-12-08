@@ -46,9 +46,11 @@ type SchoolManagementControlsProps = {
 };
 
 function ActionMessage({ state }: { state: SchoolManagementState }) {
-  if (state.error) return <p role="alert" className="text-xs text-rose-700">{state.error}</p>;
-  if (state.success) return <p role="status" className="text-xs text-emerald-700">{state.success}</p>;
-  return null;
+  return <>
+    {state.error && <p role="alert" className="text-xs text-rose-700">{state.error}</p>}
+    {state.success && <p role="status" className="text-xs text-emerald-700">{state.success}</p>}
+    {state.warning && <p role="alert" className="text-xs text-amber-800">{state.warning}</p>}
+  </>;
 }
 
 export function SchoolManagementControls({
