@@ -24,7 +24,7 @@ const workspaceStatusLabels: Record<string, string> = {
 };
 
 function Metric({ label, value, detail, icon: Icon, tone, href }: { label: string; value: number; detail: string; icon: typeof Building2; tone: string; href: string }) {
-  return <Link href={href} className="block rounded-xl border border-slate-200 bg-white p-3 shadow-sm hover:border-violet-200 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-violet-300 sm:p-4"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-medium text-slate-500 sm:text-sm">{label}</p><p className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:mt-1.5 sm:text-3xl">{value}</p><p className="mt-1 text-[11px] leading-4 text-slate-500 sm:text-xs">{detail}</p></div><span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg sm:h-10 sm:w-10 ${tone}`}><Icon size={18}/></span></div></Link>;
+  return <Link href={href} className="block rounded-xl border border-slate-200 bg-white p-3 shadow-sm hover:border-violet-200 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-violet-300"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="text-[11px] font-medium leading-4 text-slate-500">{label}</p><p className="mt-1 text-2xl font-bold tracking-tight text-slate-900">{value}</p><p className="mt-1 text-[10px] leading-4 text-slate-500">{detail}</p></div><span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${tone}`}><Icon size={16}/></span></div></Link>;
 }
 
 export default async function PlatformSchoolsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
@@ -156,7 +156,7 @@ export default async function PlatformSchoolsPage({ searchParams }: { searchPara
         <div className="flex flex-wrap items-center gap-2"><Link href="/platform/finance" className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">School finance</Link><Link href="/platform/accounts" className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">Account recovery</Link></div>
       </header>
 
-      <section aria-label="Workspace summary" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <section aria-label="Workspace summary" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
         <Metric label="All workspaces" value={schoolList.length - deletedCount} detail="Open active and archived records" icon={Building2} tone="bg-violet-50 text-violet-700" href="/platform/schools?status=all#workspace-list"/>
         <Metric label="Awaiting review" value={pendingCount} detail="Approval starts the trial" icon={Clock3} tone="bg-amber-50 text-amber-700" href="/platform/schools?status=pending#workspace-list"/>
         <Metric label="Active schools" value={activeCount} detail="Approved live workspaces" icon={GraduationCap} tone="bg-emerald-50 text-emerald-700" href="/platform/schools?status=active#workspace-list"/>

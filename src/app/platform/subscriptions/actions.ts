@@ -1,17 +1,54 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
-import { and, countDistinct, eq } from "drizzle-orm";
+import { and, asc, countDistinct, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
-import { auditLogs, schools, schoolSubscriptions, studentEnrollments, subscriptionInvoices, subscriptionPlans } from "@/db/schema";
+import { auditLogs, roles, schoolMemberships, schools, schoolSubscriptions, studentEnrollments, subscriptionInvoices, subscriptionPlans, user, userRoles } from "@/db/schema";
+import { buildSubscriptionInvoiceEmail, resolveSubscriptionInvoiceRecipient, type SubscriptionInvoiceEmailData } from "@/lib/subscription-invoice-email";
+import { sendTransactionalEmail } from "@/lib/email";
 import { getExtendedTrialEnd, getSubscriptionPeriodEnd } from "@/lib/subscription-policy";
 import { requirePlatformAdmin } from "@/lib/platform-access";
 
-export type SubscriptionActionState = { error?: string; success?: string };
+export type SubscriptionActionState = { error?: string; success?: string; warning?: string };
 const positiveId = z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().positive().safe());
 const localDateTime = z.string().refine((value) => value === "" || Number.isFinite(new Date(value).getTime()));
+
+class MissingSubscriptionInvoiceRecipientError extends Error {}
+
+async function getActiveSchoolAdministratorEmail(schoolId: number) {
+  const [administrator] = await db.select({ email: user.email }).from(schoolMemberships)
+    .innerJoin(user, eq(user.id, schoolMemberships.userId))
+    .innerJoin(userRoles, eq(userRoles.membershipId, schoolMemberships.id))
+    .innerJoin(roles, eq(roles.id, userRoles.roleId))
+    .where(and(
+      eq(schoolMemberships.schoolId, schoolId),
+      eq(schoolMemberships.status, "active"),
+      eq(user.isActive, true),
+      eq(roles.schoolId, schoolId),
+      eq(roles.name, "School administrator"),
+    ))
+    .orderBy(asc(schoolMemberships.id))
+    .limit(1);
+  return administrator?.email ?? null;
+}
+
+async function deliverSubscriptionInvoiceEmail(
+  invoice: SubscriptionInvoiceEmailData,
+  schoolId: number,
+  schoolEmail: string | null,
+) {
+  const schoolRecipient = resolveSubscriptionInvoiceRecipient(schoolEmail, null);
+  const administratorEmail = schoolRecipient ? null : await getActiveSchoolAdministratorEmail(schoolId);
+  const recipient = resolveSubscriptionInvoiceRecipient(schoolEmail, administratorEmail);
+  if (!recipient) throw new MissingSubscriptionInvoiceRecipientError();
+  await sendTransactionalEmail({
+    to: recipient,
+    ...buildSubscriptionInvoiceEmail(invoice),
+  });
+  return recipient;
+}
 
 export async function extendSchoolTrial(_previous: SubscriptionActionState, formData: FormData): Promise<SubscriptionActionState> {
   const actor = await requirePlatformAdmin();
@@ -178,7 +215,9 @@ export async function createSubscriptionInvoice(_previous: SubscriptionActionSta
     periodEnd: schoolSubscriptions.currentPeriodEnd, planId: subscriptionPlans.id,
     amount: subscriptionPlans.amount, currency: subscriptionPlans.currency,
     interval: subscriptionPlans.billingInterval, pricingModel: subscriptionPlans.pricingModel, isTrial: subscriptionPlans.isTrial,
-  }).from(schoolSubscriptions).innerJoin(subscriptionPlans, eq(subscriptionPlans.id, schoolSubscriptions.planId))
+    schoolId: schools.id, schoolName: schools.name, schoolEmail: schools.email,
+  }).from(schoolSubscriptions).innerJoin(schools, eq(schools.id, schoolSubscriptions.schoolId))
+    .innerJoin(subscriptionPlans, eq(subscriptionPlans.id, schoolSubscriptions.planId))
     .where(eq(schoolSubscriptions.schoolId, parsed.data.schoolId)).limit(1);
   if (!current || current.isTrial || Number(current.amount) <= 0) return { error: "Assign a paid plan before creating an invoice." };
   const now = new Date();
@@ -190,6 +229,7 @@ export async function createSubscriptionInvoice(_previous: SubscriptionActionSta
   const dueAt = new Date(now);
   dueAt.setDate(dueAt.getDate() + 14);
   const suffix = randomUUID().replaceAll("-", "").slice(0, 8).toUpperCase();
+  const invoiceNumber = `SO-${now.getFullYear()}-${suffix}`;
   let invoiceAmount = Number(current.amount);
   if (current.pricingModel === "per_student") {
     const [enrollmentCount] = await db.select({ total: countDistinct(studentEnrollments.studentId) }).from(studentEnrollments)
@@ -200,12 +240,81 @@ export async function createSubscriptionInvoice(_previous: SubscriptionActionSta
   }
   await db.insert(subscriptionInvoices).values({
     publicId: randomUUID(), schoolId: parsed.data.schoolId, subscriptionId: current.id,
-    invoiceNumber: `SO-${now.getFullYear()}-${suffix}`, amount: invoiceAmount.toFixed(2), currency: current.currency,
+    invoiceNumber, amount: invoiceAmount.toFixed(2), currency: current.currency,
     periodStart: start, periodEnd: end, dueAt, status: "open",
   });
   revalidatePath("/platform/subscriptions");
   revalidatePath("/subscription");
-  return { success: "Subscription invoice created with a 14-day payment term." };
+  const invoice = {
+    schoolName: current.schoolName,
+    invoiceNumber,
+    amount: invoiceAmount.toFixed(2),
+    currency: current.currency,
+    periodStart: start,
+    periodEnd: end,
+    dueAt,
+  };
+  try {
+    const recipient = await deliverSubscriptionInvoiceEmail(invoice, current.schoolId, current.schoolEmail);
+    return { success: `Subscription invoice created and emailed to ${recipient}.` };
+  } catch (error) {
+    if (error instanceof MissingSubscriptionInvoiceRecipientError) {
+      return {
+        success: "Subscription invoice created with a 14-day payment term.",
+        warning: "No valid school contact or administrator email is on file, so the invoice could not be emailed.",
+      };
+    }
+    console.error("Subscription invoice email delivery failed", {
+      invoiceNumber,
+      schoolId: current.schoolId,
+      error: error instanceof Error ? error.message : "Unknown email delivery error",
+    });
+    return {
+      success: "Subscription invoice created with a 14-day payment term.",
+      warning: "The invoice was created, but its email could not be sent. Check SMTP settings and use the invoice email action to retry.",
+    };
+  }
+}
+
+export async function emailSubscriptionInvoice(_previous: SubscriptionActionState, formData: FormData): Promise<SubscriptionActionState> {
+  await requirePlatformAdmin();
+  const parsed = z.object({ invoiceId: positiveId }).safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: "Choose an invoice to email." };
+  const [invoice] = await db.select({
+    schoolId: schools.id,
+    schoolName: schools.name,
+    schoolEmail: schools.email,
+    invoiceNumber: subscriptionInvoices.invoiceNumber,
+    amount: subscriptionInvoices.amount,
+    currency: subscriptionInvoices.currency,
+    periodStart: subscriptionInvoices.periodStart,
+    periodEnd: subscriptionInvoices.periodEnd,
+    dueAt: subscriptionInvoices.dueAt,
+  }).from(subscriptionInvoices)
+    .innerJoin(schools, eq(schools.id, subscriptionInvoices.schoolId))
+    .where(and(
+      eq(subscriptionInvoices.id, parsed.data.invoiceId),
+      eq(subscriptionInvoices.status, "open"),
+    ))
+    .limit(1);
+  if (!invoice) return { error: "That open invoice could not be found." };
+  const { schoolId, schoolEmail, ...emailDetails } = invoice;
+  let recipient: string;
+  try {
+    recipient = await deliverSubscriptionInvoiceEmail(emailDetails, schoolId, schoolEmail);
+  } catch (error) {
+    if (error instanceof MissingSubscriptionInvoiceRecipientError) {
+      return { error: "No valid school contact or administrator email is on file." };
+    }
+    console.error("Subscription invoice email retry failed", {
+      invoiceNumber: invoice.invoiceNumber,
+      schoolId,
+      error: error instanceof Error ? error.message : "Unknown email delivery error",
+    });
+    return { error: "The invoice email could not be sent. Check the SMTP settings and try again." };
+  }
+  revalidatePath("/platform/subscriptions");
+  return { success: `Invoice ${invoice.invoiceNumber} was emailed to ${recipient}.` };
 }
 
 export async function confirmSubscriptionInvoice(_previous: SubscriptionActionState, formData: FormData): Promise<SubscriptionActionState> {
