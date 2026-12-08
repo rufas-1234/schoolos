@@ -66,6 +66,24 @@ export async function consumePublicSchoolSignupRateLimit({
   });
 }
 
+export async function consumePublicContactInquiryRateLimit({
+  clientAddress,
+  maxRequests,
+  windowMs,
+}: {
+  clientAddress: string;
+  maxRequests: number;
+  windowMs: number;
+}) {
+  if (!clientAddress) return false;
+  const addressHash = createHash("sha256").update(clientAddress).digest("hex");
+  return consumeRateLimit({
+    key: `public-contact-inquiry:${addressHash}`,
+    maxRequests,
+    windowMs,
+  });
+}
+
 export async function consumeAuthEmailRateLimit({
   clientAddress,
   maxRequests,

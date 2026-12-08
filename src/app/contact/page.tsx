@@ -23,7 +23,8 @@ export default async function ContactPage({
   const isReportRequest = requestedTopic === "report";
   const defaultTopic =
     isReportRequest ? "Report an issue or security concern" : undefined;
-  const configuredEmail = process.env.CONTACT_EMAIL?.trim();
+  const configuredEmail =
+    process.env.CONTACT_EMAIL?.trim() || process.env.SMTP_FROM_EMAIL?.trim();
   const contactEmail =
     configuredEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(configuredEmail)
       ? configuredEmail
@@ -84,63 +85,63 @@ export default async function ContactPage({
             </div>
 
             <div className="mx-auto w-full max-w-[660px] lg:max-w-none">
-            {contactEmail ? (
-              <>
-                <ContactForm contactEmail={contactEmail} defaultTopic={defaultTopic} />
-                <p className="mt-4 text-center text-xs text-slate-500">
-                  Prefer email?{" "}
-                  <a
-                    href={`mailto:${contactEmail}`}
-                    className="font-semibold text-violet-800 underline underline-offset-2"
-                  >
-                    {contactEmail}
-                  </a>
-                </p>
-              </>
-            ) : (
-              <div
-                role="status"
-                className="rounded-[28px] border border-violet-100 bg-white/95 p-6 shadow-[0_28px_90px_-48px_rgba(80,51,129,0.42)] sm:p-8"
-              >
-                <span className="inline-flex items-center gap-2 rounded-full bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-800">
-                  <MessageCircle size={14} />
-                  Contact Kamlytics SchoolOS
-                </span>
-                <h2 className="mt-5 text-2xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-3xl">
-                  {isReportRequest
-                    ? "Issue reporting is not configured yet."
-                    : "Let's get you to the right place."}
-                </h2>
-                <p className="mt-3 text-sm leading-6 text-slate-600">
-                  {isReportRequest
-                    ? "For immediate account or workspace concerns, contact your school administrator. Do not share passwords, access tokens, or student and staff records here."
-                    : "Our direct contact channel is being set up. You can still explore plans or sign in to reach your school administrator for workspace support."}
-                </p>
-                <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-                  <Link
-                    href="/pricing#comparison"
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-violet-700 px-5 text-sm font-semibold text-white transition hover:bg-violet-800"
-                  >
-                    Explore plans <ArrowRight size={15} />
-                  </Link>
-                  <Link
-                    href="/login"
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-700 transition hover:border-violet-200 hover:text-violet-800"
-                  >
-                    Sign in to Kamlytics SchoolOS
-                  </Link>
+              {contactEmail ? (
+                <>
+                  <ContactForm defaultTopic={defaultTopic} />
+                  <p className="mt-4 text-center text-xs text-slate-500">
+                    Prefer email?{" "}
+                    <a
+                      href={`mailto:${contactEmail}`}
+                      className="font-semibold text-violet-800 underline underline-offset-2"
+                    >
+                      {contactEmail}
+                    </a>
+                  </p>
+                </>
+              ) : (
+                <div
+                  role="status"
+                  className="rounded-[28px] border border-violet-100 bg-white/95 p-6 shadow-[0_28px_90px_-48px_rgba(80,51,129,0.42)] sm:p-8"
+                >
+                  <span className="inline-flex items-center gap-2 rounded-full bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-800">
+                    <MessageCircle size={14} />
+                    Contact Kamlytics SchoolOS
+                  </span>
+                  <h2 className="mt-5 text-2xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-3xl">
+                    {isReportRequest
+                      ? "Issue reporting is not configured yet."
+                      : "Let's get you to the right place."}
+                  </h2>
+                  <p className="mt-3 text-sm leading-6 text-slate-600">
+                    {isReportRequest
+                      ? "For immediate account or workspace concerns, contact your school administrator. Do not share passwords, access tokens, or student and staff records here."
+                      : "Our direct contact channel is being set up. You can still explore plans or sign in to reach your school administrator for workspace support."}
+                  </p>
+                  <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                    <Link
+                      href="/pricing#comparison"
+                      className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-violet-700 px-5 text-sm font-semibold text-white transition hover:bg-violet-800"
+                    >
+                      Explore plans <ArrowRight size={15} />
+                    </Link>
+                    <Link
+                      href="/login"
+                      className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-700 transition hover:border-violet-200 hover:text-violet-800"
+                    >
+                      Sign in to Kamlytics SchoolOS
+                    </Link>
+                  </div>
+                  <div className="mt-7 border-t border-slate-100 pt-4 text-sm text-slate-500">
+                    <Link
+                      href="/guide"
+                      className="font-semibold text-violet-700 underline decoration-violet-200 underline-offset-4 transition hover:text-violet-900"
+                    >
+                      Browse the user guide
+                    </Link>
+                    <span className="ml-1">for answers to common questions.</span>
+                  </div>
                 </div>
-                <div className="mt-7 border-t border-slate-100 pt-4 text-sm text-slate-500">
-                  <Link
-                    href="/guide"
-                    className="font-semibold text-violet-700 underline decoration-violet-200 underline-offset-4 transition hover:text-violet-900"
-                  >
-                    Browse the user guide
-                  </Link>
-                  <span className="ml-1">for answers to common questions.</span>
-                </div>
-              </div>
-            )}
+              )}
             </div>
           </div>
         </section>
