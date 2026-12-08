@@ -3,6 +3,7 @@ import { hashPassword } from "better-auth/crypto";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { account, session, user, verification } from "@/db/schema";
+import { getAuthRedirectUrl } from "./supabase/auth-redirect";
 import { createPasswordSetupChallenge } from "./account-setup-policy";
 
 const setupTokenLifetimeMs = 24 * 60 * 60 * 1000;
@@ -38,7 +39,7 @@ export async function issuePasswordSetupLink(
   }
 
   const challenge = createPasswordSetupChallenge(userId);
-  const setupUrl = new URL("/account/setup", process.env.BETTER_AUTH_URL ?? "http://localhost:3000");
+  const setupUrl = new URL(getAuthRedirectUrl("/account/setup", "http://localhost:3000"));
   setupUrl.hash = `${userId}.${challenge.secret}`;
 
   await tx.update(user).set({ isActive: false, mustChangePassword: false }).where(eq(user.id, userId));

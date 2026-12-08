@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/db";
 import { user } from "@/db/schema";
+import { getAuthRedirectUrl } from "@/lib/supabase/auth-redirect";
 import { getSupabasePublicConfig } from "@/lib/supabase/config";
 import { ensureSupabaseIdentityForLocalUser } from "@/lib/supabase/local-account";
 import { createClient } from "@supabase/supabase-js";
@@ -32,7 +33,7 @@ export async function POST(request: NextRequest) {
           auth: { autoRefreshToken: false, persistSession: false },
         });
         await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: new URL("/auth/callback?type=recovery", request.url).toString(),
+          redirectTo: getAuthRedirectUrl("/auth/callback?type=recovery", request.nextUrl.origin),
         });
       }
     }

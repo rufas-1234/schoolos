@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getAuthRedirectUrl } from "@/lib/supabase/auth-redirect";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { consumeAuthEmailRateLimit } from "@/lib/public-admission-rate-limit";
 
@@ -27,11 +28,15 @@ export async function POST(request: NextRequest) {
 
   try {
     const supabase = await createSupabaseServerClient();
-    const siteUrl = process.env.BETTER_AUTH_URL?.trim() || request.nextUrl.origin;
     await supabase.auth.resend({
       type: "signup",
       email,
-      options: { emailRedirectTo: new URL("/auth/callback?type=email-confirmation", siteUrl).toString() },
+      options: {
+        emailRedirectTo: getAuthRedirectUrl(
+          "/auth/callback?type=email-confirmation",
+          request.nextUrl.origin,
+        ),
+      },
     });
   } catch {
     // Keep the response generic and avoid disclosing whether the address exists.

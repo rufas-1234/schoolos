@@ -13,6 +13,7 @@ import { consumePublicSchoolSignupRateLimit } from "@/lib/public-admission-rate-
 import { isMultiSchoolEnabled } from "@/lib/school-context-policy";
 import { getNewSchoolAdminPasswordError, schoolSignupInputSchema } from "@/lib/school-signup-policy";
 import { provisionSchoolWorkspace, SchoolNameConflictError } from "@/lib/school-provisioning";
+import { getAuthRedirectUrl } from "@/lib/supabase/auth-redirect";
 import { schoolWorkspaceStatuses } from "@/lib/school-lifecycle-policy";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -155,8 +156,10 @@ export async function signupSchool(
 
   let verificationNotice: string | null = null;
   if (newAdministratorUserId) {
-    const siteUrl = process.env.BETTER_AUTH_URL?.trim() || requestHeaders.get("origin") || "http://localhost:3000";
-    const emailRedirectTo = new URL("/auth/callback?type=email-confirmation", siteUrl).toString();
+    const emailRedirectTo = getAuthRedirectUrl(
+      "/auth/callback?type=email-confirmation",
+      requestHeaders.get("origin") || "http://localhost:3000",
+    );
     try {
       const supabase = await createSupabaseServerClient();
       const { data, error } = await supabase.auth.signUp({
