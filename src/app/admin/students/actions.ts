@@ -40,6 +40,7 @@ import { schoolWorkspaceStatuses } from "@/lib/school-lifecycle-policy";
 import { normalizeAdmissionIdentifier } from "@/lib/login-identifier-policy";
 import { consumePublicAdmissionRateLimit } from "@/lib/public-admission-rate-limit";
 import { canTransitionStudentStatus, studentStatuses } from "@/lib/student-policy";
+import { shouldSyncStudentLoginEmail } from "@/lib/student-profile-policy";
 import { isUnchangedInvalidPhoneNumber, optionalPhoneField } from "@/lib/phone-number-policy";
 import {
   defaultStudentFieldSettings,
@@ -877,6 +878,7 @@ export async function updateStudent(
         fatherPhone: students.fatherPhone,
         motherPhone: students.motherPhone,
         guardianPhone: students.guardianPhone,
+        email: students.email,
       })
       .from(students)
       .where(and(eq(students.publicId, publicId.data), eq(students.schoolId, context.schoolId)))
@@ -977,8 +979,20 @@ export async function updateStudent(
       .for("update");
     if (issueSetupLink && linkedStudentUsers.length === 0) return "student-login-not-found";
     const loginEmail = details.email.trim().toLowerCase();
+    const accountsWithEmailChanges = linkedStudentUsers.filter((linkedAccount) =>
+      shouldSyncStudentLoginEmail(existingStudent?.email, loginEmail, linkedAccount.email),
+    );
+    if (accountsWithEmailChanges.length > 1) return "student-login-multiple-email-sync";
+    if (accountsWithEmailChanges.length > 0) {
+      const [emailOwner] = await tx.select({ id: user.id })
+        .from(user)
+        .where(eq(user.email, loginEmail))
+        .limit(1);
+      if (emailOwner) return "student-login-email-conflict";
+    }
+    const emailChangeUserIds = new Set(accountsWithEmailChanges.map((account) => account.userId));
     for (const linkedAccount of linkedStudentUsers) {
-      const emailChanged = Boolean(loginEmail && linkedAccount.email.toLowerCase() !== loginEmail);
+      const emailChanged = emailChangeUserIds.has(linkedAccount.userId);
       if (!emailChanged && !issueSetupLink) continue;
       const [otherActiveMembership] = await tx.select({ id: schoolMemberships.id })
         .from(schoolMemberships)
@@ -991,7 +1005,7 @@ export async function updateStudent(
       if (otherActiveMembership) return "student-login-shared";
     }
     for (const linkedAccount of linkedStudentUsers) {
-      const emailChanged = Boolean(loginEmail && linkedAccount.email.toLowerCase() !== loginEmail);
+      const emailChanged = emailChangeUserIds.has(linkedAccount.userId);
       if (emailChanged) {
         await tx.update(user).set({ email: loginEmail }).where(eq(user.id, linkedAccount.userId));
       }
@@ -1062,6 +1076,12 @@ export async function updateStudent(
   if (outcome === "student-not-found") return { error: "Student record was not found in this school." };
   if (outcome === "student-login-not-found") return { error: "This student has no student login account to reset. Create or link a student login first." };
   if (outcome === "student-login-shared") return { error: "This student login is active in another school. Only a platform admin can change its credentials." };
+  if (outcome === "student-login-email-conflict") {
+    return { error: "That email address is already in use by another account. The student profile was not changed; enter a different email to update the login." };
+  }
+  if (outcome === "student-login-multiple-email-sync") {
+    return { error: "This student has multiple linked login accounts, so one email cannot be synchronized to all of them. The profile was not changed." };
+  }
   if (outcome === "branch-mismatch") {
     return { error: "An assigned student cannot be moved to another branch by editing the profile." };
   }
