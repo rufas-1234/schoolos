@@ -8,6 +8,8 @@ let client: ReturnType<typeof createBrowserClient> | null = null;
 export function createSupabaseBrowserClient() {
   const config = getSupabasePublicConfig();
   if (!config) throw new Error("Supabase Auth is not configured.");
-  client ??= createBrowserClient(config.url, config.key);
+  client ??= createBrowserClient(config.url, config.key, {
+    auth: { flowType: "implicit" },
+  });
   return client;
 }

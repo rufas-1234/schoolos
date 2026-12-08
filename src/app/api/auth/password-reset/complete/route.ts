@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/db";
 import { account, user } from "@/db/schema";
 import { getPasswordStrengthError } from "@/lib/password-policy";
+import { hasRecoveryAuthenticationMethod } from "@/lib/supabase/recovery-session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export async function POST(request: NextRequest) {
@@ -28,11 +29,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "The reset link could not be verified. Request a new link and try again." }, { status: 500 });
     }
     const claims = claimsData?.claims;
-    const authenticationMethods = claims?.amr;
-    const isRecoverySession = Array.isArray(authenticationMethods) && authenticationMethods.some(
-      (entry) => typeof entry === "object" && entry !== null && "method" in entry && entry.method === "recovery",
-    );
-    if (!isRecoverySession) {
+    if (!hasRecoveryAuthenticationMethod(claims?.amr)) {
       return NextResponse.json({ error: "Open the password reset link from your email, then try again." }, { status: 403 });
     }
     const { data: { user: authUser }, error: authError } = await supabase.auth.getUser();

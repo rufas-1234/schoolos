@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/db";
 import { user } from "@/db/schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { isRecoveryCallbackWithoutCode } from "@/lib/supabase/recovery-session";
 
 function loginRedirect(request: NextRequest, reason: string) {
   return NextResponse.redirect(new URL(`/login?reason=${reason}`, request.url));
@@ -10,7 +11,12 @@ function loginRedirect(request: NextRequest, reason: string) {
 
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
-  if (!code) return loginRedirect(request, "oauth-failed");
+  if (!code) {
+    if (isRecoveryCallbackWithoutCode(code, request.nextUrl.searchParams.get("type"))) {
+      return NextResponse.redirect(new URL("/reset-password", request.url));
+    }
+    return loginRedirect(request, "oauth-failed");
+  }
 
   try {
     const supabase = await createSupabaseServerClient();
