@@ -62,6 +62,7 @@ import {
 } from "@/lib/general-ledger";
 import { formatCalendarDateLabel, todayInTimezone } from "@/lib/school-date";
 import { getObjectStorage } from "@/lib/storage";
+import { getSchoolOSLogoPng } from "@/lib/platform-logo-png";
 
 export type FeeActionState = { error?: string; success?: boolean; message?: string; receiptUrl?: string };
 
@@ -375,6 +376,7 @@ async function getInvoiceEmail(schoolId: number, publicId: string) {
     issuerPhone: invoice.schoolPhone,
     issuerEmail: invoice.schoolEmail,
     issuerLogoPng: await getSchoolLogoPng(schoolId, invoice.schoolPublicId, invoice.schoolLogoUrl),
+    poweredByLogoPng: await getSchoolOSLogoPng(),
     recipientLabel: "Billed to",
     recipientName: billedTo,
     documentTitle: "Fee invoice",
@@ -510,6 +512,7 @@ async function getReceiptEmail(schoolId: number, publicId: string) {
     issuerPhone: receipt.schoolPhone,
     issuerEmail: receipt.schoolEmail,
     issuerLogoPng: await getSchoolLogoPng(schoolId, receipt.schoolPublicId, receipt.schoolLogoUrl),
+    poweredByLogoPng: await getSchoolOSLogoPng(),
     recipientLabel: "Received from",
     recipientName: receipt.guardianName?.trim() || studentName,
     documentTitle: "Payment receipt",
@@ -613,6 +616,7 @@ async function getAdvanceReceiptEmail(schoolId: number, publicId: string) {
     issuerPhone: receipt.schoolPhone,
     issuerEmail: receipt.schoolEmail,
     issuerLogoPng: await getSchoolLogoPng(schoolId, receipt.schoolPublicId, receipt.schoolLogoUrl),
+    poweredByLogoPng: await getSchoolOSLogoPng(),
     recipientLabel: "Received from",
     recipientName: receipt.guardianName?.trim() || studentName,
     documentTitle: "Advance payment receipt",

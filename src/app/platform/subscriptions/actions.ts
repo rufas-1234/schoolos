@@ -16,6 +16,7 @@ import {
 import { resolveSchoolEmailRecipient } from "@/lib/school-email";
 import { getExtendedTrialEnd, getSubscriptionPeriodEnd } from "@/lib/subscription-policy";
 import { requirePlatformAdmin } from "@/lib/platform-access";
+import { getSchoolOSLogoPng } from "@/lib/platform-logo-png";
 
 export type SubscriptionActionState = { error?: string; success?: string; warning?: string };
 const positiveId = z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().positive().safe());
@@ -51,6 +52,7 @@ async function deliverSubscriptionInvoiceEmail(
   if (!recipient) throw new MissingSubscriptionInvoiceRecipientError();
   const pdf = await buildFinancialDocumentPdf({
     issuerName: "SchoolOS",
+    poweredByLogoPng: await getSchoolOSLogoPng(),
     recipientLabel: "Billed to",
     recipientName: invoice.schoolName,
     documentTitle: "Subscription invoice",

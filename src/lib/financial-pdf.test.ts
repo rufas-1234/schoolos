@@ -54,9 +54,18 @@ describe("buildFinancialDocumentPdf", () => {
         background: { r: 25, g: 55, b: 90 },
       },
     }).png().toBuffer();
+    const poweredByLogo = await sharp({
+      create: {
+        width: 3,
+        height: 2,
+        channels: 3,
+        background: { r: 25, g: 100, b: 55 },
+      },
+    }).png().toBuffer();
     const content = await buildFinancialDocumentPdf({
       ...sampleDocument,
       issuerLogoPng: logo,
+      poweredByLogoPng: poweredByLogo,
       printLayout: {
         type: "fee-invoice",
         billToName: "Parent One",
@@ -81,7 +90,7 @@ describe("buildFinancialDocumentPdf", () => {
 
     expect(loaded.getPageCount()).toBe(1);
     expect(loaded.getTitle()).toBe("Fee invoice INV-2026-001");
-    expect(content.toString("latin1")).toContain("/Subtype /Image");
+    expect(content.toString("latin1").match(/\/Subtype \/Image/g)).toHaveLength(2);
   });
 
   it("creates the existing fee and advance receipt print layouts", async () => {
