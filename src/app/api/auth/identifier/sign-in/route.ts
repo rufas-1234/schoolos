@@ -8,6 +8,7 @@ import {
 } from "@/lib/login-identifier-policy";
 import { getBoundedRequest, maxApiRequestBodyBytes } from "@/lib/request-body-limit";
 import { verifyPassword } from "better-auth/crypto";
+import { notifyOnNewDeviceSignIn } from "@/lib/auth-device-notifications";
 import { createClient } from "@supabase/supabase-js";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
@@ -162,5 +163,21 @@ export async function POST(request: Request) {
   if (error) return invalidCredentials();
   await db.update(account).set({ password: null })
     .where(and(eq(account.userId, localAccount.id), eq(account.providerId, "credential")));
+  try {
+    const { data: { user: signedInUser }, error: signedInUserError } = await supabase.auth.getUser();
+    if (signedInUserError) {
+      console.error("Could not verify the authenticated user for sign-in notification.", signedInUserError);
+    } else if (signedInUser?.email_confirmed_at) {
+      await notifyOnNewDeviceSignIn({
+        userId: localAccount.id,
+        email,
+        name: localAccount.name,
+        userAgent: request.headers.get("user-agent"),
+        fallbackOrigin: new URL(request.url).origin,
+      });
+    }
+  } catch (notificationError) {
+    console.error("New-device notification failed after successful sign-in.", notificationError);
+  }
   return Response.json({ success: true });
 }

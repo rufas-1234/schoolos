@@ -48,6 +48,24 @@ export const session = mysqlTable(
   (table) => [index("session_userId_idx").on(table.userId)],
 );
 
+export const authKnownDevices = mysqlTable(
+  "authKnownDevices",
+  {
+    id: varchar("id", { length: 36 }).primaryKey(),
+    userId: varchar("userId", { length: 36 })
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    deviceHash: varchar("deviceHash", { length: 64 }).notNull(),
+    userAgent: varchar("userAgent", { length: 500 }),
+    firstSeenAt: timestamp("firstSeenAt").notNull().defaultNow(),
+    lastSeenAt: timestamp("lastSeenAt").notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("authKnownDevices_user_device_uq").on(table.userId, table.deviceHash),
+    index("authKnownDevices_userId_idx").on(table.userId),
+  ],
+);
+
 export const account = mysqlTable(
   "account",
   {

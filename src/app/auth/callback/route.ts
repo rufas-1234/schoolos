@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/db";
 import { user } from "@/db/schema";
+import { notifyOnNewDeviceSignIn } from "@/lib/auth-device-notifications";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isRecoveryCallbackWithoutCode } from "@/lib/supabase/recovery-session";
 
@@ -32,7 +33,12 @@ export async function GET(request: NextRequest) {
     const mappedUserId = typeof providerUser.app_metadata?.schoolos_user_id === "string"
       ? providerUser.app_metadata.schoolos_user_id
       : null;
-    const [localUser] = await db.select({ id: user.id, isActive: user.isActive })
+    const [localUser] = await db.select({
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      isActive: user.isActive,
+    })
       .from(user)
       .where(mappedUserId ? eq(user.id, mappedUserId) : eq(user.email, providerUser.email.toLowerCase()))
       .limit(1);
@@ -48,8 +54,23 @@ export async function GET(request: NextRequest) {
       return loginRedirect(request, "account-disabled");
     }
 
-    if (request.nextUrl.searchParams.get("type") === "recovery") {
+    const authType = request.nextUrl.searchParams.get("type");
+    if (authType === "recovery") {
       return NextResponse.redirect(new URL("/reset-password", request.url));
+    }
+
+    if (providerUser.email_confirmed_at) {
+      try {
+        await notifyOnNewDeviceSignIn({
+          userId: localUser.id,
+          email: localUser.email,
+          name: localUser.name,
+          userAgent: request.headers.get("user-agent"),
+          fallbackOrigin: request.nextUrl.origin,
+        });
+      } catch (notificationError) {
+        console.error("New-device notification failed after successful sign-in.", notificationError);
+      }
     }
 
     return NextResponse.redirect(new URL("/select-school", request.url));
