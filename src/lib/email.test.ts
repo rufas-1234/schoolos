@@ -18,7 +18,7 @@ describe("sendTransactionalEmail", () => {
     vi.stubEnv("SMTP_USERNAME", "mailbox@example.com");
     vi.stubEnv("SMTP_PASSWORD", "test-password");
     vi.stubEnv("SMTP_FROM_EMAIL", "mailbox@example.com");
-    vi.stubEnv("SMTP_FROM_NAME", "Kamlytics SchoolOS");
+    vi.stubEnv("SMTP_FROM_NAME", "notifications");
     createTransport.mockReset().mockReturnValue({ sendMail });
     sendMail.mockReset().mockResolvedValue({ accepted: ["parent@example.com"], rejected: [] });
   });
@@ -47,6 +47,7 @@ describe("sendTransactionalEmail", () => {
       requireTLS: true,
     }));
     expect(sendMail).toHaveBeenCalledWith(expect.objectContaining({
+      from: { name: "Kamlytics SchoolOS", address: "mailbox@example.com" },
       to: "parent@example.com",
       replyTo: "school@example.com",
       subject: "Invoice INV-1",

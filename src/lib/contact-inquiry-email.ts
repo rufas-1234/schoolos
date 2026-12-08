@@ -1,3 +1,5 @@
+import { escapeEmailHtml } from "./email-html";
+
 export type ContactInquiry = {
   name: string;
   school: string;
@@ -14,19 +16,6 @@ const preferredTimes: Record<string, string> = {
   afternoon: "Afternoon",
   flexible: "I'm flexible",
 };
-
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (character) => {
-    const entities: Record<string, string> = {
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      "\"": "&quot;",
-      "'": "&#39;",
-    };
-    return entities[character]!;
-  });
-}
 
 export function buildContactInquiryEmail(inquiry: ContactInquiry) {
   const rows: Array<[string, string]> = [
@@ -50,13 +39,13 @@ export function buildContactInquiryEmail(inquiry: ContactInquiry) {
     inquiry.message,
   ].join("\n");
   const details = rows
-    .map(([label, value]) => `<p><strong>${label}:</strong> ${escapeHtml(value)}</p>`)
+    .map(([label, value]) => `<p><strong>${label}:</strong> ${escapeEmailHtml(value)}</p>`)
     .join("");
 
   return {
     subject: `New inquiry: ${inquiry.topic}`,
     text,
-    html: `<h1>New contact inquiry</h1>${details}<p><strong>Message:</strong></p><p>${escapeHtml(inquiry.message).replace(/\r?\n/g, "<br>")}</p>`,
+    html: `<h1>New contact inquiry</h1>${details}<p><strong>Message:</strong></p><p>${escapeEmailHtml(inquiry.message).replace(/\r?\n/g, "<br>")}</p>`,
   };
 }
 
@@ -89,12 +78,12 @@ export function buildContactInquiryReceiptEmail(
     "Kamlytics SchoolOS",
   ].join("\n");
   const bookingDetails = isDemoBooking && demoTime
-    ? `<p><strong>Preferred demo time:</strong> ${escapeHtml(demoTime)}</p>`
+    ? `<p><strong>Preferred demo time:</strong> ${escapeEmailHtml(demoTime)}</p>`
     : "";
 
   return {
     subject,
     text,
-    html: `<h1>We received your inquiry</h1><p>Hello ${escapeHtml(inquiry.name)},</p><p>Thanks for contacting Kamlytics SchoolOS. We've received your inquiry.</p><p><strong>Topic:</strong> ${escapeHtml(inquiry.topic)}</p>${bookingDetails}<p>${message}</p><p>Kamlytics SchoolOS</p>`,
+    html: `<h1>We received your inquiry</h1><p>Hello ${escapeEmailHtml(inquiry.name)},</p><p>Thanks for contacting Kamlytics SchoolOS. We've received your inquiry.</p><p><strong>Topic:</strong> ${escapeEmailHtml(inquiry.topic)}</p>${bookingDetails}<p>${message}</p><p>Kamlytics SchoolOS</p>`,
   };
 }

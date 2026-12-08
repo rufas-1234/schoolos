@@ -1,19 +1,7 @@
 import { getAuthRedirectUrl } from "./supabase/auth-redirect";
+import { escapeEmailHtml } from "./email-html";
 
 const fallbackSiteUrl = "https://www.kamlytics.com";
-
-function escapeHtml(value: string) {
-  return value.replace(/[&<>"']/g, (character) => {
-    const entities: Record<string, string> = {
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      "\"": "&quot;",
-      "'": "&#39;",
-    };
-    return entities[character]!;
-  });
-}
 
 function getEmailBody(html: string) {
   return html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)?.[1] ?? html;
@@ -35,7 +23,7 @@ export function buildBrandedEmailHtml(html: string) {
           <tr><td style="padding:0 4px 18px">
             <table role="presentation" cellpadding="0" cellspacing="0">
               <tr>
-                <td style="padding-right:14px"><img src="${escapeHtml(logoUrl)}" width="56" height="56" alt="Kamlytics SchoolOS logo" style="display:block;width:56px;height:56px;border:0;object-fit:contain"></td>
+                <td style="padding-right:14px"><img src="${escapeEmailHtml(logoUrl)}" width="56" height="56" alt="Kamlytics SchoolOS logo" style="display:block;width:56px;height:56px;border:0;object-fit:contain"></td>
                 <td style="font-size:20px;font-weight:700;letter-spacing:-.35px;color:#111">
                   Kamlytics SchoolOS
                   <div style="padding-top:3px;font-size:10px;font-weight:700;letter-spacing:1.1px;color:#555">SCHOOL MANAGEMENT PLATFORM</div>
@@ -48,7 +36,7 @@ export function buildBrandedEmailHtml(html: string) {
           </td></tr>
           <tr><td align="center" style="padding:19px 12px 0;color:#555;font-size:11px;line-height:1.7">
             Sent by Kamlytics SchoolOS. For account or billing help, contact your school administrator.<br>
-            <a href="${escapeHtml(siteUrl)}" style="color:#111;font-weight:700;text-decoration:underline">Visit Kamlytics SchoolOS</a>
+            <a href="${escapeEmailHtml(siteUrl)}" style="color:#111;font-weight:700;text-decoration:underline">Visit Kamlytics SchoolOS</a>
           </td></tr>
         </table>
       </td></tr>

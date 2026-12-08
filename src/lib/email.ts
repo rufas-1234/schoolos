@@ -4,6 +4,8 @@ import { buildBrandedEmailHtml } from "./branded-email";
 
 export class SmtpConfigurationError extends Error {}
 
+const emailSenderDisplayName = "Kamlytics SchoolOS";
+
 export type TransactionalEmailAttachment = {
   filename: string;
   content: Buffer;
@@ -25,7 +27,6 @@ function getSmtpConfiguration() {
   const username = process.env.SMTP_USERNAME?.trim();
   const password = process.env.SMTP_PASSWORD;
   const fromEmail = process.env.SMTP_FROM_EMAIL?.trim();
-  const fromName = process.env.SMTP_FROM_NAME?.trim() || "Kamlytics SchoolOS";
   const port = Number(portValue);
 
   if (
@@ -43,7 +44,7 @@ function getSmtpConfiguration() {
     );
   }
 
-  return { host, port, username, password, fromEmail, fromName };
+  return { host, port, username, password, fromEmail };
 }
 
 export async function sendTransactionalEmail(email: TransactionalEmail): Promise<void> {
@@ -60,7 +61,7 @@ export async function sendTransactionalEmail(email: TransactionalEmail): Promise
   });
 
   const result = await transport.sendMail({
-    from: { name: config.fromName, address: config.fromEmail },
+    from: { name: emailSenderDisplayName, address: config.fromEmail },
     to: email.to,
     ...(email.replyTo ? { replyTo: email.replyTo } : {}),
     subject: email.subject,

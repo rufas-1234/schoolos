@@ -16,6 +16,7 @@ import { provisionSchoolWorkspace, SchoolNameConflictError } from "@/lib/school-
 import { getAuthRedirectUrl } from "@/lib/supabase/auth-redirect";
 import { schoolWorkspaceStatuses } from "@/lib/school-lifecycle-policy";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { sendSchoolApprovalRequestEmail } from "@/lib/school-signup-email";
 
 export type SchoolSignupState = { error?: string; success?: string; verificationEmail?: string };
 
@@ -184,11 +185,29 @@ export async function signupSchool(
     }
   }
 
+  let approvalReceiptNotice: string;
+  try {
+    await sendSchoolApprovalRequestEmail({
+      recipient: email,
+      replyTo:
+        process.env.CONTACT_EMAIL?.trim()
+        || process.env.SMTP_FROM_EMAIL?.trim(),
+      adminName: values.adminName,
+      schoolName: values.schoolName,
+      planName: requestedPlanName,
+    });
+    approvalReceiptNotice = `A confirmation email was sent to ${email}, confirming that the approval request was submitted.`;
+  } catch (error) {
+    console.error("Could not send school approval request receipt.", error);
+    approvalReceiptNotice = `The school application was submitted, but we couldn't send a confirmation email to ${email}. Please check the address or contact support.`;
+  }
+
   revalidatePath("/login");
+  const successMessage = newAdministratorUserId
+    ? `${verificationNotice ? `Your school application was saved. ${verificationNotice}` : `We requested a verification link for ${email}.`} Email verification is not required for platform approval; after independently reviewing the request, an operator can confirm administrator sign-in. ${requestedPlanName ? requestedTrialDays > 0 ? `Your ${requestedTrialDays}-day trial starts after approval. No payment is collected during signup.` : "No payment is collected during signup; the Kamlytics SchoolOS team will contact you about billing after approval." : ""}`
+    : `${values.schoolName} was submitted for platform review${requestedPlanName ? ` with a request for the ${requestedPlanName} plan` : ""}. ${requestedPlanName ? requestedTrialDays > 0 ? `Your ${requestedTrialDays}-day trial starts after approval. The platform team will confirm the amount before manual billing; no automatic charge is made.` : "The platform team will contact you about billing after approval; no payment is collected during signup." : "School access will be available after approval."}`;
   return {
-    success: newAdministratorUserId
-      ? `${verificationNotice ? `Your school application was saved. ${verificationNotice}` : `We requested a verification link for ${email}.`} Email verification is not required for platform approval; after independently reviewing the request, an operator can confirm administrator sign-in. ${requestedPlanName ? requestedTrialDays > 0 ? `Your ${requestedTrialDays}-day trial starts after approval. No payment is collected during signup.` : "No payment is collected during signup; the Kamlytics SchoolOS team will contact you about billing after approval." : ""}`
-      : `${values.schoolName} was submitted for platform review${requestedPlanName ? ` with a request for the ${requestedPlanName} plan` : ""}. ${requestedPlanName ? requestedTrialDays > 0 ? `Your ${requestedTrialDays}-day trial starts after approval. The platform team will confirm the amount before manual billing; no automatic charge is made.` : "The platform team will contact you about billing after approval; no payment is collected during signup." : "School access will be available after approval."}`,
+    success: `${successMessage} ${approvalReceiptNotice}`,
     verificationEmail: newAdministratorUserId ? email : undefined,
   };
 }
