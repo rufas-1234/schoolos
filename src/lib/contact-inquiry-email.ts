@@ -59,3 +59,42 @@ export function buildContactInquiryEmail(inquiry: ContactInquiry) {
     html: `<h1>New contact inquiry</h1>${details}<p><strong>Message:</strong></p><p>${escapeHtml(inquiry.message).replace(/\r?\n/g, "<br>")}</p>`,
   };
 }
+
+export function buildContactInquiryReceiptEmail(
+  inquiry: Pick<
+    ContactInquiry,
+    "name" | "topic" | "preferredDate" | "preferredTime"
+  >,
+  isDemoBooking: boolean,
+) {
+  const demoTime = [
+    inquiry.preferredDate,
+    inquiry.preferredTime
+      ? preferredTimes[inquiry.preferredTime] ?? inquiry.preferredTime
+      : undefined,
+  ].filter(Boolean).join(" at ");
+  const subject = "We received your inquiry - Kamlytics SchoolOS";
+  const message = isDemoBooking
+    ? "Our team will contact you to confirm a suitable demo time."
+    : "Our team has received your message and will follow up by email.";
+  const text = [
+    `Hello ${inquiry.name},`,
+    "",
+    "Thanks for contacting Kamlytics SchoolOS. We've received your inquiry.",
+    `Topic: ${inquiry.topic}`,
+    ...(isDemoBooking && demoTime ? [`Preferred demo time: ${demoTime}`] : []),
+    "",
+    message,
+    "",
+    "Kamlytics SchoolOS",
+  ].join("\n");
+  const bookingDetails = isDemoBooking && demoTime
+    ? `<p><strong>Preferred demo time:</strong> ${escapeHtml(demoTime)}</p>`
+    : "";
+
+  return {
+    subject,
+    text,
+    html: `<h1>We received your inquiry</h1><p>Hello ${escapeHtml(inquiry.name)},</p><p>Thanks for contacting Kamlytics SchoolOS. We've received your inquiry.</p><p><strong>Topic:</strong> ${escapeHtml(inquiry.topic)}</p>${bookingDetails}<p>${message}</p><p>Kamlytics SchoolOS</p>`,
+  };
+}

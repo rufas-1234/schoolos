@@ -84,6 +84,25 @@ export async function consumePublicContactInquiryRateLimit({
   });
 }
 
+export async function consumePublicContactReceiptRateLimit({
+  email,
+  maxRequests,
+  windowMs,
+}: {
+  email: string;
+  maxRequests: number;
+  windowMs: number;
+}) {
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!normalizedEmail) return false;
+  const emailHash = createHash("sha256").update(normalizedEmail).digest("hex");
+  return consumeRateLimit({
+    key: `public-contact-receipt:${emailHash}`,
+    maxRequests,
+    windowMs,
+  });
+}
+
 export async function consumeAuthEmailRateLimit({
   clientAddress,
   maxRequests,

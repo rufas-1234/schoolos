@@ -4,10 +4,14 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import {
   buildContactInquiryEmail,
+  buildContactInquiryReceiptEmail,
   type ContactInquiry,
 } from "../../lib/contact-inquiry-email";
 import { sendTransactionalEmail } from "../../lib/email";
-import { consumePublicContactInquiryRateLimit } from "../../lib/public-admission-rate-limit";
+import {
+  consumePublicContactInquiryRateLimit,
+  consumePublicContactReceiptRateLimit,
+} from "../../lib/public-admission-rate-limit";
 
 type ContactFormState = { error?: string; success?: string };
 
@@ -82,10 +86,46 @@ async function deliverInquiry(
     return { error: "We couldn't send your inquiry. Please try again later." };
   }
 
+  const receivedMessage = isDemoBooking
+    ? "Your demo request was sent to our team. We'll email you to confirm the time."
+    : "Your inquiry was sent to our team.";
+
+  let canSendReceipt: boolean;
+  try {
+    canSendReceipt = await consumePublicContactReceiptRateLimit({
+      email: inquiry.email,
+      maxRequests: 4,
+      windowMs: 60 * 60 * 1000,
+    });
+  } catch (error) {
+    console.error("Could not apply the contact receipt rate limit.", error);
+    return {
+      success: `${receivedMessage} We couldn't send a confirmation email right now.`,
+    };
+  }
+
+  if (!canSendReceipt) {
+    return {
+      success: `${receivedMessage} A confirmation email was not sent because too many recent requests used this email address.`,
+    };
+  }
+
+  const receiptEmail = buildContactInquiryReceiptEmail(inquiry, isDemoBooking);
+  try {
+    await sendTransactionalEmail({
+      to: inquiry.email,
+      replyTo: recipient,
+      ...receiptEmail,
+    });
+  } catch (error) {
+    console.error("Contact inquiry receipt email could not be sent.", error);
+    return {
+      success: `${receivedMessage} We couldn't send a confirmation email to ${inquiry.email}; please check the address.`,
+    };
+  }
+
   return {
-    success: isDemoBooking
-      ? "Thanks! Your demo request has been sent. We'll email you to confirm the time."
-      : "Thanks for contacting Kamlytics. Your inquiry has been sent.",
+    success: `${receivedMessage} A confirmation email was sent to ${inquiry.email}.`,
   };
 }
 
