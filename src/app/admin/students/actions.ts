@@ -40,7 +40,7 @@ import { schoolWorkspaceStatuses } from "@/lib/school-lifecycle-policy";
 import { normalizeAdmissionIdentifier } from "@/lib/login-identifier-policy";
 import { consumePublicAdmissionRateLimit } from "@/lib/public-admission-rate-limit";
 import { canTransitionStudentStatus, studentStatuses } from "@/lib/student-policy";
-import { optionalPhoneField } from "@/lib/phone-number-policy";
+import { isUnchangedInvalidPhoneNumber, optionalPhoneField } from "@/lib/phone-number-policy";
 import {
   defaultStudentFieldSettings,
   formatStudentIdentifier,
@@ -871,8 +871,18 @@ export async function updateStudent(
   const fieldSettings = normalizeStudentFieldSettings(savedSettings?.fields);
   const requiredError = requiredStudentFieldError(formData, fieldSettings);
   if (requiredError) return { error: requiredError };
+  const [existingStudent] = publicId.success
+    ? await db.select({ phone: students.phone })
+      .from(students)
+      .where(and(eq(students.publicId, publicId.data), eq(students.schoolId, context.schoolId)))
+      .limit(1)
+    : [];
+  const personalDetails = readPersonalDetails(formData);
+  const preserveUnchangedPhone = !fieldSettings.phone.required &&
+    isUnchangedInvalidPhoneNumber(personalDetails.phone, existingStudent?.phone ?? null);
   const result = updateStudentSchema.safeParse({
-    ...readPersonalDetails(formData),
+    ...personalDetails,
+    phone: preserveUnchangedPhone ? "" : personalDetails.phone,
     branchId: readFormValue(formData, "branchId"),
     admissionDate: readFormValue(formData, "admissionDate"),
   });
@@ -881,7 +891,9 @@ export async function updateStudent(
     return { error: issue ? `${String(issue.path.at(-1) ?? "Student details")}: ${issue.message}` : "Student record could not be saved. Check the details and try again." };
   }
 
-  const details = result.data;
+  const details = preserveUnchangedPhone && existingStudent?.phone
+    ? { ...result.data, phone: existingStudent.phone }
+    : result.data;
   const issueSetupLink = formData.get("issuePasswordSetup") === "true";
   if (!hasValidDocumentScope(details.additionalDetails, context.schoolPublicId)) {
     return { error: "The uploaded documents do not belong to this school." };

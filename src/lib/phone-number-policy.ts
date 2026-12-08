@@ -5,6 +5,12 @@ export const phoneNumberError = "Enter a valid phone number with its country cal
 
 export const defaultPhoneCountry: CountryCode = "SS";
 
+export function isUnchangedInvalidPhoneNumber(value: string, previousValue: string | null): boolean {
+  const submittedValue = value.trim();
+  const previous = previousValue?.trim() ?? "";
+  return Boolean(previous) && submittedValue === previous && !isValidPhoneNumber(previous);
+}
+
 /** Store phone numbers in E.164 format so they work consistently across countries. */
 export function normalizePhoneNumber(value: string): string | null {
   const trimmed = value.trim();
