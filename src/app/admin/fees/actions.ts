@@ -1,9 +1,11 @@
 "use server";
 
+import { Buffer } from "node:buffer";
 import { randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, isNull, like, lt, ne, or, sql, sum } from "drizzle-orm";
 import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
+import sharp from "sharp";
 import { db } from "@/db";
 import {
   academicYears,
@@ -25,6 +27,7 @@ import {
   studentFeeDiscounts,
   studentFeeInvoices,
   students,
+  uploadedFiles,
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { isCalendarDate, isDateRangeWithin } from "@/lib/academic-policy";
@@ -58,6 +61,7 @@ import {
   postFeeReceipt,
 } from "@/lib/general-ledger";
 import { formatCalendarDateLabel, todayInTimezone } from "@/lib/school-date";
+import { getObjectStorage } from "@/lib/storage";
 
 export type FeeActionState = { error?: string; success?: boolean; message?: string; receiptUrl?: string };
 
@@ -69,6 +73,36 @@ const optionalDescription = z.string().trim().max(1000).transform((value) => val
 const amountField = z.string().refine((value) => parseMoneyToMinorUnits(value) !== null);
 const dateField = z.string().refine(isCalendarDate);
 const currencyField = z.string().regex(/^[A-Z]{3}$/);
+
+async function getSchoolLogoPng(schoolId: number, schoolPublicId: string, logoUrl: string | null) {
+  if (!logoUrl || logoUrl.startsWith("https://")) return undefined;
+  if (!logoUrl.startsWith(`${schoolPublicId}/`)) {
+    throw new FinancialPdfGenerationError(new Error("The school logo storage key is invalid."));
+  }
+  const [logo] = await db.select({
+    storageKey: uploadedFiles.storageKey,
+    fileName: uploadedFiles.fileName,
+    contentType: uploadedFiles.contentType,
+  }).from(uploadedFiles).where(and(
+    eq(uploadedFiles.schoolId, schoolId),
+    eq(uploadedFiles.storageKey, logoUrl),
+  )).limit(1);
+  if (!logo || !["image/jpeg", "image/png", "image/webp"].includes(logo.contentType)) {
+    throw new FinancialPdfGenerationError(new Error("The school logo file could not be found."));
+  }
+
+  try {
+    const response = await getObjectStorage().downloadObject({
+      objectKey: logo.storageKey,
+      fileName: logo.fileName,
+      disposition: "inline",
+    });
+    if (!response?.ok) throw new Error("The school logo could not be downloaded.");
+    return await sharp(Buffer.from(await response.arrayBuffer())).png().toBuffer();
+  } catch (error) {
+    throw new FinancialPdfGenerationError(error);
+  }
+}
 const groupSchema = z.object({ name: nameField, description: optionalDescription });
 const typeSchema = z.object({
   feeGroupId: idField,
@@ -245,6 +279,8 @@ async function getInvoiceEmail(schoolId: number, publicId: string) {
     termName: academicTerms.name,
     feeName: feeTypes.name,
     schoolName: schools.name,
+    schoolPublicId: schools.publicId,
+    schoolLogoUrl: schools.logoUrl,
     schoolEmail: schools.email,
     schoolAddress: schools.address,
     schoolPhone: schools.phone,
@@ -338,6 +374,7 @@ async function getInvoiceEmail(schoolId: number, publicId: string) {
     issuerAddress: invoice.schoolAddress,
     issuerPhone: invoice.schoolPhone,
     issuerEmail: invoice.schoolEmail,
+    issuerLogoPng: await getSchoolLogoPng(schoolId, invoice.schoolPublicId, invoice.schoolLogoUrl),
     recipientLabel: "Billed to",
     recipientName: billedTo,
     documentTitle: "Fee invoice",
@@ -348,29 +385,26 @@ async function getInvoiceEmail(schoolId: number, publicId: string) {
     amountLabel: "Balance due",
     amount: balanceDue,
     currency: invoice.currency,
-    details: [
-      { label: "Billed to", value: billedTo },
-      ...(invoice.guardianAddress ? [{ label: "Address", value: invoice.guardianAddress }] : []),
-      ...((invoice.guardianPhone || invoice.fatherPhone)
-        ? [{ label: "Phone", value: invoice.guardianPhone || invoice.fatherPhone || "" }]
-        : []),
-      { label: "Student", value: studentName },
-      { label: "Admission number", value: invoice.admissionNumber || "Not recorded" },
-      { label: "Class", value: `${invoice.branchName} / ${invoice.className} / ${invoice.sectionName}` },
-      { label: "Academic year", value: invoice.yearName },
-      { label: "Term", value: invoice.termName || "Not specified" },
-      { label: "Invoice date", value: formatCalendarDateLabel(invoice.createdAt.toISOString().slice(0, 10)) },
-      { label: "Fee", value: feeLabel },
-      { label: "Invoice amount", value: `${invoice.currency} ${invoice.amount}` },
-      { label: "Discount", value: `${invoice.currency} ${invoice.discountAmount}` },
-      ...(fineMinor > 0 ? [{ label: "Late fine", value: `${invoice.currency} ${fineAmount}` }] : []),
-      { label: "Total", value: `${invoice.currency} ${total}` },
-      { label: "Amount paid", value: `${invoice.currency} ${amountPaid}` },
-      { label: "Balance due", value: `${invoice.currency} ${balanceDue}` },
-      { label: "Payment status", value: status },
-      { label: "Due date", value: formatCalendarDateLabel(invoice.dueDate) },
-    ],
-    note: "Please use the invoice number as your payment reference.",
+    details: [],
+    printLayout: {
+      type: "fee-invoice",
+      billToName: billedTo,
+      billToAddress: invoice.guardianAddress,
+      billToPhone: invoice.guardianPhone || invoice.fatherPhone,
+      admissionNumber: invoice.admissionNumber || "—",
+      invoiceDate: formatCalendarDateLabel(invoice.createdAt.toISOString().slice(0, 10)),
+      academicYear: invoice.yearName,
+      term: invoice.termName || "—",
+      feeName: feeLabel,
+      feeAmount: invoice.amount,
+      discountAmount: discountMinor > 0 ? (discountMinor / 100).toFixed(2) : null,
+      fineAmount: fineMinor > 0 ? fineAmount : null,
+      total,
+      amountPaid,
+      balanceDue,
+      status,
+      dueDate: formatCalendarDateLabel(invoice.dueDate),
+    },
   });
   return {
     label: `Invoice ${invoice.invoiceNumber}`,
@@ -410,6 +444,8 @@ async function getReceiptEmail(schoolId: number, publicId: string) {
     studentEmail: students.email,
     feeName: feeTypes.name,
     schoolName: schools.name,
+    schoolPublicId: schools.publicId,
+    schoolLogoUrl: schools.logoUrl,
     schoolEmail: schools.email,
     schoolAddress: schools.address,
     schoolPhone: schools.phone,
@@ -473,6 +509,7 @@ async function getReceiptEmail(schoolId: number, publicId: string) {
     issuerAddress: receipt.schoolAddress,
     issuerPhone: receipt.schoolPhone,
     issuerEmail: receipt.schoolEmail,
+    issuerLogoPng: await getSchoolLogoPng(schoolId, receipt.schoolPublicId, receipt.schoolLogoUrl),
     recipientLabel: "Received from",
     recipientName: receipt.guardianName?.trim() || studentName,
     documentTitle: "Payment receipt",
@@ -482,31 +519,28 @@ async function getReceiptEmail(schoolId: number, publicId: string) {
     amountLabel: "Payment received",
     amount: receipt.amount,
     currency: receipt.currency,
-    details: [
-      { label: "Receipt number", value: receipt.receiptNumber },
-      { label: "Invoice number", value: receipt.invoiceNumber },
-      { label: "Student", value: studentName },
-      { label: "Admission number", value: receipt.admissionNumber || "Not recorded" },
-      { label: "Fee", value: receipt.feeName },
-      { label: "Payment date", value: document.paidAt },
-      { label: "Invoice due date", value: formatCalendarDateLabel(receipt.dueDate) },
-      { label: "Payment method", value: receipt.paymentMethod.replaceAll("_", " ") },
-      { label: "Reference", value: receipt.reference || "Not provided" },
-      { label: "Amount received", value: `${receipt.currency} ${receipt.amount}` },
-      { label: "Reversed / refunded", value: `${receipt.currency} ${(reversedMinor / 100).toFixed(2)}` },
-      { label: "Net payment retained", value: `${receipt.currency} ${((amountMinor - reversedMinor) / 100).toFixed(2)}` },
-      { label: "Late fine included", value: `${receipt.currency} ${receipt.fineAmount}` },
-      ...reversals.map((reversal, index) => ({
-        label: `${reversal.reversalType} ${index + 1}`,
-        value: [
-          `${receipt.currency} ${reversal.amount}`,
-          reversal.reason,
-          reversal.reference ? `Reference ${reversal.reference}` : "",
-        ].filter(Boolean).join(" - "),
+    details: [],
+    printLayout: {
+      type: "fee-receipt",
+      admissionNumber: receipt.admissionNumber || "—",
+      feeName: feeDisplayName(receipt.feeName),
+      invoiceNumber: receipt.invoiceNumber,
+      paymentDate: document.paidAt,
+      paymentMethod: receipt.paymentMethod.replace("_", " "),
+      reference: receipt.reference || "—",
+      amountReceived: receipt.amount,
+      reversedAmount: (reversedMinor / 100).toFixed(2),
+      netAmount: ((amountMinor - reversedMinor) / 100).toFixed(2),
+      lateFine: receipt.fineAmount,
+      notes: receipt.notes,
+      reversals: reversals.map((reversal) => ({
+        type: reversal.reversalType,
+        amount: reversal.amount,
+        reason: reversal.reason,
+        reference: reversal.reference,
       })),
-      ...(receipt.notes ? [{ label: "Notes", value: receipt.notes }] : []),
-    ],
-    note: "This receipt records the payment received by the school. Keep it for your records.",
+      dueDate: receipt.dueDate,
+    },
   });
   return {
     label: `Receipt ${receipt.receiptNumber}`,
@@ -541,6 +575,8 @@ async function getAdvanceReceiptEmail(schoolId: number, publicId: string) {
     guardianEmail: students.guardianEmail,
     studentEmail: students.email,
     schoolName: schools.name,
+    schoolPublicId: schools.publicId,
+    schoolLogoUrl: schools.logoUrl,
     schoolEmail: schools.email,
     schoolAddress: schools.address,
     schoolPhone: schools.phone,
@@ -576,6 +612,7 @@ async function getAdvanceReceiptEmail(schoolId: number, publicId: string) {
     issuerAddress: receipt.schoolAddress,
     issuerPhone: receipt.schoolPhone,
     issuerEmail: receipt.schoolEmail,
+    issuerLogoPng: await getSchoolLogoPng(schoolId, receipt.schoolPublicId, receipt.schoolLogoUrl),
     recipientLabel: "Received from",
     recipientName: receipt.guardianName?.trim() || studentName,
     documentTitle: "Advance payment receipt",
@@ -585,17 +622,16 @@ async function getAdvanceReceiptEmail(schoolId: number, publicId: string) {
     amountLabel: "Advance received",
     amount: receipt.amount,
     currency: receipt.currency,
-    details: [
-      { label: "Receipt number", value: receipt.receiptNumber },
-      { label: "Student", value: studentName },
-      { label: "Admission number", value: receipt.admissionNumber || "Not recorded" },
-      { label: "Payment date", value: paidAt },
-      { label: "Payment method", value: document.paymentMethod.replaceAll("_", " ") },
-      { label: "Reference", value: receipt.reference || "Not provided" },
-      { label: "Amount received", value: `${receipt.currency} ${receipt.amount}` },
-      ...(receipt.notes ? [{ label: "Notes", value: receipt.notes }] : []),
-    ],
-    note: "This advance has been credited to the student's balance for future fees.",
+    details: [],
+    printLayout: {
+      type: "advance-receipt",
+      admissionNumber: receipt.admissionNumber || "—",
+      paymentDate: paidAt,
+      paymentMethod: document.paymentMethod.replaceAll("_", " "),
+      reference: receipt.reference,
+      amountReceived: receipt.amount,
+      notes: receipt.notes,
+    },
   });
   return {
     label: `Receipt ${receipt.receiptNumber}`,

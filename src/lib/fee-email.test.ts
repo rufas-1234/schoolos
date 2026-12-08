@@ -35,6 +35,9 @@ describe("fee email content", () => {
     expect(email.html).toContain("A &amp; B");
     expect(email.html).toContain("PDF attached");
     expect(email.html).toContain("KES 75.00");
+    expect(email.html).toContain("color:#111");
+    expect(email.html).not.toContain("#7027b8");
+    expect(email.html).not.toContain("#f38020");
     expect(email.text).toContain("attached as a PDF");
     expect(email.text).toContain("Balance due: KES 75.00");
     expect(email.html).not.toContain("<School>");

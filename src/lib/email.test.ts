@@ -51,8 +51,11 @@ describe("sendTransactionalEmail", () => {
       replyTo: "school@example.com",
       subject: "Invoice INV-1",
     }));
-    expect(sendMail.mock.calls[0][0].html).toContain("SchoolOS<span");
-    expect(sendMail.mock.calls[0][0].html).toContain("https://www.kamlytics.com/schoolos-favicon-192.png");
+    expect(sendMail.mock.calls[0][0].html).toContain("alt=\"SchoolOS logo\"");
+    expect(sendMail.mock.calls[0][0].html).toContain("https://www.kamlytics.com/api/platform/branding/logo");
+    expect(sendMail.mock.calls[0][0].html).not.toContain("schoolos-favicon-192.png");
+    expect(sendMail.mock.calls[0][0].html).toContain("background:#fff");
+    expect(sendMail.mock.calls[0][0].html).not.toContain("#7027b8");
     expect(sendMail.mock.calls[0][0].html).toContain("<p>Invoice details</p>");
     expect(sendMail.mock.calls[0][0].html).not.toContain("<html lang=\"en\"><body>");
     expect(sendMail.mock.calls[0][0].attachments).toEqual([{
