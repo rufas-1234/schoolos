@@ -17,6 +17,7 @@ import { getAuthRedirectUrl } from "@/lib/supabase/auth-redirect";
 import { schoolWorkspaceStatuses } from "@/lib/school-lifecycle-policy";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { sendSchoolApprovalRequestEmail } from "@/lib/school-signup-email";
+import { sendPlatformSchoolSignupNotification } from "@/lib/platform-school-signup-notification";
 
 export type SchoolSignupState = { error?: string; success?: string; verificationEmail?: string };
 
@@ -185,6 +186,21 @@ export async function signupSchool(
     }
   }
 
+  let platformNotificationNotice = "";
+  try {
+    await sendPlatformSchoolSignupNotification({
+      schoolName: values.schoolName,
+      schoolEmail: values.schoolEmail,
+      administratorName: values.adminName,
+      administratorEmail: email,
+      planName: requestedPlanName,
+    });
+  } catch (error) {
+    console.error("Could not notify platform admins about the school signup.", error);
+    platformNotificationNotice =
+      " The platform team could not be notified automatically; please contact Kamlytics SchoolOS support.";
+  }
+
   let approvalReceiptNotice: string;
   try {
     await sendSchoolApprovalRequestEmail({
@@ -207,7 +223,7 @@ export async function signupSchool(
     ? `${verificationNotice ? `Your school application was saved. ${verificationNotice}` : `We requested a verification link for ${email}.`} Email verification is not required for platform approval; after independently reviewing the request, an operator can confirm administrator sign-in. ${requestedPlanName ? requestedTrialDays > 0 ? `Your ${requestedTrialDays}-day trial starts after approval. No payment is collected during signup.` : "No payment is collected during signup; the Kamlytics SchoolOS team will contact you about billing after approval." : ""}`
     : `${values.schoolName} was submitted for platform review${requestedPlanName ? ` with a request for the ${requestedPlanName} plan` : ""}. ${requestedPlanName ? requestedTrialDays > 0 ? `Your ${requestedTrialDays}-day trial starts after approval. The platform team will confirm the amount before manual billing; no automatic charge is made.` : "The platform team will contact you about billing after approval; no payment is collected during signup." : "School access will be available after approval."}`;
   return {
-    success: `${successMessage} ${approvalReceiptNotice}`,
+    success: `${successMessage} ${approvalReceiptNotice}${platformNotificationNotice}`,
     verificationEmail: newAdministratorUserId ? email : undefined,
   };
 }
