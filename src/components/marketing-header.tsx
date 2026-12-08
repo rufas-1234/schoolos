@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
 import { isMultiSchoolEnabled } from "@/lib/school-context-policy";
 import { SchoolOSLogo } from "@/components/schoolos-logo";
 
@@ -13,9 +12,7 @@ export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
   const links = [
     { href: activePage === "home" ? "#platform" : "/#platform", label: "Platform" },
     { href: activePage === "home" ? "#features" : "/#features", label: "Features" },
-    { href: "/demo", label: "Book a demo" },
     { href: "/pricing", label: "Pricing" },
-    { href: "/guide", label: "User guide" },
     { href: "/contact", label: "Contact" },
   ];
 
@@ -34,9 +31,7 @@ export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
               href={href}
               aria-current={
                 (activePage === "pricing" && label === "Pricing") ||
-                (activePage === "contact" && label === "Contact") ||
-                (activePage === "demo" && label === "Book a demo") ||
-                (activePage === "guide" && label === "User guide")
+                (activePage === "contact" && label === "Contact")
                   ? "page"
                   : undefined
               }
@@ -48,9 +43,6 @@ export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
         </nav>
 
         <div className="flex items-center gap-0.5 sm:gap-3">
-          <Link href="/login" className="inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-slate-200 bg-white px-1.5 text-[11px] font-semibold text-slate-700 transition hover:text-violet-800 sm:h-auto sm:rounded-none sm:border-0 sm:bg-transparent sm:px-3 sm:py-2 sm:text-sm">
-            Sign in
-          </Link>
           {canCreateSchool && (
             <Link
               href="/signup"
@@ -61,11 +53,9 @@ export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
           )}
           <Link
             href="/login"
-            className="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-slate-950 px-1.5 text-[11px] font-semibold text-white shadow-sm transition hover:bg-violet-800 sm:h-11 sm:gap-2 sm:px-5 sm:text-sm"
+            className="inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-slate-950 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-violet-800 sm:h-11 sm:px-5 sm:text-sm"
           >
-            <span className="sm:hidden">Open your space</span>
-            <span className="hidden sm:inline">Open your workspace</span>
-            <ArrowUpRight className="hidden min-[360px]:inline" size={15} />
+            Sign in
           </Link>
         </div>
       </header>
@@ -80,17 +70,13 @@ export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
             href={href}
             aria-current={
               (activePage === "pricing" && label === "Pricing") ||
-              (activePage === "contact" && label === "Contact") ||
-              (activePage === "demo" && label === "Book a demo") ||
-              (activePage === "guide" && label === "User guide")
+              (activePage === "contact" && label === "Contact")
                 ? "page"
                 : undefined
             }
             className={`shrink-0 text-xs font-semibold transition ${
               (activePage === "pricing" && label === "Pricing") ||
-              (activePage === "contact" && label === "Contact") ||
-              (activePage === "demo" && label === "Book a demo") ||
-              (activePage === "guide" && label === "User guide")
+              (activePage === "contact" && label === "Contact")
                 ? "text-violet-800"
                 : "text-slate-600 hover:text-violet-800"
             }`}
