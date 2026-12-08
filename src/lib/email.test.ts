@@ -18,7 +18,7 @@ describe("sendTransactionalEmail", () => {
     vi.stubEnv("SMTP_USERNAME", "mailbox@example.com");
     vi.stubEnv("SMTP_PASSWORD", "test-password");
     vi.stubEnv("SMTP_FROM_EMAIL", "mailbox@example.com");
-    vi.stubEnv("SMTP_FROM_NAME", "SchoolOS");
+    vi.stubEnv("SMTP_FROM_NAME", "Kamlytics SchoolOS");
     createTransport.mockReset().mockReturnValue({ sendMail });
     sendMail.mockReset().mockResolvedValue({ accepted: ["parent@example.com"], rejected: [] });
   });
@@ -51,7 +51,7 @@ describe("sendTransactionalEmail", () => {
       replyTo: "school@example.com",
       subject: "Invoice INV-1",
     }));
-    expect(sendMail.mock.calls[0][0].html).toContain("alt=\"SchoolOS logo\"");
+    expect(sendMail.mock.calls[0][0].html).toContain("alt=\"Kamlytics SchoolOS logo\"");
     expect(sendMail.mock.calls[0][0].html).toContain("https://www.kamlytics.com/api/platform/branding/logo");
     expect(sendMail.mock.calls[0][0].html).not.toContain("schoolos-favicon-192.png");
     expect(sendMail.mock.calls[0][0].html).toContain("background:#fff");

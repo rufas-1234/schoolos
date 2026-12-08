@@ -23,7 +23,7 @@ export function SchoolLoginCard({
           <span className="flex h-10 w-10 items-center justify-center rounded-[14px] bg-[#f38020] text-white shadow-sm">
             <GraduationCap size={22} />
           </span>
-          <span className="text-sm font-bold tracking-tight text-slate-950">SchoolOS</span>
+          <span className="text-sm font-bold tracking-tight text-slate-950">Kamlytics SchoolOS</span>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-100 bg-violet-50/80 px-2.5 py-1.5 text-[10px] font-semibold text-violet-800 sm:text-[11px]">
           <LockKeyhole size={12} />

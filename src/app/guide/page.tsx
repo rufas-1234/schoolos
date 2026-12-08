@@ -5,8 +5,8 @@ import { MarketingFooter } from "@/components/marketing-footer";
 import { MarketingHeader } from "@/components/marketing-header";
 
 export const metadata: Metadata = {
-  title: "SchoolOS User Guide",
-  description: "A step-by-step guide to setting up and using SchoolOS school management features.",
+  title: "Kamlytics SchoolOS User Guide",
+  description: "A step-by-step guide to setting up and using Kamlytics SchoolOS school management features.",
 };
 
 const sections = [
@@ -53,14 +53,14 @@ export function GuideContent({ platform = false }: { platform?: boolean }) {
             href={platform ? "/login" : "/"}
             className={`text-sm font-semibold ${platform ? "text-violet-100 hover:text-white" : "text-violet-800 hover:text-violet-950"}`}
           >
-            {platform ? "← Back to sign in" : "← Back to SchoolOS"}
+            {platform ? "← Back to sign in" : "← Back to Kamlytics SchoolOS"}
           </Link>
-          <p className={`mt-8 text-sm font-semibold uppercase tracking-[0.18em] ${platform ? "text-violet-200" : "text-orange-700"}`}>SchoolOS handbook</p>
+          <p className={`mt-8 text-sm font-semibold uppercase tracking-[0.18em] ${platform ? "text-violet-200" : "text-orange-700"}`}>Kamlytics SchoolOS handbook</p>
           <h1 className={`mt-2 text-3xl font-bold tracking-tight sm:text-5xl ${platform ? "" : "text-slate-950"}`}>Step-by-step user guide</h1>
           <p className={`mt-5 max-w-3xl text-base leading-7 sm:text-lg ${platform ? "text-violet-100" : "text-slate-600"}`}>
             Use this guide to set up a school, manage daily work, and understand what each workspace can do. Menu items appear according to your school role and permissions, so your screen may not show every feature described here.
           </p>
-          <p className={`mt-4 text-sm ${platform ? "text-violet-200" : "text-slate-500"}`}>Last reviewed: November 2026 · For the features currently available in this SchoolOS installation</p>
+          <p className={`mt-4 text-sm ${platform ? "text-violet-200" : "text-slate-500"}`}>Last reviewed: November 2026 · For the features currently available in this Kamlytics SchoolOS installation</p>
         </header>
 
         <div className="mt-7">
@@ -70,7 +70,7 @@ export function GuideContent({ platform = false }: { platform?: boolean }) {
             </div>
 
             <GuideSection id="start" title="1. Start here">
-              <p>SchoolOS is organized around a school workspace. Sign in at <Link className="font-semibold text-violet-700 underline" href="/login">the login page</Link> with your email, phone number, admission number, or staff number and password. For new student and staff accounts, an administrator shares a one-time password setup link. If an administrator instead gives you a temporary password, you must change it before opening the school workspace. Your landing page is chosen from your role and linked profile: administrators see the administration workspace; teachers, students, and parents may be directed to their portal.</p>
+              <p>Kamlytics SchoolOS is organized around a school workspace. Sign in at <Link className="font-semibold text-violet-700 underline" href="/login">the login page</Link> with your email, phone number, admission number, or staff number and password. For new student and staff accounts, an administrator shares a one-time password setup link. If an administrator instead gives you a temporary password, you must change it before opening the school workspace. Your landing page is chosen from your role and linked profile: administrators see the administration workspace; teachers, students, and parents may be directed to their portal.</p>
               <ol className="space-y-3">
                 <Step n={1}>Ask your school administrator to create your login and tell you which identifier to use.</Step>
                 <Step n={2}>Sign in. If you belong to more than one school, choose the correct school workspace from the account menu.</Step>
@@ -85,7 +85,7 @@ export function GuideContent({ platform = false }: { platform?: boolean }) {
                 <Step n={4}>Use the school selector in your account menu to switch only between schools where your account has access. Confirm the school name before making changes.</Step>
                 <Step n={5}>Use the print controls for print-ready reports and choose <strong>Save as PDF</strong> in your browser when you need a PDF copy. Where available, CSV exports are intended for authorized internal use.</Step>
               </ol>
-              <p>SchoolOS uses role permissions. If a menu or action is missing, ask the school administrator to review your role; do not borrow another person’s login.</p>
+              <p>Kamlytics SchoolOS uses role permissions. If a menu or action is missing, ask the school administrator to review your role; do not borrow another person’s login.</p>
             </GuideSection>
 
             <GuideSection id="setup" title="2. Set up a school workspace">
@@ -200,7 +200,7 @@ export function GuideContent({ platform = false }: { platform?: boolean }) {
                 <Step n={4}>Use the public staff registration link, when enabled, to collect applications. Review them under Staff Applications before creating or activating a staff record.</Step>
                 <Step n={5}>Record daily staff attendance and use reports to filter by period, branch, and staff member.</Step>
                 <Step n={6}>Configure leave types and entitlements, record requests, and approve or reject them in Leave Management.</Step>
-                <Step n={7}>Prepare payroll records by pay period in Human resources. Finance then opens Accounts → Staff payroll, selects the bank/cash account and expense category, and records the payment after it has been sent outside SchoolOS.</Step>
+                <Step n={7}>Prepare payroll records by pay period in Human resources. Finance then opens Accounts → Staff payroll, selects the bank/cash account and expense category, and records the payment after it has been sent outside Kamlytics SchoolOS.</Step>
               </ol>
               <p><strong>Staff directory and settings:</strong> use departments and designations to keep records consistent; staff settings control which profile fields are visible or required. Staff profiles can include employment, contact, emergency contact, qualification, and document details. Deactivate rather than delete a staff profile when preserving history is important.</p>
               <p><strong>Staff accounts and access:</strong> create or link a login only for staff who need system access, enable login where appropriate, and assign the least-privilege school role. Review the account status shown in the Staff Directory and disable access when someone leaves or changes duties.</p>
@@ -233,7 +233,7 @@ export function GuideContent({ platform = false }: { platform?: boolean }) {
                 <Step n={6}>Record fund transfers between configured accounts, verify the source and destination, and check that the amount and currency are correct.</Step>
                 <Step n={7}>Use <strong>Profit &amp; Loss</strong> and <strong>Accounts Reports</strong> to select a date range and status, review totals and transaction detail, and print or download available reports.</Step>
               </ol>
-              <p>Fee receipts contribute to school financial views. Keep bank-account identifiers and supporting references accurate and reconcile entries with external bank statements. SchoolOS does not connect directly to a bank; account categories and approval practices should follow the school’s accounting policy.</p>
+              <p>Fee receipts contribute to school financial views. Keep bank-account identifiers and supporting references accurate and reconcile entries with external bank statements. Kamlytics SchoolOS does not connect directly to a bank; account categories and approval practices should follow the school’s accounting policy.</p>
             </GuideSection>
 
             <GuideSection id="inventory" title="10. Inventory and assets">
@@ -283,7 +283,7 @@ export function GuideContent({ platform = false }: { platform?: boolean }) {
             </GuideSection>
 
             <GuideSection id="platform" title="14. Platform operator tasks">
-              <p>This area is for trusted SchoolOS platform operators, not ordinary school users. Open <strong>Platform schools</strong> to review signup applications, manage workspaces, and open Account Recovery.</p>
+              <p>This area is for trusted Kamlytics SchoolOS platform operators, not ordinary school users. Open <strong>Platform schools</strong> to review signup applications, manage workspaces, and open Account Recovery.</p>
               <ol className="space-y-3">
                 <Step n={1}>Open <strong>Platform schools</strong> and search/filter workspaces by pending review, approved, rejected, archived, or deleted status.</Step>
                 <Step n={2}>Review the school identity and contacts. If a workspace has no administrator, open its row&apos;s <strong>Actions</strong> menu and choose <strong>Set up administrator</strong> before approval. The login email is separate from the school contact email; new or inactive accounts receive a one-time password setup link by email, or a secure copyable link is shown if delivery fails. Approving a pending application can manually confirm an unverified administrator email in Supabase. Verify the request through an independent channel before approving; reject applications that should not be activated.</Step>
@@ -298,7 +298,7 @@ export function GuideContent({ platform = false }: { platform?: boolean }) {
 
             <GuideSection id="account" title="15. Account, search, and everyday tips">
               <ul className="list-disc space-y-3 pl-6">
-                <li><strong>Account &amp; profile:</strong> update the name shown in SchoolOS or change your password. Use a unique password and contact an administrator if you cannot sign in. Platform account recovery requires an operator to verify you; it does not send an automatic recovery email.</li>
+                <li><strong>Account &amp; profile:</strong> update the name shown in Kamlytics SchoolOS or change your password. Use a unique password and contact an administrator if you cannot sign in. Platform account recovery requires an operator to verify you; it does not send an automatic recovery email.</li>
                 <li><strong>Workspace search:</strong> use the top-bar search for supported records and modules. Search results respect your school access and link to the matching record or filtered page.</li>
                 <li><strong>Tables and filters:</strong> search as you type where available, select filters to narrow a list, and use pagination for larger registers. Some pages provide CSV downloads or print views.</li>
                 <li><strong>School profile:</strong> update contact details, currency, timezone, and logo if you have permission. Currency and timezone affect how financial values and dates are presented.</li>
@@ -318,7 +318,7 @@ export function GuideContent({ platform = false }: { platform?: boolean }) {
             </GuideSection>
 
             <footer className="mt-10 border-t border-slate-200 pt-6 text-sm text-slate-500">
-              Need to sign in? <Link className="font-semibold text-violet-700 underline" href="/login">Go to SchoolOS</Link>. For school-specific procedures, ask your administrator; available options depend on your assigned permissions.
+              Need to sign in? <Link className="font-semibold text-violet-700 underline" href="/login">Go to Kamlytics SchoolOS</Link>. For school-specific procedures, ask your administrator; available options depend on your assigned permissions.
             </footer>
           </article>
         </div>

@@ -401,7 +401,7 @@ async function generateFinancialDocumentPdf(data: FinancialPdfDocument): Promise
     });
     const pageLabel = `${index + 1} / ${pages.length}`;
     const pageLabelWidth = regularFont.widthOfTextAtSize(pageLabel, 7.5);
-    const poweredByText = "Powered by SchoolOS";
+    const poweredByText = "Powered by Kamlytics SchoolOS";
     const poweredByTextWidth = boldFont.widthOfTextAtSize(poweredByText, 7.5);
     const logoBox = 10;
     const logoScale = poweredByLogo
@@ -631,7 +631,7 @@ function drawFeePrintFooter(cursor: FeePrintCursor) {
     thickness: 0.6,
   });
 
-  const text = "Powered by SchoolOS";
+  const text = "Powered by Kamlytics SchoolOS";
   const fontSize = 6.5;
   const textWidth = boldFont.widthOfTextAtSize(text, fontSize);
   const logoBox = millimeters(4);

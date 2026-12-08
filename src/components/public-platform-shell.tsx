@@ -27,7 +27,7 @@ export function PublicPlatformShell({
         <Link href="/guide" className="mb-8 flex items-center gap-3 px-2">
           <SchoolOSLogo className="shadow-sm" />
           <span>
-            <span className="block text-sm font-semibold text-slate-900">SchoolOS</span>
+            <span className="block text-sm font-semibold text-slate-900">Kamlytics SchoolOS</span>
             <span className="mt-0.5 block text-xs text-slate-500">School platform</span>
           </span>
         </Link>
@@ -37,7 +37,7 @@ export function PublicPlatformShell({
             <p className="mt-1 truncate text-sm font-semibold text-slate-900" title={schoolName}>{schoolName}</p>
           </div>
         )}
-        <nav aria-label="SchoolOS navigation" className="min-h-0 flex-1 space-y-0.5 overflow-y-auto">
+        <nav aria-label="Kamlytics SchoolOS navigation" className="min-h-0 flex-1 space-y-0.5 overflow-y-auto">
           {navigation.map((item) => {
             const active = item.href === activeHref;
             return (
@@ -68,13 +68,13 @@ export function PublicPlatformShell({
         <header className="sticky top-0 z-20 flex min-h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 py-3 text-slate-900 shadow-sm sm:px-6 md:min-h-[76px] md:px-8">
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold sm:text-base">{title}</p>
-            <p className="hidden truncate text-xs text-slate-500 sm:block">{schoolName ?? "SchoolOS school management"}</p>
+            <p className="hidden truncate text-xs text-slate-500 sm:block">{schoolName ?? "Kamlytics SchoolOS school management"}</p>
           </div>
           <Link href="/login" className="shrink-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:px-4">
             Sign in
           </Link>
         </header>
-        <nav aria-label="SchoolOS navigation" className="flex gap-1 overflow-x-auto border-b border-slate-200 bg-white px-3 py-2 lg:hidden">
+        <nav aria-label="Kamlytics SchoolOS navigation" className="flex gap-1 overflow-x-auto border-b border-slate-200 bg-white px-3 py-2 lg:hidden">
           {navigation.map((item) => (
             <Link
               key={`${item.href}-${item.label}`}

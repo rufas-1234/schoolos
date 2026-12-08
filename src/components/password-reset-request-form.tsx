@@ -24,7 +24,7 @@ export function PasswordResetRequestForm() {
         setError(result.error ?? "Enter a valid email address.");
         return;
       }
-      setMessage(result.message ?? "If an active SchoolOS account uses that email, a reset message will be sent.");
+      setMessage(result.message ?? "If an active Kamlytics SchoolOS account uses that email, a reset message will be sent.");
     } catch {
       setError("The reset request could not be sent. Check your connection and try again.");
     } finally {
@@ -35,7 +35,7 @@ export function PasswordResetRequestForm() {
   return (
     <form action={submit} className="mt-7 space-y-4">
       <p className="text-sm leading-6 text-slate-600">
-        Enter the email address on your SchoolOS account. If it is active, we’ll send a password reset link.
+        Enter the email address on your Kamlytics SchoolOS account. If it is active, we’ll send a password reset link.
       </p>
       <label className="block space-y-2 text-sm font-medium text-slate-700">
         Account email

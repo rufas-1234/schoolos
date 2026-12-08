@@ -99,7 +99,7 @@ export default async function SelectSchoolPage({
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col justify-center px-5 py-12">
-      <p className="text-sm font-semibold uppercase tracking-widest text-violet-700">SchoolOS</p>
+      <p className="text-sm font-semibold uppercase tracking-widest text-violet-700">Kamlytics SchoolOS</p>
       <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900">Choose a school</h1>
       <p className="mt-2 text-sm text-slate-600">Select the school workspace you want to open.</p>
       {reason === "invalid-selection" && <p role="alert" className="mt-4 text-sm text-rose-700">That school is not available to this account.</p>}

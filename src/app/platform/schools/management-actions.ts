@@ -315,7 +315,7 @@ export async function reviewSchool(
           ? "School approved. The administrator email was confirmed in Supabase for sign-in."
           : supabaseEmailConfirmation === "already-confirmed"
             ? "School approved. The administrator's existing Supabase email confirmation was applied to the workspace account."
-          : "School approved without email verification. The administrator can sign in using their existing SchoolOS password."
+          : "School approved without email verification. The administrator can sign in using their existing Kamlytics SchoolOS password."
         : "School approved."
       : decision === "reject"
         ? "School application rejected."

@@ -14,10 +14,10 @@ export default async function PlatformBrandingPage() {
           Platform configuration
         </Link>
         <header>
-          <p className="text-sm font-medium text-violet-700">SchoolOS platform</p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">SchoolOS branding</h1>
+          <p className="text-sm font-medium text-violet-700">Kamlytics SchoolOS platform</p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">Kamlytics SchoolOS branding</h1>
           <p className="mt-2 text-sm text-slate-500">
-            Set the product logo shown on SchoolOS sign-in and platform pages. This does not change any school&apos;s own branding.
+            Set the product logo shown on Kamlytics SchoolOS sign-in and platform pages. This does not change any school&apos;s own branding.
           </p>
         </header>
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">

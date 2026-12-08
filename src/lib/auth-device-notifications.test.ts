@@ -10,7 +10,7 @@ describe("buildNewDeviceSignInEmail", () => {
       resetUrl: "https://www.kamlytics.com/forgot-password?a=1&b=2",
     });
 
-    expect(email.subject).toBe("New sign-in to your SchoolOS account");
+    expect(email.subject).toBe("New sign-in to your Kamlytics SchoolOS account");
     expect(email.text).toContain("Time (UTC): 2026-12-08T01:00:00.000Z");
     expect(email.html).toContain("&lt;School Admin&gt;");
     expect(email.html).toContain("&lt;img src=x onerror=alert(1)&gt;");

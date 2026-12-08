@@ -8,9 +8,9 @@ import { ContactForm } from "./contact-form";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Contact SchoolOS | Talk to our team",
+  title: "Contact Kamlytics SchoolOS | Talk to our team",
   description:
-    "Contact SchoolOS about a demo, school plans, workspace support, or an issue to report.",
+    "Contact Kamlytics SchoolOS about a demo, school plans, workspace support, or an issue to report.",
 };
 
 export default async function ContactPage({
@@ -62,7 +62,7 @@ export default async function ContactPage({
                     Book a demo
                   </h2>
                   <p className="mt-1 text-xs leading-5 text-slate-600">
-                    See how SchoolOS supports your school&apos;s daily work.
+                    See how Kamlytics SchoolOS supports your school&apos;s daily work.
                   </p>
                 </article>
                 <article className="rounded-2xl border border-orange-100 bg-[#fff8ef] p-4 shadow-sm">
@@ -104,7 +104,7 @@ export default async function ContactPage({
               >
                 <span className="inline-flex items-center gap-2 rounded-full bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-800">
                   <MessageCircle size={14} />
-                  Contact SchoolOS
+                  Contact Kamlytics SchoolOS
                 </span>
                 <h2 className="mt-5 text-2xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-3xl">
                   {isReportRequest
@@ -127,7 +127,7 @@ export default async function ContactPage({
                     href="/login"
                     className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-700 transition hover:border-violet-200 hover:text-violet-800"
                   >
-                    Sign in to SchoolOS
+                    Sign in to Kamlytics SchoolOS
                   </Link>
                 </div>
                 <div className="mt-7 border-t border-slate-100 pt-4 text-sm text-slate-500">

@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "SchoolOS | A better way to run your school",
+  title: "Kamlytics SchoolOS | A better way to run your school",
   description:
     "Bring student records, academics, finance, staff, and everyday school operations together in one thoughtful workspace.",
 };
@@ -82,7 +82,7 @@ function ProductPreview() {
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 sm:px-5">
             <div className="flex items-center gap-2.5">
               <SchoolOSLogo className="h-8 w-8" />
-              <span className="text-sm font-bold tracking-tight text-slate-900">SchoolOS</span>
+              <span className="text-sm font-bold tracking-tight text-slate-900">Kamlytics SchoolOS</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="rounded-full border border-violet-100 bg-violet-50 px-2.5 py-1 text-[10px] font-semibold text-violet-700">
@@ -246,7 +246,7 @@ export default function Home() {
                 href="/login"
                 className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-violet-700 px-6 text-sm font-semibold text-white shadow-[0_12px_30px_-14px_rgba(112,39,184,0.85)] transition hover:-translate-y-0.5 hover:bg-violet-800"
               >
-                Sign in to SchoolOS <ArrowRight size={16} />
+                Sign in to Kamlytics SchoolOS <ArrowRight size={16} />
               </Link>
               <Link
                 href="#features"
@@ -267,7 +267,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section aria-label="SchoolOS platform areas" className="border-y border-slate-200/80 bg-white/70">
+        <section aria-label="Kamlytics SchoolOS platform areas" className="border-y border-slate-200/80 bg-white/70">
           <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-center gap-x-8 gap-y-3 px-5 py-6 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 sm:gap-x-12 sm:px-8 sm:py-7 sm:text-xs lg:px-10">
             <span className="text-slate-400">One connected workspace</span>
             <span>Students</span><span>Academics</span><span>Finance</span><span>Staff</span><span>School life</span>
@@ -281,7 +281,7 @@ export default function Home() {
               Less switching. More school.
             </h2>
             <p className="mt-3 text-sm leading-6 text-slate-600 sm:text-base">
-              Jump straight to the part of SchoolOS you want to explore.
+              Jump straight to the part of Kamlytics SchoolOS you want to explore.
             </p>
           </div>
 
@@ -290,7 +290,7 @@ export default function Home() {
               <Link
                 key={title}
                 href={href}
-                aria-label={`Explore ${title} in the SchoolOS user guide`}
+                aria-label={`Explore ${title} in the Kamlytics SchoolOS user guide`}
                 className="group flex min-h-[72px] items-center gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 shadow-[0_8px_30px_-25px_rgba(26,22,44,0.26)] transition hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-[0_16px_34px_-25px_rgba(72,49,121,0.35)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 sm:px-5"
               >
                 <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tone}`}>
@@ -318,10 +318,10 @@ export default function Home() {
                 Built around the real rhythm of school life.
               </h2>
               <p className="mt-4 max-w-lg text-sm leading-7 text-slate-600 sm:text-base">
-                From the first student record to the end-of-term report, SchoolOS helps each part of your school stay in step.
+                From the first student record to the end-of-term report, Kamlytics SchoolOS helps each part of your school stay in step.
               </p>
               <Link href="/guide" className="mt-7 inline-flex h-11 items-center gap-2 rounded-full bg-violet-700 px-5 text-sm font-semibold text-white transition hover:bg-violet-800">
-                See what SchoolOS can do <ArrowRight size={15} />
+                See what Kamlytics SchoolOS can do <ArrowRight size={15} />
               </Link>
             </div>
 

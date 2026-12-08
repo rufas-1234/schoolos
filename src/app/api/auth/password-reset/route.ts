@@ -7,7 +7,7 @@ import { getSupabasePublicConfig } from "@/lib/supabase/config";
 import { ensureSupabaseIdentityForLocalUser } from "@/lib/supabase/local-account";
 import { createClient } from "@supabase/supabase-js";
 
-const genericMessage = "If an active SchoolOS account uses that email, a password reset message will be sent.";
+const genericMessage = "If an active Kamlytics SchoolOS account uses that email, a password reset message will be sent.";
 
 export async function POST(request: NextRequest) {
   let email = "";

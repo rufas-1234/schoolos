@@ -117,7 +117,7 @@ export default async function EditPrintFormatPage({
               </header>
             )}
             <div className="text-center">
-              <p className="text-xs font-semibold uppercase tracking-wide text-violet-700">SchoolOS · Sample preview</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-violet-700">Kamlytics SchoolOS · Sample preview</p>
               <h2 className="mt-1 text-lg font-bold">{format.name}</h2>
             </div>
             <table className="w-full border-collapse text-sm">

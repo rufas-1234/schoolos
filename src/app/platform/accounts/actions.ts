@@ -177,7 +177,7 @@ export async function updatePlatformAccountCredentials(
 
     if (outcome === "account-not-found") return { error: "This account is no longer linked to a school." };
   } catch (error) {
-    if (isDuplicateEntryError(error)) return { error: "That email address is already in use by another SchoolOS account." };
+    if (isDuplicateEntryError(error)) return { error: "That email address is already in use by another Kamlytics SchoolOS account." };
     console.error("Platform account recovery failed; transaction rolled back.", error);
     return { error: "Account details could not be updated. No changes were made." };
   }

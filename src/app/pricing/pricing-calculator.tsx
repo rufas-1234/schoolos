@@ -78,7 +78,7 @@ export function PricingCalculator({ plans }: { plans: PricingCalculatorPlan[] })
 
             <div className="mt-6 grid gap-4 sm:grid-cols-2 md:grid-cols-1">
               <label className="block text-sm font-semibold text-slate-800">
-                SchoolOS plan
+                Kamlytics SchoolOS plan
                 <select
                   value={selectedPlanId}
                   onChange={(event) => setSelectedPlanId(event.target.value)}
@@ -133,7 +133,7 @@ export function PricingCalculator({ plans }: { plans: PricingCalculatorPlan[] })
               ) : !estimate ? (
                 <p className="text-sm font-medium text-rose-700">
                   We couldn&apos;t calculate this estimate. Please contact
-                  SchoolOS for pricing details.
+                  Kamlytics SchoolOS for pricing details.
                 </p>
               ) : exceedsLimit ? (
                 <p className="text-sm font-semibold text-amber-800">

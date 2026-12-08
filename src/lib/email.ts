@@ -25,7 +25,7 @@ function getSmtpConfiguration() {
   const username = process.env.SMTP_USERNAME?.trim();
   const password = process.env.SMTP_PASSWORD;
   const fromEmail = process.env.SMTP_FROM_EMAIL?.trim();
-  const fromName = process.env.SMTP_FROM_NAME?.trim() || "SchoolOS";
+  const fromName = process.env.SMTP_FROM_NAME?.trim() || "Kamlytics SchoolOS";
   const port = Number(portValue);
 
   if (

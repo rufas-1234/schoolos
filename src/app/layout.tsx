@@ -10,7 +10,7 @@ const bodyFont = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "SchoolOS | School management",
+  title: "Kamlytics SchoolOS | School management",
   description: "A secure school management workspace.",
   icons: {
     icon: [{ url: "/api/platform/branding/favicon", type: "image/png", sizes: "128x128" }],

@@ -4,9 +4,9 @@ import { MarketingFooter } from "@/components/marketing-footer";
 import { MarketingHeader } from "@/components/marketing-header";
 
 export const metadata: Metadata = {
-  title: "Privacy, security and terms | SchoolOS",
+  title: "Privacy, security and terms | Kamlytics SchoolOS",
   description:
-    "SchoolOS privacy, security, issue reporting, and terms-of-use guidance.",
+    "Kamlytics SchoolOS privacy, security, issue reporting, and terms-of-use guidance.",
 };
 
 export default function LegalPage() {
@@ -14,12 +14,12 @@ export default function LegalPage() {
     <div className="flex min-h-dvh flex-col bg-[#fffdf9] text-slate-950">
       <MarketingHeader />
       <main className="mx-auto w-full max-w-[1000px] flex-1 px-5 py-10 sm:px-8 sm:py-14 lg:px-10">
-        <p className="text-sm font-semibold text-violet-800">SchoolOS guidance</p>
+        <p className="text-sm font-semibold text-violet-800">Kamlytics SchoolOS guidance</p>
         <h1 className="mt-2 text-4xl font-semibold tracking-tight sm:text-5xl">
           Privacy, security &amp; terms
         </h1>
         <p className="mt-4 max-w-3xl text-sm leading-7 text-slate-600 sm:text-base">
-          This page provides general SchoolOS usage guidance. It does not replace
+          This page provides general Kamlytics SchoolOS usage guidance. It does not replace
           your school&apos;s privacy notices, service agreement, or applicable
           requirements.
         </p>
@@ -29,7 +29,7 @@ export default function LegalPage() {
             <h2 className="text-2xl font-semibold">Privacy policy</h2>
             <div className="mt-3 space-y-3 text-sm leading-7 text-slate-700">
               <p>
-                SchoolOS provides school administration tools that may contain
+                Kamlytics SchoolOS provides school administration tools that may contain
                 information entered by a school, including student, staff, and
                 operational records. Use only the records and workspace features
                 you are authorized to access, and handle school information
@@ -43,7 +43,7 @@ export default function LegalPage() {
                   href="/contact"
                   className="ml-1 font-semibold text-violet-800 underline underline-offset-2"
                 >
-                  SchoolOS contact page
+                  Kamlytics SchoolOS contact page
                 </Link>
                 .
               </p>
@@ -78,7 +78,7 @@ export default function LegalPage() {
             <h2 className="text-2xl font-semibold">Terms of use</h2>
             <div className="mt-3 space-y-3 text-sm leading-7 text-slate-700">
               <p>
-                Use SchoolOS only for authorized school or platform
+                Use Kamlytics SchoolOS only for authorized school or platform
                 administration and in line with applicable law and your
                 organization&apos;s policies. Do not misuse records, attempt to
                 bypass access controls, or disrupt the service.

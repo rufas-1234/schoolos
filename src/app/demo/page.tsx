@@ -6,8 +6,8 @@ import { MarketingFooter } from "@/components/marketing-footer";
 import { DemoBookingForm } from "./demo-booking-form";
 
 export const metadata: Metadata = {
-  title: "Book a SchoolOS demo",
-  description: "Request a guided SchoolOS demo for your school.",
+  title: "Book a Kamlytics SchoolOS demo",
+  description: "Request a guided Kamlytics SchoolOS demo for your school.",
 };
 
 export default function DemoPage() {
@@ -17,7 +17,7 @@ export default function DemoPage() {
       <section className="mx-auto max-w-[1240px] px-5 pb-16 pt-8 sm:px-8 sm:pb-20 sm:pt-12 lg:px-10">
         <div className="mx-auto grid max-w-5xl items-start gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-12">
           <div className="pt-4 lg:pt-10">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-700">SchoolOS guided walkthrough</p>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-700">Kamlytics SchoolOS guided walkthrough</p>
             <h1 className="!normal-case mt-3 text-4xl font-semibold tracking-[-0.06em] text-slate-950 sm:text-5xl">
               Book a demo for your school.
             </h1>

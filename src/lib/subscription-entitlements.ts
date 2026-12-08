@@ -18,7 +18,7 @@ export async function getStudentCapacityError(schoolId: number, academicYearId: 
   }
   const [result] = await db.select({ total: countDistinct(studentEnrollments.studentId) }).from(studentEnrollments)
     .where(and(eq(studentEnrollments.schoolId, schoolId), eq(studentEnrollments.academicYearId, academicYearId), inArray(studentEnrollments.status, ["enrolled", "pending"])));
-  if (Number(result.total) >= plan.limit) return `This plan allows ${plan.limit} active students for an academic year. Contact the SchoolOS platform administrator to increase the limit.`;
+  if (Number(result.total) >= plan.limit) return `This plan allows ${plan.limit} active students for an academic year. Contact the Kamlytics SchoolOS platform administrator to increase the limit.`;
   return null;
 }
 
@@ -29,6 +29,6 @@ export async function getBranchCapacityError(schoolId: number) {
   if (!plan?.limit) return null;
   const [result] = await db.select({ total: count() }).from(schoolBranches)
     .where(and(eq(schoolBranches.schoolId, schoolId), eq(schoolBranches.status, "active")));
-  if (Number(result.total) >= plan.limit) return `This plan allows ${plan.limit} active branches. Contact the SchoolOS platform administrator to increase the limit.`;
+  if (Number(result.total) >= plan.limit) return `This plan allows ${plan.limit} active branches. Contact the Kamlytics SchoolOS platform administrator to increase the limit.`;
   return null;
 }

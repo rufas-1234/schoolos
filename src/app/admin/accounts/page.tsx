@@ -835,7 +835,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
                       Amount paid: {displayAmount(record.paymentAmount ?? record.amount, record.paymentCurrency ?? record.currency)}
                     </p>
                     <footer className="text-sm text-slate-600">
-                      Recorded and approved in Accounts on {displayTimestamp(record.paymentApprovedAt)}. This receipt records a payment made through the school’s bank/cash process; SchoolOS does not transfer funds.
+                      Recorded and approved in Accounts on {displayTimestamp(record.paymentApprovedAt)}. This receipt records a payment made through the school’s bank/cash process; Kamlytics SchoolOS does not transfer funds.
                     </footer>
                   </article>
                 );

@@ -108,7 +108,7 @@ export function PracticeWorkspacePanel({
         </>
       ) : (
         <>
-          <h2 className="mt-1 text-lg font-semibold text-slate-900">Try SchoolOS in a separate workspace</h2>
+          <h2 className="mt-1 text-lg font-semibold text-slate-900">Try Kamlytics SchoolOS in a separate workspace</h2>
           <p className="mt-2 text-sm leading-6 text-slate-700">
             Create a clean practice workspace with separate operational records. It copies only basic school contact, currency, and timezone settings; student, staff, finance, and other operational records are not copied.
             Users with School profile management permission can create and manage it.

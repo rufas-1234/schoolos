@@ -18,7 +18,7 @@ import { withImageCacheKey } from "@/lib/image-cache";
 const links = [
   { href: "/platform/schools", label: "School workspaces", icon: School, group: "Workspaces" },
   { href: "/platform/configure", label: "Configure", icon: Settings2, group: "Workspaces" },
-  { href: "/platform/branding", label: "SchoolOS branding", icon: Palette, group: "Workspaces" },
+  { href: "/platform/branding", label: "Kamlytics SchoolOS branding", icon: Palette, group: "Workspaces" },
   { href: "/platform/plans", label: "Subscription plans", icon: CreditCard, group: "Billing" },
   { href: "/platform/subscriptions", label: "Subscriptions & billing", icon: Wallet, group: "Billing" },
   { href: "/platform/finance", label: "School finance", icon: ChartNoAxesCombined, group: "Billing" },
@@ -112,9 +112,9 @@ export function PlatformShell({
     <div className="platform-shell-root min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-50 dark:text-slate-900">
       <div id="platform-left-sidebar" className={cn("print:hidden fixed inset-y-0 left-0 z-30 hidden overflow-hidden transition-[width] duration-200 ease-out motion-reduce:transition-none lg:block", leftExpanded ? "w-[260px]" : "w-[68px]")}>
         <aside className={cn("flex h-full flex-col overflow-hidden border-r border-slate-200 bg-white py-5 transition-[padding] duration-200", leftExpanded ? "w-[260px] px-4" : "w-[68px] items-center px-2")}>
-          <Link href="/platform/schools" aria-label="SchoolOS platform home" title={!leftExpanded ? "SchoolOS platform" : undefined} className={cn("mb-5 flex items-center gap-3 px-1", !leftExpanded && "justify-center")}>
+          <Link href="/platform/schools" aria-label="Kamlytics SchoolOS platform home" title={!leftExpanded ? "Kamlytics SchoolOS platform" : undefined} className={cn("mb-5 flex items-center gap-3 px-1", !leftExpanded && "justify-center")}>
             <SchoolOSLogo className="shadow-sm" />
-            <span className={cn("min-w-0", !leftExpanded && "hidden")}><span className="block truncate text-sm font-semibold text-slate-900">SchoolOS</span><span className="mt-0.5 block text-xs text-slate-500">Platform administration</span></span>
+            <span className={cn("min-w-0", !leftExpanded && "hidden")}><span className="block truncate text-sm font-semibold text-slate-900">Kamlytics SchoolOS</span><span className="mt-0.5 block text-xs text-slate-500">Platform administration</span></span>
           </Link>
           <button type="button" aria-label={anySidebarExpanded ? "Collapse sidebars" : "Expand sidebars"} aria-controls="platform-left-sidebar platform-right-sidebar" aria-expanded={anySidebarExpanded} onClick={() => {
             const next = !anySidebarExpanded;
@@ -158,7 +158,7 @@ export function PlatformShell({
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-3 text-slate-900 shadow-sm sm:px-5 md:h-[76px] md:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <button type="button" onClick={() => setMobileOpen(true)} aria-label="Open navigation" aria-expanded={mobileOpen} className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 lg:hidden"><Menu size={20}/></button>
-            <div className="min-w-0"><p className="truncate text-sm font-semibold sm:text-base">SchoolOS platform</p><p className="hidden truncate text-xs text-slate-500 sm:block">Workspace and account administration</p></div>
+            <div className="min-w-0"><p className="truncate text-sm font-semibold sm:text-base">Kamlytics SchoolOS platform</p><p className="hidden truncate text-xs text-slate-500 sm:block">Workspace and account administration</p></div>
           </div>
           <form action="/platform/search" method="get" className="mx-3 flex min-w-0 flex-1 max-w-2xl items-center sm:mx-6">
             <label className="relative block w-full"><span className="sr-only">Search platform records</span><Search size={17} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input ref={globalSearchRef} name="q" type="search" minLength={2} maxLength={100} placeholder="Search workspaces, plans, invoices…" className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-14 text-sm text-slate-800 outline-none placeholder:text-slate-500 focus:border-violet-400 focus:bg-white focus:ring-2 focus:ring-violet-100"/><kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-500">Ctrl K</kbd></label>

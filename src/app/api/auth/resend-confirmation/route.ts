@@ -4,7 +4,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { consumeAuthEmailRateLimit } from "@/lib/public-admission-rate-limit";
 
 const genericResponse = {
-  message: "If the address has a pending SchoolOS confirmation, a new email will be sent shortly.",
+  message: "If the address has a pending Kamlytics SchoolOS confirmation, a new email will be sent shortly.",
 };
 
 export async function POST(request: NextRequest) {

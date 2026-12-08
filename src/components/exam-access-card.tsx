@@ -78,7 +78,7 @@ export function ExamAccessCard({
           <b>{displayDate(examStartDate)} – {displayDate(examEndDate)}</b>
           <small className={styles.printAttribution}>
             <Image src="/api/platform/branding/logo" alt="" width={16} height={16} unoptimized />
-            <span>Powered by SchoolOS</span>
+            <span>Powered by Kamlytics SchoolOS</span>
           </small>
         </div>
         <strong className={isException ? styles.exceptionBadge : styles.clearedBadge}>

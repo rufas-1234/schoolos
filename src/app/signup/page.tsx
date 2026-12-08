@@ -17,9 +17,9 @@ import { SchoolSignupForm } from "./school-signup-form";
 import { MarketingFooter } from "@/components/marketing-footer";
 
 export const metadata: Metadata = {
-  title: "Create your school | SchoolOS",
+  title: "Create your school | Kamlytics SchoolOS",
   description:
-    "Set up your SchoolOS school workspace and submit it for platform review.",
+    "Set up your Kamlytics SchoolOS school workspace and submit it for platform review.",
 };
 
 const signupSteps = [
@@ -92,7 +92,7 @@ export default async function SignupPage({
           ? "No branch limit"
           : `${selectedPlanRow.branchLimit.toLocaleString()} ${selectedPlanRow.branchLimit === 1 ? "branch" : "branches"}`,
         includedModules: selectedPlanRow.includedModules.includes("all")
-          ? ["All SchoolOS modules"]
+          ? ["All Kamlytics SchoolOS modules"]
           : selectedPlanRow.includedModules
               .map((key) => subscriptionModules.find((module) => module.key === key)?.label ?? key),
         trialDays: trialPlans[0] ? Math.max(trialPlans[0].trialDays, 1) : 0,
@@ -111,14 +111,14 @@ export default async function SignupPage({
         <header className="flex items-center justify-between gap-4 py-5 sm:py-6">
           <Link
             href="/"
-            aria-label="SchoolOS home"
+            aria-label="Kamlytics SchoolOS home"
             className="flex items-center gap-2.5"
           >
             <span className="flex h-10 w-10 items-center justify-center rounded-[14px] bg-[#f38020] text-white shadow-[0_7px_18px_-8px_rgba(243,128,32,0.85)]">
               <GraduationCap size={23} />
             </span>
             <span className="text-[19px] font-extrabold tracking-[-0.06em] text-slate-950">
-              SchoolOS
+              Kamlytics SchoolOS
             </span>
           </Link>
           <Link
@@ -143,7 +143,7 @@ export default async function SignupPage({
             </h1>
             <p className="mt-5 max-w-[520px] text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
               Create a workspace for your school and its administrator. After
-              you submit the application, the SchoolOS team reviews it before
+              you submit the application, the Kamlytics SchoolOS team reviews it before
               access is enabled.
             </p>
             {requestedPlanPublicId && !selectedPlan && (
@@ -188,7 +188,7 @@ export default async function SignupPage({
                     <GraduationCap size={22} />
                   </span>
                   <span className="text-sm font-bold tracking-tight text-slate-950">
-                    SchoolOS
+                    Kamlytics SchoolOS
                   </span>
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-100 bg-violet-50/80 px-2.5 py-1.5 text-[10px] font-semibold text-violet-800 sm:text-[11px]">
@@ -218,7 +218,7 @@ export default async function SignupPage({
                   className="mt-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900"
                 >
                   School signup is currently unavailable. Please contact
-                  SchoolOS support.
+                  Kamlytics SchoolOS support.
                 </div>
               ) : (
                 <SchoolSignupForm selectedPlan={selectedPlan} />
@@ -230,7 +230,7 @@ export default async function SignupPage({
                   className="inline-flex items-center gap-2 text-sm font-medium text-violet-700 underline decoration-violet-200 underline-offset-4 transition hover:text-violet-900"
                 >
                   <BookOpen size={15} />
-                  Read the SchoolOS user guide
+                  Read the Kamlytics SchoolOS user guide
                 </Link>
               </div>
             </section>

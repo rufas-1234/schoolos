@@ -28,11 +28,11 @@ export function buildNewDeviceSignInEmail(input: NewDeviceSignInEmailInput) {
   const safeResetUrl = escapeHtml(input.resetUrl);
 
   return {
-    subject: "New sign-in to your SchoolOS account",
+    subject: "New sign-in to your Kamlytics SchoolOS account",
     text: [
       `Hello ${name},`,
       "",
-      "A successful sign-in to your SchoolOS account was detected on a new browser or device.",
+      "A successful sign-in to your Kamlytics SchoolOS account was detected on a new browser or device.",
       `Time (UTC): ${signInTime}`,
       `Browser/device: ${userAgent}`,
       "",
@@ -41,10 +41,10 @@ export function buildNewDeviceSignInEmail(input: NewDeviceSignInEmailInput) {
     ].join("\n"),
     html: [
       `<p>Hello ${safeName},</p>`,
-      "<p>A successful sign-in to your SchoolOS account was detected on a new browser or device.</p>",
+      "<p>A successful sign-in to your Kamlytics SchoolOS account was detected on a new browser or device.</p>",
       `<p><strong>Time (UTC):</strong> ${signInTime}<br><strong>Browser/device:</strong> ${safeUserAgent}</p>`,
       `<p>If this was you, no action is needed. If you do not recognize this sign-in, <a href="${safeResetUrl}">reset your password</a>.</p>`,
-      "<p>SchoolOS</p>",
+      "<p>Kamlytics SchoolOS</p>",
     ].join("\n"),
   };
 }

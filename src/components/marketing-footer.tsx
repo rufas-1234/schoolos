@@ -9,7 +9,7 @@ export function MarketingFooter() {
         <div>
           <Link href="/" className="inline-flex items-center gap-2 text-sm font-bold tracking-tight text-slate-800">
             <SchoolOSLogo className="h-8 w-8 rounded-lg" />
-            SchoolOS
+            Kamlytics SchoolOS
           </Link>
           <p className="mt-2 text-xs text-slate-500">A thoughtful workspace for the work of school.</p>
         </div>

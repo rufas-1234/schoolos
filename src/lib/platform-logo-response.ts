@@ -22,7 +22,7 @@ export async function getSchoolOSLogoResponse() {
     || !branding.contentType
     || !isSchoolOSLogoContentType(branding.contentType)
   ) {
-    return Response.json({ error: "SchoolOS logo not found." }, { status: 404 });
+    return Response.json({ error: "Kamlytics SchoolOS logo not found." }, { status: 404 });
   }
 
   const response = await getObjectStorage().downloadObject({
@@ -30,7 +30,7 @@ export async function getSchoolOSLogoResponse() {
     fileName: branding.fileName,
     disposition: "inline",
   });
-  if (!response) return Response.json({ error: "SchoolOS logo not found." }, { status: 404 });
+  if (!response) return Response.json({ error: "Kamlytics SchoolOS logo not found." }, { status: 404 });
   const headers = new Headers(response.headers);
   headers.set("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400");
   headers.set("X-Content-Type-Options", "nosniff");

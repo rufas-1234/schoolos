@@ -22,8 +22,8 @@ const configurationAreas = [
     tone: "bg-emerald-50 text-emerald-700",
   },
   {
-    title: "SchoolOS branding",
-    description: "Upload the product logo shown across SchoolOS. School workspaces keep their own separate logos.",
+    title: "Kamlytics SchoolOS branding",
+    description: "Upload the product logo shown across Kamlytics SchoolOS. School workspaces keep their own separate logos.",
     href: "/platform/branding",
     action: "Manage logo",
     icon: Palette,
@@ -62,7 +62,7 @@ export default async function PlatformConfigurePage() {
     <div className="mx-auto max-w-7xl space-y-6">
       <header className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
         <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-100 text-violet-700"><Settings2 size={23}/></span>
-        <p className="mt-5 text-xs font-bold uppercase tracking-[0.18em] text-violet-700">SchoolOS platform</p>
+        <p className="mt-5 text-xs font-bold uppercase tracking-[0.18em] text-violet-700">Kamlytics SchoolOS platform</p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Configure school platforms</h1>
       </header>
 

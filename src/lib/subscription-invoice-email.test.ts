@@ -24,7 +24,7 @@ describe("buildSubscriptionInvoiceEmail", () => {
       dueAt: new Date("2026-01-15T00:00:00.000Z"),
     });
 
-    expect(email.subject).toBe("SchoolOS subscription invoice SO-2026-AB12CD34");
+    expect(email.subject).toBe("Kamlytics SchoolOS subscription invoice SO-2026-AB12CD34");
     expect(email.text).toContain("Amount due: KES 1200.00");
     expect(email.text).toContain("Payment due: 15 Jan 2026");
     expect(email.text).toContain("attached as a PDF");

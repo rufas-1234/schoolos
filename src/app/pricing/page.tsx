@@ -16,9 +16,9 @@ import { PricingCalculator } from "./pricing-calculator";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "SchoolOS Pricing | Plans for your school",
+  title: "Kamlytics SchoolOS Pricing | Plans for your school",
   description:
-    "Compare SchoolOS plans, included modules, student capacity, and billing options for your school.",
+    "Compare Kamlytics SchoolOS plans, included modules, student capacity, and billing options for your school.",
 };
 
 const moduleKeys = new Set<string>(
@@ -66,7 +66,7 @@ function PlanComparisonTable({ plans }: { plans: PublicPlan[] }) {
   const rows: { label: string; value: (plan: PublicPlan) => string }[] = [
     {
       label: "Plan summary",
-      value: (plan) => plan.description || "A SchoolOS plan for your school.",
+      value: (plan) => plan.description || "A Kamlytics SchoolOS plan for your school.",
     },
     {
       label: "Price",
@@ -122,7 +122,7 @@ function PlanComparisonTable({ plans }: { plans: PublicPlan[] }) {
         <div className="overflow-x-auto border-t border-slate-200">
           <table className="w-full min-w-[760px] border-collapse text-left text-sm">
             <caption className="sr-only">
-              Comparison of SchoolOS plan prices, limits, and included modules
+              Comparison of Kamlytics SchoolOS plan prices, limits, and included modules
             </caption>
             <thead className="bg-[#f7f4ff]">
               <tr>
@@ -261,7 +261,7 @@ export default async function PricingPage() {
             {trialDays > 0 && (
               <p className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-emerald-800">
                 <ShieldCheck size={17} />
-                Explore SchoolOS with a {trialDays}-day free trial.
+                Explore Kamlytics SchoolOS with a {trialDays}-day free trial.
               </p>
             )}
             {plans.length > 0 && (
@@ -288,7 +288,7 @@ export default async function PricingPage() {
 
         <section
           id="plans"
-          aria-label="Available SchoolOS plans"
+          aria-label="Available Kamlytics SchoolOS plans"
           className="mx-auto max-w-[1240px] scroll-mt-6 px-5 pb-10 sm:px-8 sm:pb-12 lg:px-10"
         >
           {plans.length > 0 ? (
@@ -337,7 +337,7 @@ export default async function PricingPage() {
 
                       <p className="mt-3 border-t border-slate-100 pt-3 text-xs font-medium text-slate-500">
                         {includesEverything
-                          ? "All SchoolOS modules"
+                          ? "All Kamlytics SchoolOS modules"
                           : `${includedModuleCount} modules included`}
                       </p>
                     </div>
@@ -358,14 +358,14 @@ export default async function PricingPage() {
                 Plans are being prepared for your school.
               </h2>
               <p className="mt-3 text-sm leading-6 text-slate-600">
-                Sign in to your SchoolOS workspace or check back soon for
+                Sign in to your Kamlytics SchoolOS workspace or check back soon for
                 available plans.
               </p>
               <Link
                 href="/login"
                 className="mt-6 inline-flex h-11 items-center justify-center gap-2 rounded-full bg-violet-700 px-5 text-sm font-semibold text-white transition hover:bg-violet-800"
               >
-                Open SchoolOS <ArrowRight size={15} />
+                Open Kamlytics SchoolOS <ArrowRight size={15} />
               </Link>
             </div>
           )}
@@ -433,7 +433,7 @@ export default async function PricingPage() {
                   <ChevronDown size={16} className="shrink-0 text-violet-700 transition group-open:rotate-180" aria-hidden="true" />
                 </summary>
                 <p className="mt-3 text-sm leading-6 text-slate-600">
-                  Yes. Plan changes are arranged by a SchoolOS platform
+                  Yes. Plan changes are arranged by a Kamlytics SchoolOS platform
                   administrator. Talk to us about your student and branch
                   requirements, and we&apos;ll review the available options and
                   timing with your school.
@@ -446,7 +446,7 @@ export default async function PricingPage() {
                 </summary>
                 <p className="mt-3 text-sm leading-6 text-slate-600">
                   Each plan shows its billing cycle. A termly cycle covers three
-                  months. Invoices are handled by the SchoolOS team and include
+                  months. Invoices are handled by the Kamlytics SchoolOS team and include
                   payment instructions and a due date.
                 </p>
               </details>

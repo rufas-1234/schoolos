@@ -21,7 +21,7 @@ export async function POST(request: Request) {
   const formData = await bounded.request.formData();
   const file = formData.get("file");
   if (!(file instanceof File)) {
-    return Response.json({ error: "Choose an image file for the SchoolOS logo." }, { status: 400 });
+    return Response.json({ error: "Choose an image file for the Kamlytics SchoolOS logo." }, { status: 400 });
   }
   if (file.size === 0 || file.size > maxFileSize || !isSchoolOSLogoContentType(file.type)) {
     return Response.json({ error: "Choose a PNG, JPEG, or WebP image no larger than 4 MB." }, { status: 400 });

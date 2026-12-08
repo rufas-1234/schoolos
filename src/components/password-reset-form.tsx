@@ -41,7 +41,7 @@ export function PasswordResetForm() {
           Your password has been reset. You can now sign in with it.
         </p>
         <Link href="/select-school" className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-violet-700 px-4 text-sm font-semibold text-white hover:bg-violet-800">
-          Continue to SchoolOS
+          Continue to Kamlytics SchoolOS
         </Link>
       </div>
     );

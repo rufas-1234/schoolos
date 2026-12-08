@@ -57,7 +57,7 @@ describe("school approval policy", () => {
     expect(updateUserById).not.toHaveBeenCalled();
   });
 
-  it("rejects an email identity linked to a different SchoolOS account", async () => {
+  it("rejects an email identity linked to a different Kamlytics SchoolOS account", async () => {
     listUsers.mockResolvedValue({
       data: { users: [{ id: "auth-1", email: "admin@example.com", app_metadata: { schoolos_user_id: "other-local-user" } }] },
       error: null,

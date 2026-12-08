@@ -225,7 +225,7 @@ export async function printCurrentPage(options: PrintOptions = {}) {
       const printIdentity = document.createElement("span");
       const schoolName = printHeader?.querySelector(".admin-print-identity h1")?.textContent?.trim()
         ?? target.querySelector<HTMLElement>(".school-print-letterhead h1, .exam-report-school-name, .academic-progress-school p")?.textContent?.trim();
-      printIdentity.textContent = schoolName || "SchoolOS";
+      printIdentity.textContent = schoolName || "Kamlytics SchoolOS";
       const generatedAt = document.createElement("span");
       generatedAt.textContent = `Official school record - ${new Intl.DateTimeFormat("en-GB", {
         dateStyle: "medium",
@@ -238,11 +238,11 @@ export async function printCurrentPage(options: PrintOptions = {}) {
     const schoolOsLogo = document.createElement("img");
     schoolOsLogo.className = "print-document-powered-logo";
     schoolOsLogo.src = "/api/platform/branding/logo";
-    schoolOsLogo.alt = "SchoolOS logo";
+    schoolOsLogo.alt = "Kamlytics SchoolOS logo";
     schoolOsLogo.addEventListener("error", () => {
       schoolOsLogo.src = "/schoolos-favicon.svg";
     }, { once: true });
-    poweredBy.append(schoolOsLogo, document.createTextNode("Powered by SchoolOS"));
+    poweredBy.append(schoolOsLogo, document.createTextNode("Powered by Kamlytics SchoolOS"));
     printFooter.append(poweredBy);
     target.append(printFooter);
   }

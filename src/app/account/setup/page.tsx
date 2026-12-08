@@ -1,7 +1,7 @@
 import { AccountSetupForm } from "./account-setup-form";
 
 export const metadata = {
-  title: "Set up your SchoolOS password",
+  title: "Set up your Kamlytics SchoolOS password",
   robots: { index: false, follow: false },
 };
 
@@ -12,7 +12,7 @@ export default function AccountSetupPage() {
         <div>
           <h1 className="text-xl font-semibold text-slate-900">Set up your password</h1>
           <p className="mt-2 text-sm leading-6 text-slate-600">
-            Choose a password for your SchoolOS account. Your sign-in access will be enabled after setup.
+            Choose a password for your Kamlytics SchoolOS account. Your sign-in access will be enabled after setup.
           </p>
         </div>
         <AccountSetupForm />

@@ -21,13 +21,13 @@ export function PlatformLogoUpload() {
       const response = await fetch("/api/platform/branding/logo", { method: "POST", body });
       const result = await response.json() as { error?: string };
       if (!response.ok) {
-        setError(result.error ?? "The SchoolOS logo could not be uploaded.");
+        setError(result.error ?? "The Kamlytics SchoolOS logo could not be uploaded.");
         return;
       }
       setPreviewVersion(Date.now());
-      setSuccess("SchoolOS logo uploaded and saved.");
+      setSuccess("Kamlytics SchoolOS logo uploaded and saved.");
     } catch (uploadError) {
-      setError(uploadError instanceof Error ? uploadError.message : "The SchoolOS logo could not be uploaded.");
+      setError(uploadError instanceof Error ? uploadError.message : "The Kamlytics SchoolOS logo could not be uploaded.");
     } finally {
       setUploading(false);
       if (inputRef.current) inputRef.current.value = "";
@@ -40,14 +40,14 @@ export function PlatformLogoUpload() {
         <SchoolOSLogo
           key={previewVersion}
           src={`/api/platform/branding/logo?v=${previewVersion}`}
-          alt="SchoolOS logo preview"
+          alt="Kamlytics SchoolOS logo preview"
           className="h-full w-full rounded-xl"
         />
       </div>
       <div className="space-y-2">
-        <h2 className="font-semibold text-slate-900">SchoolOS logo</h2>
+        <h2 className="font-semibold text-slate-900">Kamlytics SchoolOS logo</h2>
         <p className="text-sm text-slate-500">
-          Upload a PNG, JPEG, or WebP image up to 4 MB. This is the SchoolOS product logo; each school keeps its own separate logo.
+          Upload a PNG, JPEG, or WebP image up to 4 MB. This is the Kamlytics SchoolOS product logo; each school keeps its own separate logo.
         </p>
         <input
           ref={inputRef}

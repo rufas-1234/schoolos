@@ -45,7 +45,7 @@ export async function confirmSupabaseAdministratorEmail(
           && identity.app_metadata.schoolos_user_id !== localUserId
         ) {
           throw new SupabaseAdministratorEmailError(
-            "The Supabase identity is linked to a different SchoolOS account. Resolve the account link before approval.",
+            "The Supabase identity is linked to a different Kamlytics SchoolOS account. Resolve the account link before approval.",
           );
         }
         if (!identity.email_confirmed_at) {

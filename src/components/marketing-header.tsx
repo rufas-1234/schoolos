@@ -22,9 +22,9 @@ export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
   return (
     <>
       <header className="mx-auto flex max-w-[1240px] items-center justify-between px-3 py-4 sm:px-8 sm:py-5 lg:px-10">
-        <Link href="/" aria-label="SchoolOS home" className="flex items-center gap-2.5">
+        <Link href="/" aria-label="Kamlytics SchoolOS home" className="flex items-center gap-2.5">
           <SchoolOSLogo className="rounded-[14px] shadow-[0_7px_18px_-8px_rgba(243,128,32,0.85)]" />
-          <span className="text-[19px] font-extrabold tracking-[-0.06em] text-slate-950">SchoolOS</span>
+          <span className="text-[19px] font-extrabold tracking-[-0.06em] text-slate-950">Kamlytics SchoolOS</span>
         </Link>
 
         <nav aria-label="Main navigation" className="hidden items-center gap-6 lg:flex">

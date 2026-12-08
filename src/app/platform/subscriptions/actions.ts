@@ -51,7 +51,7 @@ async function deliverSubscriptionInvoiceEmail(
   const recipient = resolveSchoolEmailRecipient(schoolEmail, administratorEmail);
   if (!recipient) throw new MissingSubscriptionInvoiceRecipientError();
   const pdf = await buildFinancialDocumentPdf({
-    issuerName: "SchoolOS",
+    issuerName: "Kamlytics SchoolOS",
     poweredByLogoPng: await getSchoolOSLogoPng(),
     recipientLabel: "Billed to",
     recipientName: invoice.schoolName,

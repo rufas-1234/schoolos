@@ -7,8 +7,8 @@ import { MarketingFooter } from "@/components/marketing-footer";
 import { SchoolOSLogo } from "@/components/schoolos-logo";
 
 export const metadata: Metadata = {
-  title: "Sign in | SchoolOS",
-  description: "Sign in to your SchoolOS school workspace.",
+  title: "Sign in | Kamlytics SchoolOS",
+  description: "Sign in to your Kamlytics SchoolOS school workspace.",
 };
 
 const workspaceAreas = [
@@ -29,13 +29,13 @@ export default function LoginPage() {
       />
       <div className="relative mx-auto flex min-h-dvh max-w-[1440px] flex-col px-5 sm:px-8 lg:px-10">
         <header className="flex items-center justify-between gap-4 py-5 sm:py-6">
-          <Link href="/" aria-label="SchoolOS home" className="flex items-center gap-2.5">
+          <Link href="/" aria-label="Kamlytics SchoolOS home" className="flex items-center gap-2.5">
             <SchoolOSLogo className="rounded-[14px] shadow-[0_7px_18px_-8px_rgba(243,128,32,0.85)]" />
-            <span className="text-[19px] font-extrabold tracking-[-0.06em] text-slate-950">SchoolOS</span>
+            <span className="text-[19px] font-extrabold tracking-[-0.06em] text-slate-950">Kamlytics SchoolOS</span>
           </Link>
           <Link href="/" className="inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-white hover:text-violet-800">
             <ArrowLeft size={15} />
-            <span className="hidden sm:inline">Back to SchoolOS</span>
+            <span className="hidden sm:inline">Back to Kamlytics SchoolOS</span>
             <span className="sm:hidden">Home</span>
           </Link>
         </header>

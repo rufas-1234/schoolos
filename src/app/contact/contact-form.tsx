@@ -23,7 +23,7 @@ export function ContactForm({
     const email = String(formData.get("email") ?? "").trim();
     const topic = String(formData.get("topic") ?? "").trim();
     const message = String(formData.get("message") ?? "").trim();
-    const subject = `${topic} — SchoolOS`;
+    const subject = `${topic} — Kamlytics SchoolOS`;
     const body = [
       `Name: ${name}`,
       `School: ${school}`,
@@ -120,7 +120,7 @@ export function ContactForm({
       {draftReady && (
         <p role="status" className="text-sm font-medium text-emerald-800">
           Your email app should open with the message ready. Send it there to
-          reach SchoolOS.
+          reach Kamlytics SchoolOS.
         </p>
       )}
     </form>

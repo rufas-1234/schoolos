@@ -136,12 +136,12 @@ export default async function PlatformPayrollPage({ searchParams }: { searchPara
     <main className="min-h-screen bg-slate-50 px-5 py-10 sm:px-8">
       <div className="mx-auto max-w-7xl space-y-6">
         <header>
-          <p className="text-sm font-semibold uppercase tracking-widest text-violet-700">SchoolOS platform</p>
+          <p className="text-sm font-semibold uppercase tracking-widest text-violet-700">Kamlytics SchoolOS platform</p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900">Staff payroll</h1>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
           </p>
           <p className="mt-3 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
-            Use this after paying staff externally. SchoolOS records the expense and marks payroll paid; it does not transfer funds.
+            Use this after paying staff externally. Kamlytics SchoolOS records the expense and marks payroll paid; it does not transfer funds.
           </p>
           {search && <p className="mt-3 text-sm text-slate-600">Filtered by <strong>{search}</strong> · <Link href="/platform/payroll" className="font-semibold text-violet-700">Clear search</Link></p>}
         </header>

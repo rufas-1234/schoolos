@@ -52,5 +52,5 @@ export async function platformPayStaffPayrollRecord(
   revalidatePath("/platform/payroll");
   revalidatePath("/admin/accounts");
   revalidatePath("/admin/hr/payroll");
-  return { success: "Payment recorded. SchoolOS does not transfer funds; confirm the staff member was paid externally." };
+  return { success: "Payment recorded. Kamlytics SchoolOS does not transfer funds; confirm the staff member was paid externally." };
 }

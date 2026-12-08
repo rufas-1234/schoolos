@@ -268,12 +268,12 @@ export function DemoWorkspace() {
   const ActiveContent = sectionContent[activeSection];
 
   return (
-    <section aria-label="Interactive SchoolOS demo" className="mx-auto mt-10 max-w-6xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_30px_90px_-50px_rgba(54,37,88,0.38)]">
+    <section aria-label="Interactive Kamlytics SchoolOS demo" className="mx-auto mt-10 max-w-6xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_30px_90px_-50px_rgba(54,37,88,0.38)]">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 sm:px-6">
         <div className="flex items-center gap-3">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#f38020] text-sm font-bold text-white">S</span>
           <div>
-            <p className="text-sm font-bold text-slate-900">SchoolOS</p>
+            <p className="text-sm font-bold text-slate-900">Kamlytics SchoolOS</p>
             <p className="text-[11px] text-slate-500">Sample School · Demo workspace</p>
           </div>
         </div>

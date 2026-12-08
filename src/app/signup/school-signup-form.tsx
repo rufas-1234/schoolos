@@ -63,8 +63,8 @@ export function SchoolSignupForm({
             </div>
             <p className="text-xs leading-5 text-slate-600">
               {selectedPlan.trialDays > 0
-                ? `No payment is collected now. Your ${selectedPlan.trialDays}-day trial on this plan starts after the SchoolOS team approves your application. Before the trial ends, the platform team will arrange manual billing; no automatic charge is made.`
-                : "No payment is collected during signup. The SchoolOS team will review your requested plan and arrange billing after approval."}
+                ? `No payment is collected now. Your ${selectedPlan.trialDays}-day trial on this plan starts after the Kamlytics SchoolOS team approves your application. Before the trial ends, the platform team will arrange manual billing; no automatic charge is made.`
+                : "No payment is collected during signup. The Kamlytics SchoolOS team will review your requested plan and arrange billing after approval."}
             </p>
           </section>
         </>

@@ -41,7 +41,7 @@ export function buildSubscriptionInvoiceEmail(invoice: SubscriptionInvoiceEmailD
   const text = [
     "Hello,",
     "",
-    "Your SchoolOS subscription invoice is attached as a PDF.",
+    "Your Kamlytics SchoolOS subscription invoice is attached as a PDF.",
     "",
     ...rows.map(([label, value]) => `${label}: ${value}`),
     "",
@@ -53,18 +53,18 @@ export function buildSubscriptionInvoiceEmail(invoice: SubscriptionInvoiceEmailD
   const html = `<!doctype html><html lang="en"><body style="margin:0;font-family:Arial,Helvetica,sans-serif;color:#111"><main style="margin:0 auto;max-width:540px">
     <p style="margin:0 0 8px;color:#333;font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase">Subscription billing · PDF attached</p>
     <h1 style="margin:0;color:#111;font-size:25px;line-height:1.3">Your invoice is ready</h1>
-    <p style="margin:9px 0 22px;color:#444;font-size:14px;line-height:1.6">The official SchoolOS subscription invoice for ${escapeHtml(invoice.schoolName)} is attached as a PDF.</p>
+    <p style="margin:9px 0 22px;color:#444;font-size:14px;line-height:1.6">The official Kamlytics SchoolOS subscription invoice for ${escapeHtml(invoice.schoolName)} is attached as a PDF.</p>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:20px;border:1px solid #ccc;border-radius:8px;background:#fff">
       <tr><td style="padding:17px 18px 5px;color:#444;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase">Amount due</td></tr>
       <tr><td style="padding:0 18px 16px;color:#111;font-size:25px;font-weight:700;letter-spacing:-.4px">${escapeHtml(invoice.currency)} ${escapeHtml(invoice.amount)}</td></tr>
       <tr><td style="padding:11px 18px;border-top:1px solid #ccc;color:#444;font-size:12px">Invoice <strong style="color:#111">${escapeHtml(invoice.invoiceNumber)}</strong></td></tr>
     </table>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse">${htmlRows}</table>
-    <p style="margin:22px 0 0;color:#444;font-size:13px;line-height:1.65">Use the invoice number as your payment reference. Please contact SchoolOS if you have questions about this charge.</p>
+    <p style="margin:22px 0 0;color:#444;font-size:13px;line-height:1.65">Use the invoice number as your payment reference. Please contact Kamlytics SchoolOS if you have questions about this charge.</p>
   </main></body></html>`;
 
   return {
-    subject: `SchoolOS subscription invoice ${invoice.invoiceNumber}`,
+    subject: `Kamlytics SchoolOS subscription invoice ${invoice.invoiceNumber}`,
     text,
     html,
   };

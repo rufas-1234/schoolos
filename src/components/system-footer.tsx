@@ -18,7 +18,7 @@ export function SystemFooter() {
         <div>
           <Link href="/" className="inline-flex items-center gap-2 text-sm font-bold tracking-tight text-slate-800 dark:text-slate-100">
             <SchoolOSLogo className="h-8 w-8 rounded-lg" />
-            SchoolOS
+            Kamlytics SchoolOS
           </Link>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             A thoughtful workspace for the work of school.

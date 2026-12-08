@@ -435,7 +435,7 @@ async function applyStaffLoginAccess(
   }
 
   if (accountUser && !accountUser.isActive && !staff.issuePasswordSetup) {
-    throw new StaffLoginError("This SchoolOS account is inactive. Issue a new one-time password setup link before enabling login access.");
+    throw new StaffLoginError("This Kamlytics SchoolOS account is inactive. Issue a new one-time password setup link before enabling login access.");
   }
 
   let userId = accountUser?.id;
@@ -640,7 +640,7 @@ async function ensureStaffAccount(
   }
 
   if (accountUser && !accountUser.isActive) {
-    throw new StaffLoginError("This linked SchoolOS account is inactive. Issue a new setup link before approving this staff member.");
+    throw new StaffLoginError("This linked Kamlytics SchoolOS account is inactive. Issue a new setup link before approving this staff member.");
   }
 
   const email = staff.email?.trim().toLowerCase() || `staff-${schoolId}-${staff.id}@accounts.schoolos.invalid`;
@@ -1194,7 +1194,7 @@ export async function createStaffMember(
     if (error instanceof TeacherSyncError) return { error: error.message };
     if (error instanceof StaffLoginError) return { error: error.message };
     if (isDuplicateEntryError(error)) {
-      return { error: "That employee code or email is already in use by a staff member or SchoolOS account." };
+      return { error: "That employee code or email is already in use by a staff member or Kamlytics SchoolOS account." };
     }
     console.error("Staff profile creation failed; transaction rolled back.", error);
     return { error: "Staff profile could not be created. No changes were saved; check the details and try again." };
@@ -1609,7 +1609,7 @@ export async function updateStaffMember(
     if (error instanceof TeacherSyncError) return { error: error.message };
     if (error instanceof StaffLoginError) return { error: error.message };
     if (isDuplicateEntryError(error)) {
-      return { error: "That employee code or email is already in use by a staff member or SchoolOS account." };
+      return { error: "That employee code or email is already in use by a staff member or Kamlytics SchoolOS account." };
     }
     console.error("Staff profile update failed; transaction rolled back.", error);
     return { error: "Staff profile could not be saved. No changes were made; check the details and try again." };

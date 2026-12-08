@@ -26,7 +26,7 @@ export async function signupSchool(
   formData: FormData,
 ): Promise<SchoolSignupState> {
   if (!isMultiSchoolEnabled()) {
-    return { error: "School signup is currently unavailable. Please contact SchoolOS support." };
+    return { error: "School signup is currently unavailable. Please contact Kamlytics SchoolOS support." };
   }
 
   const requestHeaders = await headers();
@@ -187,7 +187,7 @@ export async function signupSchool(
   revalidatePath("/login");
   return {
     success: newAdministratorUserId
-      ? `${verificationNotice ? `Your school application was saved. ${verificationNotice}` : `We requested a verification link for ${email}.`} Email verification is not required for platform approval; after independently reviewing the request, an operator can confirm administrator sign-in. ${requestedPlanName ? requestedTrialDays > 0 ? `Your ${requestedTrialDays}-day trial starts after approval. No payment is collected during signup.` : "No payment is collected during signup; the SchoolOS team will contact you about billing after approval." : ""}`
+      ? `${verificationNotice ? `Your school application was saved. ${verificationNotice}` : `We requested a verification link for ${email}.`} Email verification is not required for platform approval; after independently reviewing the request, an operator can confirm administrator sign-in. ${requestedPlanName ? requestedTrialDays > 0 ? `Your ${requestedTrialDays}-day trial starts after approval. No payment is collected during signup.` : "No payment is collected during signup; the Kamlytics SchoolOS team will contact you about billing after approval." : ""}`
       : `${values.schoolName} was submitted for platform review${requestedPlanName ? ` with a request for the ${requestedPlanName} plan` : ""}. ${requestedPlanName ? requestedTrialDays > 0 ? `Your ${requestedTrialDays}-day trial starts after approval. The platform team will confirm the amount before manual billing; no automatic charge is made.` : "The platform team will contact you about billing after approval; no payment is collected during signup." : "School access will be available after approval."}`,
     verificationEmail: newAdministratorUserId ? email : undefined,
   };
