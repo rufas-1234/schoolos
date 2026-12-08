@@ -4,6 +4,7 @@ import { hasRecoveryAuthenticationMethod, isRecoveryCallbackWithoutCode } from "
 describe("recovery session helpers", () => {
   it("recognizes recovery authentication claims", () => {
     expect(hasRecoveryAuthenticationMethod([{ method: "recovery" }])).toBe(true);
+    expect(hasRecoveryAuthenticationMethod([{ method: "otp" }])).toBe(true);
     expect(hasRecoveryAuthenticationMethod([{ method: "password" }])).toBe(false);
     expect(hasRecoveryAuthenticationMethod(null)).toBe(false);
   });

@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
           auth: { autoRefreshToken: false, persistSession: false },
         });
         await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: getAuthRedirectUrl("/auth/callback?type=recovery", request.nextUrl.origin),
+          redirectTo: getAuthRedirectUrl("/reset-password", request.nextUrl.origin),
         });
       }
     }

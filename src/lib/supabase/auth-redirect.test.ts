@@ -23,4 +23,13 @@ describe("getAuthRedirectUrl", () => {
       "http://localhost:3000",
     )).toBe("http://localhost:3000/auth/callback?type=recovery");
   });
+
+  it("can target the reset page directly so recovery tokens reach the browser client", () => {
+    vi.stubEnv("BETTER_AUTH_URL", "https://www.kamlytics.com");
+
+    expect(getAuthRedirectUrl(
+      "/reset-password",
+      "https://schoolos-sooty.vercel.app",
+    )).toBe("https://www.kamlytics.com/reset-password");
+  });
 });
