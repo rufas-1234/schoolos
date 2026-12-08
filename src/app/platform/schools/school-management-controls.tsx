@@ -4,6 +4,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { useActionState, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { AdminActionDialog } from "@/components/admin-data-table";
+import { AccountSetupLink } from "@/components/account-setup-link";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ExtendSchoolTrialForm } from "../subscriptions/subscription-forms";
 import {
@@ -26,6 +27,10 @@ import {
   updateSchool,
   type SchoolManagementState,
 } from "./management-actions";
+import {
+  provisionSchoolAdministrator,
+  type SchoolAdministratorSetupState,
+} from "./actions";
 import { canReopenSchoolReview } from "@/lib/school-lifecycle-policy";
 import { PhoneNumberInput } from "@/components/phone-number-input";
 
@@ -42,6 +47,7 @@ type SchoolManagementControlsProps = {
   deleted: boolean;
   suspended: boolean;
   hasSuspensionRecord: boolean;
+  isPracticeWorkspace: boolean;
   trialSubscription: { id: number; trialEndsAt: Date } | null;
 };
 
@@ -51,6 +57,61 @@ function ActionMessage({ state }: { state: SchoolManagementState }) {
     {state.success && <p role="status" className="text-xs text-emerald-700">{state.success}</p>}
     {state.warning && <p role="alert" className="text-xs text-amber-800">{state.warning}</p>}
   </>;
+}
+
+function SchoolAdministratorSetupForm({
+  schoolPublicId,
+  schoolName,
+  schoolEmail,
+}: {
+  schoolPublicId: string;
+  schoolName: string;
+  schoolEmail: string | null;
+}) {
+  const [state, action, pending] = useActionState<SchoolAdministratorSetupState, FormData>(
+    provisionSchoolAdministrator,
+    {},
+  );
+
+  return (
+    <AdminActionDialog
+      label="Set up administrator"
+      title={`Set up an administrator for ${schoolName}`}
+      className="w-[min(94vw,38rem)]"
+    >
+      <form action={action} className="space-y-4">
+        <input type="hidden" name="schoolPublicId" value={schoolPublicId} />
+        <p className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs leading-5 text-sky-950">
+          The school contact email is separate from the login email. A new or inactive account gets a one-time password setup link. An existing active account keeps its current password.
+        </p>
+        <label className="block space-y-1.5 text-xs font-medium text-slate-700">
+          Administrator name
+          <input name="adminName" required minLength={2} maxLength={255} className={fieldClass} />
+          <span className="block font-normal text-slate-500">Used when creating a new login account.</span>
+        </label>
+        <label className="block space-y-1.5 text-xs font-medium text-slate-700">
+          Login email
+          <input
+            name="adminEmail"
+            type="email"
+            required
+            maxLength={320}
+            defaultValue={schoolEmail ?? ""}
+            className={fieldClass}
+          />
+        </label>
+        <button
+          type="submit"
+          disabled={pending}
+          className="rounded-lg bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-violet-800 disabled:opacity-60"
+        >
+          {pending ? "Setting up…" : "Create or link administrator"}
+        </button>
+        <ActionMessage state={state} />
+        {state.setupUrl && <AccountSetupLink url={state.setupUrl} />}
+      </form>
+    </AdminActionDialog>
+  );
 }
 
 export function SchoolManagementControls({
@@ -64,6 +125,7 @@ export function SchoolManagementControls({
   deleted,
   suspended,
   hasSuspensionRecord,
+  isPracticeWorkspace,
   trialSubscription,
 }: SchoolManagementControlsProps) {
   const [reviewState, reviewAction, reviewPending] = useActionState<SchoolManagementState, FormData>(reviewSchool, {});
@@ -211,6 +273,13 @@ export function SchoolManagementControls({
             </form>
           </AlertDialogContent>
         </AlertDialog>
+      )}
+      {!deleted && !archived && !isPracticeWorkspace && (
+        <SchoolAdministratorSetupForm
+          schoolPublicId={schoolPublicId}
+          schoolName={name}
+          schoolEmail={email}
+        />
       )}
       {canReview && (
         <form action={reviewAction} className="flex flex-wrap gap-2">

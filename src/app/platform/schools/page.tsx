@@ -226,6 +226,7 @@ export default async function PlatformSchoolsPage({ searchParams }: { searchPara
                   deleted={school.deletedAt !== null}
                   suspended={school.isSuspended}
                   hasSuspensionRecord={Boolean(school.suspendedAt)}
+                  isPracticeWorkspace={school.isPracticeWorkspace}
                   trialSubscription={
                     !school.isPracticeWorkspace &&
                     school.status === "active" &&

@@ -23,6 +23,48 @@ type SchoolTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export class SchoolNameConflictError extends Error {}
 
+export async function ensureSchoolAdministratorRole(tx: SchoolTransaction, schoolId: number) {
+  const roleName = "School administrator";
+  const permissionKeys = [...defaultRolePermissionKeys[roleName]];
+  const permissionKeySet = new Set(permissionKeys);
+  const requiredPermissions = schoolPermissionCatalog.filter(([key]) => permissionKeySet.has(key));
+  for (const [key, description] of requiredPermissions) {
+    await tx.insert(permissions).values({ key, description })
+      .onDuplicateKeyUpdate({ set: { description } });
+  }
+
+  let [administratorRole] = await tx.select({ id: roles.id }).from(roles)
+    .where(and(eq(roles.schoolId, schoolId), eq(roles.name, roleName)))
+    .limit(1);
+  if (!administratorRole) {
+    await tx.insert(roles).values({ schoolId, name: roleName, isSystem: true });
+    [administratorRole] = await tx.select({ id: roles.id }).from(roles)
+      .where(and(eq(roles.schoolId, schoolId), eq(roles.name, roleName)))
+      .limit(1);
+  }
+  if (!administratorRole) throw new Error("The school administrator role could not be created.");
+
+  const permissionRows = await tx.select({
+    id: permissions.id,
+    key: permissions.key,
+  }).from(permissions).where(inArray(permissions.key, permissionKeys));
+  const permissionIdsByKey = new Map(permissionRows.map((permission) => [permission.key, permission.id]));
+  const missingPermission = permissionKeys.find((key) => !permissionIdsByKey.has(key));
+  if (missingPermission) throw new Error(`The required ${missingPermission} permission is not available.`);
+
+  const existingAssignments = await tx.select({ permissionId: rolePermissions.permissionId })
+    .from(rolePermissions).where(eq(rolePermissions.roleId, administratorRole.id));
+  const assignedPermissionIds = new Set(existingAssignments.map((assignment) => assignment.permissionId));
+  const missingAssignments = permissionKeys.flatMap((key) => {
+    const permissionId = permissionIdsByKey.get(key);
+    return permissionId && !assignedPermissionIds.has(permissionId)
+      ? [{ roleId: administratorRole.id, permissionId }]
+      : [];
+  });
+  if (missingAssignments.length) await tx.insert(rolePermissions).values(missingAssignments);
+  return administratorRole.id;
+}
+
 export async function createTrialSubscriptionForSchool(
   tx: SchoolTransaction,
   schoolId: number,
