@@ -31,7 +31,7 @@ describe("sendTransactionalEmail", () => {
       replyTo: "school@example.com",
       subject: "Invoice INV-1",
       text: "Invoice details",
-      html: "<p>Invoice details</p>",
+      html: "<!doctype html><html lang=\"en\"><body><main><p>Invoice details</p></main></body></html>",
     });
 
     expect(createTransport).toHaveBeenCalledWith(expect.objectContaining({
@@ -45,6 +45,10 @@ describe("sendTransactionalEmail", () => {
       replyTo: "school@example.com",
       subject: "Invoice INV-1",
     }));
+    expect(sendMail.mock.calls[0][0].html).toContain("SchoolOS<span");
+    expect(sendMail.mock.calls[0][0].html).toContain("https://www.kamlytics.com/schoolos-favicon-192.png");
+    expect(sendMail.mock.calls[0][0].html).toContain("<p>Invoice details</p>");
+    expect(sendMail.mock.calls[0][0].html).not.toContain("<html lang=\"en\"><body>");
   });
 
   it("reports missing SMTP configuration without attempting delivery", async () => {

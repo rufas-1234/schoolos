@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { buildBrandedEmailHtml } from "./branded-email";
 
 export class SmtpConfigurationError extends Error {}
 
@@ -56,7 +57,7 @@ export async function sendTransactionalEmail(email: TransactionalEmail): Promise
     ...(email.replyTo ? { replyTo: email.replyTo } : {}),
     subject: email.subject,
     text: email.text,
-    html: email.html,
+    html: buildBrandedEmailHtml(email.html),
   });
 
   if (!result.accepted.length || result.rejected.length) {
