@@ -2,7 +2,10 @@
 
 import { headers } from "next/headers";
 import { z } from "zod";
-import { buildContactInquiryEmail } from "../../lib/contact-inquiry-email";
+import {
+  buildContactInquiryEmail,
+  type ContactInquiry,
+} from "../../lib/contact-inquiry-email";
 import { sendTransactionalEmail } from "../../lib/email";
 import { consumePublicContactInquiryRateLimit } from "../../lib/public-admission-rate-limit";
 
@@ -22,17 +25,22 @@ const contactInquirySchema = z.object({
   message: z.string().trim().min(10).max(2000),
 });
 
+const demoBookingSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  school: z.string().trim().min(1).max(160),
+  email: z.string().trim().email().max(320),
+  phone: z.string().trim().max(40).optional(),
+  preferredDate: z.iso.date(),
+  preferredTime: z.enum(["morning", "afternoon", "flexible"]),
+  interests: z.string().trim().max(1000).optional(),
+});
+
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export async function submitContactInquiry(
-  _previousState: ContactFormState,
-  formData: FormData,
+async function deliverInquiry(
+  inquiry: ContactInquiry,
+  isDemoBooking = false,
 ): Promise<ContactFormState> {
-  const result = contactInquirySchema.safeParse(Object.fromEntries(formData));
-  if (!result.success) {
-    return { error: "Please check the form details and try again." };
-  }
-
   const recipient =
     process.env.CONTACT_EMAIL?.trim() || process.env.SMTP_FROM_EMAIL?.trim();
   if (!recipient || !emailPattern.test(recipient)) {
@@ -62,11 +70,11 @@ export async function submitContactInquiry(
     return { error: "Too many inquiries have been sent. Please try again later." };
   }
 
-  const inquiryEmail = buildContactInquiryEmail(result.data);
+  const inquiryEmail = buildContactInquiryEmail(inquiry);
   try {
     await sendTransactionalEmail({
       to: recipient,
-      replyTo: result.data.email,
+      replyTo: inquiry.email,
       ...inquiryEmail,
     });
   } catch (error) {
@@ -74,5 +82,40 @@ export async function submitContactInquiry(
     return { error: "We couldn't send your inquiry. Please try again later." };
   }
 
-  return { success: "Thanks for contacting Kamlytics. Your inquiry has been sent." };
+  return {
+    success: isDemoBooking
+      ? "Thanks! Your demo request has been sent. We'll email you to confirm the time."
+      : "Thanks for contacting Kamlytics. Your inquiry has been sent.",
+  };
+}
+
+export async function submitContactInquiry(
+  _previousState: ContactFormState,
+  formData: FormData,
+): Promise<ContactFormState> {
+  const result = contactInquirySchema.safeParse(Object.fromEntries(formData));
+  if (!result.success) {
+    return { error: "Please check the form details and try again." };
+  }
+  return deliverInquiry(result.data);
+}
+
+export async function submitDemoBooking(
+  _previousState: ContactFormState,
+  formData: FormData,
+): Promise<ContactFormState> {
+  const result = demoBookingSchema.safeParse(Object.fromEntries(formData));
+  if (!result.success) {
+    return { error: "Please check the form details and try again." };
+  }
+
+  const { interests, ...booking } = result.data;
+  return deliverInquiry(
+    {
+      ...booking,
+      topic: "Book a demo",
+      message: interests || "Please contact me to confirm a suitable demo time.",
+    },
+    true,
+  );
 }

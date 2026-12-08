@@ -1,23 +1,19 @@
 "use client";
 
 import { DateInput } from "@/components/ui/date-input";
-import { useState, type FormEvent } from "react";
-import { CalendarDays, Check } from "lucide-react";
+import { useActionState } from "react";
+import { CalendarDays, Send } from "lucide-react";
+import { submitDemoBooking } from "../contact/actions";
 
 const fieldClass =
   "mt-2 h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100";
 
 export function DemoBookingForm() {
-  const [previewSubmitted, setPreviewSubmitted] = useState(false);
-
-  function previewRequest(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setPreviewSubmitted(true);
-  }
+  const [state, formAction, pending] = useActionState(submitDemoBooking, {});
 
   return (
     <form
-      onSubmit={previewRequest}
+      action={formAction}
       className="space-y-5 rounded-[26px] border border-violet-100 bg-white p-5 shadow-[0_20px_60px_-45px_rgba(54,34,91,0.4)] sm:p-7"
     >
       <div>
@@ -65,22 +61,30 @@ export function DemoBookingForm() {
         What would you like to see?
         <textarea
           name="interests"
-          rows={4}
           maxLength={1000}
+          rows={4}
           placeholder="For example: admissions, fees, academics, or staff management"
           className={`${fieldClass} h-auto py-3`}
         />
       </label>
+      <p className="text-xs leading-5 text-slate-500">
+        Please don&apos;t include passwords or sensitive student information.
+      </p>
       <button
         type="submit"
+        disabled={pending}
         className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-violet-700 px-5 text-sm font-semibold text-white transition hover:bg-violet-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2"
       >
-        Preview booking request <CalendarDays size={15} aria-hidden="true" />
+        {pending ? "Sending request..." : "Request a demo"} <Send size={15} aria-hidden="true" />
       </button>
-      {previewSubmitted && (
+      {state.error && (
+        <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm leading-6 text-rose-900">
+          {state.error}
+        </p>
+      )}
+      {state.success && (
         <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-900">
-          <Check size={16} className="mr-2 inline-block" aria-hidden="true" />
-          Preview complete. This form did not send or save your details. We&apos;ll connect the booking service after your domain is ready.
+          {state.success}
         </p>
       )}
     </form>

@@ -4,6 +4,15 @@ export type ContactInquiry = {
   email: string;
   topic: string;
   message: string;
+  phone?: string;
+  preferredDate?: string;
+  preferredTime?: string;
+};
+
+const preferredTimes: Record<string, string> = {
+  morning: "Morning",
+  afternoon: "Afternoon",
+  flexible: "I'm flexible",
 };
 
 function escapeHtml(value: string): string {
@@ -20,12 +29,20 @@ function escapeHtml(value: string): string {
 }
 
 export function buildContactInquiryEmail(inquiry: ContactInquiry) {
-  const rows = [
+  const rows: Array<[string, string]> = [
     ["Name", inquiry.name],
     ["School", inquiry.school],
     ["Reply to", inquiry.email],
     ["Topic", inquiry.topic],
   ];
+  if (inquiry.phone) rows.push(["Phone", inquiry.phone]);
+  if (inquiry.preferredDate) rows.push(["Preferred date", inquiry.preferredDate]);
+  if (inquiry.preferredTime) {
+    rows.push([
+      "Preferred time",
+      preferredTimes[inquiry.preferredTime] ?? inquiry.preferredTime,
+    ]);
+  }
   const text = [
     "New contact inquiry for Kamlytics SchoolOS",
     ...rows.map(([label, value]) => `${label}: ${value}`),

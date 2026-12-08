@@ -22,10 +22,9 @@ export default function DemoPage() {
               Book a demo for your school.
             </h1>
             <p className="mt-5 text-base leading-7 text-slate-600">
-              Tell us a little about your school and choose a preferred time. We&apos;ll use this information to prepare a walkthrough around your needs.
-            </p>
-            <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
-              This is a sample booking form and is not connected yet. Your details won&apos;t be sent or saved. We can connect it to a booking service once your domain is ready.
+              Tell us about your school and choose a preferred time. We&apos;ll
+              email you to confirm the demo and tailor the walkthrough to your
+              needs. This is a request, not a confirmed appointment.
             </p>
             <Link href="/pricing#comparison" className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-violet-800 hover:text-violet-950">
               Compare plans first <ArrowRight size={15} aria-hidden="true" />
