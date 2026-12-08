@@ -1,7 +1,14 @@
 import nodemailer from "nodemailer";
+import { Buffer } from "node:buffer";
 import { buildBrandedEmailHtml } from "./branded-email";
 
 export class SmtpConfigurationError extends Error {}
+
+export type TransactionalEmailAttachment = {
+  filename: string;
+  content: Buffer;
+  contentType: "application/pdf";
+};
 
 export type TransactionalEmail = {
   to: string;
@@ -9,6 +16,7 @@ export type TransactionalEmail = {
   subject: string;
   text: string;
   html: string;
+  attachments?: TransactionalEmailAttachment[];
 };
 
 function getSmtpConfiguration() {
@@ -58,6 +66,7 @@ export async function sendTransactionalEmail(email: TransactionalEmail): Promise
     subject: email.subject,
     text: email.text,
     html: buildBrandedEmailHtml(email.html),
+    ...(email.attachments?.length ? { attachments: email.attachments } : {}),
   });
 
   if (!result.accepted.length || result.rejected.length) {

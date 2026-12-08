@@ -31,15 +31,22 @@ import { isCalendarDate, isDateRangeWithin } from "@/lib/academic-policy";
 import { isDuplicateEntryError } from "@/lib/db-errors";
 import { sendTransactionalEmail, SmtpConfigurationError } from "@/lib/email";
 import {
+  buildFeeAdvanceReceiptEmail,
   buildFeeInvoiceEmail,
   buildFeeReceiptEmail,
   isValidEmailAddress,
   resolveFeeEmailRecipient,
 } from "@/lib/fee-email";
 import {
+  buildFinancialDocumentPdf,
+  financialPdfFilename,
+  FinancialPdfGenerationError,
+} from "@/lib/financial-pdf";
+import {
   calculateOutstandingInvoiceBalance,
   calculateDiscountMinorUnits,
   calculateFineMinorUnits,
+  feeDisplayName,
   feeInvoiceStatus,
   feePaymentMethods,
   isPayDateOnOrAfterDueDate,
@@ -50,7 +57,7 @@ import {
   postFeePaymentReversal,
   postFeeReceipt,
 } from "@/lib/general-ledger";
-import { todayInTimezone } from "@/lib/school-date";
+import { formatCalendarDateLabel, todayInTimezone } from "@/lib/school-date";
 
 export type FeeActionState = { error?: string; success?: boolean; message?: string; receiptUrl?: string };
 
@@ -158,7 +165,7 @@ export async function sendFeeDocumentEmail(
   formData: FormData,
 ): Promise<FeeActionState> {
   const parsed = z.object({
-    documentType: z.enum(["invoice", "receipt"]),
+    documentType: z.enum(["invoice", "receipt", "advance-receipt"]),
     publicId: publicIdField,
   }).safeParse({
     documentType: value(formData, "documentType"),
@@ -169,9 +176,21 @@ export async function sendFeeDocumentEmail(
   const context = await requireSchoolPermission(
     parsed.data.documentType === "invoice" ? "fees.manage" : ["payments.record", "fees.manage"],
   );
-  const emailDocument = parsed.data.documentType === "invoice"
-    ? await getInvoiceEmail(context.schoolId, parsed.data.publicId)
-    : await getReceiptEmail(context.schoolId, parsed.data.publicId);
+  let emailDocument: Awaited<ReturnType<typeof getInvoiceEmail>>;
+  try {
+    emailDocument = parsed.data.documentType === "invoice"
+      ? await getInvoiceEmail(context.schoolId, parsed.data.publicId)
+      : parsed.data.documentType === "receipt"
+        ? await getReceiptEmail(context.schoolId, parsed.data.publicId)
+        : await getAdvanceReceiptEmail(context.schoolId, parsed.data.publicId);
+  } catch (error) {
+    if (!(error instanceof FinancialPdfGenerationError)) throw error;
+    console.error("Fee document PDF generation failed.", {
+      documentType: parsed.data.documentType,
+      errorName: error.originalError instanceof Error ? error.originalError.name : "Unknown",
+    });
+    return { error: "The document PDF could not be generated, so no email was sent." };
+  }
   if (!emailDocument) {
     return { error: `${parsed.data.documentType === "invoice" ? "Invoice" : "Receipt"} not found for this school.` };
   }
@@ -194,32 +213,74 @@ export async function sendFeeDocumentEmail(
     return { error: "Email delivery failed. Check the SMTP settings and try again." };
   }
 
-  return { success: true, message: `${emailDocument.label} sent to ${to}.` };
+  return { success: true, message: `${emailDocument.label} PDF emailed to ${to}.` };
 }
 
 async function getInvoiceEmail(schoolId: number, publicId: string) {
   const [invoice] = await db.select({
+    id: studentFeeInvoices.id,
     invoiceNumber: studentFeeInvoices.invoiceNumber,
     amount: studentFeeInvoices.amount,
     discountAmount: studentFeeInvoices.discountAmount,
     currency: studentFeeInvoices.currency,
+    fineType: studentFeeInvoices.fineType,
+    fineValue: studentFeeInvoices.fineValue,
     dueDate: studentFeeInvoices.dueDate,
+    createdAt: studentFeeInvoices.createdAt,
     studentName: students.firstName,
     studentLastName: students.lastName,
+    admissionNumber: students.admissionNumber,
     guardianName: students.guardianName,
+    guardianAddress: students.guardianAddress,
+    guardianPhone: students.guardianPhone,
+    fatherName: students.fatherName,
+    fatherPhone: students.fatherPhone,
     guardianEmail: students.guardianEmail,
     studentEmail: students.email,
+    rollNumber: studentEnrollments.rollNumber,
+    branchName: schoolBranches.name,
+    className: classLevels.name,
+    sectionName: classSections.name,
+    yearName: academicYears.name,
+    termName: academicTerms.name,
     feeName: feeTypes.name,
     schoolName: schools.name,
     schoolEmail: schools.email,
+    schoolAddress: schools.address,
+    schoolPhone: schools.phone,
+    schoolTimezone: schools.timezone,
   }).from(studentFeeInvoices)
     .innerJoin(students, and(
       eq(students.id, studentFeeInvoices.studentId),
       eq(students.schoolId, schoolId),
     ))
+    .innerJoin(studentEnrollments, and(
+      eq(studentEnrollments.id, studentFeeInvoices.enrollmentId),
+      eq(studentEnrollments.schoolId, schoolId),
+    ))
+    .innerJoin(classSections, and(
+      eq(classSections.id, studentEnrollments.classSectionId),
+      eq(classSections.schoolId, schoolId),
+    ))
+    .innerJoin(classLevels, and(
+      eq(classLevels.id, classSections.classLevelId),
+      eq(classLevels.schoolId, schoolId),
+    ))
+    .innerJoin(schoolBranches, and(
+      eq(schoolBranches.id, classLevels.branchId),
+      eq(schoolBranches.schoolId, schoolId),
+    ))
     .innerJoin(feeStructures, and(
       eq(feeStructures.id, studentFeeInvoices.feeStructureId),
       eq(feeStructures.schoolId, schoolId),
+    ))
+    .innerJoin(academicYears, and(
+      eq(academicYears.id, feeStructures.academicYearId),
+      eq(academicYears.schoolId, schoolId),
+    ))
+    .leftJoin(academicTerms, and(
+      eq(academicTerms.id, feeStructures.academicTermId),
+      eq(academicTerms.schoolId, schoolId),
     ))
     .innerJoin(feeTypes, and(
       eq(feeTypes.id, feeStructures.feeTypeId),
@@ -234,42 +295,124 @@ async function getInvoiceEmail(schoolId: number, publicId: string) {
   if (!invoice) return null;
 
   const studentName = `${invoice.studentName} ${invoice.studentLastName}`.trim();
+  const [paymentTotals] = await db.select({
+    paid: sum(sql`${feePayments.amount} - ${feePayments.reversedAmount}`),
+  }).from(feePayments)
+    .where(and(
+      eq(feePayments.invoiceId, invoice.id),
+      eq(feePayments.schoolId, schoolId),
+    ));
+  const amountMinor = parseMoneyToMinorUnits(invoice.amount);
+  const discountMinor = parseMoneyToMinorUnits(invoice.discountAmount);
+  const paidMinor = parseMoneyToMinorUnits(paymentTotals?.paid ?? "0");
+  if (amountMinor === null || discountMinor === null || paidMinor === null) {
+    throw new Error("Stored invoice amount is invalid.");
+  }
+  const fineMinor = todayInTimezone(invoice.schoolTimezone) > invoice.dueDate
+    ? calculateFineMinorUnits(amountMinor - discountMinor, invoice.fineType, invoice.fineValue) ?? 0
+    : 0;
+  const totalMinor = amountMinor - discountMinor + fineMinor;
+  const balanceMinor = Math.max(0, totalMinor - paidMinor);
+  const total = (totalMinor / 100).toFixed(2);
+  const balanceDue = (balanceMinor / 100).toFixed(2);
+  const amountPaid = (paidMinor / 100).toFixed(2);
+  const fineAmount = (fineMinor / 100).toFixed(2);
+  const status = feeInvoiceStatus(totalMinor, paidMinor) ?? "unpaid";
+  const billedTo = invoice.guardianName || invoice.fatherName ||
+    `Admission No. ${invoice.admissionNumber || "Not recorded"}`;
+  const feeLabel = feeDisplayName(invoice.feeName);
+  const document = {
+    schoolName: invoice.schoolName,
+    studentName,
+    guardianName: invoice.guardianName,
+    invoiceNumber: invoice.invoiceNumber,
+    feeName: feeLabel,
+    currency: invoice.currency,
+    amount: invoice.amount,
+    balanceDue,
+    discountAmount: invoice.discountAmount,
+    dueDate: invoice.dueDate,
+  };
+  const pdf = await buildFinancialDocumentPdf({
+    issuerName: invoice.schoolName,
+    issuerAddress: invoice.schoolAddress,
+    issuerPhone: invoice.schoolPhone,
+    issuerEmail: invoice.schoolEmail,
+    recipientLabel: "Billed to",
+    recipientName: billedTo,
+    documentTitle: "Fee invoice",
+    documentNumber: invoice.invoiceNumber,
+    statusLabel: status,
+    issuedAt: formatCalendarDateLabel(invoice.createdAt.toISOString().slice(0, 10)),
+    dueAt: formatCalendarDateLabel(invoice.dueDate),
+    amountLabel: "Balance due",
+    amount: balanceDue,
+    currency: invoice.currency,
+    details: [
+      { label: "Billed to", value: billedTo },
+      ...(invoice.guardianAddress ? [{ label: "Address", value: invoice.guardianAddress }] : []),
+      ...((invoice.guardianPhone || invoice.fatherPhone)
+        ? [{ label: "Phone", value: invoice.guardianPhone || invoice.fatherPhone || "" }]
+        : []),
+      { label: "Student", value: studentName },
+      { label: "Admission number", value: invoice.admissionNumber || "Not recorded" },
+      { label: "Class", value: `${invoice.branchName} / ${invoice.className} / ${invoice.sectionName}` },
+      { label: "Academic year", value: invoice.yearName },
+      { label: "Term", value: invoice.termName || "Not specified" },
+      { label: "Invoice date", value: formatCalendarDateLabel(invoice.createdAt.toISOString().slice(0, 10)) },
+      { label: "Fee", value: feeLabel },
+      { label: "Invoice amount", value: `${invoice.currency} ${invoice.amount}` },
+      { label: "Discount", value: `${invoice.currency} ${invoice.discountAmount}` },
+      ...(fineMinor > 0 ? [{ label: "Late fine", value: `${invoice.currency} ${fineAmount}` }] : []),
+      { label: "Total", value: `${invoice.currency} ${total}` },
+      { label: "Amount paid", value: `${invoice.currency} ${amountPaid}` },
+      { label: "Balance due", value: `${invoice.currency} ${balanceDue}` },
+      { label: "Payment status", value: status },
+      { label: "Due date", value: formatCalendarDateLabel(invoice.dueDate) },
+    ],
+    note: "Please use the invoice number as your payment reference.",
+  });
   return {
     label: `Invoice ${invoice.invoiceNumber}`,
     guardianEmail: invoice.guardianEmail,
     studentEmail: invoice.studentEmail,
     schoolEmail: invoice.schoolEmail,
-    message: buildFeeInvoiceEmail({
-      schoolName: invoice.schoolName,
-      studentName,
-      guardianName: invoice.guardianName,
-      invoiceNumber: invoice.invoiceNumber,
-      feeName: invoice.feeName,
-      currency: invoice.currency,
-      amount: invoice.amount,
-      discountAmount: invoice.discountAmount,
-      dueDate: invoice.dueDate,
-    }),
+    message: {
+      ...buildFeeInvoiceEmail(document),
+      attachments: [{
+        filename: financialPdfFilename("fee-invoice", invoice.invoiceNumber),
+        content: pdf,
+        contentType: "application/pdf" as const,
+      }],
+    },
   };
 }
 
 async function getReceiptEmail(schoolId: number, publicId: string) {
   const [receipt] = await db.select({
+    id: feePayments.id,
     receiptNumber: feePayments.receiptNumber,
     amount: feePayments.amount,
+    reversedAmount: feePayments.reversedAmount,
     paymentMethod: feePayments.paymentMethod,
     reference: feePayments.reference,
+    notes: feePayments.notes,
+    fineAmount: feePayments.fineAmount,
     paidAt: feePayments.paidAt,
     invoiceNumber: studentFeeInvoices.invoiceNumber,
+    dueDate: studentFeeInvoices.dueDate,
     currency: studentFeeInvoices.currency,
     studentName: students.firstName,
     studentLastName: students.lastName,
+    admissionNumber: students.admissionNumber,
     guardianName: students.guardianName,
     guardianEmail: students.guardianEmail,
     studentEmail: students.email,
     feeName: feeTypes.name,
     schoolName: schools.name,
     schoolEmail: schools.email,
+    schoolAddress: schools.address,
+    schoolPhone: schools.phone,
   }).from(feePayments)
     .innerJoin(studentFeeInvoices, and(
       eq(studentFeeInvoices.id, feePayments.invoiceId),
@@ -295,24 +438,178 @@ async function getReceiptEmail(schoolId: number, publicId: string) {
     .limit(1);
   if (!receipt) return null;
 
+  const reversals = await db.select({
+    amount: feePaymentReversals.amount,
+    reversalType: feePaymentReversals.reversalType,
+    reason: feePaymentReversals.reason,
+    reference: feePaymentReversals.reference,
+  }).from(feePaymentReversals)
+    .where(and(
+      eq(feePaymentReversals.paymentId, receipt.id),
+      eq(feePaymentReversals.schoolId, schoolId),
+    ))
+    .orderBy(asc(feePaymentReversals.createdAt));
+  const amountMinor = parseMoneyToMinorUnits(receipt.amount);
+  const reversedMinor = parseMoneyToMinorUnits(receipt.reversedAmount);
+  if (amountMinor === null || reversedMinor === null) {
+    throw new Error("Stored receipt amount is invalid.");
+  }
+  const studentName = `${receipt.studentName} ${receipt.studentLastName}`.trim();
+  const document = {
+    schoolName: receipt.schoolName,
+    studentName,
+    guardianName: receipt.guardianName,
+    receiptNumber: receipt.receiptNumber,
+    invoiceNumber: receipt.invoiceNumber,
+    feeName: receipt.feeName,
+    currency: receipt.currency,
+    amount: receipt.amount,
+    paidAt: receipt.paidAt.toISOString().replace("T", " ").slice(0, 16),
+    paymentMethod: receipt.paymentMethod,
+    reference: receipt.reference,
+  };
+  const pdf = await buildFinancialDocumentPdf({
+    issuerName: receipt.schoolName,
+    issuerAddress: receipt.schoolAddress,
+    issuerPhone: receipt.schoolPhone,
+    issuerEmail: receipt.schoolEmail,
+    recipientLabel: "Received from",
+    recipientName: receipt.guardianName?.trim() || studentName,
+    documentTitle: "Payment receipt",
+    documentNumber: receipt.receiptNumber,
+    statusLabel: "Received",
+    issuedAt: receipt.paidAt.toISOString().slice(0, 10),
+    amountLabel: "Payment received",
+    amount: receipt.amount,
+    currency: receipt.currency,
+    details: [
+      { label: "Receipt number", value: receipt.receiptNumber },
+      { label: "Invoice number", value: receipt.invoiceNumber },
+      { label: "Student", value: studentName },
+      { label: "Admission number", value: receipt.admissionNumber || "Not recorded" },
+      { label: "Fee", value: receipt.feeName },
+      { label: "Payment date", value: document.paidAt },
+      { label: "Invoice due date", value: formatCalendarDateLabel(receipt.dueDate) },
+      { label: "Payment method", value: receipt.paymentMethod.replaceAll("_", " ") },
+      { label: "Reference", value: receipt.reference || "Not provided" },
+      { label: "Amount received", value: `${receipt.currency} ${receipt.amount}` },
+      { label: "Reversed / refunded", value: `${receipt.currency} ${(reversedMinor / 100).toFixed(2)}` },
+      { label: "Net payment retained", value: `${receipt.currency} ${((amountMinor - reversedMinor) / 100).toFixed(2)}` },
+      { label: "Late fine included", value: `${receipt.currency} ${receipt.fineAmount}` },
+      ...reversals.map((reversal, index) => ({
+        label: `${reversal.reversalType} ${index + 1}`,
+        value: [
+          `${receipt.currency} ${reversal.amount}`,
+          reversal.reason,
+          reversal.reference ? `Reference ${reversal.reference}` : "",
+        ].filter(Boolean).join(" - "),
+      })),
+      ...(receipt.notes ? [{ label: "Notes", value: receipt.notes }] : []),
+    ],
+    note: "This receipt records the payment received by the school. Keep it for your records.",
+  });
   return {
     label: `Receipt ${receipt.receiptNumber}`,
     guardianEmail: receipt.guardianEmail,
     studentEmail: receipt.studentEmail,
     schoolEmail: receipt.schoolEmail,
-    message: buildFeeReceiptEmail({
-      schoolName: receipt.schoolName,
-      studentName: `${receipt.studentName} ${receipt.studentLastName}`.trim(),
-      guardianName: receipt.guardianName,
-      receiptNumber: receipt.receiptNumber,
-      invoiceNumber: receipt.invoiceNumber,
-      feeName: receipt.feeName,
-      currency: receipt.currency,
-      amount: receipt.amount,
-      paidAt: receipt.paidAt.toISOString().replace("T", " ").slice(0, 16),
-      paymentMethod: receipt.paymentMethod,
-      reference: receipt.reference,
-    }),
+    message: {
+      ...buildFeeReceiptEmail(document),
+      attachments: [{
+        filename: financialPdfFilename("fee-receipt", receipt.receiptNumber),
+        content: pdf,
+        contentType: "application/pdf" as const,
+      }],
+    },
+  };
+}
+
+async function getAdvanceReceiptEmail(schoolId: number, publicId: string) {
+  const [receipt] = await db.select({
+    id: feeAdvanceTransactions.id,
+    receiptNumber: feeAdvanceTransactions.receiptNumber,
+    amount: feeAdvanceTransactions.amount,
+    currency: feeAdvanceTransactions.currency,
+    paymentMethod: feeAdvanceTransactions.paymentMethod,
+    reference: feeAdvanceTransactions.reference,
+    notes: feeAdvanceTransactions.notes,
+    createdAt: feeAdvanceTransactions.createdAt,
+    studentName: students.firstName,
+    studentLastName: students.lastName,
+    admissionNumber: students.admissionNumber,
+    guardianName: students.guardianName,
+    guardianEmail: students.guardianEmail,
+    studentEmail: students.email,
+    schoolName: schools.name,
+    schoolEmail: schools.email,
+    schoolAddress: schools.address,
+    schoolPhone: schools.phone,
+  }).from(feeAdvanceTransactions)
+    .innerJoin(students, and(
+      eq(students.id, feeAdvanceTransactions.studentId),
+      eq(students.schoolId, schoolId),
+    ))
+    .innerJoin(schools, eq(schools.id, schoolId))
+    .where(and(
+      eq(feeAdvanceTransactions.publicId, publicId),
+      eq(feeAdvanceTransactions.schoolId, schoolId),
+      eq(feeAdvanceTransactions.transactionType, "received"),
+    ))
+    .limit(1);
+  if (!receipt || !receipt.receiptNumber) return null;
+
+  const studentName = `${receipt.studentName} ${receipt.studentLastName}`.trim();
+  const paidAt = receipt.createdAt.toISOString().slice(0, 10);
+  const document = {
+    schoolName: receipt.schoolName,
+    studentName,
+    guardianName: receipt.guardianName,
+    receiptNumber: receipt.receiptNumber,
+    currency: receipt.currency,
+    amount: receipt.amount,
+    paidAt,
+    paymentMethod: receipt.paymentMethod ?? "other",
+    reference: receipt.reference,
+  };
+  const pdf = await buildFinancialDocumentPdf({
+    issuerName: receipt.schoolName,
+    issuerAddress: receipt.schoolAddress,
+    issuerPhone: receipt.schoolPhone,
+    issuerEmail: receipt.schoolEmail,
+    recipientLabel: "Received from",
+    recipientName: receipt.guardianName?.trim() || studentName,
+    documentTitle: "Advance payment receipt",
+    documentNumber: receipt.receiptNumber,
+    statusLabel: "Received",
+    issuedAt: paidAt,
+    amountLabel: "Advance received",
+    amount: receipt.amount,
+    currency: receipt.currency,
+    details: [
+      { label: "Receipt number", value: receipt.receiptNumber },
+      { label: "Student", value: studentName },
+      { label: "Admission number", value: receipt.admissionNumber || "Not recorded" },
+      { label: "Payment date", value: paidAt },
+      { label: "Payment method", value: document.paymentMethod.replaceAll("_", " ") },
+      { label: "Reference", value: receipt.reference || "Not provided" },
+      { label: "Amount received", value: `${receipt.currency} ${receipt.amount}` },
+      ...(receipt.notes ? [{ label: "Notes", value: receipt.notes }] : []),
+    ],
+    note: "This advance has been credited to the student's balance for future fees.",
+  });
+  return {
+    label: `Receipt ${receipt.receiptNumber}`,
+    guardianEmail: receipt.guardianEmail,
+    studentEmail: receipt.studentEmail,
+    schoolEmail: receipt.schoolEmail,
+    message: {
+      ...buildFeeAdvanceReceiptEmail(document),
+      attachments: [{
+        filename: financialPdfFilename("advance-receipt", receipt.receiptNumber),
+        content: pdf,
+        contentType: "application/pdf" as const,
+      }],
+    },
   };
 }
 

@@ -8,6 +8,11 @@ import { db } from "@/db";
 import { auditLogs, roles, schoolMemberships, schools, schoolSubscriptions, studentEnrollments, subscriptionInvoices, subscriptionPlans, user, userRoles } from "@/db/schema";
 import { buildSubscriptionInvoiceEmail, type SubscriptionInvoiceEmailData } from "@/lib/subscription-invoice-email";
 import { sendTransactionalEmail } from "@/lib/email";
+import {
+  buildFinancialDocumentPdf,
+  financialPdfFilename,
+  FinancialPdfGenerationError,
+} from "@/lib/financial-pdf";
 import { resolveSchoolEmailRecipient } from "@/lib/school-email";
 import { getExtendedTrialEnd, getSubscriptionPeriodEnd } from "@/lib/subscription-policy";
 import { requirePlatformAdmin } from "@/lib/platform-access";
@@ -44,9 +49,37 @@ async function deliverSubscriptionInvoiceEmail(
   const administratorEmail = schoolRecipient ? null : await getActiveSchoolAdministratorEmail(schoolId);
   const recipient = resolveSchoolEmailRecipient(schoolEmail, administratorEmail);
   if (!recipient) throw new MissingSubscriptionInvoiceRecipientError();
+  const pdf = await buildFinancialDocumentPdf({
+    issuerName: "SchoolOS",
+    recipientLabel: "Billed to",
+    recipientName: invoice.schoolName,
+    documentTitle: "Subscription invoice",
+    documentNumber: invoice.invoiceNumber,
+    statusLabel: "Open",
+    issuedAt: (invoice.issuedAt ?? new Date()).toISOString().slice(0, 10),
+    dueAt: invoice.dueAt.toISOString().slice(0, 10),
+    amountLabel: "Amount due",
+    amount: invoice.amount,
+    currency: invoice.currency,
+    details: [
+      { label: "School", value: invoice.schoolName },
+      { label: "Invoice number", value: invoice.invoiceNumber },
+      {
+        label: "Billing period",
+        value: `${invoice.periodStart.toISOString().slice(0, 10)} to ${invoice.periodEnd.toISOString().slice(0, 10)}`,
+      },
+      { label: "Payment due", value: invoice.dueAt.toISOString().slice(0, 10) },
+    ],
+    note: "Use the invoice number as your payment reference when arranging payment.",
+  });
   await sendTransactionalEmail({
     to: recipient,
     ...buildSubscriptionInvoiceEmail(invoice),
+    attachments: [{
+      filename: financialPdfFilename("subscription-invoice", invoice.invoiceNumber),
+      content: pdf,
+      contentType: "application/pdf",
+    }],
   });
   return recipient;
 }
@@ -254,10 +287,11 @@ export async function createSubscriptionInvoice(_previous: SubscriptionActionSta
     periodStart: start,
     periodEnd: end,
     dueAt,
+    issuedAt: now,
   };
   try {
     const recipient = await deliverSubscriptionInvoiceEmail(invoice, current.schoolId, current.schoolEmail);
-    return { success: `Subscription invoice created and emailed to ${recipient}.` };
+    return { success: `Subscription invoice created and PDF emailed to ${recipient}.` };
   } catch (error) {
     if (error instanceof MissingSubscriptionInvoiceRecipientError) {
       return {
@@ -272,7 +306,9 @@ export async function createSubscriptionInvoice(_previous: SubscriptionActionSta
     });
     return {
       success: "Subscription invoice created with a 14-day payment term.",
-      warning: "The invoice was created, but its email could not be sent. Check SMTP settings and use the invoice email action to retry.",
+      warning: error instanceof FinancialPdfGenerationError
+        ? "The invoice was created, but its PDF could not be generated. Use the invoice email action to retry."
+        : "The invoice was created, but its email could not be sent. Check SMTP settings and use the invoice email action to retry.",
     };
   }
 }
@@ -291,6 +327,7 @@ export async function emailSubscriptionInvoice(_previous: SubscriptionActionStat
     periodStart: subscriptionInvoices.periodStart,
     periodEnd: subscriptionInvoices.periodEnd,
     dueAt: subscriptionInvoices.dueAt,
+    issuedAt: subscriptionInvoices.createdAt,
   }).from(subscriptionInvoices)
     .innerJoin(schools, eq(schools.id, subscriptionInvoices.schoolId))
     .where(and(
@@ -312,10 +349,13 @@ export async function emailSubscriptionInvoice(_previous: SubscriptionActionStat
       schoolId,
       error: error instanceof Error ? error.message : "Unknown email delivery error",
     });
+    if (error instanceof FinancialPdfGenerationError) {
+      return { error: "The invoice PDF could not be generated, so no email was sent." };
+    }
     return { error: "The invoice email could not be sent. Check the SMTP settings and try again." };
   }
   revalidatePath("/platform/subscriptions");
-  return { success: `Invoice ${invoice.invoiceNumber} was emailed to ${recipient}.` };
+  return { success: `Invoice ${invoice.invoiceNumber} PDF emailed to ${recipient}.` };
 }
 
 export async function confirmSubscriptionInvoice(_previous: SubscriptionActionState, formData: FormData): Promise<SubscriptionActionState> {

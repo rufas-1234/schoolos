@@ -27,7 +27,9 @@ describe("buildSubscriptionInvoiceEmail", () => {
     expect(email.subject).toBe("SchoolOS subscription invoice SO-2026-AB12CD34");
     expect(email.text).toContain("Amount due: KES 1200.00");
     expect(email.text).toContain("Payment due: 15 Jan 2026");
+    expect(email.text).toContain("attached as a PDF");
     expect(email.html).toContain("&lt;Example &amp; School&gt;");
+    expect(email.html).toContain("PDF attached");
     expect(email.html).not.toContain("<Example & School>");
   });
 });

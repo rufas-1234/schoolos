@@ -111,9 +111,9 @@ export function EmailSubscriptionInvoiceForm({ invoiceId, invoiceNumber }: { inv
   return <AdminActionDialog label="Email invoice" title={`Email ${invoiceNumber}`}>
     <form action={action} className="space-y-4 p-5">
       <input type="hidden" name="invoiceId" value={invoiceId}/>
-      <p className="text-sm leading-6 text-slate-600">Send this open invoice to the school contact email, or to the active school administrator if no valid contact email is on file.</p>
+      <p className="text-sm leading-6 text-slate-600">Send this open invoice as a PDF to the school contact email, or to the active school administrator if no valid contact email is on file.</p>
       {state.error&&<p role="alert" className="text-sm text-rose-700">{state.error}</p>}{state.success&&<p role="status" className="text-sm text-emerald-700">{state.success}</p>}
-      <button disabled={pending} className="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{pending?"Sending…":"Send invoice email"}</button>
+      <button disabled={pending} className="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{pending?"Sending…":"Send invoice PDF"}</button>
     </form>
   </AdminActionDialog>;
 }

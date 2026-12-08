@@ -25,6 +25,7 @@ describe("fee email content", () => {
       feeName: "Tuition",
       currency: "KES",
       amount: "100.00",
+      balanceDue: "75.00",
       discountAmount: "0.00",
       dueDate: "2026-12-31",
     });
@@ -32,6 +33,10 @@ describe("fee email content", () => {
     expect(email.subject).toBe("Invoice INV-1 from <School>");
     expect(email.html).toContain("&lt;School&gt;");
     expect(email.html).toContain("A &amp; B");
+    expect(email.html).toContain("PDF attached");
+    expect(email.html).toContain("KES 75.00");
+    expect(email.text).toContain("attached as a PDF");
+    expect(email.text).toContain("Balance due: KES 75.00");
     expect(email.html).not.toContain("<School>");
   });
 

@@ -6,6 +6,7 @@ import { feeAdvanceTransactions, schools, students } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { parseMoneyToMinorUnits } from "@/lib/fees-policy";
 import { ReceiptActions } from "../../../../receipt-actions";
+import { FeeEmailAction } from "../../../../fee-email-action";
 import { SchoolPrintLetterhead } from "@/components/school-print-letterhead";
 
 export default async function FeeAdvanceReceiptPage({
@@ -16,6 +17,7 @@ export default async function FeeAdvanceReceiptPage({
   const context = await requireSchoolPermission(["payments.record", "fees.manage"]);
   const { publicId } = await params;
   const [receipt] = await db.select({
+    publicId: feeAdvanceTransactions.publicId,
     receiptNumber: feeAdvanceTransactions.receiptNumber,
     amount: feeAdvanceTransactions.amount,
     paymentMethod: feeAdvanceTransactions.paymentMethod,
@@ -60,7 +62,10 @@ export default async function FeeAdvanceReceiptPage({
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Advance fee receipt</p>
           <p className="mt-1 break-all text-sm font-medium text-slate-600">Receipt no. {receipt.receiptNumber}</p>
         </div>
-        <ReceiptActions />
+        <div className="print:hidden flex items-center gap-3">
+          <FeeEmailAction documentType="advance-receipt" publicId={receipt.publicId} />
+          <ReceiptActions />
+        </div>
       </header>
       <section className="grid gap-4 sm:grid-cols-2">
         <div>

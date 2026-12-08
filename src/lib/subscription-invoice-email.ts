@@ -6,6 +6,7 @@ export type SubscriptionInvoiceEmailData = {
   periodStart: Date;
   periodEnd: Date;
   dueAt: Date;
+  issuedAt?: Date;
 };
 
 function escapeHtml(value: string) {
@@ -40,16 +41,27 @@ export function buildSubscriptionInvoiceEmail(invoice: SubscriptionInvoiceEmailD
   const text = [
     "Hello,",
     "",
-    "A SchoolOS subscription invoice has been created for your school.",
+    "Your SchoolOS subscription invoice is attached as a PDF.",
     "",
     ...rows.map(([label, value]) => `${label}: ${value}`),
     "",
-    "Please use the invoice number as your payment reference when arranging payment.",
+    "Keep the attached PDF for your records. Use the invoice number as your payment reference when arranging payment.",
   ].join("\n");
   const htmlRows = rows.map(([label, value]) =>
-    `<tr><th align="left" style="padding:8px;border-bottom:1px solid #e2e8f0">${escapeHtml(label)}</th><td style="padding:8px;border-bottom:1px solid #e2e8f0">${escapeHtml(value)}</td></tr>`,
+    `<tr><td style="padding:11px 0;border-bottom:1px solid #ececf1;color:#667085;font-size:13px">${escapeHtml(label)}</td><td align="right" style="padding:11px 0;border-bottom:1px solid #ececf1;color:#202433;font-size:13px;font-weight:600">${escapeHtml(value)}</td></tr>`,
   ).join("");
-  const html = `<!doctype html><html lang="en"><body style="font-family:Arial,sans-serif;color:#0f172a"><main style="max-width:640px;margin:auto;padding:24px"><h1 style="font-size:22px">SchoolOS subscription invoice</h1><p>A subscription invoice has been created for your school.</p><table style="width:100%;border-collapse:collapse">${htmlRows}</table><p style="margin-top:24px">Please use the invoice number as your payment reference when arranging payment.</p></main></body></html>`;
+  const html = `<!doctype html><html lang="en"><body style="margin:0;font-family:Arial,Helvetica,sans-serif;color:#202433"><main style="margin:0 auto;max-width:540px">
+    <p style="margin:0 0 8px;color:#6b3b91;font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase">Subscription billing · PDF attached</p>
+    <h1 style="margin:0;color:#202433;font-size:25px;line-height:1.3">Your invoice is ready</h1>
+    <p style="margin:9px 0 22px;color:#667085;font-size:14px;line-height:1.6">The official SchoolOS subscription invoice for ${escapeHtml(invoice.schoolName)} is attached as a PDF.</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:20px;border:1px solid #e8e5ee;border-radius:12px;background:#faf9fc">
+      <tr><td style="padding:17px 18px 5px;color:#667085;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase">Amount due</td></tr>
+      <tr><td style="padding:0 18px 16px;color:#4f1f7e;font-size:25px;font-weight:700;letter-spacing:-.4px">${escapeHtml(invoice.currency)} ${escapeHtml(invoice.amount)}</td></tr>
+      <tr><td style="padding:11px 18px;border-top:1px solid #e8e5ee;color:#667085;font-size:12px">Invoice <strong style="color:#202433">${escapeHtml(invoice.invoiceNumber)}</strong></td></tr>
+    </table>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse">${htmlRows}</table>
+    <p style="margin:22px 0 0;color:#667085;font-size:13px;line-height:1.65">Use the invoice number as your payment reference. Please contact SchoolOS if you have questions about this charge.</p>
+  </main></body></html>`;
 
   return {
     subject: `SchoolOS subscription invoice ${invoice.invoiceNumber}`,

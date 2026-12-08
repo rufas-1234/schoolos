@@ -26,12 +26,18 @@ describe("sendTransactionalEmail", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it("uses authenticated STARTTLS and sends the transactional message", async () => {
+    const pdf = Buffer.from("%PDF-1.7 test");
     await sendTransactionalEmail({
       to: "parent@example.com",
       replyTo: "school@example.com",
       subject: "Invoice INV-1",
       text: "Invoice details",
       html: "<!doctype html><html lang=\"en\"><body><main><p>Invoice details</p></main></body></html>",
+      attachments: [{
+        filename: "invoice-INV-1.pdf",
+        content: pdf,
+        contentType: "application/pdf",
+      }],
     });
 
     expect(createTransport).toHaveBeenCalledWith(expect.objectContaining({
@@ -49,6 +55,11 @@ describe("sendTransactionalEmail", () => {
     expect(sendMail.mock.calls[0][0].html).toContain("https://www.kamlytics.com/schoolos-favicon-192.png");
     expect(sendMail.mock.calls[0][0].html).toContain("<p>Invoice details</p>");
     expect(sendMail.mock.calls[0][0].html).not.toContain("<html lang=\"en\"><body>");
+    expect(sendMail.mock.calls[0][0].attachments).toEqual([{
+      filename: "invoice-INV-1.pdf",
+      content: pdf,
+      contentType: "application/pdf",
+    }]);
   });
 
   it("reports missing SMTP configuration without attempting delivery", async () => {

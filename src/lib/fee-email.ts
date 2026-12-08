@@ -6,6 +6,7 @@ export type FeeInvoiceEmail = {
   feeName: string;
   currency: string;
   amount: string;
+  balanceDue?: string;
   discountAmount: string;
   dueDate: string;
 };
@@ -57,37 +58,60 @@ function buildEmail(
   schoolName: string,
   recipientName: string | null,
   subject: string,
+  documentNumber: string,
+  amountLabel: string,
+  amount: string,
   rows: Array<[string, string]>,
 ) {
   const greeting = recipientName?.trim() || "Parent or guardian";
   const text = [
     `Hello ${greeting},`,
     "",
-    `${title} from ${schoolName}.`,
+    `${title} from ${schoolName} is attached as a PDF.`,
+    "",
+    `Document number: ${documentNumber}`,
+    `${amountLabel}: ${amount}`,
     "",
     ...rows.map(([label, value]) => `${label}: ${value}`),
     "",
-    "Please contact the school if you have questions about this document.",
+    "Keep the attached PDF for your records. Please contact the school if you have questions.",
   ].join("\n");
   const htmlRows = rows.map(([label, value]) =>
-    `<tr><th align="left" style="padding:8px;border-bottom:1px solid #e2e8f0">${escapeHtml(label)}</th><td style="padding:8px;border-bottom:1px solid #e2e8f0">${escapeHtml(value)}</td></tr>`,
+    `<tr><td style="padding:11px 0;border-bottom:1px solid #ececf1;color:#667085;font-size:13px">${escapeHtml(label)}</td><td align="right" style="padding:11px 0;border-bottom:1px solid #ececf1;color:#202433;font-size:13px;font-weight:600">${escapeHtml(value)}</td></tr>`,
   ).join("");
-  const html = `<!doctype html><html lang="en"><body style="font-family:Arial,sans-serif;color:#0f172a"><main style="max-width:640px;margin:auto;padding:24px"><p>Hello ${escapeHtml(greeting)},</p><h1 style="font-size:22px">${escapeHtml(title)}</h1><p>${escapeHtml(schoolName)}</p><table style="width:100%;border-collapse:collapse">${htmlRows}</table><p style="margin-top:24px">Please contact the school if you have questions about this document.</p></main></body></html>`;
+  const html = `<!doctype html><html lang="en"><body style="margin:0;font-family:Arial,Helvetica,sans-serif;color:#202433"><main style="margin:0 auto;max-width:540px">
+    <p style="margin:0 0 8px;color:#6b3b91;font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase">Official finance document · PDF attached</p>
+    <h1 style="margin:0;color:#202433;font-size:25px;line-height:1.3">${escapeHtml(title)}</h1>
+    <p style="margin:9px 0 22px;color:#667085;font-size:14px;line-height:1.6">${escapeHtml(schoolName)} has sent you the official document. A copy is attached as a PDF.</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:20px;border:1px solid #e8e5ee;border-radius:12px;background:#faf9fc">
+      <tr><td style="padding:17px 18px 5px;color:#667085;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase">${escapeHtml(amountLabel)}</td></tr>
+      <tr><td style="padding:0 18px 16px;color:#4f1f7e;font-size:25px;font-weight:700;letter-spacing:-.4px">${escapeHtml(amount)}</td></tr>
+      <tr><td style="padding:11px 18px;border-top:1px solid #e8e5ee;color:#667085;font-size:12px">Document <strong style="color:#202433">${escapeHtml(documentNumber)}</strong></td></tr>
+    </table>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse">${htmlRows}</table>
+    <p style="margin:22px 0 0;color:#667085;font-size:13px;line-height:1.65">Keep the attached PDF for your records. If you have a question about this document, contact the school directly.</p>
+  </main></body></html>`;
   return { subject, text, html };
 }
 
 export function buildFeeInvoiceEmail(invoice: FeeInvoiceEmail) {
+  const amountLabel = invoice.balanceDue ? "Balance due" : "Invoice amount";
+  const emailAmount = invoice.balanceDue ?? invoice.amount;
   return buildEmail(
     "Fee invoice",
     invoice.schoolName,
     invoice.guardianName,
     `Invoice ${invoice.invoiceNumber} from ${invoice.schoolName}`,
+    invoice.invoiceNumber,
+    amountLabel,
+    `${invoice.currency} ${emailAmount}`,
     [
       ["Invoice number", invoice.invoiceNumber],
       ["Student", invoice.studentName],
       ["Fee", invoice.feeName],
       ["Amount", `${invoice.currency} ${invoice.amount}`],
       ["Discount", `${invoice.currency} ${invoice.discountAmount}`],
+      ...(invoice.balanceDue ? [["Balance due", `${invoice.currency} ${invoice.balanceDue}`] as [string, string]] : []),
       ["Due date", invoice.dueDate],
     ],
   );
@@ -99,12 +123,44 @@ export function buildFeeReceiptEmail(receipt: FeeReceiptEmail) {
     receipt.schoolName,
     receipt.guardianName,
     `Receipt ${receipt.receiptNumber} from ${receipt.schoolName}`,
+    receipt.receiptNumber,
+    "Payment received",
+    `${receipt.currency} ${receipt.amount}`,
     [
       ["Receipt number", receipt.receiptNumber],
       ["Invoice number", receipt.invoiceNumber],
       ["Student", receipt.studentName],
       ["Fee", receipt.feeName],
       ["Amount received", `${receipt.currency} ${receipt.amount}`],
+      ["Payment date", receipt.paidAt],
+      ["Payment method", receipt.paymentMethod.replaceAll("_", " ")],
+      ...(receipt.reference ? [["Reference", receipt.reference] as [string, string]] : []),
+    ],
+  );
+}
+
+export function buildFeeAdvanceReceiptEmail(receipt: {
+  schoolName: string;
+  studentName: string;
+  guardianName: string | null;
+  receiptNumber: string;
+  currency: string;
+  amount: string;
+  paidAt: string;
+  paymentMethod: string;
+  reference: string | null;
+}) {
+  return buildEmail(
+    "Advance payment receipt",
+    receipt.schoolName,
+    receipt.guardianName,
+    `Receipt ${receipt.receiptNumber} from ${receipt.schoolName}`,
+    receipt.receiptNumber,
+    "Advance received",
+    `${receipt.currency} ${receipt.amount}`,
+    [
+      ["Receipt number", receipt.receiptNumber],
+      ["Student", receipt.studentName],
       ["Payment date", receipt.paidAt],
       ["Payment method", receipt.paymentMethod.replaceAll("_", " ")],
       ...(receipt.reference ? [["Reference", receipt.reference] as [string, string]] : []),
