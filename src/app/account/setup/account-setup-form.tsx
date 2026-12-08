@@ -21,10 +21,10 @@ export function AccountSetupForm() {
   const token = useSyncExternalStore(subscribeToSetupToken, getSetupToken, () => "");
 
   useEffect(() => {
-    if (window.location.hash) {
+    if (token && window.location.hash) {
       window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
     }
-  }, []);
+  }, [token]);
 
   if (state.success) {
     return (
