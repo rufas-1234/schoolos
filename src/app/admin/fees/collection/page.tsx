@@ -647,7 +647,7 @@ export default async function FeeCollectionPage({
                   <div>
                     <h2 className="font-semibold text-slate-900">{group.studentName} {group.studentLastName}</h2>
                     <p className="mt-1 text-sm text-slate-500">
-                      Admission {group.admissionNumber || "—"} · {group.invoiceCount} {group.invoiceCount === 1 ? "invoice" : "invoices"} · {group.openInvoiceCount} outstanding
+                      Admission {group.admissionNumber || "—"}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
@@ -660,6 +660,9 @@ export default async function FeeCollectionPage({
                       className="shrink-0 text-slate-500 transition-transform duration-200 group-open:rotate-180"
                       aria-hidden="true"
                     />
+                    <p className="whitespace-nowrap text-sm text-slate-600">
+                      <span className="font-semibold text-slate-900">{group.openInvoiceCount}/{group.invoiceCount}</span> outstanding
+                    </p>
                   </div>
                 </summary>
                 <div className="border-t border-slate-100 bg-slate-50/60">
