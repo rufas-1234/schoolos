@@ -59,7 +59,7 @@ export default async function ExamOnlyPage({ params }: { params: Promise<{ examI
   const ranks = rankScores(reportCandidates.filter((candidate) => candidate.percentage !== null)
     .map((candidate) => ({ id: candidate.id, score: candidate.percentage! })));
 
-  return <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+  return <main className="w-full space-y-6 px-4 py-6 sm:px-6 lg:px-8">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><Link href="/admin/examinations?section=setup" className="text-sm text-violet-700 hover:underline">← Examinations</Link>
         <h1 className="mt-2 text-2xl font-bold">{exam.name}</h1>

@@ -1253,7 +1253,7 @@ export function AdminShell({
             )}
           </div>
         )}
-        <main className="admin-shell-main mx-auto w-full max-w-[1500px] flex-1 px-3 py-5 sm:px-5 sm:py-7 lg:px-8 lg:py-9">{children}</main>
+        <main className="admin-shell-main w-full max-w-none flex-1 px-3 py-5 sm:px-5 sm:py-7 lg:px-8 lg:py-9 print:mx-auto print:max-w-[1500px]">{children}</main>
         <SystemFooter />
       </div>
       <nav aria-label="Mobile primary navigation" className="admin-mobile-bottom-navigation print:hidden fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-[35] flex items-stretch justify-around rounded-2xl border px-2 py-1.5 backdrop-blur-2xl lg:hidden">

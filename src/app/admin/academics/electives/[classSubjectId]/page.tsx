@@ -119,7 +119,7 @@ export default async function ElectiveSelectionsPage({
   ])).values()].sort((first, second) => first.label.localeCompare(second.label));
 
   return (
-    <main className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6">
+    <main className="w-full space-y-6 p-4 sm:p-6">
       <header className="space-y-2">
         <Link href="/admin/academics?section=optional-subjects" className="text-sm font-semibold text-violet-700 hover:text-violet-900">
           ← Optional subjects

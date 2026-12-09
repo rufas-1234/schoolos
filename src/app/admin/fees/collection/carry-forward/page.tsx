@@ -297,7 +297,7 @@ export default async function FeeCarryForwardPage({
   };
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6 px-0 sm:space-y-8">
+    <div className="w-full space-y-6 px-0 sm:space-y-8">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-sm font-semibold text-violet-700">Fee collection</p>

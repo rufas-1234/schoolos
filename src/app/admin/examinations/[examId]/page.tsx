@@ -233,7 +233,7 @@ export default async function ExaminationDetailPage({
   const subjectTeacherOnly = !canConfigure && !canReview && !canApprove && classTeacherSubjects.length === 0;
   if (subjectTeacherOnly) {
     return (
-      <main className="mx-auto max-w-7xl space-y-6 p-6">
+      <main className="w-full space-y-6 p-6">
         <header>
           <Link href="/admin/examinations" className="text-sm font-semibold text-violet-700">← Examinations</Link>
           <p className="mt-4 text-sm font-semibold text-violet-700">{context.schoolName} · {exam.yearName}</p>
@@ -473,7 +473,7 @@ export default async function ExaminationDetailPage({
   ].filter((step) => !approvalOnly || step.number !== "5");
 
   return (
-    <main className="mx-auto max-w-7xl space-y-6 p-6">
+    <main className="w-full space-y-6 p-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <Link href="/admin/examinations" className="text-sm font-semibold text-violet-700">← Examinations</Link>

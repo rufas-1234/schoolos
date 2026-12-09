@@ -718,7 +718,7 @@ export default async function ExaminationsPage({
   );
 
   return (
-    <main className="mx-auto max-w-7xl space-y-8 p-6">
+    <main className="w-full space-y-8 p-6">
       <header>
         <p className="text-sm font-semibold text-violet-700">{context.schoolName} · Examinations</p>
         <h1 className="mt-1 text-3xl font-bold text-slate-950">{sectionTitles[section]}</h1>
