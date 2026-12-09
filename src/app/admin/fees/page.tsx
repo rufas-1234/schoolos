@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { db } from "@/db";
@@ -10,7 +10,6 @@ import { parsePageSize } from "@/components/pagination-utils";
 import {
   academicTerms,
   academicYears,
-  auditLogs,
   classLevels,
   feeDiscounts,
   feeGroups,
@@ -387,29 +386,6 @@ export default async function FeesSetupPage({
     structure: "Set up fee structures for a class or an individual student, then review and manage them here.",
     invoices: "Select one or more classes to generate invoices from their fee structures.",
   };
-  const billingHistory = section === "invoices"
-    ? await db.select({
-      id: auditLogs.id,
-      action: auditLogs.action,
-      resourcePublicId: auditLogs.resourcePublicId,
-      changedFields: auditLogs.changedFields,
-      metadata: auditLogs.metadata,
-      actorUserId: auditLogs.actorUserId,
-      createdAt: auditLogs.createdAt,
-    }).from(auditLogs)
-      .where(and(
-        eq(auditLogs.schoolId, context.schoolId),
-        inArray(auditLogs.action, [
-          "fee_billing_run.completed",
-          "fee_invoice.updated",
-          "fee_structure.created",
-          "fee_structure.updated",
-          "fee_structure.deleted",
-        ]),
-      ))
-      .orderBy(desc(auditLogs.createdAt))
-      .limit(50)
-    : [];
   return (
     <div className="space-y-8">
       <header>
@@ -734,148 +710,10 @@ export default async function FeesSetupPage({
             defaultAcademicYearId={defaultInvoiceAcademicYearId}
             students={studentsForDiscounts}
           />
-          <BillingHistory entries={billingHistory} />
         </>
       )}
     </div>
   );
-}
-
-function BillingHistory({
-  entries,
-}: {
-  entries: Array<{
-    id: number;
-    action: string;
-    resourcePublicId: string;
-    changedFields: string[];
-    metadata: Record<string, string | null> | null;
-    actorUserId: string;
-    createdAt: Date;
-  }>;
-}) {
-  return (
-    <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
-      <div>
-        <h2 className="text-base font-semibold text-slate-900">Billing runs and adjustments</h2>
-        <p className="mt-1 text-sm text-slate-500">The latest 50 invoice runs, fee structure changes, and invoice adjustments.</p>
-      </div>
-      {entries.length ? (
-        <ol className="divide-y divide-slate-100">
-          {entries.map((entry) => {
-            const isRun = entry.action === "fee_billing_run.completed";
-            const isInvoiceAdjustment = entry.action === "fee_invoice.updated";
-            const title = isRun
-              ? "Invoice generation run"
-              : isInvoiceAdjustment
-                ? "Invoice adjustment"
-                : entry.action === "fee_structure.created"
-                  ? "Fee structure created"
-                  : entry.action === "fee_structure.deleted"
-                    ? "Fee structure deleted"
-                    : "Fee structure updated";
-            return (
-              <li key={entry.id} className="space-y-2 py-4 first:pt-1">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 className="font-semibold text-slate-900">{title}</h3>
-                  <time className="text-xs text-slate-500" dateTime={entry.createdAt.toISOString()}>
-                    {entry.createdAt.toLocaleString()}
-                  </time>
-                </div>
-                {isRun ? (
-                  <dl className="grid gap-2 text-sm sm:grid-cols-3">
-                    <HistoryValue label="Invoices" value={entry.metadata?.invoiceCount ?? "0"} />
-                    <HistoryValue label="Students" value={entry.metadata?.studentCount ?? "0"} />
-                    <HistoryValue label="Already billed / skipped" value={entry.metadata?.skippedCount ?? "0"} />
-                    <HistoryValue label="Totals by currency" value={formatHistoryTotals(entry.metadata?.totalByCurrency)} />
-                    <HistoryValue label="Students to review" value={entry.metadata?.affectedStudentCount ?? "0"} />
-                  </dl>
-                ) : (
-                  <div className="space-y-1 text-sm text-slate-600">
-                    <p>Changed: {entry.changedFields.join(", ")}</p>
-                    <details>
-                      <summary className="cursor-pointer font-medium text-violet-700">View before and after</summary>
-                      <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                        <HistoryValue label="Before" value={formatHistorySnapshot(entry.metadata?.before)} />
-                        <HistoryValue label="After" value={formatHistorySnapshot(entry.metadata?.after)} />
-                      </div>
-                    </details>
-                  </div>
-                )}
-                <p className="text-xs text-slate-500">
-                  Recorded by {entry.actorUserId} · Record {entry.resourcePublicId}
-                </p>
-                {isRun && entry.metadata?.affectedStudents && (
-                  <details>
-                    <summary className="cursor-pointer text-sm font-medium text-amber-800">
-                      Review affected students ({entry.metadata.affectedStudentCount ?? "0"})
-                    </summary>
-                    <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded-lg bg-amber-50 p-3 text-xs text-amber-950">
-                      {formatHistoryAffectedStudents(entry.metadata.affectedStudents)}
-                    </pre>
-                    {Number(entry.metadata.omittedAffectedStudentCount ?? "0") > 0 && (
-                      <p className="mt-1 text-xs text-amber-900">
-                        {entry.metadata.omittedAffectedStudentCount} additional students were flagged; only the first 50 are listed.
-                      </p>
-                    )}
-                  </details>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      ) : (
-        <p className="text-sm text-slate-500">No billing runs or adjustments have been recorded yet.</p>
-      )}
-    </section>
-  );
-}
-
-function HistoryValue({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-xs font-medium text-slate-500">{label}</dt>
-      <dd className="break-words font-medium text-slate-800">{value}</dd>
-    </div>
-  );
-}
-
-function formatHistoryTotals(value: string | null | undefined): string {
-  if (!value) return "Not recorded";
-  try {
-    const totals = JSON.parse(value) as Array<{ currency: string; amountMinor: string }>;
-    return totals.map((total) => `${total.currency} ${formatMinorUnitsForHistory(total.amountMinor)}`).join(", ") || "0.00";
-  } catch {
-    return "Unavailable";
-  }
-}
-
-function formatHistorySnapshot(value: string | null | undefined): string {
-  if (!value) return "Not recorded";
-  try {
-    const snapshot = JSON.parse(value) as Record<string, unknown>;
-    return Object.entries(snapshot)
-      .map(([field, entry]) => `${field}: ${entry === null ? "—" : String(entry)}`)
-      .join(" · ") || "No details recorded";
-  } catch {
-    return "Snapshot unavailable";
-  }
-}
-
-function formatMinorUnitsForHistory(value: string): string {
-  const amount = BigInt(value);
-  return `${(amount / BigInt(100)).toLocaleString("en-US")}.${String(amount % BigInt(100)).padStart(2, "0")}`;
-}
-
-function formatHistoryAffectedStudents(value: string): string {
-  try {
-    const students = JSON.parse(value) as Array<{ name: string; admissionNumber: string | null; reason: string }>;
-    return students.map((student) =>
-      `${student.name}${student.admissionNumber ? ` (${student.admissionNumber})` : ""}: ${student.reason}`,
-    ).join("\n") || "No affected students.";
-  } catch {
-    return "Affected-student details are unavailable.";
-  }
 }
 
 function RecordDetails({ entries }: { entries: [string, string][] }) {
