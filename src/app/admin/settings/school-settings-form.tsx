@@ -1,15 +1,17 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { RequiredMark } from "@/components/required-mark";
 import { PhoneNumberInput } from "@/components/phone-number-input";
+import { GRADING_SCALE_PRESETS } from "@/lib/grading-scale-presets";
 import {
   createSchoolCurrency,
   setDefaultSchoolCurrency,
   updateFamilyPortalSettings,
+  updateSchoolGradingSystem,
   updateSchoolProfile,
   type ProfileActionState,
 } from "./actions";
@@ -203,6 +205,101 @@ export function FamilyPortalSettingsForm({
         </p>
         <Button disabled={pending} type="submit">
           {pending ? "Saving..." : "Save access settings"}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+export type SchoolGradingScaleOption = {
+  id: number;
+  name: string;
+  isDefault: boolean;
+};
+
+export function SchoolGradingSettingsForm({
+  gradingScales,
+  defaultChoice,
+}: {
+  gradingScales: SchoolGradingScaleOption[];
+  defaultChoice: string;
+}) {
+  const [state, action, pending] = useActionState<ProfileActionState, FormData>(
+    updateSchoolGradingSystem,
+    {},
+  );
+  const [choice, setChoice] = useState(defaultChoice);
+  const selectedPreset = choice.startsWith("preset:")
+    ? GRADING_SCALE_PRESETS.find((preset) => `preset:${preset.id}` === choice)
+    : undefined;
+  const selectedScale = choice.startsWith("scale:")
+    ? gradingScales.find((scale) => `scale:${scale.id}` === choice)
+    : undefined;
+
+  return (
+    <form action={action} className="space-y-5">
+      <div>
+        <h2 className="text-lg font-semibold text-slate-900">Examination grading system</h2>
+        <p className="mt-1 text-sm leading-6 text-slate-500">
+          Choose the grading system your school uses. This becomes the default for new examinations;
+          existing examinations keep their assigned grading scale.
+        </p>
+      </div>
+      {state.error && (
+        <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          {state.error}
+        </p>
+      )}
+      {state.success && (
+        <p role="status" className="flex items-center gap-2 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+          <CheckCircle2 size={17} />
+          Default grading system saved. New examinations will use it automatically.
+        </p>
+      )}
+      <label className="block max-w-2xl">
+        <span className="mb-2 block text-sm font-medium text-slate-700">
+          Grading system for new examinations <RequiredMark />
+        </span>
+        <select
+          className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100"
+          name="gradingSystemChoice"
+          onChange={(event) => setChoice(event.target.value)}
+          required
+          value={choice}
+        >
+          <option value="">Choose a grading system</option>
+          <optgroup label="Regional grading presets">
+            {GRADING_SCALE_PRESETS.map((preset) => (
+              <option key={preset.id} value={`preset:${preset.id}`}>{preset.label}</option>
+            ))}
+          </optgroup>
+          {gradingScales.length > 0 && (
+            <optgroup label="Saved grading scales">
+              {gradingScales.map((scale) => (
+                <option key={scale.id} value={`scale:${scale.id}`}>
+                  {scale.name}{scale.isDefault ? " (current default)" : ""}
+                </option>
+              ))}
+            </optgroup>
+          )}
+        </select>
+      </label>
+      {selectedPreset && (
+        <p className="max-w-3xl rounded-xl bg-violet-50 px-4 py-3 text-sm leading-6 text-violet-900">
+          {selectedPreset.note} Selecting a preset creates or activates a saved grading scale; you can customize its bands under Examinations.
+        </p>
+      )}
+      {selectedScale && (
+        <p className="max-w-3xl rounded-xl bg-slate-50 px-4 py-3 text-sm leading-6 text-slate-700">
+          The saved scale “{selectedScale.name}” will be the default for new examinations.
+        </p>
+      )}
+      <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs leading-5 text-slate-500">
+          Changing the default does not alter results or grading scales already assigned to examinations.
+        </p>
+        <Button disabled={pending} type="submit">
+          {pending ? "Saving..." : "Save grading system"}
         </Button>
       </div>
     </form>

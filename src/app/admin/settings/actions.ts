@@ -5,10 +5,18 @@ import { revalidatePath } from "next/cache";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { auditLogs, schoolCurrencies, schools } from "@/db/schema";
+import {
+  auditLogs,
+  examGradeBands,
+  examGradingScales,
+  schoolCurrencies,
+  schools,
+} from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { isDuplicateEntryError } from "@/lib/db-errors";
 import { isSupportedCurrencyCode } from "@/lib/currency-policy";
+import { GRADING_SCALE_PRESETS } from "@/lib/grading-scale-presets";
+import { validateGradeBands } from "@/lib/examination-policy";
 import { optionalPhoneField } from "@/lib/phone-number-policy";
 
 const profileSchema = z.object({
@@ -201,6 +209,128 @@ export async function updateSchoolProfile(
 
   revalidatePath("/admin/settings");
   revalidatePath("/admin/dashboard");
+  return { success: true };
+}
+
+export async function updateSchoolGradingSystem(
+  _previousState: ProfileActionState,
+  formData: FormData,
+): Promise<ProfileActionState> {
+  const context = await requireSchoolPermission("school.settings.manage");
+  const choice = currencyFormValue(formData, "gradingSystemChoice");
+  const preset = choice.startsWith("preset:")
+    ? GRADING_SCALE_PRESETS.find((item) => `preset:${item.id}` === choice)
+    : undefined;
+
+  if (preset) {
+    if (validateGradeBands(preset.bands)) {
+      return { error: "This grading preset is invalid and cannot be saved." };
+    }
+
+    try {
+      const saved = await db.transaction(async (tx) => {
+        const scales = await tx.select({
+          id: examGradingScales.id,
+          publicId: examGradingScales.publicId,
+          name: examGradingScales.name,
+          isDefault: examGradingScales.isDefault,
+        }).from(examGradingScales)
+          .where(eq(examGradingScales.schoolId, context.schoolId))
+          .for("update");
+        const existing = scales.find((scale) => scale.name === preset.name);
+        if (existing?.isDefault) return true;
+
+        await tx.update(examGradingScales).set({ isDefault: false })
+          .where(eq(examGradingScales.schoolId, context.schoolId));
+
+        let publicId: string;
+        if (existing) {
+          publicId = existing.publicId;
+          await tx.update(examGradingScales).set({ isDefault: true })
+            .where(and(
+              eq(examGradingScales.id, existing.id),
+              eq(examGradingScales.schoolId, context.schoolId),
+            ));
+        } else {
+          publicId = randomUUID();
+          const [scale] = await tx.insert(examGradingScales).values({
+            publicId,
+            schoolId: context.schoolId,
+            name: preset.name,
+            allowRanking: false,
+            isDefault: true,
+            createdBy: context.user.id,
+          }).$returningId();
+          await tx.insert(examGradeBands).values(preset.bands.map((band, sortOrder) => ({
+            gradingScaleId: scale.id,
+            minPercent: band.minPercent.toFixed(2),
+            maxPercent: band.maxPercent.toFixed(2),
+            grade: band.grade,
+            description: band.description,
+            performanceRemark: band.performanceRemark,
+            sortOrder,
+          })));
+        }
+
+        await tx.insert(auditLogs).values({
+          schoolId: context.schoolId,
+          actorUserId: context.user.id,
+          action: "school.grading_system.default_changed",
+          resourceType: "exam_grading_scale",
+          resourcePublicId: publicId,
+          changedFields: ["isDefault"],
+        });
+        return true;
+      });
+      if (!saved) return { error: "The grading system could not be saved. Refresh and try again." };
+    } catch (error) {
+      if (isDuplicateEntryError(error)) {
+        return { error: "A grading scale with that name already exists. Select it from saved grading scales." };
+      }
+      throw error;
+    }
+  } else {
+    const scaleIdText = choice.startsWith("scale:") ? choice.slice("scale:".length) : "";
+    if (!/^[1-9]\d*$/.test(scaleIdText)) {
+      return { error: "Choose a grading system from the list." };
+    }
+    const scaleId = Number(scaleIdText);
+    if (!Number.isSafeInteger(scaleId)) return { error: "Choose a valid saved grading scale." };
+
+    const saved = await db.transaction(async (tx) => {
+      const [scale] = await tx.select({
+        id: examGradingScales.id,
+        publicId: examGradingScales.publicId,
+        isDefault: examGradingScales.isDefault,
+      }).from(examGradingScales).where(and(
+        eq(examGradingScales.id, scaleId),
+        eq(examGradingScales.schoolId, context.schoolId),
+      )).for("update").limit(1);
+      if (!scale) return false;
+      if (scale.isDefault) return true;
+
+      await tx.update(examGradingScales).set({ isDefault: false })
+        .where(eq(examGradingScales.schoolId, context.schoolId));
+      await tx.update(examGradingScales).set({ isDefault: true })
+        .where(and(
+          eq(examGradingScales.id, scale.id),
+          eq(examGradingScales.schoolId, context.schoolId),
+        ));
+      await tx.insert(auditLogs).values({
+        schoolId: context.schoolId,
+        actorUserId: context.user.id,
+        action: "school.grading_system.default_changed",
+        resourceType: "exam_grading_scale",
+        resourcePublicId: scale.publicId,
+        changedFields: ["isDefault"],
+      });
+      return true;
+    });
+    if (!saved) return { error: "That saved grading scale is no longer available. Refresh and try again." };
+  }
+
+  revalidatePath("/admin/settings");
+  revalidatePath("/admin/examinations");
   return { success: true };
 }
 

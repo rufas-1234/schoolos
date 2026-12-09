@@ -96,11 +96,30 @@ describe("examination policy", () => {
   });
 
   it("provides complete editable starter bands for the supported grading systems", () => {
-    expect(GRADING_SCALE_PRESETS.map((preset) => preset.id)).toEqual(["south-sudan", "kenya-844", "cambridge-igcse"]);
+    expect(GRADING_SCALE_PRESETS.map((preset) => preset.id)).toEqual([
+      "south-sudan",
+      "south-sudan-primary",
+      "kenya-primary-cbc",
+      "kenya-secondary-cbc",
+      "kenya-844",
+      "uganda-primary-ple",
+      "uganda-secondary-uce",
+      "cambridge-igcse",
+    ]);
     for (const preset of GRADING_SCALE_PRESETS) {
       expect(validateGradeBands(preset.bands)).toBeNull();
     }
     expect(GRADING_SCALE_PRESETS.find((preset) => preset.id === "kenya-844")?.bands).toHaveLength(12);
+    expect(GRADING_SCALE_PRESETS.find((preset) => preset.id === "south-sudan")?.bands.map((band) => band.grade))
+      .toEqual(["E", "D-", "D", "D+", "C-", "C", "C+", "B-", "B", "B+", "A-", "A"]);
+    expect(GRADING_SCALE_PRESETS.find((preset) => preset.id === "kenya-primary-cbc")?.bands.map((band) => band.description))
+      .toEqual(["Below expectation", "Approaching expectation", "Meeting expectation", "Exceeding expectation"]);
+    expect(GRADING_SCALE_PRESETS.find((preset) => preset.id === "uganda-primary-ple")?.bands.map((band) => band.grade))
+      .toEqual(["9", "8", "7", "6", "5", "4", "3", "2", "1"]);
+    expect(GRADING_SCALE_PRESETS.find((preset) => preset.id === "uganda-primary-ple")?.note)
+      .toContain("does not calculate the four-subject PLE aggregate or division");
+    expect(GRADING_SCALE_PRESETS.find((preset) => preset.id === "uganda-secondary-uce")?.bands.map((band) => band.grade))
+      .toEqual(["E", "D", "C", "B", "A"]);
     expect(GRADING_SCALE_PRESETS.find((preset) => preset.id === "cambridge-igcse")?.bands.map((band) => band.grade))
       .toEqual(["U", "G", "F", "E", "D", "C", "B", "A", "A*"]);
   });

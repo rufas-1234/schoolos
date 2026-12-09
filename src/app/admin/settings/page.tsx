@@ -1,10 +1,12 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
-import { schoolCurrencies, schools } from "@/db/schema";
+import { examGradingScales, schoolCurrencies, schools } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
+import { GRADING_SCALE_PRESETS } from "@/lib/grading-scale-presets";
 import {
   FamilyPortalSettingsForm,
+  SchoolGradingSettingsForm,
   SchoolCurrencySettings,
   SchoolSettingsForm,
 } from "./school-settings-form";
@@ -21,6 +23,20 @@ export default async function SchoolSettingsPage() {
     symbol: schoolCurrencies.symbol,
     isDefault: schoolCurrencies.isDefault,
   }).from(schoolCurrencies).where(eq(schoolCurrencies.schoolId, context.schoolId));
+  const gradingScales = await db.select({
+    id: examGradingScales.id,
+    name: examGradingScales.name,
+    isDefault: examGradingScales.isDefault,
+  }).from(examGradingScales)
+    .where(eq(examGradingScales.schoolId, context.schoolId))
+    .orderBy(asc(examGradingScales.id));
+  const defaultScale = gradingScales.find((scale) => scale.isDefault);
+  const defaultPreset = GRADING_SCALE_PRESETS.find((preset) => preset.name === defaultScale?.name);
+  const defaultChoice = defaultPreset
+    ? `preset:${defaultPreset.id}`
+    : defaultScale
+      ? `scale:${defaultScale.id}`
+      : "";
   const [activePracticeWorkspace] = context.schoolIsPractice
     ? [{ publicId: school.publicId }]
     : await db.select({ publicId: schools.publicId }).from(schools).where(and(
@@ -44,6 +60,9 @@ export default async function SchoolSettingsPage() {
       </section>
       <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7">
         <SchoolSettingsForm school={school} currencies={currencies} />
+      </section>
+      <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7">
+        <SchoolGradingSettingsForm key={defaultChoice} gradingScales={gradingScales} defaultChoice={defaultChoice} />
       </section>
       <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7">
         <FamilyPortalSettingsForm
