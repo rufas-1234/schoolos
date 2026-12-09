@@ -94,6 +94,12 @@ const navigation: NavigationItem[] = [
         href: "/admin/academics/overview",
         matchPath: "/admin/academics/overview",
       },
+      {
+        id: "teachers",
+        label: "Teachers",
+        href: "/admin/academics/teachers",
+        matchPath: "/admin/academics/teachers",
+      },
       ...academicSections.filter((section) => section.id !== "teachers").map((section) => ({
         id: section.id,
         label: section.label,
