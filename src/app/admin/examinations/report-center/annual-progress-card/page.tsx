@@ -360,15 +360,13 @@ function StudentProgressCard({
         </div>
       </section>
       {annualBands.length > 0 && (
-        <section className="academic-progress-grade-guide print:hidden">
+        <section className="academic-progress-grade-guide academic-progress-grade-guide--compact print:hidden">
           <h3>Annual grade guide · {exams.at(-1)?.label}</h3>
           <div>
             {annualBands.map((band) => (
               <article key={`${band.grade}-${band.minPercent}`}>
                 <strong>{band.grade}</strong>
                 <span>{band.minPercent}–{band.maxPercent}%</span>
-                <small>{band.description}</small>
-                <small>{band.performanceRemark}</small>
               </article>
             ))}
           </div>

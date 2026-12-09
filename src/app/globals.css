@@ -1630,6 +1630,43 @@ h6 {
   color: var(--report-muted);
 }
 
+.academic-progress-grade-guide--compact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  padding-top: 0.35rem;
+}
+
+.academic-progress-grade-guide--compact h3 {
+  margin: 0;
+  font-size: 0.68rem;
+  white-space: nowrap;
+}
+
+.academic-progress-grade-guide--compact > div {
+  display: flex;
+  flex: 1 1 20rem;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.65rem;
+}
+
+.academic-progress-grade-guide--compact article {
+  display: inline-flex;
+  grid-template-columns: none;
+  gap: 0.2rem;
+  white-space: nowrap;
+}
+
+.academic-progress-grade-guide--compact article strong {
+  font-size: 0.68rem;
+}
+
+.academic-progress-grade-guide--compact article span {
+  font-size: 0.65rem;
+  text-align: left;
+}
+
 .academic-progress-assessment {
   min-width: 0;
 }
