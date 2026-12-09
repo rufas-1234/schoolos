@@ -12,6 +12,12 @@ const bodyFont = Inter({
 export const metadata: Metadata = {
   title: "Kamlytics SchoolOS | School management",
   description: "A secure school management workspace.",
+  applicationName: "Kamlytics SchoolOS",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "SchoolOS",
+  },
   icons: {
     icon: [{ url: "/api/platform/branding/favicon", type: "image/png", sizes: "128x128" }],
     apple: "/schoolos-apple-touch-icon.png",
