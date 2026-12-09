@@ -39,6 +39,7 @@ export function FeeInvoiceActions({
   const invoiceHref = `/admin/fees/invoices/print?invoiceId=${encodeURIComponent(invoicePublicId)}`;
   const studentInvoicesHref = `/admin/fees/invoices/print?studentId=${studentId}`;
   const statementHref = `/admin/fees/invoices/statement?studentId=${studentId}`;
+  const [latestReceipt, ...olderReceipts] = receipts;
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -80,18 +81,18 @@ export function FeeInvoiceActions({
               Print consolidated statement
             </Link>
           </DropdownMenuItem>
-          {receipts.length > 0 && (
+          {olderReceipts.length > 0 && (
             <>
               <DropdownMenuSeparator />
-              <DropdownMenuLabel>Receipts</DropdownMenuLabel>
-              {receipts.map((receipt, index) => (
+              <DropdownMenuLabel>Earlier receipts</DropdownMenuLabel>
+              {olderReceipts.map((receipt) => (
                 <DropdownMenuItem key={receipt.publicId} asChild>
                   <Link
                     href={`/admin/fees/receipt/${encodeURIComponent(receipt.publicId)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    {index === 0 ? "Print latest receipt" : `Print receipt ${receipt.receiptNumber}`}
+                    Print receipt {receipt.receiptNumber}
                   </Link>
                 </DropdownMenuItem>
               ))}
@@ -99,6 +100,17 @@ export function FeeInvoiceActions({
           )}
         </DropdownMenuContent>
       </DropdownMenu>
+      {latestReceipt && (
+        <Link
+          href={`/admin/fees/receipt/${encodeURIComponent(latestReceipt.publicId)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Print latest receipt ${latestReceipt.receiptNumber}`}
+          className="inline-flex h-9 items-center rounded-lg bg-emerald-700 px-3 text-xs font-semibold text-white hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+        >
+          Print receipt
+        </Link>
+      )}
       {children}
       {(state.error || state.message) && (
         <p
