@@ -194,9 +194,9 @@ export function StudentForm({
       <div
         role="tablist"
         aria-label="Student information sections"
-        className="flex snap-x snap-mandatory gap-2 overflow-x-auto border-b border-slate-200 pb-2 sm:grid sm:grid-cols-3 sm:overflow-visible lg:grid-cols-6"
+        className={`grid grid-cols-2 gap-2 border-b border-slate-200 pb-3${record ? " sm:grid-cols-3" : ""}`}
       >
-        {visibleTabs.map((tab) => (
+        {visibleTabs.map((tab, index) => (
           <button
             key={tab.id}
             id={`student-form-${formId}-${tab.id}-tab`}
@@ -205,13 +205,21 @@ export function StudentForm({
             aria-selected={activeTab === tab.id}
             aria-controls={`student-form-${formId}-${tab.id}-panel`}
             onClick={() => setActiveTab(tab.id)}
-            className={`min-w-max shrink-0 snap-start whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold transition sm:min-w-0 sm:px-2 sm:text-sm lg:px-3 ${
+            className={`flex min-h-14 min-w-0 items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-xs font-semibold leading-snug transition sm:text-sm ${
               activeTab === tab.id
-                ? "bg-violet-700 text-white"
-                : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                ? "border-violet-700 bg-violet-700 text-white shadow-sm"
+                : "border-slate-200 bg-white text-slate-700 hover:border-violet-200 hover:bg-violet-50"
             }`}
           >
-            {tab.label}
+            <span
+              aria-hidden="true"
+              className={`flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                activeTab === tab.id ? "bg-white/15 text-white" : "bg-slate-100 text-slate-600"
+              }`}
+            >
+              {index + 1}
+            </span>
+            <span className="min-w-0 whitespace-normal break-words">{tab.label}</span>
           </button>
         ))}
       </div>
