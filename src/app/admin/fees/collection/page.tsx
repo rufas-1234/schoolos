@@ -43,6 +43,7 @@ type SearchParams = {
   sectionId?: string | string[];
   currency?: string | string[];
   sort?: string | string[];
+  view?: string | string[];
   page?: string | string[];
   pageSize?: string | string[];
 };
@@ -70,6 +71,7 @@ export default async function FeeCollectionPage({
   const context = await requireSchoolPermission(["payments.record", "fees.manage"]);
   const params = await searchParams;
   const pageSize = parsePageSize(params.pageSize);
+  const view = params.view === "invoices" ? "invoices" : "students";
   const search = typeof params.search === "string" ? params.search.trim().slice(0, 100) : "";
   const statusFilter = typeof params.status === "string" &&
     ["unpaid", "partial", "paid", "outstanding"].includes(params.status) ? params.status : "";
@@ -221,8 +223,15 @@ export default async function FeeCollectionPage({
     : statusFilter
       ? eq(matchingInvoices.status, statusFilter)
       : undefined;
-  const [countResult, bulkSummary, classes, sections] = await Promise.all([
+  const matchingStudentGroups = db.select({
+    studentId: matchingInvoices.studentId,
+  }).from(matchingInvoices)
+    .where(statusFilterCondition)
+    .groupBy(matchingInvoices.studentId)
+    .as("matching_invoice_students");
+  const [countResult, studentCountResult, bulkSummary, classes, sections] = await Promise.all([
     db.select({ total: count() }).from(matchingInvoices).where(statusFilterCondition),
+    db.select({ total: count() }).from(matchingStudentGroups),
     db.select({
       count: count(),
       outstandingMinor: sum(matchingInvoices.balanceMinor),
@@ -269,26 +278,61 @@ export default async function FeeCollectionPage({
       .orderBy(asc(schoolBranches.name), asc(classLevels.name), asc(classSections.name)),
   ]);
   const matchingCount = Number(countResult[0]?.total ?? 0);
+  const matchingStudentCount = Number(studentCountResult[0]?.total ?? 0);
   const bulkInvoiceCount = Number(bulkSummary[0]?.count ?? 0);
   const bulkOutstandingMinor = Number(bulkSummary[0]?.outstandingMinor ?? 0);
   if (!Number.isSafeInteger(bulkOutstandingMinor) || bulkOutstandingMinor < 0) {
     throw new Error("Filtered invoice balance total is invalid.");
   }
-  const pageCount = Math.max(1, Math.ceil(matchingCount / pageSize));
+  const pageItemCount = view === "students" ? matchingStudentCount : matchingCount;
+  const pageCount = Math.max(1, Math.ceil(pageItemCount / pageSize));
   const page = Math.min(requestedPage, pageCount);
-  const invoices = await db.select().from(matchingInvoices)
-    .where(statusFilterCondition)
-    .orderBy(
-      ...(sort === "fee-type-asc"
-        ? [asc(matchingInvoices.typeName), asc(matchingInvoices.groupName)]
-        : sort === "fee-type-desc"
-          ? [desc(matchingInvoices.typeName), desc(matchingInvoices.groupName)]
-          : []),
-      desc(matchingInvoices.createdAt),
-      desc(matchingInvoices.id),
-    )
-    .limit(pageSize)
-    .offset((page - 1) * pageSize);
+  const studentGroups = view === "students" && matchingStudentCount > 0
+    ? await db.select({
+      studentId: matchingInvoices.studentId,
+      studentName: matchingInvoices.studentName,
+      studentLastName: matchingInvoices.studentLastName,
+      admissionNumber: matchingInvoices.admissionNumber,
+    }).from(matchingInvoices)
+      .where(statusFilterCondition)
+      .groupBy(
+        matchingInvoices.studentId,
+        matchingInvoices.studentName,
+        matchingInvoices.studentLastName,
+        matchingInvoices.admissionNumber,
+      )
+      .orderBy(
+        desc(sql`MAX(${matchingInvoices.createdAt})`),
+        asc(matchingInvoices.studentLastName),
+        asc(matchingInvoices.studentName),
+        asc(matchingInvoices.studentId),
+      )
+      .limit(pageSize)
+      .offset((page - 1) * pageSize)
+    : [];
+  const invoiceOrdering = [
+    ...(sort === "fee-type-asc"
+      ? [asc(matchingInvoices.typeName), asc(matchingInvoices.groupName)]
+      : sort === "fee-type-desc"
+        ? [desc(matchingInvoices.typeName), desc(matchingInvoices.groupName)]
+        : []),
+    desc(matchingInvoices.createdAt),
+    desc(matchingInvoices.id),
+  ];
+  const invoices = view === "students"
+    ? studentGroups.length
+      ? await db.select().from(matchingInvoices)
+        .where(and(
+          statusFilterCondition,
+          inArray(matchingInvoices.studentId, studentGroups.map((group) => group.studentId)),
+        ))
+        .orderBy(...invoiceOrdering)
+      : []
+    : await db.select().from(matchingInvoices)
+      .where(statusFilterCondition)
+      .orderBy(...invoiceOrdering)
+      .limit(pageSize)
+      .offset((page - 1) * pageSize);
   const invoiceRows = invoices.map((invoice) => {
     const amount = parseMoneyToMinorUnits(invoice.amount) ?? 0;
     const discount = parseMoneyToMinorUnits(invoice.discountAmount) ?? 0;
@@ -306,6 +350,31 @@ export default async function FeeCollectionPage({
     };
   });
   const rows = invoiceRows;
+  const invoicesByStudent = new Map<number, typeof invoiceRows>();
+  for (const invoice of invoiceRows) {
+    const studentInvoices = invoicesByStudent.get(invoice.studentId) ?? [];
+    studentInvoices.push(invoice);
+    invoicesByStudent.set(invoice.studentId, studentInvoices);
+  }
+  const studentGroupRows = studentGroups.map((group) => {
+    const studentInvoices = invoicesByStudent.get(group.studentId) ?? [];
+    const outstandingMinor = studentInvoices.reduce(
+      (total, invoice) => total + Math.max(0, invoice.balance),
+      0,
+    );
+    const openInvoiceCount = studentInvoices.filter(
+      (invoice) => invoice.status === "unpaid" || invoice.status === "partial",
+    ).length;
+    if (!Number.isSafeInteger(outstandingMinor) || outstandingMinor < 0) {
+      throw new Error("Student invoice balance total is invalid.");
+    }
+    return {
+      ...group,
+      invoiceCount: studentInvoices.length,
+      openInvoiceCount,
+      outstandingMinor,
+    };
+  });
   const receiptsByInvoice = new Map<number, { publicId: string; receiptNumber: string }[]>();
   if (rows.length) {
     const receipts = await db.select({
@@ -355,8 +424,8 @@ export default async function FeeCollectionPage({
       id: invoice.id,
       label: `${invoice.invoiceNumber} · ${invoice.studentName} ${invoice.studentLastName} · ${invoice.currency} ${money(invoice.balance)} due`,
     }));
-  const firstResult = matchingCount === 0 ? 0 : (page - 1) * pageSize + 1;
-  const lastResult = Math.min(page * pageSize, matchingCount);
+  const firstResult = pageItemCount === 0 ? 0 : (page - 1) * pageSize + 1;
+  const lastResult = Math.min(page * pageSize, pageItemCount);
   const pageHref = (targetPage: number) => {
     const query = new URLSearchParams();
     if (search) query.set("search", search);
@@ -368,9 +437,72 @@ export default async function FeeCollectionPage({
     if (requestedClass !== null) query.set("classLevelId", String(requestedClass));
     if (requestedSection !== null) query.set("sectionId", String(requestedSection));
     query.set("currency", selectedCurrency);
+    query.set("view", view);
     query.set("page", String(targetPage));
     query.set("pageSize", String(pageSize));
     return `/admin/fees/collection?${query.toString()}`;
+  };
+  const viewHref = (targetView: "students" | "invoices") => {
+    const query = new URLSearchParams(pageHref(1).split("?")[1]);
+    query.delete("page");
+    query.set("view", targetView);
+    return `/admin/fees/collection?${query.toString()}`;
+  };
+  const renderInvoiceCard = (invoice: (typeof invoiceRows)[number]) => {
+    const invoiceReceipts = receiptsByInvoice.get(invoice.id) ?? [];
+    return (
+      <article key={invoice.id} className="border-b border-slate-100 p-5 last:border-0">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 className="font-semibold text-slate-900">{invoice.studentName} {invoice.studentLastName}</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Admission {invoice.admissionNumber || "—"} · Roll {invoice.rollNumber || "—"} · {invoice.branchName} / {invoice.className} / {invoice.sectionName}
+            </p>
+            <p className="mt-1 text-sm text-slate-500">{feeDisplayName(invoice.typeName)}{invoice.termName ? ` · ${invoice.termName}` : ""} · due {invoice.dueDate}</p>
+            <p className="mt-2 text-xs text-slate-400">Invoice {invoice.invoiceNumber} · {invoice.createdAt.toISOString().slice(0, 10)}</p>
+            <div className="mt-2">
+              <FeeInvoiceActions
+                invoicePublicId={invoice.publicId}
+                invoiceNumber={invoice.invoiceNumber}
+                studentId={invoice.studentId}
+                receipts={invoiceReceipts.map(({ publicId, receiptNumber }) => ({ publicId, receiptNumber }))}
+              >
+                <AdminRecordDialog title={`Edit invoice ${invoice.invoiceNumber}`}>
+                  <EditFeeInvoiceForm invoice={{
+                    id: invoice.id,
+                    amount: invoice.amount,
+                    discountAmount: invoice.discountAmount,
+                    dueDate: invoice.dueDate,
+                    fineType: invoice.fineType,
+                    fineValue: invoice.fineValue,
+                  }} />
+                </AdminRecordDialog>
+              </FeeInvoiceActions>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-right text-sm">
+            <span className="text-slate-500">Fee</span><span>{invoice.currency} {money(parseMoneyToMinorUnits(invoice.amount) ?? 0)}</span>
+            <span className="text-slate-500">Paid</span><span>{invoice.currency} {money(invoice.paid)}</span>
+            <span className="font-semibold text-slate-800">Balance</span>
+            <span className="font-semibold text-slate-800">{invoice.currency} {money(Math.max(0, invoice.balance))}</span>
+            <span>Status</span><span className="capitalize">{invoice.status}</span>
+          </div>
+        </div>
+        {invoice.balance > 0 && (
+          <details className="mt-4">
+            <summary className="cursor-pointer text-sm font-semibold text-violet-700">Add payment</summary>
+            <div className="mt-3 max-w-md">
+              <RecordFeePaymentForm
+                invoiceId={invoice.id}
+                maxAmount={money(invoice.balance)}
+                currency={invoice.currency}
+                idempotencyKey={randomUUID()}
+              />
+            </div>
+          </details>
+        )}
+      </article>
+    );
   };
 
   return (
@@ -408,7 +540,33 @@ export default async function FeeCollectionPage({
         overdueOnly={overdueOnly}
         selectedCurrency={selectedCurrency}
         selectedSort={sort}
+        view={view}
       />
+      <nav aria-label="Invoice view" className="flex flex-wrap items-center gap-2">
+        <span className="mr-1 text-sm font-medium text-slate-600">View:</span>
+        <Link
+          href={viewHref("students")}
+          aria-current={view === "students" ? "page" : undefined}
+          className={`rounded-lg px-3 py-2 text-sm font-semibold ${
+            view === "students"
+              ? "bg-violet-100 text-violet-800"
+              : "border border-slate-200 text-slate-700 hover:bg-slate-50"
+          }`}
+        >
+          By student
+        </Link>
+        <Link
+          href={viewHref("invoices")}
+          aria-current={view === "invoices" ? "page" : undefined}
+          className={`rounded-lg px-3 py-2 text-sm font-semibold ${
+            view === "invoices"
+              ? "bg-violet-100 text-violet-800"
+              : "border border-slate-200 text-slate-700 hover:bg-slate-50"
+          }`}
+        >
+          All invoices
+        </Link>
+      </nav>
       <BulkFeePaymentForm
         search={search}
         status={statusFilter}
@@ -444,12 +602,14 @@ export default async function FeeCollectionPage({
         <SummaryCard label={`Outstanding on this page · ${selectedCurrency}`} value={`${selectedCurrency} ${money(totalOutstanding)}`} />
       </div>
 
-      <nav aria-label="Invoice pages" className="flex flex-wrap items-center justify-between gap-3">
+      <nav aria-label={view === "students" ? "Student pages" : "Invoice pages"} className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-slate-600">
-          Showing {firstResult}–{lastResult} of {matchingCount} invoices
+          {view === "students"
+            ? `Showing ${firstResult}–${lastResult} of ${matchingStudentCount} students (${matchingCount} invoices)`
+            : `Showing ${firstResult}–${lastResult} of ${matchingCount} invoices`}
         </p>
         <div className="flex items-center gap-2">
-          <PaginationPageSize currentPageSize={pageSize} firstPageHref={pageHref(1)} ariaLabel="Fee invoices" />
+          <PaginationPageSize currentPageSize={pageSize} firstPageHref={pageHref(1)} ariaLabel={view === "students" ? "Fee students" : "Fee invoices"} />
           <Link
             href={pageHref(Math.max(1, page - 1))}
             aria-disabled={page <= 1}
@@ -477,62 +637,32 @@ export default async function FeeCollectionPage({
       </nav>
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        {rows.length ? rows.map((invoice) => {
-          const invoiceReceipts = receiptsByInvoice.get(invoice.id) ?? [];
-          return (
-          <article key={invoice.id} className="border-b border-slate-100 p-5 last:border-0">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <h2 className="font-semibold text-slate-900">{invoice.studentName} {invoice.studentLastName}</h2>
-                <p className="mt-1 text-sm text-slate-500">
-                  Admission {invoice.admissionNumber || "—"} · Roll {invoice.rollNumber || "—"} · {invoice.branchName} / {invoice.className} / {invoice.sectionName}
-                </p>
-                <p className="mt-1 text-sm text-slate-500">{feeDisplayName(invoice.typeName)}{invoice.termName ? ` · ${invoice.termName}` : ""} · due {invoice.dueDate}</p>
-                <p className="mt-2 text-xs text-slate-400">Invoice {invoice.invoiceNumber} · {invoice.createdAt.toISOString().slice(0, 10)}</p>
-                <div className="mt-2">
-                  <FeeInvoiceActions
-                    invoicePublicId={invoice.publicId}
-                    invoiceNumber={invoice.invoiceNumber}
-                    studentId={invoice.studentId}
-                    receipts={invoiceReceipts.map(({ publicId, receiptNumber }) => ({ publicId, receiptNumber }))}
-                  >
-                    <AdminRecordDialog title={`Edit invoice ${invoice.invoiceNumber}`}>
-                      <EditFeeInvoiceForm invoice={{
-                        id: invoice.id,
-                        amount: invoice.amount,
-                        discountAmount: invoice.discountAmount,
-                        dueDate: invoice.dueDate,
-                        fineType: invoice.fineType,
-                        fineValue: invoice.fineValue,
-                      }} />
-                    </AdminRecordDialog>
-                  </FeeInvoiceActions>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-right text-sm">
-                <span className="text-slate-500">Fee</span><span>{invoice.currency} {money(parseMoneyToMinorUnits(invoice.amount) ?? 0)}</span>
-                <span className="text-slate-500">Paid</span><span>{invoice.currency} {money(invoice.paid)}</span>
-                <span className="font-semibold text-slate-800">Balance</span>
-                <span className="font-semibold text-slate-800">{invoice.currency} {money(Math.max(0, invoice.balance))}</span>
-                <span>Status</span><span className="capitalize">{invoice.status}</span>
-              </div>
-            </div>
-            {invoice.balance > 0 && (
-              <details className="mt-4">
-                <summary className="cursor-pointer text-sm font-semibold text-violet-700">Add payment</summary>
-                <div className="mt-3 max-w-md">
-                  <RecordFeePaymentForm
-                    invoiceId={invoice.id}
-                    maxAmount={money(invoice.balance)}
-                    currency={invoice.currency}
-                    idempotencyKey={randomUUID()}
-                  />
+        {view === "students" ? (
+          studentGroupRows.length ? studentGroupRows.map((group) => {
+            const studentInvoices = invoicesByStudent.get(group.studentId) ?? [];
+            return (
+              <details key={group.studentId} className="border-b border-slate-100 last:border-0">
+                <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-4 p-5 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
+                  <div>
+                    <h2 className="font-semibold text-slate-900">{group.studentName} {group.studentLastName}</h2>
+                    <p className="mt-1 text-sm text-slate-500">
+                      Admission {group.admissionNumber || "—"} · {group.invoiceCount} {group.invoiceCount === 1 ? "invoice" : "invoices"} · {group.openInvoiceCount} outstanding
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xs text-slate-500">Outstanding balance · {selectedCurrency}</p>
+                    <p className="mt-1 font-semibold text-slate-900">{selectedCurrency} {money(group.outstandingMinor)}</p>
+                  </div>
+                </summary>
+                <div className="border-t border-slate-100 bg-slate-50/60">
+                  {studentInvoices.map(renderInvoiceCard)}
                 </div>
               </details>
-            )}
-          </article>
-        );
-        }) : (
+            );
+          }) : (
+            <p className="p-6 text-sm text-slate-500">No fee invoices match these filters. Create a fee structure and generate invoices from fee setup.</p>
+          )
+        ) : rows.length ? rows.map(renderInvoiceCard) : (
           <p className="p-6 text-sm text-slate-500">No fee invoices match these filters. Create a fee structure and generate invoices from fee setup.</p>
         )}
       </section>

@@ -16,6 +16,7 @@ export function FeeInvoiceFilters({
   overdueOnly,
   selectedCurrency,
   selectedSort,
+  view,
 }: {
   search: string;
   branches: SearchableSelectOption[];
@@ -29,17 +30,19 @@ export function FeeInvoiceFilters({
   overdueOnly: boolean;
   selectedCurrency: string;
   selectedSort: string;
+  view: "students" | "invoices";
 }) {
   return (
     <SmartFilterForm method="get" className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 xl:grid-cols-5 [&>*]:min-w-0">
+      <input type="hidden" name="view" value={view} />
       <label className="min-w-0 text-sm font-medium text-slate-700 sm:col-span-2 xl:col-span-2">
-        Search student
+        Search student or invoice
         <input
           name="search"
           type="search"
           defaultValue={search}
           autoComplete="off"
-          placeholder="Type a name, admission or roll number..."
+          placeholder="Name, admission, roll, or invoice number..."
           className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5"
         />
         <span className="mt-1 block text-xs font-normal text-slate-500">Results update as you type.</span>
