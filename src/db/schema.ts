@@ -127,6 +127,8 @@ export const schools = mysqlTable("schools", {
   logoUrl: varchar("logoUrl", { length: 2048 }),
   currency: varchar("currency", { length: 3 }).notNull().default("USD"),
   timezone: varchar("timezone", { length: 100 }).notNull().default("UTC"),
+  studentPortalEnabled: boolean("studentPortalEnabled").notNull().default(true),
+  parentPortalEnabled: boolean("parentPortalEnabled").notNull().default(true),
   status: varchar("status", { length: 20 }).notNull().default(schoolWorkspaceStatuses.active),
   approvedAt: timestamp("approvedAt"),
   approvedBy: varchar("approvedBy", { length: 36 }).references(() => user.id),

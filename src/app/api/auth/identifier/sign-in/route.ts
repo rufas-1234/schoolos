@@ -2,6 +2,7 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { account, schoolMemberships, schools, user, userLoginIdentifiers } from "@/db/schema";
 import { schoolWorkspaceStatuses } from "@/lib/school-lifecycle-policy";
+import { getDisabledFamilyPortalForUser } from "@/lib/family-portal-access";
 import {
   normalizeAdmissionIdentifier,
   normalizePhoneIdentifier,
@@ -13,6 +14,12 @@ import { createClient } from "@supabase/supabase-js";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
 import { getSupabasePublicConfig } from "@/lib/supabase/config";
+
+function disabledFamilyPortalResponse(portalType: "student" | "parent") {
+  return Response.json({
+    message: `Your school has disabled the ${portalType} portal. Contact your school administrator.`,
+  }, { status: 403 });
+}
 
 const invalidCredentials = () => Response.json(
   { message: "Sign-in failed. Check your credentials or contact your administrator." },
@@ -113,6 +120,8 @@ export async function POST(request: Request) {
       }
 
       if (matchesLegacyPassword) {
+        const disabledFamilyPortal = await getDisabledFamilyPortalForUser(localAccount.id);
+        if (disabledFamilyPortal) return disabledFamilyPortalResponse(disabledFamilyPortal);
         if (existingAuthUser) {
           const updated = await admin.auth.admin.updateUserById(existingAuthUser.id, {
             email,
@@ -146,6 +155,8 @@ export async function POST(request: Request) {
           password: submitted.password,
         });
         if (verified.error) return invalidCredentials();
+        const disabledFamilyPortal = await getDisabledFamilyPortalForUser(localAccount.id);
+        if (disabledFamilyPortal) return disabledFamilyPortalResponse(disabledFamilyPortal);
         const updated = await admin.auth.admin.updateUserById(existingAuthUser.id, {
           email,
           email_confirm: true,
@@ -161,6 +172,11 @@ export async function POST(request: Request) {
     ({ error } = await supabase.auth.signInWithPassword({ email, password: submitted.password }));
   }
   if (error) return invalidCredentials();
+  const disabledFamilyPortal = await getDisabledFamilyPortalForUser(localAccount.id);
+  if (disabledFamilyPortal) {
+    await supabase.auth.signOut();
+    return disabledFamilyPortalResponse(disabledFamilyPortal);
+  }
   await db.update(account).set({ password: null })
     .where(and(eq(account.userId, localAccount.id), eq(account.providerId, "credential")));
   try {

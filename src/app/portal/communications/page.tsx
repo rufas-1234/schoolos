@@ -40,17 +40,23 @@ export default async function PortalCommunicationsPage() {
     )).limit(1),
     getTeacherPortalAccess(context.schoolId, context.membershipId),
   ]);
+  const enabledAccessTypes = links
+    .map((link) => link.accessType)
+    .filter((accessType) =>
+      (accessType !== "student" || context.studentPortalEnabled) &&
+      (accessType !== "parent" || context.parentPortalEnabled),
+    );
   const audiences = getVisibleNoticeAudiences({
     isStaff: staff.length > 0,
-    accessTypes: links.map((link) => link.accessType),
+    accessTypes: enabledAccessTypes,
     canManageCommunications: false,
   });
   const navigation: PortalNavigationItem[] = [
     { href: "/portal/communications", label: "School notices", icon: "megaphone" },
-    ...(links.some((link) => link.accessType === "student")
+    ...(enabledAccessTypes.includes("student")
       ? [{ href: "/portal/student", label: "Student portal", icon: "dashboard" as const }]
       : []),
-    ...(links.some((link) => link.accessType === "parent")
+    ...(enabledAccessTypes.includes("parent")
       ? [{ href: "/portal/parent", label: "Parent portal", icon: "users" as const }]
       : []),
     ...(staff.length

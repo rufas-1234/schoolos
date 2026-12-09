@@ -47,7 +47,7 @@ import { SchoolPrintLetterhead } from "@/components/school-print-letterhead";
 import { StudentProfilePrintout } from "@/components/student-profile-printout";
 import { ReportSignatureStrip } from "@/app/admin/examinations/signatures/report-signature-strip";
 import { SmartFilterForm } from "@/components/smart-filter-form";
-import { requireSchoolMember } from "@/lib/access-control";
+import { requireFamilyPortalMember } from "@/lib/access-control";
 import {
   calculateAnnualProgress,
   calculateWeightedAverage,
@@ -82,7 +82,7 @@ export default async function StudentPortalPage({
 }: {
   searchParams: SearchParams;
 }) {
-  const [context, query] = await Promise.all([requireSchoolMember(), searchParams]);
+  const [context, query] = await Promise.all([requireFamilyPortalMember("student"), searchParams]);
   const requestedSection = typeof query.section === "string" ? query.section : "overview";
   const activeSection = [
     "overview",

@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { students, uploadedFiles, userStudentLinks } from "@/db/schema";
-import { requireSchoolMember } from "@/lib/access-control";
+import { requireFamilyPortalMember } from "@/lib/access-control";
 import { getObjectStorage } from "@/lib/storage";
 import { hasImageCacheKey, setPrivateImageCacheHeaders } from "@/lib/image-cache";
 
@@ -11,7 +11,7 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ publicId: string }> },
 ) {
-  const [{ publicId }, context] = await Promise.all([params, requireSchoolMember()]);
+  const [{ publicId }, context] = await Promise.all([params, requireFamilyPortalMember("student")]);
   const [student] = await db.select({
     id: students.id,
     email: students.email,

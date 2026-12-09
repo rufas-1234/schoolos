@@ -2,12 +2,14 @@
 
 import { useActionState } from "react";
 import { CheckCircle2 } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { RequiredMark } from "@/components/required-mark";
 import { PhoneNumberInput } from "@/components/phone-number-input";
 import {
   createSchoolCurrency,
   setDefaultSchoolCurrency,
+  updateFamilyPortalSettings,
   updateSchoolProfile,
   type ProfileActionState,
 } from "./actions";
@@ -124,6 +126,86 @@ export function SchoolCurrencySettings({ currencies }: { currencies: SchoolCurre
       </ul>
       <CreateCurrencyForm />
     </div>
+  );
+}
+
+export function FamilyPortalSettingsForm({
+  studentPortalEnabled,
+  parentPortalEnabled,
+}: {
+  studentPortalEnabled: boolean;
+  parentPortalEnabled: boolean;
+}) {
+  const [state, action, pending] = useActionState<ProfileActionState, FormData>(
+    updateFamilyPortalSettings,
+    {},
+  );
+  return (
+    <form action={action} className="space-y-5">
+      <div>
+        <h2 className="text-lg font-semibold text-slate-900">Student and parent access</h2>
+        <p className="mt-1 text-sm leading-6 text-slate-500">
+          Control sign-in and new account creation independently. Turning a portal off keeps existing student, parent, and login records; it only blocks access to that portal.
+        </p>
+      </div>
+      {state.error && (
+        <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          {state.error}
+        </p>
+      )}
+      {state.success && (
+        <p role="status" className="flex items-center gap-2 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+          <CheckCircle2 size={17} />
+          Portal access settings saved.
+        </p>
+      )}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="flex items-start gap-3 rounded-xl border border-slate-200 p-4">
+          <input type="hidden" name="studentPortalEnabled" value="false" />
+          <input
+            className="mt-0.5 size-4 accent-violet-600"
+            type="checkbox"
+            name="studentPortalEnabled"
+            value="true"
+            defaultChecked={studentPortalEnabled}
+          />
+          <span>
+            <span className="block text-sm font-semibold text-slate-800">Student portal</span>
+            <span className="mt-1 block text-xs leading-5 text-slate-500">
+              Allow students to sign in and create student login accounts.
+            </span>
+          </span>
+        </label>
+        <label className="flex items-start gap-3 rounded-xl border border-slate-200 p-4">
+          <input type="hidden" name="parentPortalEnabled" value="false" />
+          <input
+            className="mt-0.5 size-4 accent-violet-600"
+            type="checkbox"
+            name="parentPortalEnabled"
+            value="true"
+            defaultChecked={parentPortalEnabled}
+          />
+          <span>
+            <span className="block text-sm font-semibold text-slate-800">Parent portal</span>
+            <span className="mt-1 block text-xs leading-5 text-slate-500">
+              Allow parents and guardians to sign in and create parent login accounts.
+            </span>
+          </span>
+        </label>
+      </div>
+      <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs leading-5 text-slate-500">
+          After enabling a portal, create accounts for existing profiles in{" "}
+          <Link className="font-medium text-violet-700 hover:underline" href="/admin/users/roles?section=create-account">
+            Users &amp; access
+          </Link>
+          .
+        </p>
+        <Button disabled={pending} type="submit">
+          {pending ? "Saving..." : "Save access settings"}
+        </Button>
+      </div>
+    </form>
   );
 }
 

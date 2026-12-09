@@ -203,3 +203,71 @@ export async function updateSchoolProfile(
   revalidatePath("/admin/dashboard");
   return { success: true };
 }
+
+function portalToggleValue(formData: FormData, key: string): boolean | null {
+  const values = formData.getAll(key);
+  if (
+    !values.includes("false") ||
+    values.some((value) => value !== "false" && value !== "true")
+  ) return null;
+  return values.includes("true");
+}
+
+export async function updateFamilyPortalSettings(
+  _previousState: ProfileActionState,
+  formData: FormData,
+): Promise<ProfileActionState> {
+  const context = await requireSchoolPermission("school.settings.manage");
+  const result = z.object({
+    studentPortalEnabled: z.boolean(),
+    parentPortalEnabled: z.boolean(),
+  }).safeParse({
+    studentPortalEnabled: portalToggleValue(formData, "studentPortalEnabled"),
+    parentPortalEnabled: portalToggleValue(formData, "parentPortalEnabled"),
+  });
+  if (!result.success) return { error: "Review the student and parent portal settings and try again." };
+
+  const updated = await db.transaction(async (tx) => {
+    const [school] = await tx.select({
+      publicId: schools.publicId,
+      studentPortalEnabled: schools.studentPortalEnabled,
+      parentPortalEnabled: schools.parentPortalEnabled,
+    }).from(schools)
+      .where(eq(schools.id, context.schoolId))
+      .for("update")
+      .limit(1);
+    if (!school) return false;
+
+    const changedFields: string[] = [];
+    if (school.studentPortalEnabled !== result.data.studentPortalEnabled) {
+      changedFields.push("studentPortalEnabled");
+    }
+    if (school.parentPortalEnabled !== result.data.parentPortalEnabled) {
+      changedFields.push("parentPortalEnabled");
+    }
+    if (!changedFields.length) return true;
+
+    await tx.update(schools).set(result.data).where(eq(schools.id, context.schoolId));
+    await tx.insert(auditLogs).values({
+      schoolId: context.schoolId,
+      actorUserId: context.user.id,
+      action: "school.family_portal_access.updated",
+      resourceType: "school",
+      resourcePublicId: school.publicId,
+      changedFields,
+    });
+    return true;
+  });
+  if (!updated) return { error: "The school settings could not be found. Refresh and try again." };
+
+  for (const path of [
+    "/admin/settings",
+    "/admin/users/roles",
+    "/login",
+    "/portal/student",
+    "/portal/student/cards",
+    "/portal/parent",
+    "/portal/communications",
+  ]) revalidatePath(path);
+  return { success: true };
+}

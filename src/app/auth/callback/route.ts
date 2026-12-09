@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/db";
 import { user } from "@/db/schema";
 import { notifyOnNewDeviceSignIn } from "@/lib/auth-device-notifications";
+import { getDisabledFamilyPortalForUser } from "@/lib/family-portal-access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isRecoveryCallbackWithoutCode } from "@/lib/supabase/recovery-session";
 
@@ -57,6 +58,10 @@ export async function GET(request: NextRequest) {
     const authType = request.nextUrl.searchParams.get("type");
     if (authType === "recovery") {
       return NextResponse.redirect(new URL("/reset-password", request.url));
+    }
+    if (await getDisabledFamilyPortalForUser(localUser.id)) {
+      await supabase.auth.signOut();
+      return loginRedirect(request, "family-portal-disabled");
     }
 
     if (providerUser.email_confirmed_at) {

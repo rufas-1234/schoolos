@@ -20,7 +20,7 @@ import {
   userStudentLinks,
 } from "@/db/schema";
 import { FamilyPortalShell } from "@/app/portal/family-portal-shell";
-import { requireSchoolMember } from "@/lib/access-control";
+import { requireFamilyPortalMember } from "@/lib/access-control";
 import { calculateOutstandingInvoiceBalance, formatFeeReportDate, parseMoneyToMinorUnits } from "@/lib/fees-policy";
 import { getExamCardEligibility } from "@/lib/exam-card-policy";
 import { studentPhotoSource } from "@/lib/image-cache";
@@ -31,7 +31,7 @@ import idStyles from "@/app/admin/students/ids/student-ids.module.css";
 export const dynamic = "force-dynamic";
 
 export default async function StudentCardsPage() {
-  const context = await requireSchoolMember();
+  const context = await requireFamilyPortalMember("student");
   const today = formatFeeReportDate(new Date(), context.schoolTimezone ?? "UTC");
   const linkedRows = await db.select({ studentId: userStudentLinks.studentId })
     .from(userStudentLinks)

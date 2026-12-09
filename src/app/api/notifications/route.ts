@@ -109,9 +109,15 @@ async function getSchoolNotifications(userId: string) {
     "roles.manage",
     "school.settings.manage",
   ].some((permission) => permissionKeys.includes(permission));
+  const enabledAccessTypes = links
+    .map((link) => link.accessType)
+    .filter((accessType) =>
+      (accessType !== "student" || context.studentPortalEnabled) &&
+      (accessType !== "parent" || context.parentPortalEnabled),
+    );
   const audiences = getVisibleNoticeAudiences({
     isStaff: staff.length > 0,
-    accessTypes: links.map((link) => link.accessType),
+    accessTypes: enabledAccessTypes,
     canManageCommunications,
   });
   const records = await db.select({

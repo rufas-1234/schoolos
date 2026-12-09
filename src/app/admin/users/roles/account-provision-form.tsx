@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useMemo, useState } from "react";
+import Link from "next/link";
 import { createSchoolAccount, type RoleActionState } from "../../settings/role-actions";
 import { getStudentRoleId } from "@/lib/account-provisioning-policy";
 import { AccountSetupLink } from "@/components/account-setup-link";
@@ -26,12 +27,16 @@ export function AccountProvisionForm({
   parents,
   roles,
   suggestedRoleId,
+  studentPortalEnabled,
+  parentPortalEnabled,
 }: {
   staff: ProfileOption[];
   students: ProfileOption[];
   parents: ProfileOption[];
   roles: RoleOption[];
   suggestedRoleId?: number;
+  studentPortalEnabled: boolean;
+  parentPortalEnabled: boolean;
 }) {
   const [state, action, pending] = useActionState<RoleActionState, FormData>(createSchoolAccount, {});
   const [personType, setPersonType] = useState<"staff" | "student" | "parent">("staff");
@@ -75,10 +80,19 @@ export function AccountProvisionForm({
           className={fieldClass}
         >
           <option value="staff">Staff / teacher</option>
-          <option value="student">Student</option>
-          <option value="parent">Parent / guardian</option>
+          <option value="student" disabled={!studentPortalEnabled}>Student{studentPortalEnabled ? "" : " (portal disabled)"}</option>
+          <option value="parent" disabled={!parentPortalEnabled}>Parent / guardian{parentPortalEnabled ? "" : " (portal disabled)"}</option>
         </select>
       </label>
+      {(!studentPortalEnabled || !parentPortalEnabled) && (
+        <p className="rounded-xl bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-900">
+          Family account creation is disabled for any portal turned off in{" "}
+          <Link className="font-semibold underline" href="/admin/settings">
+            School settings
+          </Link>
+          . Existing profiles remain available and can be linked after the portal is enabled.
+        </p>
+      )}
       <label className="block space-y-1.5 text-sm font-medium text-slate-700">
         {personType === "staff" ? "Active staff profile" : personType === "student" ? "Active student profile" : "Parent or guardian profile"}
         <select

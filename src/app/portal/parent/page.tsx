@@ -17,13 +17,13 @@ import {
   subjects,
   userStudentLinks,
 } from "@/db/schema";
-import { requireSchoolMember } from "@/lib/access-control";
+import { requireFamilyPortalMember } from "@/lib/access-control";
 import { FamilyPortalShell } from "../family-portal-shell";
 
 export const dynamic = "force-dynamic";
 
 export default async function ParentPortalPage() {
-  const context = await requireSchoolMember();
+  const context = await requireFamilyPortalMember("parent");
   const linkedStudentRecords = await db.select({ studentId: userStudentLinks.studentId })
     .from(userStudentLinks)
     .where(and(

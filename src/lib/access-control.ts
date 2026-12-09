@@ -10,6 +10,7 @@ import { activeSchoolCookieName, isMultiSchoolEnabled, resolveSchoolChoice } fro
 import { isPlatformAdminEmail } from "@/lib/platform-admin-policy";
 import { isSchoolSuspended, schoolWorkspaceStatuses } from "@/lib/school-lifecycle-policy";
 import { getPermissionSubscriptionModule, isSubscriptionCurrent } from "@/lib/subscription-policy";
+import { isFamilyPortalEnabled, type FamilyPortalType } from "@/lib/family-portal-policy";
 import {
   permissions,
   rolePermissions,
@@ -259,6 +260,8 @@ export const getCurrentUserSchoolMemberships = cache(async function getCurrentUs
       schoolAddress: schools.address,
       schoolCurrency: schools.currency,
       schoolTimezone: schools.timezone,
+      studentPortalEnabled: schools.studentPortalEnabled,
+      parentPortalEnabled: schools.parentPortalEnabled,
       suspendedAt: schools.suspendedAt,
       suspensionEndsOn: schools.suspensionEndsOn,
       suspensionReason: schools.suspensionReason,
@@ -321,6 +324,8 @@ export const requireSchoolMember = cache(async function requireSchoolMember() {
     schoolAddress: membership.schoolAddress,
     schoolCurrency: membership.schoolCurrency,
     schoolTimezone: membership.schoolTimezone,
+    studentPortalEnabled: membership.studentPortalEnabled,
+    parentPortalEnabled: membership.parentPortalEnabled,
     schoolIsPractice: membership.isPracticeWorkspace,
     practiceParentSchoolId: membership.practiceParentSchoolId,
     membershipId: membership.membershipId,
@@ -332,6 +337,12 @@ export const requireSchoolMember = cache(async function requireSchoolMember() {
     multiSchoolEnabled: isMultiSchoolEnabled(),
   };
 });
+
+export async function requireFamilyPortalMember(portalType: FamilyPortalType) {
+  const context = await requireSchoolMember();
+  if (!isFamilyPortalEnabled(portalType, context)) redirect("/unauthorized");
+  return context;
+}
 
 const resolveSchoolPermission = cache(async function resolveSchoolPermission(
   permissionKeysJson: string,

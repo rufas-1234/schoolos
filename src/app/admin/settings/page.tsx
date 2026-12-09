@@ -3,7 +3,11 @@ import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { schoolCurrencies, schools } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
-import { SchoolCurrencySettings, SchoolSettingsForm } from "./school-settings-form";
+import {
+  FamilyPortalSettingsForm,
+  SchoolCurrencySettings,
+  SchoolSettingsForm,
+} from "./school-settings-form";
 import { SchoolLogoUpload } from "./school-logo-upload";
 import { PracticeWorkspacePanel } from "./practice-workspace-panel";
 
@@ -40,6 +44,12 @@ export default async function SchoolSettingsPage() {
       </section>
       <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7">
         <SchoolSettingsForm school={school} currencies={currencies} />
+      </section>
+      <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7">
+        <FamilyPortalSettingsForm
+          studentPortalEnabled={school.studentPortalEnabled}
+          parentPortalEnabled={school.parentPortalEnabled}
+        />
       </section>
       <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7">
         <SchoolCurrencySettings currencies={currencies} />

@@ -30,6 +30,10 @@ import {
   shouldSkipConflictingLoginIdentifier,
 } from "@/lib/login-identifier-policy";
 import { defaultRolePermissionKeys, initialSchoolRoles, schoolPermissionCatalog } from "@/lib/school-defaults";
+import {
+  getFamilyPortalTypeForRoleName,
+  isFamilyPortalEnabled,
+} from "@/lib/family-portal-policy";
 
 export type RoleActionState = { error?: string; success?: boolean; message?: string; setupUrl?: string; temporaryPassword?: string; temporaryUsername?: string };
 
@@ -79,13 +83,26 @@ export async function createSchoolAccount(
 
   let temporaryPassword: string | undefined;
   let temporaryUsername: string | undefined;
-  let passwordHash = parsed.data.personType === "parent"
-    ? await hashPassword(parsed.data.password!)
-    : null;
+  let passwordHash: string | null = null;
   let setupUrl: string | undefined;
   let phoneIdentifierUnavailable = false;
   try {
     const outcome = await db.transaction(async (tx) => {
+      const [portalSettings] = await tx.select({
+        studentPortalEnabled: schools.studentPortalEnabled,
+        parentPortalEnabled: schools.parentPortalEnabled,
+      }).from(schools)
+        .where(eq(schools.id, context.schoolId))
+        .for("update")
+        .limit(1);
+      if (!portalSettings) return "school-not-found";
+      if (parsed.data.personType === "student" && !portalSettings.studentPortalEnabled) {
+        return "student-portal-disabled";
+      }
+      if (parsed.data.personType === "parent" && !portalSettings.parentPortalEnabled) {
+        return "parent-portal-disabled";
+      }
+
       let name = "";
       let email = "";
       let identifier: string | null = null;
@@ -231,7 +248,11 @@ export async function createSchoolAccount(
         .limit(1);
       if (existingEmail) return "email-in-use";
 
-      if (temporaryPassword) passwordHash = await hashPassword(temporaryPassword);
+      if (parsed.data.personType === "parent") {
+        passwordHash = await hashPassword(parsed.data.password!);
+      } else if (temporaryPassword) {
+        passwordHash = await hashPassword(temporaryPassword);
+      }
 
       const userId = randomUUID();
       await tx.insert(user).values({
@@ -332,6 +353,9 @@ export async function createSchoolAccount(
       return "created";
     });
 
+    if (outcome === "school-not-found") return { error: "The school could not be found. Refresh and try again." };
+    if (outcome === "student-portal-disabled") return { error: "Student portal access and account creation are disabled. Enable the student portal in School settings first." };
+    if (outcome === "parent-portal-disabled") return { error: "Parent portal access and account creation are disabled. Enable the parent portal in School settings first." };
     if (outcome === "profile-not-found") return { error: "That active profile was not found in this school." };
     if (outcome === "profile-linked") return { error: "That staff profile is already linked to a login account." };
     if (outcome === "email-required") return { error: "Add an email address to the staff profile before creating its login." };
@@ -399,7 +423,7 @@ export async function quickAddSchoolUser(
   });
   if (!parsed.success) return { error: "Enter a name, a valid email address, and a school role." };
 
-  const [selectedRole] = await db.select({ id: roles.id })
+  const [selectedRole] = await db.select({ id: roles.id, name: roles.name })
     .from(roles)
     .where(and(eq(roles.schoolId, context.schoolId), eq(roles.id, parsed.data.roleId)))
     .limit(1);
@@ -414,7 +438,30 @@ export async function quickAddSchoolUser(
   const userId = randomUUID();
   let setupUrl: string;
   try {
-    setupUrl = await db.transaction(async (tx) => {
+    const outcome = await db.transaction(async (tx) => {
+      const [portalSettings] = await tx.select({
+        studentPortalEnabled: schools.studentPortalEnabled,
+        parentPortalEnabled: schools.parentPortalEnabled,
+      }).from(schools)
+        .where(eq(schools.id, context.schoolId))
+        .for("update")
+        .limit(1);
+      if (!portalSettings) return { kind: "school-not-found" } as const;
+
+      const [role] = await tx.select({ id: roles.id, name: roles.name })
+        .from(roles)
+        .where(and(
+          eq(roles.id, selectedRole.id),
+          eq(roles.schoolId, context.schoolId),
+        ))
+        .for("update")
+        .limit(1);
+      if (!role) return { kind: "role-unavailable" } as const;
+      const portalType = getFamilyPortalTypeForRoleName(role.name);
+      if (portalType && !isFamilyPortalEnabled(portalType, portalSettings)) {
+        return { kind: "portal-disabled", portalType } as const;
+      }
+
       await tx.insert(user).values({
         id: userId,
         name: parsed.data.name,
@@ -429,7 +476,7 @@ export async function quickAddSchoolUser(
         .where(and(eq(schoolMemberships.schoolId, context.schoolId), eq(schoolMemberships.userId, userId)))
         .limit(1);
       if (!membership) throw new Error("The new school account membership could not be loaded.");
-      await tx.insert(userRoles).values({ membershipId: membership.id, roleId: selectedRole.id });
+      await tx.insert(userRoles).values({ membershipId: membership.id, roleId: role.id });
       const link = await issuePasswordSetupLink(tx, userId);
       await tx.insert(auditLogs).values({
         schoolId: context.schoolId,
@@ -439,8 +486,14 @@ export async function quickAddSchoolUser(
         resourcePublicId: userId,
         changedFields: ["user", "schoolMembership", "role", "passwordSetupLink"],
       });
-      return link;
+      return { kind: "created", setupUrl: link } as const;
     });
+    if (outcome.kind === "school-not-found") return { error: "The school could not be found. Refresh and try again." };
+    if (outcome.kind === "role-unavailable") return { error: "That role is no longer available for this school. Refresh and try again." };
+    if (outcome.kind === "portal-disabled") {
+      return { error: `The ${outcome.portalType} portal is disabled. Enable it in School settings before adding an account with this role.` };
+    }
+    setupUrl = outcome.setupUrl;
   } catch (error) {
     if (isDuplicateEntryError(error)) return { error: "An account already uses this email. Refresh the page and check the user directory." };
     throw error;

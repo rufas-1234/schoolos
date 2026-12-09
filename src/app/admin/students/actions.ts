@@ -1111,7 +1111,21 @@ export async function transitionStudentStatus(formData: FormData): Promise<Stude
   let temporaryCredential: { admissionNumber: string; password: string } | undefined;
   let automaticInvoiceCount = 0;
   let billingWarning: string | undefined;
+  let studentPortalDisabled = false;
   const outcome = await db.transaction(async (tx) => {
+    let studentPortalEnabled = false;
+    if (result.data.nextStatus === "admitted") {
+      const [schoolSettings] = await tx.select({
+        studentPortalEnabled: schools.studentPortalEnabled,
+      }).from(schools)
+        .where(eq(schools.id, context.schoolId))
+        .for("update")
+        .limit(1);
+      if (!schoolSettings) return "school-not-found";
+      studentPortalEnabled = schoolSettings.studentPortalEnabled;
+      studentPortalDisabled = !studentPortalEnabled;
+    }
+
     const [student] = await tx
       .select({
         id: students.id,
@@ -1137,94 +1151,96 @@ export async function transitionStudentStatus(formData: FormData): Promise<Stude
     }
 
     if (result.data.nextStatus === "admitted") {
-      const admissionIdentifier = normalizeAdmissionIdentifier(student.admissionNumber ?? "");
-      if (!admissionIdentifier) return "admission-required";
+      if (studentPortalEnabled) {
+        const admissionIdentifier = normalizeAdmissionIdentifier(student.admissionNumber ?? "");
+        if (!admissionIdentifier) return "admission-required";
 
-      const [existingIdentifier] = await tx.select({
-        userId: userLoginIdentifiers.userId,
-        kind: userLoginIdentifiers.kind,
-      })
-        .from(userLoginIdentifiers)
-        .where(and(
-          eq(userLoginIdentifiers.schoolId, context.schoolId),
-          eq(userLoginIdentifiers.identifier, admissionIdentifier),
-        ))
-        .limit(1);
-
-      if (existingIdentifier) {
-        if (existingIdentifier.kind !== "student_admission") return "account-conflict";
-        const [existingLink] = await tx.select({ studentId: userStudentLinks.studentId })
-          .from(userStudentLinks)
+        const [existingIdentifier] = await tx.select({
+          userId: userLoginIdentifiers.userId,
+          kind: userLoginIdentifiers.kind,
+        })
+          .from(userLoginIdentifiers)
           .where(and(
-            eq(userStudentLinks.schoolId, context.schoolId),
-            eq(userStudentLinks.userId, existingIdentifier.userId),
-            eq(userStudentLinks.studentId, student.id),
-            eq(userStudentLinks.accessType, "student"),
+            eq(userLoginIdentifiers.schoolId, context.schoolId),
+            eq(userLoginIdentifiers.identifier, admissionIdentifier),
           ))
           .limit(1);
-        if (!existingLink) return "account-conflict";
-      } else {
-        const email = `student-${context.schoolId}-${student.id}@accounts.schoolos.invalid`;
-        const [existingEmail] = await tx.select({ id: user.id })
-          .from(user)
-          .where(eq(user.email, email))
-          .limit(1);
-        if (existingEmail) return "account-conflict";
 
-        const userId = randomUUID();
-        const temporaryPassword = `Student@${admissionIdentifier}`;
-        const passwordHash = await hashPassword(temporaryPassword);
-        await tx.insert(user).values({
-          id: userId,
-          name: `${student.firstName} ${student.lastName}`,
-          email,
-          emailVerified: false,
-          isActive: true,
-          mustChangePassword: true,
-        });
-        await tx.insert(authAccount).values({
-          id: randomUUID(),
-          accountId: userId,
-          providerId: "credential",
-          userId,
-          password: passwordHash,
-        });
-        temporaryCredential = {
-          admissionNumber: admissionIdentifier,
-          password: temporaryPassword,
-        };
-        await tx.insert(schoolMemberships).values({
-          schoolId: context.schoolId,
-          userId,
-          status: "active",
-        });
-        const [membership] = await tx.select({ id: schoolMemberships.id })
-          .from(schoolMemberships)
-          .where(and(
-            eq(schoolMemberships.schoolId, context.schoolId),
-            eq(schoolMemberships.userId, userId),
-          ))
-          .limit(1);
-        if (!membership) throw new Error("The student account membership could not be loaded.");
-        const [studentRole] = await tx.select({ id: roles.id })
-          .from(roles)
-          .where(and(eq(roles.schoolId, context.schoolId), eq(roles.name, "Student")))
-          .limit(1);
-        if (studentRole) {
-          await tx.insert(userRoles).values({ membershipId: membership.id, roleId: studentRole.id });
+        if (existingIdentifier) {
+          if (existingIdentifier.kind !== "student_admission") return "account-conflict";
+          const [existingLink] = await tx.select({ studentId: userStudentLinks.studentId })
+            .from(userStudentLinks)
+            .where(and(
+              eq(userStudentLinks.schoolId, context.schoolId),
+              eq(userStudentLinks.userId, existingIdentifier.userId),
+              eq(userStudentLinks.studentId, student.id),
+              eq(userStudentLinks.accessType, "student"),
+            ))
+            .limit(1);
+          if (!existingLink) return "account-conflict";
+        } else {
+          const email = `student-${context.schoolId}-${student.id}@accounts.schoolos.invalid`;
+          const [existingEmail] = await tx.select({ id: user.id })
+            .from(user)
+            .where(eq(user.email, email))
+            .limit(1);
+          if (existingEmail) return "account-conflict";
+
+          const userId = randomUUID();
+          const temporaryPassword = `Student@${admissionIdentifier}`;
+          const passwordHash = await hashPassword(temporaryPassword);
+          await tx.insert(user).values({
+            id: userId,
+            name: `${student.firstName} ${student.lastName}`,
+            email,
+            emailVerified: false,
+            isActive: true,
+            mustChangePassword: true,
+          });
+          await tx.insert(authAccount).values({
+            id: randomUUID(),
+            accountId: userId,
+            providerId: "credential",
+            userId,
+            password: passwordHash,
+          });
+          temporaryCredential = {
+            admissionNumber: admissionIdentifier,
+            password: temporaryPassword,
+          };
+          await tx.insert(schoolMemberships).values({
+            schoolId: context.schoolId,
+            userId,
+            status: "active",
+          });
+          const [membership] = await tx.select({ id: schoolMemberships.id })
+            .from(schoolMemberships)
+            .where(and(
+              eq(schoolMemberships.schoolId, context.schoolId),
+              eq(schoolMemberships.userId, userId),
+            ))
+            .limit(1);
+          if (!membership) throw new Error("The student account membership could not be loaded.");
+          const [studentRole] = await tx.select({ id: roles.id })
+            .from(roles)
+            .where(and(eq(roles.schoolId, context.schoolId), eq(roles.name, "Student")))
+            .limit(1);
+          if (studentRole) {
+            await tx.insert(userRoles).values({ membershipId: membership.id, roleId: studentRole.id });
+          }
+          await tx.insert(userLoginIdentifiers).values({
+            schoolId: context.schoolId,
+            userId,
+            kind: "student_admission",
+            identifier: admissionIdentifier,
+          });
+          await tx.insert(userStudentLinks).values({
+            schoolId: context.schoolId,
+            userId,
+            studentId: student.id,
+            accessType: "student",
+          });
         }
-        await tx.insert(userLoginIdentifiers).values({
-          schoolId: context.schoolId,
-          userId,
-          kind: "student_admission",
-          identifier: admissionIdentifier,
-        });
-        await tx.insert(userStudentLinks).values({
-          schoolId: context.schoolId,
-          userId,
-          studentId: student.id,
-          accessType: "student",
-        });
       }
 
       await tx
@@ -1299,6 +1315,7 @@ export async function transitionStudentStatus(formData: FormData): Promise<Stude
     return "updated";
   });
 
+  if (outcome === "school-not-found") throw new Error("The school could not be found while approving this student.");
   if (outcome === "not-found") throw new Error("Student record was not found in this school.");
   if (outcome === "invalid-transition") {
     throw new Error("This student status cannot be changed through that transition.");
@@ -1323,7 +1340,10 @@ export async function transitionStudentStatus(formData: FormData): Promise<Stude
     success: true,
     ...(automaticInvoiceCount > 0
       ? { message: `Admission approved and ${automaticInvoiceCount} fee invoice${automaticInvoiceCount === 1 ? "" : "s"} generated automatically.` }
-      : billingWarning ? { message: `Admission approved, but automatic billing was skipped. ${billingWarning}` } : {}),
+      : billingWarning ? { message: `Admission approved, but automatic billing was skipped. ${billingWarning}` }
+        : studentPortalDisabled
+          ? { message: "Admission approved. Student portal access is off, so no student login was created. You can create one later from Users & access." }
+          : {}),
     invoicesCreated: automaticInvoiceCount,
     ...(temporaryCredential ? { temporaryCredentials: [temporaryCredential] } : {}),
   };

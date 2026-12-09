@@ -66,7 +66,11 @@ export default async function UsersPage({
         </div>
         <div className="flex flex-wrap items-center gap-2 self-start">
           <AdminActionDialog label="Quick add user" title="Quick add school user">
-            <QuickAddUserForm roles={schoolRoles}/>
+            <QuickAddUserForm
+              roles={schoolRoles}
+              studentPortalEnabled={context.studentPortalEnabled}
+              parentPortalEnabled={context.parentPortalEnabled}
+            />
           </AdminActionDialog>
           <Link
             href="/admin/users/roles"

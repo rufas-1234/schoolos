@@ -82,6 +82,11 @@ export function LoginForm() {
           This account is inactive. Contact your school administrator.
         </p>
       )}
+      {reason === "family-portal-disabled" && (
+        <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
+          Your student or parent portal is disabled by the school administrator. Contact them to restore access.
+        </p>
+      )}
       {reason === "reset-link-expired" && (
         <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
           That password reset link is invalid or expired. Request a new one and try again.

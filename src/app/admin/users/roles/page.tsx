@@ -397,6 +397,8 @@ export default async function UserRolesPage({
               parents={parentAccountOptions}
               roles={schoolRoles.map(({ id, name }) => ({ id, name }))}
               suggestedRoleId={suggestedRoleId}
+              studentPortalEnabled={context.studentPortalEnabled}
+              parentPortalEnabled={context.parentPortalEnabled}
             />
           ),
         },
