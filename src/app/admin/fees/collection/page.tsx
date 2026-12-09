@@ -42,6 +42,7 @@ type SearchParams = {
   branchId?: string | string[];
   classLevelId?: string | string[];
   sectionId?: string | string[];
+  feeTypeId?: string | string[];
   currency?: string | string[];
   sort?: string | string[];
   view?: string | string[];
@@ -84,6 +85,9 @@ export default async function FeeCollectionPage({
   const requestedSection = typeof params.sectionId === "string" && /^\d+$/.test(params.sectionId)
     ? Number(params.sectionId)
     : null;
+  const requestedFeeTypeId = typeof params.feeTypeId === "string" && /^\d+$/.test(params.feeTypeId)
+    ? Number(params.feeTypeId)
+    : null;
   const requestedPage = typeof params.page === "string" && /^\d+$/.test(params.page)
     ? Math.max(1, Number(params.page))
     : 1;
@@ -95,6 +99,20 @@ export default async function FeeCollectionPage({
   const branches = await db.select({ id: schoolBranches.id, name: schoolBranches.name })
     .from(schoolBranches).where(eq(schoolBranches.schoolId, context.schoolId))
     .orderBy(asc(schoolBranches.name));
+  const feeTypeRows = await db.select({
+    id: feeTypes.id,
+    name: feeTypes.name,
+    groupName: feeGroups.name,
+  }).from(feeTypes)
+    .innerJoin(feeGroups, and(
+      eq(feeGroups.id, feeTypes.feeGroupId),
+      eq(feeGroups.schoolId, context.schoolId),
+    ))
+    .where(eq(feeTypes.schoolId, context.schoolId))
+    .orderBy(asc(feeGroups.name), asc(feeTypes.name));
+  const selectedFeeTypeId = feeTypeRows.some((feeType) => feeType.id === requestedFeeTypeId)
+    ? requestedFeeTypeId
+    : null;
   const requestedBranch = resolveBranchFilterId(branches, requestedBranchValue);
   const requestedCurrency = typeof params.currency === "string" ? params.currency : "";
   const selectedCurrency = currencyRows.some((item) => item.code === requestedCurrency)
@@ -139,6 +157,7 @@ export default async function FeeCollectionPage({
     ...(requestedBranch ? [eq(schoolBranches.id, requestedBranch)] : []),
     ...(requestedClass ? [eq(classLevels.id, requestedClass)] : []),
     ...(requestedSection ? [eq(classSections.id, requestedSection)] : []),
+    ...(selectedFeeTypeId !== null ? [eq(feeTypes.id, selectedFeeTypeId)] : []),
     ...(search ? [or(
       like(sql`lower(${studentFeeInvoices.invoiceNumber})`, `%${search.toLocaleLowerCase()}%`),
       like(students.firstName, `%${search}%`),
@@ -418,6 +437,13 @@ export default async function FeeCollectionPage({
       },
     })),
   ];
+  const feeTypeOptions: SearchableSelectOption[] = [
+    { value: "", label: "All fee types" },
+    ...feeTypeRows.map((feeType) => ({
+      value: String(feeType.id),
+      label: `${feeDisplayName(feeType.groupName)} · ${feeDisplayName(feeType.name)}`,
+    })),
+  ];
   const totalOutstanding = rows.reduce((total, invoice) => total + Math.max(0, invoice.balance), 0);
   const payableInvoices: FeeOption[] = invoiceRows
     .filter((invoice) => invoice.balance > 0)
@@ -437,6 +463,7 @@ export default async function FeeCollectionPage({
     else if (params.branchId === "") query.set("branchId", "");
     if (requestedClass !== null) query.set("classLevelId", String(requestedClass));
     if (requestedSection !== null) query.set("sectionId", String(requestedSection));
+    if (selectedFeeTypeId !== null) query.set("feeTypeId", String(selectedFeeTypeId));
     query.set("currency", selectedCurrency);
     query.set("view", view);
     query.set("page", String(targetPage));
@@ -533,10 +560,12 @@ export default async function FeeCollectionPage({
         branches={branchOptions}
         classes={classOptions}
         sections={sectionOptions}
+        feeTypes={feeTypeOptions}
         currencies={currencyOptions}
         selectedBranch={requestedBranch === null ? "" : String(requestedBranch)}
         selectedClass={requestedClass === null ? "" : String(requestedClass)}
         selectedSection={requestedSection === null ? "" : String(requestedSection)}
+        selectedFeeType={selectedFeeTypeId === null ? "" : String(selectedFeeTypeId)}
         selectedStatus={statusFilter}
         overdueOnly={overdueOnly}
         selectedCurrency={selectedCurrency}
@@ -575,6 +604,7 @@ export default async function FeeCollectionPage({
         branchId={requestedBranch === null ? "" : String(requestedBranch)}
         classLevelId={requestedClass === null ? "" : String(requestedClass)}
         sectionId={requestedSection === null ? "" : String(requestedSection)}
+        feeTypeId={selectedFeeTypeId === null ? "" : String(selectedFeeTypeId)}
         invoiceCount={bulkInvoiceCount}
         outstandingMinor={bulkOutstandingMinor}
         currency={selectedCurrency}
@@ -588,6 +618,7 @@ export default async function FeeCollectionPage({
           ...(params.branchId === "" ? { branchId: "" } : {}),
           ...(requestedClass !== null ? { classLevelId: String(requestedClass) } : {}),
           ...(requestedSection !== null ? { sectionId: String(requestedSection) } : {}),
+          ...(selectedFeeTypeId !== null ? { feeTypeId: String(selectedFeeTypeId) } : {}),
           currency: selectedCurrency,
           ...(sort !== "recent" ? { sort } : {}),
         }).toString()}`}

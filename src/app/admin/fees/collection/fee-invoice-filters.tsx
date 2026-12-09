@@ -8,10 +8,12 @@ export function FeeInvoiceFilters({
   branches,
   classes,
   sections,
+  feeTypes,
   currencies,
   selectedBranch,
   selectedClass,
   selectedSection,
+  selectedFeeType,
   selectedStatus,
   overdueOnly,
   selectedCurrency,
@@ -22,10 +24,12 @@ export function FeeInvoiceFilters({
   branches: SearchableSelectOption[];
   classes: SearchableSelectOption[];
   sections: SearchableSelectOption[];
+  feeTypes: SearchableSelectOption[];
   currencies: SearchableSelectOption[];
   selectedBranch: string;
   selectedClass: string;
   selectedSection: string;
+  selectedFeeType: string;
   selectedStatus: string;
   overdueOnly: boolean;
   selectedCurrency: string;
@@ -74,6 +78,15 @@ export function FeeInvoiceFilters({
         placeholder="Search sections..."
         dependsOn={["branchId", "classLevelId"]}
         emptyLabel="No sections found."
+        autoSubmit
+      />
+      <SearchableSelect
+        label="Fee type"
+        name="feeTypeId"
+        options={feeTypes}
+        defaultValue={selectedFeeType}
+        placeholder="Search fee types..."
+        emptyLabel="No fee types found."
         autoSubmit
       />
       <SearchableSelect

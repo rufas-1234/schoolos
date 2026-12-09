@@ -265,6 +265,7 @@ export async function FinanceOverviewPage({
     accountSummary,
     pendingSummary,
     recentPayments,
+    topOutstandingStudents,
     recentTransactions,
     inventorySummary,
     recentInventoryMovements,
@@ -354,6 +355,45 @@ export async function FinanceOverviewPage({
           .orderBy(desc(feePayments.paidAt), desc(feePayments.id))
           .limit(50))
         : Promise.resolve([]),
+      canManageFees
+        ? cachedFeeOverviewQuery(schoolId, today, "top-outstanding-students", () => db.select({
+          studentId: students.id,
+          studentFirstName: students.firstName,
+          studentLastName: students.lastName,
+          admissionNumber: students.admissionNumber,
+          currency: studentFeeInvoices.currency,
+          invoiceCount: count(),
+          overdueCount: sql<number>`COALESCE(SUM(CASE WHEN ${studentFeeInvoices.dueDate} < ${today} THEN 1 ELSE 0 END), 0)`,
+          balanceMinor: sql<string>`COALESCE(SUM(${balanceMinor}), 0)`,
+        }).from(studentFeeInvoices)
+          .innerJoin(students, and(
+            eq(students.id, studentFeeInvoices.studentId),
+            eq(students.schoolId, schoolId),
+          ))
+          .leftJoin(paymentTotals, eq(paymentTotals.invoiceId, studentFeeInvoices.id))
+          .where(and(
+            eq(studentFeeInvoices.schoolId, schoolId),
+            gt(totalDue, paid),
+          ))
+          .groupBy(
+            students.id,
+            students.firstName,
+            students.lastName,
+            students.admissionNumber,
+            studentFeeInvoices.currency,
+          )
+          .orderBy(desc(sql`SUM(${balanceMinor})`))
+          .limit(5))
+        : Promise.resolve([] as Array<{
+          studentId: number;
+          studentFirstName: string;
+          studentLastName: string;
+          admissionNumber: string | null;
+          currency: string;
+          invoiceCount: number;
+          overdueCount: number;
+          balanceMinor: string;
+        }>),
       canManageAccounts
         ? db.select({
           id: accountTransactions.id,
@@ -795,6 +835,35 @@ export async function FinanceOverviewPage({
               </Link>
             }
           />}
+          {canManageFees && <ActivityCard
+            plain={usePlainSurfaces}
+            title="Largest outstanding balances"
+            href="/admin/fees/collection?status=outstanding"
+            linkLabel="Review outstanding fees"
+            empty="No student fee balances are currently outstanding."
+          >
+            {topOutstandingStudents.map((student) => {
+              const studentName = `${student.studentFirstName} ${student.studentLastName}`.trim();
+              return (
+                <article
+                  key={`${student.studentId}-${student.currency}`}
+                  className={`flex min-w-0 items-start justify-between gap-3 rounded-xl p-3 ${usePlainSurfaces ? "bg-slate-50" : "border border-slate-100"}`}
+                >
+                  <div className="min-w-0">
+                    <h3 className="break-words text-sm font-semibold text-slate-900">{studentName}</h3>
+                    <p className="mt-1 break-words text-xs text-slate-500">
+                      {student.admissionNumber ? `${student.admissionNumber} · ` : ""}
+                      {student.invoiceCount} outstanding invoice{student.invoiceCount === 1 ? "" : "s"}
+                      {student.overdueCount > 0 ? ` · ${student.overdueCount} overdue` : ""}
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-sm font-semibold text-slate-800">
+                    {currencyAmount(BigInt(student.balanceMinor), student.currency)}
+                  </span>
+                </article>
+              );
+            })}
+          </ActivityCard>}
           {canManageAccounts && <ActivityCard
             plain={usePlainSurfaces}
             title="Recent account activity"

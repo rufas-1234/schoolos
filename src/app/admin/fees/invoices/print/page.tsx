@@ -34,6 +34,7 @@ type SearchParams = {
   branchId?: string | string[];
   classLevelId?: string | string[];
   sectionId?: string | string[];
+  feeTypeId?: string | string[];
   currency?: string | string[];
   sort?: string | string[];
 };
@@ -77,6 +78,7 @@ export default async function FeeInvoicePrintPage({
   const requestedBranchId = parseId(params.branchId);
   const classLevelId = parseId(params.classLevelId);
   const sectionId = parseId(params.sectionId);
+  const feeTypeId = parseId(params.feeTypeId);
   const requestedCurrency = typeof params.currency === "string" ? params.currency : "";
   const sort = typeof params.sort === "string" &&
     ["fee-type-asc", "fee-type-desc"].includes(params.sort)
@@ -85,10 +87,10 @@ export default async function FeeInvoicePrintPage({
   const invalidDirectSelector =
     (params.invoiceId !== undefined && (!invoiceId || params.studentId !== undefined ||
       params.search !== undefined || params.status !== undefined || params.overdue !== undefined || params.branchId !== undefined ||
-      params.classLevelId !== undefined || params.sectionId !== undefined)) ||
+      params.classLevelId !== undefined || params.sectionId !== undefined || params.feeTypeId !== undefined)) ||
     (params.studentId !== undefined && (!studentId || params.invoiceId !== undefined ||
       params.search !== undefined || params.status !== undefined || params.overdue !== undefined || params.branchId !== undefined ||
-      params.classLevelId !== undefined || params.sectionId !== undefined));
+      params.classLevelId !== undefined || params.sectionId !== undefined || params.feeTypeId !== undefined));
   if (
     invalidDirectSelector ||
     (params.search !== undefined && typeof params.search !== "string") ||
@@ -97,7 +99,8 @@ export default async function FeeInvoicePrintPage({
     (params.overdue !== undefined && params.overdue !== "true") ||
     (params.branchId !== undefined && params.branchId !== "" && !requestedBranchId) ||
     (params.classLevelId !== undefined && !classLevelId) ||
-    (params.sectionId !== undefined && !sectionId)
+    (params.sectionId !== undefined && !sectionId) ||
+    (params.feeTypeId !== undefined && params.feeTypeId !== "" && (!feeTypeId || feeTypeId <= 0))
   ) notFound();
 
   const [school] = await db.select({
@@ -117,6 +120,14 @@ export default async function FeeInvoicePrintPage({
   const branchId = invoiceId || studentId
     ? null
     : resolveBranchFilterId(branches, typeof params.branchId === "string" ? params.branchId : undefined);
+  if (feeTypeId) {
+    const [feeType] = await db.select({ id: feeTypes.id }).from(feeTypes)
+      .where(and(
+        eq(feeTypes.id, feeTypeId),
+        eq(feeTypes.schoolId, context.schoolId),
+      )).limit(1);
+    if (!feeType) notFound();
+  }
   if (requestedCurrency) {
     const [configuredCurrency] = await db.select({ code: schoolCurrencies.code })
       .from(schoolCurrencies).where(and(
@@ -227,6 +238,7 @@ export default async function FeeInvoicePrintPage({
       ...(branchId ? [eq(schoolBranches.id, branchId)] : []),
       ...(classLevelId ? [eq(classLevels.id, classLevelId)] : []),
       ...(sectionId ? [eq(classSections.id, sectionId)] : []),
+      ...(feeTypeId ? [eq(feeTypes.id, feeTypeId)] : []),
       ...(search ? [or(
         like(sql`lower(${studentFeeInvoices.invoiceNumber})`, `%${search.toLocaleLowerCase()}%`),
         like(students.firstName, `%${search}%`),

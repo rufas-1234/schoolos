@@ -1,7 +1,7 @@
 "use server";
 
 import { Buffer } from "node:buffer";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, isNull, like, lt, ne, or, sql, sum } from "drizzle-orm";
 import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
@@ -64,7 +64,25 @@ import { formatCalendarDateLabel, todayInTimezone } from "@/lib/school-date";
 import { getObjectStorage } from "@/lib/storage";
 import { getSchoolOSLogoPng } from "@/lib/platform-logo-png";
 
-export type FeeActionState = { error?: string; success?: boolean; message?: string; receiptUrl?: string };
+export type FeeBillingPreview = {
+  token: string;
+  invoiceCount: number;
+  studentCount: number;
+  skippedCount: number;
+  totalByCurrency: Array<{ currency: string; amountMinor: string }>;
+  affectedStudentCount: number;
+  affectedStudents: Array<{ name: string; admissionNumber: string | null; reason: string }>;
+  omittedAffectedStudentCount: number;
+  warnings: string[];
+};
+
+export type FeeActionState = {
+  error?: string;
+  success?: boolean;
+  message?: string;
+  receiptUrl?: string;
+  preview?: FeeBillingPreview;
+};
 
 const idField = z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().positive().safe());
 const publicIdField = z.string().uuid();
@@ -169,6 +187,7 @@ const bulkPaymentSchema = z.object({
   branchId: z.union([z.literal(""), idField]),
   classLevelId: z.union([z.literal(""), idField]),
   sectionId: z.union([z.literal(""), idField]),
+  feeTypeId: z.union([z.literal(""), idField]),
   paymentMethod: z.enum(feePaymentMethods),
   reference: z.string().trim().max(120).transform((value) => value || null),
   notes: optionalText,
@@ -668,8 +687,202 @@ async function writeAudit(
   resourceType: string,
   resourcePublicId: string,
   changedFields: string[],
+  metadata?: Record<string, string | null>,
 ) {
-  await tx.insert(auditLogs).values({ schoolId, actorUserId, action, resourceType, resourcePublicId, changedFields });
+  await tx.insert(auditLogs).values({
+    schoolId,
+    actorUserId,
+    action,
+    resourceType,
+    resourcePublicId,
+    changedFields,
+    ...(metadata !== undefined ? { metadata } : {}),
+  });
+}
+
+async function previewFeeStructureImpact(
+  schoolId: number,
+  values: z.infer<typeof structureSchema>,
+  recordId: number | null,
+): Promise<FeeBillingPreview | { error: string }> {
+  const eligible = await db.select({
+    enrollmentId: studentEnrollments.id,
+    studentId: students.id,
+    firstName: students.firstName,
+    lastName: students.lastName,
+    admissionNumber: students.admissionNumber,
+    discountId: studentFeeDiscounts.discountId,
+    discountType: feeDiscounts.discountType,
+    discountValue: feeDiscounts.value,
+    discountCurrency: feeDiscounts.currency,
+    discountFrequency: feeDiscounts.frequency,
+  })
+    .from(studentEnrollments)
+    .innerJoin(classSections, and(
+      eq(classSections.id, studentEnrollments.classSectionId),
+      eq(classSections.schoolId, schoolId),
+    ))
+    .innerJoin(classLevels, and(
+      eq(classLevels.id, classSections.classLevelId),
+      eq(classLevels.schoolId, schoolId),
+    ))
+    .innerJoin(students, and(
+      eq(students.id, studentEnrollments.studentId),
+      eq(students.schoolId, schoolId),
+    ))
+    .leftJoin(studentFeeDiscounts, and(
+      eq(studentFeeDiscounts.studentId, students.id),
+      eq(studentFeeDiscounts.schoolId, schoolId),
+      eq(studentFeeDiscounts.feeTypeId, values.feeTypeId),
+    ))
+    .leftJoin(feeDiscounts, and(
+      eq(feeDiscounts.id, studentFeeDiscounts.discountId),
+      eq(feeDiscounts.schoolId, schoolId),
+    ))
+    .where(and(
+      eq(studentEnrollments.schoolId, schoolId),
+      eq(studentEnrollments.academicYearId, values.academicYearId),
+      eq(studentEnrollments.status, "enrolled"),
+      eq(classSections.academicYearId, values.academicYearId),
+      eq(classSections.classLevelId, values.classLevelId),
+      eq(classLevels.branchId, values.branchId),
+      inArray(students.status, ["admitted", "active"]),
+      ...(values.studentId !== null ? [eq(students.id, values.studentId)] : []),
+    ));
+  if (eligible.some((row) =>
+    row.discountType === "fixed" &&
+    row.discountId !== null &&
+    row.discountCurrency !== values.currency
+  )) {
+    return { error: "A fixed discount uses a different currency from this fee structure. Update the discount before saving." };
+  }
+
+  const enrollmentIds = eligible.map((row) => row.enrollmentId);
+  const existingInvoices = recordId !== null && enrollmentIds.length
+    ? await db.select({ enrollmentId: studentFeeInvoices.enrollmentId }).from(studentFeeInvoices)
+      .where(and(
+        eq(studentFeeInvoices.schoolId, schoolId),
+        eq(studentFeeInvoices.feeStructureId, recordId),
+        inArray(studentFeeInvoices.enrollmentId, enrollmentIds),
+      ))
+    : [];
+  const alreadyInvoiced = new Set(existingInvoices.map((row) => row.enrollmentId));
+  const applicableStudents = eligible.filter((row) => !alreadyInvoiced.has(row.enrollmentId));
+  const limitedFrequencyDiscountIds = [...new Set(eligible
+    .filter((row) => (row.discountFrequency === "one_time" || row.discountFrequency === "yearly") && row.discountId !== null)
+    .map((row) => row.discountId)
+    .filter((id): id is number => id !== null))];
+  const appliedDiscountKeys = new Set<string>();
+  if (limitedFrequencyDiscountIds.length && applicableStudents.length) {
+    const usedDiscounts = await db.select({
+      studentId: studentFeeInvoices.studentId,
+      discountId: studentFeeInvoices.discountId,
+      academicYearId: feeStructures.academicYearId,
+      frequency: feeDiscounts.frequency,
+    })
+      .from(studentFeeInvoices)
+      .innerJoin(feeStructures, and(
+        eq(feeStructures.id, studentFeeInvoices.feeStructureId),
+        eq(feeStructures.schoolId, schoolId),
+      ))
+      .innerJoin(feeDiscounts, and(
+        eq(feeDiscounts.id, studentFeeInvoices.discountId),
+        eq(feeDiscounts.schoolId, schoolId),
+      ))
+      .where(and(
+        eq(studentFeeInvoices.schoolId, schoolId),
+        eq(feeStructures.feeTypeId, values.feeTypeId),
+        inArray(studentFeeInvoices.discountId, limitedFrequencyDiscountIds),
+        inArray(studentFeeInvoices.studentId, applicableStudents.map((row) => row.studentId)),
+      ));
+    for (const row of usedDiscounts) {
+      if (row.discountId === null || (row.frequency !== "one_time" && row.frequency !== "yearly")) continue;
+      const key = row.frequency === "one_time"
+        ? `once:${row.studentId}:${row.discountId}`
+        : `year:${row.academicYearId}:${row.studentId}:${row.discountId}`;
+      appliedDiscountKeys.add(key);
+    }
+  }
+
+  const feeAmountMinor = parseMoneyToMinorUnits(values.amount);
+  if (feeAmountMinor === null || feeAmountMinor <= 0) throw new Error("Stored fee structure amount is invalid.");
+  const totals = new Map<string, bigint>();
+  const affectedStudents = new Map<number, { name: string; admissionNumber: string | null; reason: string }>();
+  const existingStructures = await db.select({
+    id: feeStructures.id,
+    studentId: feeStructures.studentId,
+  }).from(feeStructures)
+    .where(and(
+      eq(feeStructures.schoolId, schoolId),
+      eq(feeStructures.academicYearId, values.academicYearId),
+      eq(feeStructures.classLevelId, values.classLevelId),
+      eq(feeStructures.feeTypeId, values.feeTypeId),
+      values.academicTermId === null
+        ? isNull(feeStructures.academicTermId)
+        : eq(feeStructures.academicTermId, values.academicTermId),
+      ...(recordId !== null ? [ne(feeStructures.id, recordId)] : []),
+    ));
+  const hasClassWideSibling = existingStructures.some((row) => row.studentId === null);
+  for (const row of applicableStudents) {
+    const discountKey = row.discountId === null || row.discountFrequency === null
+      ? null
+      : row.discountFrequency === "one_time"
+        ? `once:${row.studentId}:${row.discountId}`
+        : `year:${values.academicYearId}:${row.studentId}:${row.discountId}`;
+    const appliesDiscount = row.discountId !== null &&
+      !(discountKey !== null && appliedDiscountKeys.has(discountKey));
+    if (appliesDiscount && discountKey) appliedDiscountKeys.add(discountKey);
+    const discountAmount = !appliesDiscount ? 0 : calculateDiscountMinorUnits(
+      feeAmountMinor,
+      row.discountType ?? "",
+      row.discountValue ?? "",
+    );
+    if (discountAmount === null) throw new Error("Stored student discount is invalid.");
+    totals.set(
+      values.currency,
+      (totals.get(values.currency) ?? BigInt(0)) + BigInt(feeAmountMinor - discountAmount),
+    );
+    const hasStudentSpecificSibling = existingStructures.some((structure) => structure.studentId === row.studentId);
+    if ((values.studentId === null && hasStudentSpecificSibling) || (values.studentId !== null && hasClassWideSibling)) {
+      affectedStudents.set(row.studentId, {
+        name: `${row.firstName} ${row.lastName}`.trim(),
+        admissionNumber: row.admissionNumber,
+        reason: "A class-wide and student-specific fee structure both apply to this fee type and term.",
+      });
+    }
+  }
+
+  const fingerprint = {
+    schoolId,
+    recordId,
+    values,
+    eligible: eligible.map((row) => ({
+      enrollmentId: row.enrollmentId,
+      studentId: row.studentId,
+      discountId: row.discountId,
+      discountType: row.discountType,
+      discountValue: row.discountValue,
+      discountCurrency: row.discountCurrency,
+      discountFrequency: row.discountFrequency,
+    })).sort((a, b) => a.enrollmentId - b.enrollmentId),
+    appliedDiscountKeys: [...appliedDiscountKeys].sort(),
+    alreadyInvoiced: [...alreadyInvoiced].sort((a, b) => a - b),
+    existingStructures: existingStructures.map((row) => row.id).sort((a, b) => a - b),
+  };
+  return {
+    token: createHash("sha256").update(JSON.stringify(fingerprint)).digest("hex"),
+    invoiceCount: applicableStudents.length,
+    studentCount: new Set(applicableStudents.map((row) => row.studentId)).size,
+    skippedCount: alreadyInvoiced.size,
+    totalByCurrency: [...totals.entries()].map(([currency, amountMinor]) => ({
+      currency,
+      amountMinor: amountMinor.toString(),
+    })),
+    affectedStudentCount: affectedStudents.size,
+    affectedStudents: [...affectedStudents.values()].slice(0, 50),
+    omittedAffectedStudentCount: Math.max(0, affectedStudents.size - 50),
+    warnings: eligible.length === 0 ? ["No active students are currently enrolled in the selected class and year."] : [],
+  };
 }
 
 function revalidateFees(schoolId: number) {
@@ -761,7 +974,7 @@ async function deleteFeeRecord(
       ));
       await writeAudit(tx, context.schoolId, context.user.id, "student_fee_discount.deleted", "student_fee_discount", record.publicId, ["deleted"]);
     } else {
-      const [record] = await tx.select({ publicId: feeStructures.publicId }).from(feeStructures)
+      const [record] = await tx.select().from(feeStructures)
         .where(and(eq(feeStructures.id, recordId.data), eq(feeStructures.schoolId, context.schoolId)))
         .for("update").limit(1);
       if (!record) return "not-found";
@@ -772,7 +985,31 @@ async function deleteFeeRecord(
         eq(feeStructures.id, recordId.data),
         eq(feeStructures.schoolId, context.schoolId),
       ));
-      await writeAudit(tx, context.schoolId, context.user.id, "fee_structure.deleted", "fee_structure", record.publicId, ["deleted"]);
+      await writeAudit(
+        tx,
+        context.schoolId,
+        context.user.id,
+        "fee_structure.deleted",
+        "fee_structure",
+        record.publicId,
+        ["deleted"],
+        {
+          before: JSON.stringify({
+            branchId: record.branchId,
+            academicYearId: record.academicYearId,
+            academicTermId: record.academicTermId,
+            classLevelId: record.classLevelId,
+            studentId: record.studentId,
+            feeGroupId: record.feeGroupId,
+            feeTypeId: record.feeTypeId,
+            amount: record.amount,
+            currency: record.currency,
+            dueDate: record.dueDate,
+            fineType: record.fineType,
+            fineValue: record.fineValue,
+          }),
+        },
+      );
     }
     return "deleted";
   });
@@ -1015,6 +1252,10 @@ export async function createFeeStructure(
   formData: FormData,
 ): Promise<FeeActionState> {
   const context = await requireSchoolPermission("fees.manage");
+  const intent = value(formData, "billingIntent");
+  if (intent !== "preview" && intent !== "save") {
+    return { error: "Preview the billing impact before saving this fee structure." };
+  }
   const recordId = readEditId(formData);
   const result = structureSchema.safeParse({
     branchId: value(formData, "branchId"),
@@ -1119,6 +1360,13 @@ export async function createFeeStructure(
     if (!enrollment) return { error: "The selected student must be actively enrolled in this class and academic year." };
   }
 
+  const impactPreview = await previewFeeStructureImpact(context.schoolId, result.data, recordId);
+  if ("error" in impactPreview) return { error: impactPreview.error };
+  if (intent === "preview") return { preview: impactPreview };
+  if (value(formData, "previewToken") !== impactPreview.token) {
+    return { error: "Billing eligibility or amounts changed after the preview. Review a new preview before saving this fee structure." };
+  }
+
   const publicId = randomUUID();
   try {
     const outcome = await db.transaction(async (tx) => {
@@ -1176,12 +1424,30 @@ export async function createFeeStructure(
         await tx.update(feeStructures).set(values)
           .where(and(eq(feeStructures.id, record.id), eq(feeStructures.schoolId, context.schoolId)));
         await writeAudit(tx, context.schoolId, context.user.id, "fee_structure.updated", "fee_structure", record.publicId,
-          ["branchId", "academicYearId", "academicTermId", "classLevelId", "studentId", "feeGroupId", "feeTypeId", "amount", "currency", "dueDate", "fineType", "fineValue"]);
+          ["branchId", "academicYearId", "academicTermId", "classLevelId", "studentId", "feeGroupId", "feeTypeId", "amount", "currency", "dueDate", "fineType", "fineValue"],
+          {
+            before: JSON.stringify({
+              branchId: record.branchId,
+              academicYearId: record.academicYearId,
+              academicTermId: record.academicTermId,
+              classLevelId: record.classLevelId,
+              studentId: record.studentId,
+              feeGroupId: record.feeGroupId,
+              feeTypeId: record.feeTypeId,
+              amount: record.amount,
+              currency: record.currency,
+              dueDate: record.dueDate,
+              fineType: record.fineType,
+              fineValue: record.fineValue,
+            }),
+            after: JSON.stringify(values),
+          });
         return "updated";
       }
       await tx.insert(feeStructures).values({ publicId, schoolId: context.schoolId, ...values });
       await writeAudit(tx, context.schoolId, context.user.id, "fee_structure.created", "fee_structure", publicId,
-        ["branchId", "academicYearId", "academicTermId", "classLevelId", "studentId", "feeGroupId", "feeTypeId", "amount", "currency", "dueDate", "fineType", "fineValue"]);
+        ["branchId", "academicYearId", "academicTermId", "classLevelId", "studentId", "feeGroupId", "feeTypeId", "amount", "currency", "dueDate", "fineType", "fineValue"],
+        { after: JSON.stringify(values) });
       return "created";
     });
     if (outcome === "not-found") return { error: "Fee structure not found for this school." };
@@ -1200,6 +1466,10 @@ export async function generateStudentFeeInvoices(
   formData: FormData,
 ): Promise<FeeActionState> {
   const context = await requireSchoolPermission("fees.manage");
+  const intent = value(formData, "billingIntent");
+  if (intent !== "preview" && intent !== "save") {
+    return { error: "Preview the billing impact before generating invoices." };
+  }
   const academicYearId = idField.safeParse(value(formData, "academicYearId"));
   if (!academicYearId.success) return { error: "Select a valid academic year." };
   const rawClassIds = formData.getAll("classLevelIds");
@@ -1254,12 +1524,30 @@ export async function generateStudentFeeInvoices(
     if (classIds.some((classId) => !classesWithStructures.has(classId))) {
       return { error: "Each selected class needs at least one fee structure in the selected academic year." };
     }
-    let createdCount = 0;
+    let skippedCount = 0;
     let eligibleStudentCount = 0;
+    const plannedInvoices: Array<{
+      invoice: typeof studentFeeInvoices.$inferInsert;
+      studentId: number;
+      enrollmentId: number;
+      feeStructureId: number;
+      currency: string;
+      studentName: string;
+      admissionNumber: string | null;
+      amountMinor: number;
+      discountMinor: number;
+      feeTypeId: number;
+      academicTermId: number | null;
+      classLevelId: number;
+      studentSpecific: boolean;
+    }> = [];
     for (const structure of structures) {
       const eligible = await tx.select({
         enrollmentId: studentEnrollments.id,
         studentId: students.id,
+        firstName: students.firstName,
+        lastName: students.lastName,
+        admissionNumber: students.admissionNumber,
         discountId: studentFeeDiscounts.discountId,
         discountType: feeDiscounts.discountType,
         discountValue: feeDiscounts.value,
@@ -1313,6 +1601,7 @@ export async function generateStudentFeeInvoices(
           inArray(studentFeeInvoices.enrollmentId, eligible.map((row) => row.enrollmentId)),
         ));
       const existing = new Set(alreadyInvoiced.map((row) => row.enrollmentId));
+      skippedCount += existing.size;
       const limitedFrequencyDiscountIds = [...new Set(eligible
         .filter((row) => (row.discountFrequency === "one_time" || row.discountFrequency === "yearly") && row.discountId !== null)
         .map((row) => row.discountId)
@@ -1369,49 +1658,160 @@ export async function generateStudentFeeInvoices(
         );
         if (discountAmount === null) throw new Error("Stored student discount is invalid.");
         return {
-          publicId: randomUUID(),
-          schoolId: context.schoolId,
-          invoiceNumber: `INV-${randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase()}`,
+          invoice: {
+            publicId: randomUUID(),
+            schoolId: context.schoolId,
+            invoiceNumber: `INV-${randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase()}`,
+            studentId: row.studentId,
+            enrollmentId: row.enrollmentId,
+            feeStructureId: structure.id,
+            currency: structure.currency,
+            discountId: appliesDiscount ? row.discountId : null,
+            amount: (amountMinor / 100).toFixed(2),
+            discountAmount: (discountAmount / 100).toFixed(2),
+            fineType: structure.fineType,
+            fineValue: structure.fineValue,
+            dueDate: structure.dueDate,
+            status: discountAmount === amountMinor && structure.fineType === "none" ? "paid" : "unpaid",
+            generatedBy: context.user.id,
+          },
           studentId: row.studentId,
           enrollmentId: row.enrollmentId,
           feeStructureId: structure.id,
           currency: structure.currency,
-          discountId: appliesDiscount ? row.discountId : null,
-          amount: (amountMinor / 100).toFixed(2),
-          discountAmount: (discountAmount / 100).toFixed(2),
-          fineType: structure.fineType,
-          fineValue: structure.fineValue,
-          dueDate: structure.dueDate,
-          status: discountAmount === amountMinor && structure.fineType === "none" ? "paid" : "unpaid",
-          generatedBy: context.user.id,
+          studentName: `${row.firstName} ${row.lastName}`.trim(),
+          admissionNumber: row.admissionNumber,
+          amountMinor,
+          discountMinor: discountAmount,
+          feeTypeId: structure.feeTypeId,
+          academicTermId: structure.academicTermId,
+          classLevelId: structure.classLevelId,
+          studentSpecific: structure.studentId !== null,
         };
       });
-      for (let offset = 0; offset < newInvoices.length; offset += 250) {
-        const batch = newInvoices.slice(offset, offset + 250);
-        await tx.insert(studentFeeInvoices).values(batch);
-        await tx.insert(auditLogs).values(batch.map((invoice) => ({
-          schoolId: context.schoolId,
-          actorUserId: context.user.id,
-          action: "fee_invoice.generated",
-          resourceType: "student_fee_invoice",
-          resourcePublicId: invoice.publicId,
-          changedFields: ["studentId", "feeStructureId", "amount", "discountAmount", "dueDate"],
-        })));
-      }
-      createdCount += newInvoices.length;
+      plannedInvoices.push(...newInvoices);
     }
     if (studentId?.success && !eligibleStudentCount) {
       return { error: "The selected student is not eligible for any fee structure in the selected classes and academic years." };
     }
-    return { created: createdCount };
+    const affectedStudents = new Map<number, { name: string; admissionNumber: string | null; reason: string }>();
+    for (const planned of plannedInvoices) {
+      const overlappingStructure = structures.some((structure) =>
+        structure.classLevelId === planned.classLevelId &&
+        structure.academicYearId === academicYear.id &&
+        structure.academicTermId === planned.academicTermId &&
+        structure.feeTypeId === planned.feeTypeId &&
+        structure.studentId === (planned.studentSpecific ? null : planned.studentId),
+      );
+      if (overlappingStructure) {
+        affectedStudents.set(planned.studentId, {
+          name: planned.studentName,
+          admissionNumber: planned.admissionNumber,
+          reason: "A class-wide and student-specific fee structure both apply to this fee type and term.",
+        });
+      }
+    }
+
+    const totalByCurrencyMap = new Map<string, bigint>();
+    for (const planned of plannedInvoices) {
+      totalByCurrencyMap.set(
+        planned.currency,
+        (totalByCurrencyMap.get(planned.currency) ?? BigInt(0)) +
+          BigInt(planned.amountMinor - planned.discountMinor),
+      );
+    }
+    const fingerprint = {
+      schoolId: context.schoolId,
+      academicYearId: academicYear.id,
+      classIds: [...classIds].sort((a, b) => a - b),
+      studentId: studentId?.success ? studentId.data : null,
+      structures: structures.map((structure) => ({
+        id: structure.id,
+        amount: structure.amount,
+        currency: structure.currency,
+        dueDate: structure.dueDate,
+        fineType: structure.fineType,
+        fineValue: structure.fineValue,
+        feeTypeId: structure.feeTypeId,
+        academicTermId: structure.academicTermId,
+      })).sort((a, b) => a.id - b.id),
+      plannedInvoices: plannedInvoices.map((planned) => ({
+        studentId: planned.studentId,
+        enrollmentId: planned.enrollmentId,
+        feeStructureId: planned.feeStructureId,
+        discountId: planned.invoice.discountId,
+        amount: planned.invoice.amount,
+        discountAmount: planned.invoice.discountAmount,
+        dueDate: planned.invoice.dueDate,
+        fineType: planned.invoice.fineType,
+        fineValue: planned.invoice.fineValue,
+      })).sort((a, b) =>
+        a.feeStructureId - b.feeStructureId ||
+        a.studentId - b.studentId ||
+        a.enrollmentId - b.enrollmentId,
+      ),
+      skippedCount,
+    };
+    const preview: FeeBillingPreview = {
+      token: createHash("sha256").update(JSON.stringify(fingerprint)).digest("hex"),
+      invoiceCount: plannedInvoices.length,
+      studentCount: new Set(plannedInvoices.map((planned) => planned.studentId)).size,
+      skippedCount,
+      totalByCurrency: [...totalByCurrencyMap.entries()]
+        .sort(([currencyA], [currencyB]) => currencyA.localeCompare(currencyB))
+        .map(([currency, amountMinor]) => ({ currency, amountMinor: amountMinor.toString() })),
+      affectedStudentCount: affectedStudents.size,
+      affectedStudents: [...affectedStudents.values()].slice(0, 50),
+      omittedAffectedStudentCount: Math.max(0, affectedStudents.size - 50),
+      warnings: [],
+    };
+    if (intent === "preview") return { preview };
+    if (value(formData, "previewToken") !== preview.token) {
+      return { error: "Billing eligibility or amounts changed after the preview. Review a new preview before generating invoices." };
+    }
+
+    for (let offset = 0; offset < plannedInvoices.length; offset += 250) {
+      const batch = plannedInvoices.slice(offset, offset + 250).map(({ invoice }) => invoice);
+      await tx.insert(studentFeeInvoices).values(batch);
+      await tx.insert(auditLogs).values(batch.map((invoice) => ({
+        schoolId: context.schoolId,
+        actorUserId: context.user.id,
+        action: "fee_invoice.generated",
+        resourceType: "student_fee_invoice",
+        resourcePublicId: invoice.publicId,
+        changedFields: ["studentId", "feeStructureId", "amount", "discountAmount", "dueDate"],
+      })));
+    }
+    const billingRunId = randomUUID();
+    await writeAudit(
+      tx,
+      context.schoolId,
+      context.user.id,
+      "fee_billing_run.completed",
+      "fee_billing_run",
+      billingRunId,
+      ["invoiceCount", "studentCount", "totalByCurrency", "skippedCount", "affectedStudentCount"],
+      {
+        invoiceCount: String(preview.invoiceCount),
+        studentCount: String(preview.studentCount),
+        totalByCurrency: JSON.stringify(preview.totalByCurrency),
+        skippedCount: String(preview.skippedCount),
+        affectedStudentCount: String(preview.affectedStudentCount),
+        affectedStudents: JSON.stringify(preview.affectedStudents),
+        omittedAffectedStudentCount: String(preview.omittedAffectedStudentCount),
+      },
+    );
+    return { created: plannedInvoices.length, preview };
   });
   if ("error" in result) return { error: result.error };
+  if ("preview" in result && !("created" in result)) return { preview: result.preview };
   revalidateFees(context.schoolId);
   return {
     success: true,
     message: result.created
       ? `Generated ${result.created} invoice${result.created === 1 ? "" : "s"} for ${classIds.length} class${classIds.length === 1 ? "" : "es"}.`
       : "No new invoices were created; existing invoices were left unchanged.",
+    preview: result.preview,
   };
 }
 
@@ -1509,7 +1909,22 @@ export async function updateFeeInvoice(
       eq(studentFeeInvoices.schoolId, context.schoolId),
     ));
     await writeAudit(tx, context.schoolId, context.user.id, "fee_invoice.updated", "student_fee_invoice", invoice.publicId,
-      ["amount", "discountAmount", "dueDate", "fineType", "fineValue"]);
+      ["amount", "discountAmount", "dueDate", "fineType", "fineValue"], {
+        before: JSON.stringify({
+          amount: invoice.amount,
+          discountAmount: invoice.discountAmount,
+          dueDate: invoice.dueDate,
+          fineType: invoice.fineType,
+          fineValue: invoice.fineValue,
+        }),
+        after: JSON.stringify({
+          amount: result.data.amount,
+          discountAmount: result.data.discountAmount,
+          dueDate: result.data.dueDate,
+          fineType: result.data.fineType,
+          fineValue: result.data.fineValue,
+        }),
+      });
     return "updated";
   });
   if (outcome === "not-found") return { error: "Invoice not found for this school." };
@@ -1945,13 +2360,14 @@ export async function recordBulkFeePayments(
     branchId: value(formData, "branchId"),
     classLevelId: value(formData, "classLevelId"),
     sectionId: value(formData, "sectionId"),
+    feeTypeId: value(formData, "feeTypeId"),
     paymentMethod: value(formData, "paymentMethod"),
     reference: value(formData, "reference"),
     notes: value(formData, "notes"),
   });
   if (!result.success) return { error: "Review the invoice filters and payment details, then try again." };
 
-  const { search, currency, status, overdue, branchId, classLevelId, sectionId } = result.data;
+  const { search, currency, status, overdue, branchId, classLevelId, sectionId, feeTypeId } = result.data;
   const searchTerm = search.toLocaleLowerCase();
   const today = await db.select({ timezone: schools.timezone })
     .from(schools).where(eq(schools.id, context.schoolId)).limit(1);
@@ -2005,6 +2421,10 @@ export async function recordBulkFeePayments(
         eq(schoolBranches.id, classLevels.branchId),
         eq(schoolBranches.schoolId, context.schoolId),
       ))
+      .innerJoin(feeStructures, and(
+        eq(feeStructures.id, studentFeeInvoices.feeStructureId),
+        eq(feeStructures.schoolId, context.schoolId),
+      ))
       .leftJoin(paymentTotals, eq(paymentTotals.invoiceId, studentFeeInvoices.id))
       .where(and(
         eq(studentFeeInvoices.schoolId, context.schoolId),
@@ -2013,6 +2433,7 @@ export async function recordBulkFeePayments(
         ...(branchId ? [eq(schoolBranches.id, branchId)] : []),
         ...(classLevelId ? [eq(classLevels.id, classLevelId)] : []),
         ...(sectionId ? [eq(classSections.id, sectionId)] : []),
+        ...(feeTypeId ? [eq(feeStructures.feeTypeId, feeTypeId)] : []),
         inArray(computedStatus, ["unpaid", "partial"]),
         ...(search ? [or(
           like(sql`lower(${studentFeeInvoices.invoiceNumber})`, `%${searchTerm}%`),
