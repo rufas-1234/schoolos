@@ -29,8 +29,8 @@ import {
 } from "@/lib/fees-policy";
 import type { SearchableSelectOption } from "@/components/searchable-select";
 import { FeeInvoiceFilters } from "./fee-invoice-filters";
+import { FeeInvoiceActions } from "./invoice-actions";
 import { BulkFeePaymentForm, EditFeeInvoiceForm, RecordFeePaymentForm, type FeeOption } from "../fee-forms";
-import { FeeEmailAction } from "../fee-email-action";
 import { PaginationPageSize } from "@/components/pagination-page-size";
 import { parsePageSize } from "@/components/pagination-utils";
 
@@ -479,7 +479,6 @@ export default async function FeeCollectionPage({
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
         {rows.length ? rows.map((invoice) => {
           const invoiceReceipts = receiptsByInvoice.get(invoice.id) ?? [];
-          const latestReceipt = invoiceReceipts[0];
           return (
           <article key={invoice.id} className="border-b border-slate-100 p-5 last:border-0">
             <div className="flex flex-wrap items-start justify-between gap-4">
@@ -490,40 +489,24 @@ export default async function FeeCollectionPage({
                 </p>
                 <p className="mt-1 text-sm text-slate-500">{feeDisplayName(invoice.typeName)}{invoice.termName ? ` · ${invoice.termName}` : ""} · due {invoice.dueDate}</p>
                 <p className="mt-2 text-xs text-slate-400">Invoice {invoice.invoiceNumber} · {invoice.createdAt.toISOString().slice(0, 10)}</p>
-                <div className="mt-2 flex gap-3 text-xs font-semibold text-violet-700">
-                  <FeeEmailAction documentType="invoice" publicId={invoice.publicId} />
-                  {latestReceipt ? (
-                    <>
-                      <Link href={`/admin/fees/receipt/${latestReceipt.publicId}`} target="_blank" rel="noopener noreferrer">Print receipt</Link>
-                      {invoiceReceipts.length > 1 && (
-                        <details className="relative">
-                          <summary className="cursor-pointer">Other receipts</summary>
-                          <div className="absolute z-10 mt-1 grid max-h-48 min-w-max gap-2 overflow-auto rounded-lg border border-slate-200 bg-white p-3 shadow-lg">
-                            {invoiceReceipts.slice(1).map((receipt) => (
-                              <Link key={receipt.publicId} href={`/admin/fees/receipt/${receipt.publicId}`} target="_blank" rel="noopener noreferrer">
-                                {receipt.receiptNumber}
-                              </Link>
-                            ))}
-                          </div>
-                        </details>
-                      )}
-                      <Link href={`/admin/fees/invoices/print?invoiceId=${invoice.publicId}`} target="_blank" rel="noopener noreferrer">View invoice</Link>
-                    </>
-                  ) : (
-                    <Link href={`/admin/fees/invoices/print?invoiceId=${invoice.publicId}`} target="_blank" rel="noopener noreferrer">Print invoice</Link>
-                  )}
-                  <Link href={`/admin/fees/invoices/print?studentId=${invoice.studentId}`} target="_blank" rel="noopener noreferrer">Print student invoices</Link>
-                  <Link href={`/admin/fees/invoices/statement?studentId=${invoice.studentId}`} target="_blank" rel="noopener noreferrer">Print consolidated statement</Link>
-                  <AdminRecordDialog title={`Edit invoice ${invoice.invoiceNumber}`}>
-                    <EditFeeInvoiceForm invoice={{
-                      id: invoice.id,
-                      amount: invoice.amount,
-                      discountAmount: invoice.discountAmount,
-                      dueDate: invoice.dueDate,
-                      fineType: invoice.fineType,
-                      fineValue: invoice.fineValue,
-                    }} />
-                  </AdminRecordDialog>
+                <div className="mt-2">
+                  <FeeInvoiceActions
+                    invoicePublicId={invoice.publicId}
+                    invoiceNumber={invoice.invoiceNumber}
+                    studentId={invoice.studentId}
+                    receipts={invoiceReceipts.map(({ publicId, receiptNumber }) => ({ publicId, receiptNumber }))}
+                  >
+                    <AdminRecordDialog title={`Edit invoice ${invoice.invoiceNumber}`}>
+                      <EditFeeInvoiceForm invoice={{
+                        id: invoice.id,
+                        amount: invoice.amount,
+                        discountAmount: invoice.discountAmount,
+                        dueDate: invoice.dueDate,
+                        fineType: invoice.fineType,
+                        fineValue: invoice.fineValue,
+                      }} />
+                    </AdminRecordDialog>
+                  </FeeInvoiceActions>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-right text-sm">
