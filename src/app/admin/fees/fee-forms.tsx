@@ -37,161 +37,6 @@ type FeeDeleteAction = (
   formData: FormData,
 ) => Promise<FeeActionState>;
 
-function BillingPreviewForm({
-  action,
-  title,
-  children,
-  submitLabel,
-  recordId,
-}: {
-  action: (state: FeeActionState, formData: FormData) => Promise<FeeActionState>;
-  title: string;
-  children: ReactNode;
-  submitLabel: string;
-  recordId?: number;
-}) {
-  const [state, saveAction, pending] = useActionState<FeeActionState, FormData>(action, {});
-  const [previewState, previewAction, previewPending] = useActionState<FeeActionState, FormData>(action, {});
-  const [previewReady, setPreviewReady] = useState(false);
-  const [saveAttempted, setSaveAttempted] = useState(false);
-  const preview = previewReady && !saveAttempted && !previewState.error
-    ? previewState.preview
-    : undefined;
-
-  return (
-    <form
-      action={saveAction}
-      onChange={() => setPreviewReady(false)}
-      onClick={(event) => {
-        const button = event.target instanceof Element
-          ? event.target.closest<HTMLButtonElement>('button[name="billingIntent"]')
-          : null;
-        if (button?.value === "preview") return;
-        if (button?.value === "save") {
-          setSaveAttempted(true);
-          return;
-        }
-        setPreviewReady(false);
-        setSaveAttempted(false);
-      }}
-      onKeyDown={(event) => {
-        if (
-          event.key === "Enter" &&
-          event.target instanceof HTMLElement &&
-          event.target.matches("[data-searchable-select-input]") &&
-          event.target.getAttribute("aria-expanded") === "true"
-        ) {
-          setPreviewReady(false);
-          setSaveAttempted(false);
-        }
-      }}
-      className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5"
-    >
-      <h2 className="text-base font-semibold text-slate-900">{title}</h2>
-      {recordId !== undefined && <input type="hidden" name="recordId" value={recordId} />}
-      <input type="hidden" name="previewToken" value={previewState.preview?.token ?? ""} />
-      {children}
-      {previewState.error && <p role="alert" className="text-sm text-rose-600">{previewState.error}</p>}
-      {state.error && <p role="alert" className="text-sm text-rose-600">{state.error}</p>}
-      {state.message && <p role="status" className="text-sm text-emerald-700">{state.message}</p>}
-      {state.success && !state.message && <p role="status" className="text-sm text-emerald-700">Saved successfully.</p>}
-      {preview && <BillingImpactSummary preview={preview} />}
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="submit"
-          name="billingIntent"
-          value="preview"
-          formAction={previewAction}
-          onClick={() => {
-            setPreviewReady(true);
-            setSaveAttempted(false);
-          }}
-          disabled={previewPending || pending}
-          className="rounded-xl border border-violet-200 bg-violet-50 px-4 py-2.5 text-sm font-semibold text-violet-800 hover:bg-violet-100 disabled:opacity-50"
-        >
-          {previewPending ? "Reviewing..." : "Preview billing impact"}
-        </button>
-        <button
-          type="submit"
-          name="billingIntent"
-          value="save"
-          disabled={pending || previewPending || !preview}
-          className="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {pending ? "Saving..." : submitLabel}
-        </button>
-      </div>
-    </form>
-  );
-}
-
-function BillingImpactSummary({ preview }: { preview: NonNullable<FeeActionState["preview"]> }) {
-  const totals = preview.totalByCurrency.length
-    ? preview.totalByCurrency.map((total) =>
-      `${total.currency} ${formatMinorUnits(total.amountMinor)}`,
-    ).join(" · ")
-    : "0.00";
-
-  return (
-    <section aria-live="polite" className="space-y-3 rounded-xl border border-violet-200 bg-violet-50 p-4">
-      <h3 className="text-sm font-bold text-violet-950">Billing impact preview</h3>
-      <dl className="grid gap-3 text-sm sm:grid-cols-2">
-        <div>
-          <dt className="text-slate-600">Students to be billed</dt>
-          <dd className="font-semibold text-slate-900">{preview.studentCount}</dd>
-        </div>
-        <div>
-          <dt className="text-slate-600">New invoices</dt>
-          <dd className="font-semibold text-slate-900">{preview.invoiceCount}</dd>
-        </div>
-        <div>
-          <dt className="text-slate-600">Total after discounts</dt>
-          <dd className="font-semibold text-slate-900">{totals}</dd>
-        </div>
-        <div>
-          <dt className="text-slate-600">Existing invoices skipped</dt>
-          <dd className="font-semibold text-slate-900">{preview.skippedCount}</dd>
-        </div>
-      </dl>
-      {preview.warnings.map((warning) => (
-        <p key={warning} className="text-sm font-medium text-amber-900">{warning}</p>
-      ))}
-      {preview.affectedStudentCount > 0 ? (
-        <div>
-          <h4 className="text-sm font-semibold text-amber-950">
-            Students to review ({preview.affectedStudentCount})
-          </h4>
-          <ul className="mt-1 list-inside list-disc space-y-1 text-sm text-amber-900">
-            {preview.affectedStudents.map((student, index) => (
-              <li key={`${student.name}-${student.admissionNumber ?? index}`}>
-                <span className="font-medium">{student.name}</span>
-                {student.admissionNumber ? ` (${student.admissionNumber})` : ""}: {student.reason}
-              </li>
-            ))}
-          </ul>
-          {preview.omittedAffectedStudentCount > 0 && (
-            <p className="mt-1 text-xs text-amber-900">
-              And {preview.omittedAffectedStudentCount} more; the first 50 are listed in billing history.
-            </p>
-          )}
-        </div>
-      ) : (
-        <p className="text-sm text-emerald-800">No unexpected student overlaps were found.</p>
-      )}
-      <p className="text-xs leading-5 text-slate-600">
-        You must preview again if any billing details change. The impact is checked again before saving.
-      </p>
-    </section>
-  );
-}
-
-function formatMinorUnits(value: string): string {
-  const amount = BigInt(value);
-  const whole = amount / BigInt(100);
-  const cents = String(amount % BigInt(100)).padStart(2, "0");
-  return `${whole.toLocaleString("en-US")}.${cents}`;
-}
-
 function ActionForm({
   action,
   title,
@@ -500,7 +345,7 @@ export function FeeStructureForm({
   const typesForSelectedGroup = types.filter((type) => String(type.feeGroupId) === selectedGroupId);
 
   return (
-    <BillingPreviewForm
+    <ActionForm
       action={createFeeStructure}
       title={record ? "Edit fee structure" : "Set up fee structure"}
       submitLabel={record ? "Save structure" : "Save structure"}
@@ -573,7 +418,7 @@ export function FeeStructureForm({
         ]} defaultValue={record?.fineType} />
         <Field label="Fine value (0 for none)" name="fineValue" type="number" defaultValue={record?.fineValue ?? "0"} />
       </div>
-    </BillingPreviewForm>
+    </ActionForm>
   );
 }
 
@@ -595,7 +440,7 @@ export function GenerateInvoicesForm({
   );
 
   return (
-    <BillingPreviewForm action={generateStudentFeeInvoices} title="Generate student invoices" submitLabel="Generate invoices">
+    <ActionForm action={generateStudentFeeInvoices} title="Generate student invoices" submitLabel="Generate invoices">
       <label className="block space-y-1.5 text-sm font-medium text-slate-700">
         Academic year
         <select
@@ -651,7 +496,7 @@ export function GenerateInvoicesForm({
           Leave blank to generate invoices for all eligible students in the selected classes.
         </p>
       </div>
-    </BillingPreviewForm>
+    </ActionForm>
   );
 }
 
