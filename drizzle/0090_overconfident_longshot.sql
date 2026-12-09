@@ -163,7 +163,7 @@ CREATE TABLE `school_governance_settings` (
 --> statement-breakpoint
 ALTER TABLE `school_governance_actions` ADD CONSTRAINT `school_governance_actions_schoolId_schools_id_fk` FOREIGN KEY (`schoolId`) REFERENCES `schools`(`id`) ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE `school_governance_actions` ADD CONSTRAINT `school_governance_actions_bodyId_school_governance_bodies_id_fk` FOREIGN KEY (`bodyId`) REFERENCES `school_governance_bodies`(`id`) ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE `school_governance_actions` ADD CONSTRAINT `school_governance_actions_meetingId_school_governance_meetings_id_fk` FOREIGN KEY (`meetingId`) REFERENCES `school_governance_meetings`(`id`) ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE `school_governance_actions` ADD CONSTRAINT `school_governance_actions_meeting_fk` FOREIGN KEY (`meetingId`) REFERENCES `school_governance_meetings`(`id`) ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE `school_governance_actions` ADD CONSTRAINT `school_governance_actions_createdBy_user_id_fk` FOREIGN KEY (`createdBy`) REFERENCES `user`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE `school_governance_actions` ADD CONSTRAINT `school_governance_actions_updatedBy_user_id_fk` FOREIGN KEY (`updatedBy`) REFERENCES `user`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE `school_governance_bodies` ADD CONSTRAINT `school_governance_bodies_schoolId_schools_id_fk` FOREIGN KEY (`schoolId`) REFERENCES `schools`(`id`) ON DELETE cascade ON UPDATE no action;--> statement-breakpoint

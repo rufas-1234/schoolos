@@ -786,7 +786,7 @@ export const schoolGovernanceActions = mysqlTable(
     publicId: varchar("publicId", { length: 36 }).notNull().unique(),
     schoolId: bigint("schoolId", { mode: "number", unsigned: true }).notNull().references(() => schools.id, { onDelete: "cascade" }),
     bodyId: bigint("bodyId", { mode: "number", unsigned: true }).notNull().references(() => schoolGovernanceBodies.id, { onDelete: "cascade" }),
-    meetingId: bigint("meetingId", { mode: "number", unsigned: true }).references(() => schoolGovernanceMeetings.id, { onDelete: "set null" }),
+    meetingId: bigint("meetingId", { mode: "number", unsigned: true }),
     title: varchar("title", { length: 180 }).notNull(),
     ownerName: varchar("ownerName", { length: 160 }),
     dueDate: date("dueDate", { mode: "string" }),
@@ -799,6 +799,11 @@ export const schoolGovernanceActions = mysqlTable(
     updatedAt: updatedAt(),
   },
   (table) => [
+    foreignKey({
+      name: "school_governance_actions_meeting_fk",
+      columns: [table.meetingId],
+      foreignColumns: [schoolGovernanceMeetings.id],
+    }).onDelete("set null"),
     index("school_governance_actions_school_status_due_idx").on(table.schoolId, table.status, table.dueDate),
     index("school_governance_actions_school_body_idx").on(table.schoolId, table.bodyId),
     index("school_governance_actions_meeting_idx").on(table.meetingId),

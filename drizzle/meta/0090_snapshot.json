@@ -13740,8 +13740,8 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "school_governance_actions_meetingId_school_governance_meetings_id_fk": {
-          "name": "school_governance_actions_meetingId_school_governance_meetings_id_fk",
+        "school_governance_actions_meeting_fk": {
+          "name": "school_governance_actions_meeting_fk",
           "tableFrom": "school_governance_actions",
           "tableTo": "school_governance_meetings",
           "columnsFrom": [
