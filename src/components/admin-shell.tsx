@@ -412,7 +412,7 @@ const navigationGroups = [
   { label: "Home", labels: ["Overview"] },
   { label: "Teaching & learning", labels: ["Calendar", "Academics", "Student Info", "Examinations"] },
   { label: "People", labels: ["Human resources", "Users", "Certificates", "My leave", "Behavior"] },
-  { label: "School operations", labels: ["Finance overview", "Accounts", "Fees", "Inventory", "Library", "Dormitories", "Transport", "Clubs", "Events", "Letters & notices"] },
+  { label: "School operations", labels: ["Finance overview", "Accounts", "Fees", "Inventory", "Library", "Dormitories", "Transport", "Clubs", "Events", "Governance", "Letters & notices"] },
   { label: "Configuration", labels: ["System", "School profile", "Tools"] },
 ];
 
