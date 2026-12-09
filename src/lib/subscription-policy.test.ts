@@ -10,6 +10,7 @@ describe("subscription modules", () => {
     const modules = new Map(subscriptionModules.map((module) => [module.key, module]));
 
     expect(modules.has("communications")).toBe(true);
+    expect(modules.has("governance")).toBe(true);
     expect(modules.has("user-management")).toBe(true);
     expect(modules.get("students")?.description).toContain("Admissions");
     expect(modules.get("academics")?.description).toContain("calendar");
@@ -42,10 +43,12 @@ describe("subscription modules", () => {
     });
   });
 
-  it("associates communications and role management with their plan modules", () => {
+  it("associates governance, communications, and role management with their plan modules", () => {
     expect(getPermissionSubscriptionModule("communications.manage")).toBe(
       "communications",
     );
+    expect(getPermissionSubscriptionModule("governance.view")).toBe("governance");
+    expect(getPermissionSubscriptionModule("governance.manage")).toBe("governance");
     expect(getPermissionSubscriptionModule("roles.manage")).toBe(
       "user-management",
     );

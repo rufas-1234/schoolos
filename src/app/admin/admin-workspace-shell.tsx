@@ -19,6 +19,7 @@ export const adminPagePermissions = [
   "inventory.manage", "library.manage", "dormitories.manage", "transport.manage", "clubs.manage",
   "examinations.create", "examinations.delete", "results.enter", "results.approve", "results.publish",
   "students.view", "students.create", "students.update",
+  "governance.view", "governance.manage",
 ] as const;
 
 export async function AdminWorkspaceShell({ children, billingPage = false }: { children: ReactNode; billingPage?: boolean }) {

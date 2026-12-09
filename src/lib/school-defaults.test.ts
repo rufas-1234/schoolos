@@ -23,3 +23,15 @@ describe("default staff payroll permissions", () => {
     expect(defaultRolePermissionKeys["Human resources officer"]).not.toContain("staff.payroll.pay");
   });
 });
+
+describe("default governance permissions", () => {
+  it("grants governance access only to school leadership and governance roles", () => {
+    expect(schoolAdminPermissionKeys).toEqual(expect.arrayContaining(["governance.view", "governance.manage"]));
+    expect(defaultRolePermissionKeys.Principal).toContain("governance.manage");
+    expect(defaultRolePermissionKeys["Governance secretary"]).toContain("governance.manage");
+    expect(defaultRolePermissionKeys["Deputy principal"]).toContain("governance.view");
+    expect(defaultRolePermissionKeys["Governing body member"]).toContain("governance.view");
+    expect(defaultRolePermissionKeys["Governing body member"]).not.toContain("governance.manage");
+    expect(defaultRolePermissionKeys.Teacher).not.toContain("governance.view");
+  });
+});

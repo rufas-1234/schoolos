@@ -22,6 +22,7 @@ import {
   ChevronRight,
   GraduationCap,
   LayoutDashboard,
+  Landmark,
   KeyRound,
   LogOut,
   Menu,
@@ -79,6 +80,7 @@ const navigation: NavigationItem[] = [
   { href: "/admin/dashboard", label: "Overview", icon: LayoutDashboard, permission: "dashboard.view" },
   { href: "/admin/calendar", label: "Calendar", icon: CalendarDays, permission: "dashboard.view", permissionAlternatives: ["academics.manage", "school.settings.manage", "examinations.create", "results.enter", "results.approve", "results.publish", "communications.manage", "roles.manage"] },
   { href: "/admin/events", label: "Events", icon: PartyPopper, permission: "communications.manage", permissionAlternatives: ["school.settings.manage", "roles.manage"] },
+  { href: "/admin/governance", label: "Governance", icon: Landmark, permission: "governance.manage", permissionAlternatives: ["governance.view"] },
   {
     href: "/admin/academics/overview",
     label: "Academics",

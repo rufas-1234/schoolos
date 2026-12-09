@@ -57,6 +57,13 @@ import {
   schoolClubs,
   schoolClubMemberships,
   schoolEvents,
+  schoolGovernanceActions,
+  schoolGovernanceBodies,
+  schoolGovernanceCompliance,
+  schoolGovernanceMeetings,
+  schoolGovernanceMembers,
+  schoolGovernancePolicies,
+  schoolGovernanceRisks,
   user,
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
@@ -96,6 +103,8 @@ const workspacePermissions = [
   "roles.manage",
   "communications.manage",
   "clubs.manage",
+  "governance.view",
+  "governance.manage",
 ] as const;
 
 export type WorkspaceSearchResult = {
@@ -104,7 +113,7 @@ export type WorkspaceSearchResult = {
   description: string;
   href: string;
   openInNewTab?: boolean;
-  category: "Pages" | "Users" | "Students" | "Staff" | "Academics" | "Examinations" | "Inventory" | "Library" | "Dormitories" | "Transport" | "Fees" | "Accounts" | "Communications" | "Clubs" | "Events" | "Tools";
+  category: "Pages" | "Users" | "Students" | "Staff" | "Academics" | "Examinations" | "Inventory" | "Library" | "Dormitories" | "Transport" | "Fees" | "Accounts" | "Communications" | "Clubs" | "Events" | "Governance" | "Tools";
   searchTerms?: string[];
 };
 
@@ -147,6 +156,7 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
   const canManageClubs = permissions.has("clubs.manage");
   const canManageTransport = permissions.has("transport.manage") || permissions.has("school.settings.manage");
   const canManageCommunications = permissions.has("communications.manage") || permissions.has("school.settings.manage") || permissions.has("roles.manage");
+  const canManageGovernance = permissions.has("governance.view") || permissions.has("governance.manage");
   const canManageStudents = permissions.has("students.view");
   const canManageStudentSettings = permissions.has("school.settings.manage") || permissions.has("students.update");
   const canUseDataTools = [
@@ -1802,6 +1812,169 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
         searchTerms: [event.category, event.startDate, event.venue ?? "", event.organizer ?? "", event.status],
       });
     }
+  }
+
+  if (canManageGovernance) {
+    addPage(
+      "school-governance",
+      "School governance",
+      "Governing bodies, members, meetings, decisions, action tracking, policies, compliance, and risks",
+      "/admin/governance",
+      ["board", "school management committee", "pta", "governors", "minutes", "resolutions", "risk register"],
+    );
+    const governanceTokens = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+    const [
+      bodies,
+      members,
+      meetings,
+      actions,
+      policies,
+      compliance,
+      risks,
+    ] = await Promise.all([
+      db.select({
+        publicId: schoolGovernanceBodies.publicId,
+        name: schoolGovernanceBodies.name,
+        bodyType: schoolGovernanceBodies.bodyType,
+        status: schoolGovernanceBodies.status,
+      }).from(schoolGovernanceBodies).where(and(
+        eq(schoolGovernanceBodies.schoolId, context.schoolId),
+        fuzzyTextMatch(governanceTokens, schoolGovernanceBodies.name, schoolGovernanceBodies.bodyType, schoolGovernanceBodies.mandate),
+      )).orderBy(asc(schoolGovernanceBodies.name)).limit(12),
+      db.select({
+        publicId: schoolGovernanceMembers.publicId,
+        name: schoolGovernanceMembers.name,
+        position: schoolGovernanceMembers.position,
+        representation: schoolGovernanceMembers.representation,
+        bodyName: schoolGovernanceBodies.name,
+      }).from(schoolGovernanceMembers)
+        .innerJoin(schoolGovernanceBodies, and(
+          eq(schoolGovernanceBodies.id, schoolGovernanceMembers.bodyId),
+          eq(schoolGovernanceBodies.schoolId, context.schoolId),
+        ))
+        .where(and(
+          eq(schoolGovernanceMembers.schoolId, context.schoolId),
+          fuzzyTextMatch(governanceTokens, schoolGovernanceMembers.name, schoolGovernanceMembers.position, schoolGovernanceMembers.representation, schoolGovernanceMembers.email, schoolGovernanceBodies.name),
+        )).orderBy(asc(schoolGovernanceMembers.name)).limit(12),
+      db.select({
+        publicId: schoolGovernanceMeetings.publicId,
+        title: schoolGovernanceMeetings.title,
+        meetingDate: schoolGovernanceMeetings.meetingDate,
+        minuteStatus: schoolGovernanceMeetings.minuteStatus,
+        bodyName: schoolGovernanceBodies.name,
+      }).from(schoolGovernanceMeetings)
+        .innerJoin(schoolGovernanceBodies, and(
+          eq(schoolGovernanceBodies.id, schoolGovernanceMeetings.bodyId),
+          eq(schoolGovernanceBodies.schoolId, context.schoolId),
+        ))
+        .where(and(
+          eq(schoolGovernanceMeetings.schoolId, context.schoolId),
+          fuzzyTextMatch(governanceTokens, schoolGovernanceMeetings.title, schoolGovernanceMeetings.agenda, schoolGovernanceMeetings.minutes, schoolGovernanceMeetings.decisions, schoolGovernanceBodies.name),
+        )).orderBy(desc(schoolGovernanceMeetings.meetingDate)).limit(12),
+      db.select({
+        publicId: schoolGovernanceActions.publicId,
+        title: schoolGovernanceActions.title,
+        ownerName: schoolGovernanceActions.ownerName,
+        dueDate: schoolGovernanceActions.dueDate,
+        status: schoolGovernanceActions.status,
+        bodyName: schoolGovernanceBodies.name,
+      }).from(schoolGovernanceActions)
+        .innerJoin(schoolGovernanceBodies, and(
+          eq(schoolGovernanceBodies.id, schoolGovernanceActions.bodyId),
+          eq(schoolGovernanceBodies.schoolId, context.schoolId),
+        ))
+        .where(and(
+          eq(schoolGovernanceActions.schoolId, context.schoolId),
+          fuzzyTextMatch(governanceTokens, schoolGovernanceActions.title, schoolGovernanceActions.ownerName, schoolGovernanceActions.completionNotes, schoolGovernanceBodies.name),
+        )).orderBy(desc(schoolGovernanceActions.createdAt)).limit(12),
+      db.select({
+        publicId: schoolGovernancePolicies.publicId,
+        title: schoolGovernancePolicies.title,
+        category: schoolGovernancePolicies.category,
+        version: schoolGovernancePolicies.version,
+        status: schoolGovernancePolicies.status,
+      }).from(schoolGovernancePolicies).where(and(
+        eq(schoolGovernancePolicies.schoolId, context.schoolId),
+        fuzzyTextMatch(governanceTokens, schoolGovernancePolicies.title, schoolGovernancePolicies.category, schoolGovernancePolicies.version, schoolGovernancePolicies.notes),
+      )).orderBy(asc(schoolGovernancePolicies.title)).limit(12),
+      db.select({
+        publicId: schoolGovernanceCompliance.publicId,
+        title: schoolGovernanceCompliance.title,
+        sourceName: schoolGovernanceCompliance.sourceName,
+        status: schoolGovernanceCompliance.status,
+        dueDate: schoolGovernanceCompliance.dueDate,
+      }).from(schoolGovernanceCompliance).where(and(
+        eq(schoolGovernanceCompliance.schoolId, context.schoolId),
+        fuzzyTextMatch(governanceTokens, schoolGovernanceCompliance.title, schoolGovernanceCompliance.sourceName, schoolGovernanceCompliance.obligation, schoolGovernanceCompliance.ownerName),
+      )).orderBy(asc(schoolGovernanceCompliance.dueDate)).limit(12),
+      db.select({
+        publicId: schoolGovernanceRisks.publicId,
+        title: schoolGovernanceRisks.title,
+        category: schoolGovernanceRisks.category,
+        ownerName: schoolGovernanceRisks.ownerName,
+        status: schoolGovernanceRisks.status,
+      }).from(schoolGovernanceRisks).where(and(
+        eq(schoolGovernanceRisks.schoolId, context.schoolId),
+        fuzzyTextMatch(governanceTokens, schoolGovernanceRisks.title, schoolGovernanceRisks.category, schoolGovernanceRisks.description, schoolGovernanceRisks.ownerName, schoolGovernanceRisks.mitigation),
+      )).orderBy(desc(schoolGovernanceRisks.createdAt)).limit(12),
+    ]);
+
+    for (const body of bodies) results.push({
+      id: `governance-body-${body.publicId}`,
+      title: body.name,
+      description: `${body.bodyType.replaceAll("_", " ")} · ${body.status}`,
+      href: `/admin/governance?${new URLSearchParams({ tab: "bodies", q: query }).toString()}`,
+      category: "Governance",
+      searchTerms: [body.bodyType, body.status],
+    });
+    for (const member of members) results.push({
+      id: `governance-member-${member.publicId}`,
+      title: member.name,
+      description: `${member.bodyName} · ${member.position ?? "Member"} · ${member.representation ?? "Representation not set"}`,
+      href: `/admin/governance?${new URLSearchParams({ tab: "bodies", q: query }).toString()}`,
+      category: "Governance",
+      searchTerms: [member.bodyName, member.position ?? "", member.representation ?? ""],
+    });
+    for (const meeting of meetings) results.push({
+      id: `governance-meeting-${meeting.publicId}`,
+      title: meeting.title,
+      description: `${meeting.bodyName} · ${meeting.meetingDate} · ${meeting.minuteStatus.replaceAll("_", " ")}`,
+      href: `/admin/governance?${new URLSearchParams({ tab: "meetings", q: query }).toString()}`,
+      category: "Governance",
+      searchTerms: [meeting.bodyName, meeting.meetingDate, meeting.minuteStatus],
+    });
+    for (const action of actions) results.push({
+      id: `governance-action-${action.publicId}`,
+      title: action.title,
+      description: `${action.bodyName} · ${action.ownerName ?? "Not assigned"} · ${action.dueDate ?? "No due date"} · ${action.status.replaceAll("_", " ")}`,
+      href: `/admin/governance?${new URLSearchParams({ tab: "actions", q: query }).toString()}`,
+      category: "Governance",
+      searchTerms: [action.bodyName, action.ownerName ?? "", action.status, action.dueDate ?? ""],
+    });
+    for (const policy of policies) results.push({
+      id: `governance-policy-${policy.publicId}`,
+      title: policy.title,
+      description: `Policy · ${policy.category.replaceAll("_", " ")} · ${policy.status.replaceAll("_", " ")}`,
+      href: `/admin/governance?${new URLSearchParams({ tab: "policies", q: query }).toString()}`,
+      category: "Governance",
+      searchTerms: [policy.category, policy.version ?? "", policy.status],
+    });
+    for (const item of compliance) results.push({
+      id: `governance-compliance-${item.publicId}`,
+      title: item.title,
+      description: `Compliance · ${item.sourceName ?? "Source not set"} · ${item.dueDate ?? "No due date"} · ${item.status.replaceAll("_", " ")}`,
+      href: `/admin/governance?${new URLSearchParams({ tab: "compliance", q: query }).toString()}`,
+      category: "Governance",
+      searchTerms: [item.sourceName ?? "", item.status, item.dueDate ?? ""],
+    });
+    for (const risk of risks) results.push({
+      id: `governance-risk-${risk.publicId}`,
+      title: risk.title,
+      description: `Risk · ${risk.category.replaceAll("_", " ")} · ${risk.status.replaceAll("_", " ")}`,
+      href: `/admin/governance?${new URLSearchParams({ tab: "risks", q: query }).toString()}`,
+      category: "Governance",
+      searchTerms: [risk.category, risk.ownerName ?? "", risk.status],
+    });
   }
 
   for (const heading of printHeadingRows) {

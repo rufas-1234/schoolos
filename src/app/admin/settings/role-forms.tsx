@@ -41,6 +41,7 @@ const permissionCategoryLabels: Record<string, string> = {
   dormitories: "Dormitories",
   examinations: "Examinations",
   fees: "Fees",
+  governance: "Governance",
   inventory: "Inventory",
   library: "Library",
   payments: "Payments",

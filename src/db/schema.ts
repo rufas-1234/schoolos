@@ -682,6 +682,210 @@ export const schoolEvents = mysqlTable(
   ],
 );
 
+export const schoolGovernanceSettings = mysqlTable(
+  "school_governance_settings",
+  {
+    id: id(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true }).notNull().unique().references(() => schools.id, { onDelete: "cascade" }),
+    jurisdiction: varchar("jurisdiction", { length: 20 }).notNull().default("unspecified"),
+    schoolType: varchar("schoolType", { length: 30 }).notNull().default("unspecified"),
+    updatedBy: varchar("updatedBy", { length: 36 }).notNull().references(() => user.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [index("school_governance_settings_jurisdiction_idx").on(table.jurisdiction)],
+);
+
+export const schoolGovernanceBodies = mysqlTable(
+  "school_governance_bodies",
+  {
+    id: id(),
+    publicId: varchar("publicId", { length: 36 }).notNull().unique(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true }).notNull().references(() => schools.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 150 }).notNull(),
+    bodyType: varchar("bodyType", { length: 40 }).notNull().default("other"),
+    mandate: text("mandate"),
+    status: varchar("status", { length: 20 }).notNull().default("active"),
+    establishedOn: date("establishedOn", { mode: "string" }),
+    termEndsOn: date("termEndsOn", { mode: "string" }),
+    meetingFrequency: varchar("meetingFrequency", { length: 40 }),
+    createdBy: varchar("createdBy", { length: 36 }).notNull().references(() => user.id),
+    updatedBy: varchar("updatedBy", { length: 36 }).notNull().references(() => user.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    uniqueIndex("school_governance_bodies_school_name_uq").on(table.schoolId, table.name),
+    index("school_governance_bodies_school_status_idx").on(table.schoolId, table.status),
+    index("school_governance_bodies_school_type_idx").on(table.schoolId, table.bodyType),
+  ],
+);
+
+export const schoolGovernanceMembers = mysqlTable(
+  "school_governance_members",
+  {
+    id: id(),
+    publicId: varchar("publicId", { length: 36 }).notNull().unique(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true }).notNull().references(() => schools.id, { onDelete: "cascade" }),
+    bodyId: bigint("bodyId", { mode: "number", unsigned: true }).notNull().references(() => schoolGovernanceBodies.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 160 }).notNull(),
+    position: varchar("position", { length: 100 }),
+    representation: varchar("representation", { length: 100 }),
+    email: varchar("email", { length: 320 }),
+    phone: varchar("phone", { length: 40 }),
+    appointedOn: date("appointedOn", { mode: "string" }),
+    termEndsOn: date("termEndsOn", { mode: "string" }),
+    status: varchar("status", { length: 20 }).notNull().default("active"),
+    conflictDisclosure: text("conflictDisclosure"),
+    createdBy: varchar("createdBy", { length: 36 }).notNull().references(() => user.id),
+    updatedBy: varchar("updatedBy", { length: 36 }).notNull().references(() => user.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    index("school_governance_members_school_body_status_idx").on(table.schoolId, table.bodyId, table.status),
+    index("school_governance_members_school_name_idx").on(table.schoolId, table.name),
+    index("school_governance_members_body_term_idx").on(table.bodyId, table.termEndsOn),
+  ],
+);
+
+export const schoolGovernanceMeetings = mysqlTable(
+  "school_governance_meetings",
+  {
+    id: id(),
+    publicId: varchar("publicId", { length: 36 }).notNull().unique(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true }).notNull().references(() => schools.id, { onDelete: "cascade" }),
+    bodyId: bigint("bodyId", { mode: "number", unsigned: true }).notNull().references(() => schoolGovernanceBodies.id, { onDelete: "cascade" }),
+    title: varchar("title", { length: 160 }).notNull(),
+    meetingDate: date("meetingDate", { mode: "string" }).notNull(),
+    startTime: varchar("startTime", { length: 5 }),
+    venue: varchar("venue", { length: 255 }),
+    chairName: varchar("chairName", { length: 160 }),
+    attendanceNotes: text("attendanceNotes"),
+    quorumMet: boolean("quorumMet"),
+    agenda: text("agenda"),
+    minutes: text("minutes"),
+    decisions: text("decisions"),
+    minuteStatus: varchar("minuteStatus", { length: 20 }).notNull().default("draft"),
+    nextMeetingDate: date("nextMeetingDate", { mode: "string" }),
+    createdBy: varchar("createdBy", { length: 36 }).notNull().references(() => user.id),
+    updatedBy: varchar("updatedBy", { length: 36 }).notNull().references(() => user.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    index("school_governance_meetings_school_body_date_idx").on(table.schoolId, table.bodyId, table.meetingDate),
+    index("school_governance_meetings_school_status_date_idx").on(table.schoolId, table.minuteStatus, table.meetingDate),
+  ],
+);
+
+export const schoolGovernanceActions = mysqlTable(
+  "school_governance_actions",
+  {
+    id: id(),
+    publicId: varchar("publicId", { length: 36 }).notNull().unique(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true }).notNull().references(() => schools.id, { onDelete: "cascade" }),
+    bodyId: bigint("bodyId", { mode: "number", unsigned: true }).notNull().references(() => schoolGovernanceBodies.id, { onDelete: "cascade" }),
+    meetingId: bigint("meetingId", { mode: "number", unsigned: true }).references(() => schoolGovernanceMeetings.id, { onDelete: "set null" }),
+    title: varchar("title", { length: 180 }).notNull(),
+    ownerName: varchar("ownerName", { length: 160 }),
+    dueDate: date("dueDate", { mode: "string" }),
+    status: varchar("status", { length: 20 }).notNull().default("open"),
+    completionNotes: text("completionNotes"),
+    completedAt: timestamp("completedAt"),
+    createdBy: varchar("createdBy", { length: 36 }).notNull().references(() => user.id),
+    updatedBy: varchar("updatedBy", { length: 36 }).notNull().references(() => user.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    index("school_governance_actions_school_status_due_idx").on(table.schoolId, table.status, table.dueDate),
+    index("school_governance_actions_school_body_idx").on(table.schoolId, table.bodyId),
+    index("school_governance_actions_meeting_idx").on(table.meetingId),
+  ],
+);
+
+export const schoolGovernancePolicies = mysqlTable(
+  "school_governance_policies",
+  {
+    id: id(),
+    publicId: varchar("publicId", { length: 36 }).notNull().unique(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true }).notNull().references(() => schools.id, { onDelete: "cascade" }),
+    title: varchar("title", { length: 180 }).notNull(),
+    category: varchar("category", { length: 40 }).notNull().default("other"),
+    version: varchar("version", { length: 40 }),
+    status: varchar("status", { length: 20 }).notNull().default("draft"),
+    ownerName: varchar("ownerName", { length: 160 }),
+    approvedByName: varchar("approvedByName", { length: 160 }),
+    approvedOn: date("approvedOn", { mode: "string" }),
+    reviewDueDate: date("reviewDueDate", { mode: "string" }),
+    sourceUrl: varchar("sourceUrl", { length: 2048 }),
+    notes: text("notes"),
+    createdBy: varchar("createdBy", { length: 36 }).notNull().references(() => user.id),
+    updatedBy: varchar("updatedBy", { length: 36 }).notNull().references(() => user.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    index("school_governance_policies_school_status_idx").on(table.schoolId, table.status),
+    index("school_governance_policies_school_review_idx").on(table.schoolId, table.reviewDueDate),
+    index("school_governance_policies_school_category_idx").on(table.schoolId, table.category),
+  ],
+);
+
+export const schoolGovernanceRisks = mysqlTable(
+  "school_governance_risks",
+  {
+    id: id(),
+    publicId: varchar("publicId", { length: 36 }).notNull().unique(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true }).notNull().references(() => schools.id, { onDelete: "cascade" }),
+    title: varchar("title", { length: 180 }).notNull(),
+    category: varchar("category", { length: 40 }).notNull().default("operational"),
+    description: text("description"),
+    likelihood: varchar("likelihood", { length: 20 }).notNull().default("medium"),
+    impact: varchar("impact", { length: 20 }).notNull().default("medium"),
+    mitigation: text("mitigation"),
+    ownerName: varchar("ownerName", { length: 160 }),
+    reviewDueDate: date("reviewDueDate", { mode: "string" }),
+    status: varchar("status", { length: 20 }).notNull().default("open"),
+    createdBy: varchar("createdBy", { length: 36 }).notNull().references(() => user.id),
+    updatedBy: varchar("updatedBy", { length: 36 }).notNull().references(() => user.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    index("school_governance_risks_school_status_idx").on(table.schoolId, table.status),
+    index("school_governance_risks_school_review_idx").on(table.schoolId, table.reviewDueDate),
+    index("school_governance_risks_school_category_idx").on(table.schoolId, table.category),
+  ],
+);
+
+export const schoolGovernanceCompliance = mysqlTable(
+  "school_governance_compliance",
+  {
+    id: id(),
+    publicId: varchar("publicId", { length: 36 }).notNull().unique(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true }).notNull().references(() => schools.id, { onDelete: "cascade" }),
+    title: varchar("title", { length: 180 }).notNull(),
+    sourceName: varchar("sourceName", { length: 160 }),
+    sourceUrl: varchar("sourceUrl", { length: 2048 }),
+    obligation: text("obligation"),
+    ownerName: varchar("ownerName", { length: 160 }),
+    dueDate: date("dueDate", { mode: "string" }),
+    evidenceUrl: varchar("evidenceUrl", { length: 2048 }),
+    status: varchar("status", { length: 30 }).notNull().default("not_started"),
+    lastReviewedOn: date("lastReviewedOn", { mode: "string" }),
+    createdBy: varchar("createdBy", { length: 36 }).notNull().references(() => user.id),
+    updatedBy: varchar("updatedBy", { length: 36 }).notNull().references(() => user.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    index("school_governance_compliance_school_status_idx").on(table.schoolId, table.status),
+    index("school_governance_compliance_school_due_idx").on(table.schoolId, table.dueDate),
+  ],
+);
+
 export const schoolClubCategories = mysqlTable(
   "school_club_categories",
   {

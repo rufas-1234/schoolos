@@ -72,6 +72,12 @@ export const subscriptionModules = [
     permissions: ["communications.manage"],
   },
   {
+    key: "governance",
+    label: "School governance",
+    description: "Governing bodies, meetings, decisions, policies, compliance, and risk registers.",
+    permissions: ["governance.view", "governance.manage"],
+  },
+  {
     key: "user-management",
     label: "Users and access management",
     description: "User accounts, school roles, and permission assignments.",

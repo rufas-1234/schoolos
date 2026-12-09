@@ -30,6 +30,8 @@ export const schoolPermissionCatalog = [
   ["reports.export", "Export school reports"],
   ["staff.manage", "Manage staff records"],
   ["communications.manage", "Create, publish, edit, and archive school letters and notices"],
+  ["governance.view", "View school governance records"],
+  ["governance.manage", "Manage school governance records, decisions, policies, and registers"],
 ] as const;
 
 export const initialSchoolRoles = [
@@ -54,6 +56,8 @@ export const initialSchoolRoles = [
   "Inventory manager",
   "Payroll officer",
   "Communications officer",
+  "Governance secretary",
+  "Governing body member",
 ] as const;
 
 export const defaultChartAccounts = [
@@ -105,13 +109,15 @@ export const schoolAdminPermissionKeys = [
   "results.enter",
   "results.approve",
   "results.publish",
+  "governance.view",
+  "governance.manage",
 ] as const;
 
 export const defaultRolePermissionKeys: Readonly<Record<string, readonly string[]>> = {
   "Super Admin": schoolAdminPermissionKeys,
   "School administrator": schoolAdminPermissionKeys,
-  Principal: ["dashboard.view", "students.view", "students.update", "staff.manage", "academics.manage", "clubs.manage", "attendance.mark", "attendance.approve", "examinations.create", "results.enter", "results.approve", "results.publish", "reports.export", "communications.manage"],
-  "Deputy principal": ["dashboard.view", "students.view", "students.update", "academics.manage", "clubs.manage", "attendance.mark", "attendance.approve", "examinations.create", "results.enter", "results.approve", "results.publish", "reports.export", "communications.manage"],
+  Principal: ["dashboard.view", "students.view", "students.update", "staff.manage", "academics.manage", "clubs.manage", "attendance.mark", "attendance.approve", "examinations.create", "results.enter", "results.approve", "results.publish", "reports.export", "communications.manage", "governance.view", "governance.manage"],
+  "Deputy principal": ["dashboard.view", "students.view", "students.update", "academics.manage", "clubs.manage", "attendance.mark", "attendance.approve", "examinations.create", "results.enter", "results.approve", "results.publish", "reports.export", "communications.manage", "governance.view"],
   Registrar: ["dashboard.view", "students.view", "students.create", "students.update", "students.promote", "academics.manage", "reports.export"],
   Accountant: ["dashboard.view", "fees.manage", "fees.balance.view", "payments.record", "reports.export", "accounts.manage", "staff.payroll.pay"],
   Teacher: ["dashboard.view", "students.view", "students.update", "attendance.mark", "results.enter"],
@@ -127,4 +133,6 @@ export const defaultRolePermissionKeys: Readonly<Record<string, readonly string[
   "Inventory manager": ["dashboard.view", "inventory.manage"],
   "Payroll officer": ["dashboard.view", "staff.manage", "staff.payroll.pay"],
   "Communications officer": ["dashboard.view", "communications.manage", "reports.export"],
+  "Governance secretary": ["dashboard.view", "governance.view", "governance.manage"],
+  "Governing body member": ["dashboard.view", "governance.view"],
 };
