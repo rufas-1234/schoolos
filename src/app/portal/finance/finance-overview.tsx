@@ -27,7 +27,9 @@ import {
   schoolBankAccounts,
   schools,
   studentFeeInvoices,
+  students,
 } from "@/db/schema";
+import { AdminDataTable } from "@/components/admin-data-table";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { getSchoolAcademicYearSelection } from "@/lib/academic-year-selection";
 import {
@@ -326,24 +328,31 @@ export async function FinanceOverviewPage({
         )).groupBy(accountTransactions.currency)
         : Promise.resolve([]),
       canManageFees
-        ? cachedFeeOverviewQuery(schoolId, today, "recent-payments", () => db.select({
+        ? cachedFeeOverviewQuery(schoolId, today, "recent-receipts", () => db.select({
           id: feePayments.id,
+          publicId: feePayments.publicId,
           receiptNumber: feePayments.receiptNumber,
           amount: feePayments.amount,
-          fineAmount: feePayments.fineAmount,
           currency: studentFeeInvoices.currency,
           paidAt: feePayments.paidAt,
+          studentFirstName: students.firstName,
+          studentLastName: students.lastName,
+          admissionNumber: students.admissionNumber,
         }).from(feePayments)
           .innerJoin(studentFeeInvoices, and(
             eq(studentFeeInvoices.id, feePayments.invoiceId),
             eq(studentFeeInvoices.schoolId, schoolId),
+          ))
+          .innerJoin(students, and(
+            eq(students.id, studentFeeInvoices.studentId),
+            eq(students.schoolId, schoolId),
           ))
           .where(and(
             eq(feePayments.schoolId, schoolId),
             sql`(${feePayments.notes} IS NULL OR ${feePayments.notes} NOT LIKE 'TEST DATA ONLY -%')`,
           ))
           .orderBy(desc(feePayments.paidAt), desc(feePayments.id))
-          .limit(5))
+          .limit(50))
         : Promise.resolve([]),
       canManageAccounts
         ? db.select({
@@ -739,25 +748,53 @@ export async function FinanceOverviewPage({
         </section>
 
         {(canManageFees || canManageAccounts || canManageInventory) && <section className="grid min-w-0 gap-4 xl:grid-cols-2">
-          {canManageFees && <ActivityCard
-            plain={usePlainSurfaces}
+          {canManageFees && <AdminDataTable
             title="Recent fee receipts"
-            href="/admin/fees/reports"
-            linkLabel="Open fee reports"
-            empty="No fee receipts have been recorded yet."
-          >
-            {recentPayments.map((payment) => (
-              <article key={payment.id} className={`flex min-w-0 items-start justify-between gap-3 rounded-xl p-3 ${usePlainSurfaces ? "bg-slate-50" : "border border-slate-100"}`}>
-                <div className="min-w-0">
-                  <h3 className="break-words text-sm font-semibold text-slate-900">{payment.receiptNumber}</h3>
-                  <p className="mt-1 text-xs text-slate-500">{formatOverviewDate(payment.paidAt)}</p>
-                </div>
-                <span className="shrink-0 text-sm font-semibold text-slate-800">
-                  {currencyAmount(minorUnits(payment.amount) + minorUnits(payment.fineAmount), payment.currency)}
-                </span>
-              </article>
-            ))}
-          </ActivityCard>}
+            columns={[
+              { key: "receiptNumber", label: "Receipt" },
+              { key: "paidOn", label: "Date" },
+              { key: "student", label: "Student" },
+              { key: "amount", label: "Amount" },
+            ]}
+            rows={recentPayments.map((payment) => {
+              const studentName = `${payment.studentFirstName} ${payment.studentLastName}`.trim();
+              const paidOn = formatOverviewDate(payment.paidAt);
+              const amount = currencyAmount(minorUnits(payment.amount), payment.currency);
+              return {
+                id: payment.id,
+                values: {
+                  receiptNumber: payment.receiptNumber,
+                  paidOn,
+                  student: studentName,
+                  amount,
+                },
+                searchableText: `${payment.receiptNumber} ${studentName} ${payment.admissionNumber ?? ""} ${paidOn} ${amount}`,
+                actions: (
+                  <Link
+                    href={`/admin/fees/receipt/${encodeURIComponent(payment.publicId)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
+                  >
+                    Print receipt
+                  </Link>
+                ),
+              };
+            })}
+            emptyMessage="No fee receipts have been recorded yet."
+            hideDefaultView
+            mobileCardView
+            fitTableToContainer
+            nowrapActions
+            toolbarActions={
+              <Link
+                href="/admin/fees/reports"
+                className="inline-flex items-center justify-center rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+              >
+                Open fee reports
+              </Link>
+            }
+          />}
           {canManageAccounts && <ActivityCard
             plain={usePlainSurfaces}
             title="Recent account activity"
