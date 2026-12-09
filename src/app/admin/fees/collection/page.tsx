@@ -1,5 +1,6 @@
 import { and, asc, count, desc, eq, inArray, like, lt, or, sql, sum } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
+import { ChevronDown } from "lucide-react";
 import { AdminActionDialog, AdminRecordDialog } from "@/components/admin-data-table";
 import Link from "next/link";
 import { db } from "@/db";
@@ -641,7 +642,7 @@ export default async function FeeCollectionPage({
           studentGroupRows.length ? studentGroupRows.map((group) => {
             const studentInvoices = invoicesByStudent.get(group.studentId) ?? [];
             return (
-              <details key={group.studentId} className="border-b border-slate-100 last:border-0">
+              <details key={group.studentId} className="group border-b border-slate-100 last:border-0">
                 <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-4 p-5 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
                   <div>
                     <h2 className="font-semibold text-slate-900">{group.studentName} {group.studentLastName}</h2>
@@ -649,9 +650,16 @@ export default async function FeeCollectionPage({
                       Admission {group.admissionNumber || "—"} · {group.invoiceCount} {group.invoiceCount === 1 ? "invoice" : "invoices"} · {group.openInvoiceCount} outstanding
                     </p>
                   </div>
-                  <div className="text-right">
-                    <p className="text-xs text-slate-500">Outstanding balance · {selectedCurrency}</p>
-                    <p className="mt-1 font-semibold text-slate-900">{selectedCurrency} {money(group.outstandingMinor)}</p>
+                  <div className="flex items-center gap-3">
+                    <div className="text-right">
+                      <p className="text-xs text-slate-500">Outstanding balance · {selectedCurrency}</p>
+                      <p className="mt-1 font-semibold text-slate-900">{selectedCurrency} {money(group.outstandingMinor)}</p>
+                    </div>
+                    <ChevronDown
+                      size={18}
+                      className="shrink-0 text-slate-500 transition-transform duration-200 group-open:rotate-180"
+                      aria-hidden="true"
+                    />
                   </div>
                 </summary>
                 <div className="border-t border-slate-100 bg-slate-50/60">
