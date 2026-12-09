@@ -1,6 +1,7 @@
 import Image from "next/image";
+import Link from "next/link";
 import type { ReactNode } from "react";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lte } from "drizzle-orm";
 import { PrintButton } from "@/components/print-button";
 import { SearchableSelect } from "@/components/searchable-select";
 import { SmartFilterForm } from "@/components/smart-filter-form";
@@ -10,6 +11,8 @@ import {
   classLevels,
   classSections,
   classSubjects,
+  examComponentMarks,
+  examComponents,
   examClasses,
   examAttendance,
   examGradeBands,
@@ -30,10 +33,16 @@ import { formatCalendarDateLabel } from "@/lib/school-date";
 import {
   analyzeSubjectLearners,
   analyticsRank,
+  canShowExamAnalyticsRanks,
+  examAnalyticsMinimumRankCohortSize,
+  examAnalyticsRiskReasons,
+  examAnalyticsRiskDeclineThreshold,
   gradeDistribution,
   resolveExamAnalyticsReportView,
+  summarizeExamCompleteness,
   summarizeExamAttendance,
   summarizeExamScores,
+  type ExamAnalyticsRiskReason,
   type ExamAnalyticsReportView,
 } from "@/lib/exam-analytics-policy";
 import { schoolLogoSource } from "@/lib/school-logo";
@@ -52,6 +61,22 @@ type Query = {
 
 function first(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
+}
+
+function reportHref(
+  query: Query,
+  report: ExamAnalyticsReportView,
+  studentEnrollmentId?: number,
+): string {
+  const params = new URLSearchParams();
+  for (const key of ["examId", "classId", "sectionId", "subjectId"] as const) {
+    const value = first(query[key]);
+    if (value) params.set(key, value);
+  }
+  const studentId = studentEnrollmentId ?? first(query.studentId);
+  if (studentId) params.set("studentId", String(studentId));
+  params.set("report", report);
+  return `/admin/exam-analytics?${params.toString()}`;
 }
 
 function validId(value: string | undefined): number | null {
@@ -81,6 +106,7 @@ type ScoreRow = {
   className: string;
   classBranchName: string;
   marks: Map<number, number | null>;
+  attendanceStatuses: Map<number, string>;
   complete: boolean;
   mean: number | null;
   grade: GradeBand | null;
@@ -93,8 +119,25 @@ const reportOptions: { value: ExamAnalyticsReportView; label: string; descriptio
   { value: "subjects", label: "Subject analysis", description: "Score coverage, grades, and subject results" },
   { value: "students", label: "Student rankings", description: "Student results across the selected cohort" },
   { value: "attendance", label: "Exam attendance", description: "Coverage and status breakdown by class and section" },
-  { value: "trends", label: "Performance trends", description: "Compare published exams in the academic year" },
+  { value: "trends", label: "Performance trends", description: "Track the selected student cohort across published exams" },
+  { value: "at-risk", label: "At-risk students", description: "Identify low, declining, incomplete, or repeatedly absent results" },
+  { value: "completeness", label: "Result completeness", description: "Separate missing scores from absence and exempt results" },
+  { value: "components", label: "Exam components", description: "Compare paper, section, or skill components where marks are recorded" },
 ];
+
+const riskReasonLabels: Record<ExamAnalyticsRiskReason, string> = {
+  "below-threshold": "Below pass mark",
+  declining: `Fell by at least ${examAnalyticsRiskDeclineThreshold} points`,
+  "missing-results": "Missing result entries",
+  "repeated-absence": "Absent from 2+ sessions",
+};
+
+function formatGradeDistribution(distribution: Array<{ grade: string; count: number }>): string {
+  return distribution
+    .filter((item) => item.count > 0)
+    .map((item) => `${item.grade}: ${item.count}`)
+    .join(", ") || "No scored learners";
+}
 
 export default async function ExamAnalyticsPage({
   searchParams,
@@ -210,6 +253,7 @@ export default async function ExamAnalyticsPage({
     subjectCode: subjects.code,
     maxMarks: examSubjects.maxMarks,
     weight: examSubjects.weight,
+    isCompulsory: classSubjects.isCompulsory,
   }).from(examSubjects)
     .innerJoin(examClasses, and(
       eq(examClasses.id, examSubjects.examClassId),
@@ -286,7 +330,7 @@ export default async function ExamAnalyticsPage({
     inArray(examMarks.enrollmentId, roster.map((row) => row.enrollmentId)),
     inArray(examMarks.examSubjectId, assessmentRows.map((row) => row.id)),
   )) : [];
-  const attendanceRows = reportView === "attendance" && roster.length && assessmentRows.length
+  const attendanceRows = roster.length && assessmentRows.length
     ? await db.select({
       enrollmentId: examAttendance.enrollmentId,
       examSubjectId: examAttendance.examSubjectId,
@@ -319,12 +363,27 @@ export default async function ExamAnalyticsPage({
     marks.set(mark.examSubjectId, mark.marks === null ? null : Number(mark.marks));
     marksByEnrollment.set(mark.enrollmentId, marks);
   }
+  const attendanceByEnrollmentSubject = new Map<string, string>();
+  for (const attendance of attendanceRows) {
+    attendanceByEnrollmentSubject.set(`${attendance.enrollmentId}:${attendance.examSubjectId}`, attendance.status);
+  }
   const cohortResults: ScoreRow[] = roster.map((row) => {
     const studentAssessments = assessmentRows.filter((assessment) => assessment.classLevelId === row.classLevelId);
     const marks = marksByEnrollment.get(row.enrollmentId) ?? new Map<number, number | null>();
-    const complete = studentAssessments.length > 0 &&
-      studentAssessments.every((assessment) => typeof marks.get(assessment.id) === "number");
-    const mean = complete ? calculateWeightedAverage(studentAssessments.map((assessment) => ({
+    const attendanceStatuses = new Map(studentAssessments.flatMap((assessment) => {
+      const status = attendanceByEnrollmentSubject.get(`${row.enrollmentId}:${assessment.id}`);
+      return status ? [[assessment.id, status] as const] : [];
+    }));
+    const completeness = summarizeExamCompleteness(studentAssessments.map((assessment) => ({
+      marks: marks.get(assessment.id),
+      attendanceStatus: attendanceStatuses.get(assessment.id),
+      isCompulsory: assessment.isCompulsory,
+    })));
+    const complete = completeness.expected > 0 && completeness.scored === completeness.expected;
+    const scoredAssessments = studentAssessments.filter((assessment) =>
+      attendanceStatuses.get(assessment.id) !== "not_applicable"
+    );
+    const mean = complete ? calculateWeightedAverage(scoredAssessments.map((assessment) => ({
         marks: Number(marks.get(assessment.id)),
         maxMarks: Number(assessment.maxMarks),
         weight: Number(assessment.weight),
@@ -335,6 +394,7 @@ export default async function ExamAnalyticsPage({
     return {
       ...row,
       marks,
+      attendanceStatuses,
       complete,
       mean,
       grade: mean === null ? null : gradeForPercentage(mean, bands),
@@ -349,7 +409,8 @@ export default async function ExamAnalyticsPage({
   const scores = completeResults.map((row) => row.mean);
   const summary = summarizeExamScores(scores);
   const distribution = gradeDistribution(scores, bands);
-  const ranks = selectedExam?.allowRanking
+  const rankingAvailable = canShowExamAnalyticsRanks(selectedExam?.allowRanking ?? false, completeResults.length);
+  const ranks = rankingAvailable
     ? analyticsRank(completeResults.map((row) => ({ id: row.enrollmentId, score: row.mean })))
     : new Map<number, number>();
   const passMark = selectedExam?.averagePassing ? Number(selectedExam.averageMark) : null;
@@ -408,20 +469,25 @@ export default async function ExamAnalyticsPage({
       return typeof marks === "number" ? [marks / Number(assessment.maxMarks) * 100] : [];
     });
     const subjectGradeDistribution = gradeDistribution(subjectScores, bands);
-    const highestGrade = [...bands].sort((a, b) => b.minPercent - a.minPercent)[0]?.grade ?? null;
+    const completeness = summarizeExamCompleteness(relevantResults.map((row) => ({
+      marks: row.marks.get(assessment.id),
+      attendanceStatus: row.attendanceStatuses.get(assessment.id),
+      isCompulsory: assessment.isCompulsory,
+    })));
     return {
       ...assessment,
       summary: summarizeExamScores(subjectScores),
       enrolled: relevantResults.length,
-      scoreRate: relevantResults.length ? subjectScores.length / relevantResults.length * 100 : 0,
-      highestGrade,
-      highestGradeCount: subjectGradeDistribution.find((item) => item.grade === highestGrade)?.count ?? 0,
+      completeness,
+      scoreRate: completeness.scoreCoveragePercent,
+      gradeDistribution: subjectGradeDistribution,
     };
   });
   const subjectHighlightRows = [...subjectPerformance].sort((a, b) =>
     (b.summary.mean ?? -1) - (a.summary.mean ?? -1) || a.subjectName.localeCompare(b.subjectName),
   );
   const subjectLearnerDetails = new Map<number, Map<number, { grade: string | null; rank: number | null }>>();
+  const subjectRankAvailability = new Map<number, boolean>();
   for (const assessment of assessmentRows) {
     const scores = cohortResults.flatMap((row) => {
       const marks = row.marks.get(assessment.id);
@@ -429,15 +495,70 @@ export default async function ExamAnalyticsPage({
         ? [{ id: row.enrollmentId, percentage: marks / Number(assessment.maxMarks) * 100 }]
         : [];
     });
+    const rankingAvailableForSubject = canShowExamAnalyticsRanks(
+      selectedExam?.allowRanking ?? false,
+      scores.length,
+    );
+    subjectRankAvailability.set(assessment.id, rankingAvailableForSubject);
     subjectLearnerDetails.set(
       assessment.id,
-      analyzeSubjectLearners(scores, bands, selectedExam?.allowRanking ?? false),
+      analyzeSubjectLearners(scores, bands, rankingAvailableForSubject),
     );
   }
-  const attendanceByEnrollmentSubject = new Map<string, string>();
-  for (const attendance of attendanceRows) {
-    attendanceByEnrollmentSubject.set(`${attendance.enrollmentId}:${attendance.examSubjectId}`, attendance.status);
-  }
+  const componentMarkRows = reportView === "components" && roster.length && assessmentRows.length
+    ? await db.select({
+      examSubjectId: examComponents.examSubjectId,
+      componentId: examComponents.id,
+      title: examComponents.title,
+      maxMarks: examComponents.maxMarks,
+      enrollmentId: examMarks.enrollmentId,
+      marks: examComponentMarks.marks,
+    }).from(examComponents)
+      .innerJoin(examComponentMarks, and(
+        eq(examComponentMarks.examComponentId, examComponents.id),
+        eq(examComponentMarks.schoolId, context.schoolId),
+      ))
+      .innerJoin(examMarks, and(
+        eq(examMarks.id, examComponentMarks.examMarkId),
+        eq(examMarks.schoolId, context.schoolId),
+      ))
+      .where(and(
+        eq(examComponents.schoolId, context.schoolId),
+        inArray(examComponents.examSubjectId, assessmentRows.map((item) => item.id)),
+        inArray(examMarks.enrollmentId, roster.map((item) => item.enrollmentId)),
+      ))
+    : [];
+  const componentPerformance = [...new Map(componentMarkRows.map((row) => [
+    `${row.examSubjectId}:${row.componentId}`,
+    row,
+  ])).values()].map((component) => {
+    const assessment = assessmentRows.find((item) => item.id === component.examSubjectId);
+    if (!assessment) throw new Error("An exam component does not belong to the selected analytics cohort.");
+    const marksByEnrollment = new Map(
+      componentMarkRows
+        .filter((row) => row.componentId === component.componentId)
+        .map((row) => [row.enrollmentId, row.marks === null ? null : Number(row.marks)]),
+    );
+    const relevantResults = cohortResults.filter((row) => row.classLevelId === assessment.classLevelId);
+    const completeness = summarizeExamCompleteness(relevantResults.map((row) => ({
+      marks: marksByEnrollment.get(row.enrollmentId),
+      attendanceStatus: row.attendanceStatuses.get(assessment.id),
+      isCompulsory: assessment.isCompulsory,
+    })));
+    const componentScores = relevantResults.flatMap((row) => {
+      const marks = marksByEnrollment.get(row.enrollmentId);
+      return typeof marks === "number" ? [marks / Number(component.maxMarks) * 100] : [];
+    });
+    return {
+      ...component,
+      branchName: assessment.classBranchName,
+      className: assessment.className,
+      subjectName: assessment.subjectName,
+      summary: summarizeExamScores(componentScores),
+      completeness,
+      gradeDistribution: gradeDistribution(componentScores, bands),
+    };
+  });
   type AttendanceGroup = {
     branchName: string;
     className: string;
@@ -480,26 +601,62 @@ export default async function ExamAnalyticsPage({
   const selectedSubjectIdentity = requestedSubjectId
     ? assessmentRows.find((item) => item.id === requestedSubjectId)?.subjectId ?? null
     : null;
-  const trendExamMatches = reportView === "trends" && selectedExam && classLevelIds.length
+  const trendExamMatches = ["trends", "at-risk"].includes(reportView) && selectedExam
     ? await db.select({
       id: examinations.id,
       name: examinations.name,
       startDate: examinations.startDate,
+      academicYearId: examinations.academicYearId,
+      yearName: academicYears.name,
+      gradingScaleId: examinations.gradingScaleId,
+      scaleName: examGradingScales.name,
     }).from(examinations)
-      .innerJoin(examClasses, and(
-        eq(examClasses.examinationId, examinations.id),
-        eq(examClasses.schoolId, context.schoolId),
-        inArray(examClasses.classLevelId, classLevelIds),
+      .innerJoin(academicYears, and(
+        eq(academicYears.id, examinations.academicYearId),
+        eq(academicYears.schoolId, context.schoolId),
+      ))
+      .innerJoin(examGradingScales, and(
+        eq(examGradingScales.id, examinations.gradingScaleId),
+        eq(examGradingScales.schoolId, context.schoolId),
       ))
       .where(and(
         eq(examinations.schoolId, context.schoolId),
-        eq(examinations.academicYearId, selectedExam.academicYearId),
         eq(examinations.status, "published"),
+        lte(examinations.startDate, selectedExam.startDate),
+        selectedExam.branchId ? eq(examinations.branchId, selectedExam.branchId) : undefined,
       ))
       .orderBy(asc(examinations.startDate), asc(examinations.name))
     : [];
   const trendExamRows = [...new Map(trendExamMatches.map((exam) => [exam.id, exam])).values()];
-  const trendAssessmentRows = trendExamRows.length
+  const historicalEnrollmentRows = trendExamRows.length && roster.length
+    ? await db.select({
+      academicYearId: studentEnrollments.academicYearId,
+      enrollmentId: studentEnrollments.id,
+      studentId: studentEnrollments.studentId,
+      classLevelId: classLevels.id,
+      enrolledAt: studentEnrollments.enrolledAt,
+      status: studentEnrollments.status,
+    }).from(studentEnrollments)
+      .innerJoin(classSections, and(
+        eq(classSections.id, studentEnrollments.classSectionId),
+        eq(classSections.schoolId, context.schoolId),
+      ))
+      .innerJoin(classLevels, and(
+        eq(classLevels.id, classSections.classLevelId),
+        eq(classLevels.schoolId, context.schoolId),
+      ))
+      .where(and(
+        eq(studentEnrollments.schoolId, context.schoolId),
+        inArray(studentEnrollments.studentId, [...new Set(roster.map((item) => item.studentId))]),
+        inArray(studentEnrollments.academicYearId, trendExamRows.map((item) => item.academicYearId)),
+      ))
+      .orderBy(asc(studentEnrollments.enrolledAt))
+    : [];
+  const historicalClassLevelIds = [...new Set([
+    ...classLevelIds,
+    ...historicalEnrollmentRows.map((row) => row.classLevelId),
+  ])];
+  const trendAssessmentRows = trendExamRows.length && historicalClassLevelIds.length
     ? await db.select({
       examId: examClasses.examinationId,
       classLevelId: examClasses.classLevelId,
@@ -507,12 +664,13 @@ export default async function ExamAnalyticsPage({
       subjectId: subjects.id,
       maxMarks: examSubjects.maxMarks,
       weight: examSubjects.weight,
+      isCompulsory: classSubjects.isCompulsory,
     }).from(examSubjects)
       .innerJoin(examClasses, and(
         eq(examClasses.id, examSubjects.examClassId),
         eq(examClasses.schoolId, context.schoolId),
         inArray(examClasses.examinationId, trendExamRows.map((item) => item.id)),
-        inArray(examClasses.classLevelId, classLevelIds),
+        inArray(examClasses.classLevelId, historicalClassLevelIds),
       ))
       .innerJoin(classSubjects, and(
         eq(classSubjects.id, examSubjects.classSubjectId),
@@ -528,9 +686,9 @@ export default async function ExamAnalyticsPage({
         selectedSubjectIdentity ? eq(subjects.id, selectedSubjectIdentity) : undefined,
       ))
     : [];
-  const trendMarkRows = trendAssessmentRows.length && roster.length
+  const historicalEnrollmentIds = historicalEnrollmentRows.map((row) => row.enrollmentId);
+  const trendMarkRows = trendAssessmentRows.length && historicalEnrollmentIds.length
     ? await db.select({
-      examId: examClasses.examinationId,
       enrollmentId: examMarks.enrollmentId,
       examSubjectId: examMarks.examSubjectId,
       marks: examMarks.marks,
@@ -545,59 +703,174 @@ export default async function ExamAnalyticsPage({
       ))
       .where(and(
         eq(examMarks.schoolId, context.schoolId),
-        inArray(examMarks.enrollmentId, roster.map((item) => item.enrollmentId)),
+        inArray(examMarks.enrollmentId, historicalEnrollmentIds),
         inArray(examMarks.examSubjectId, trendAssessmentRows.map((item) => item.examSubjectId)),
       ))
     : [];
-  const trendMarks = new Map<number, Map<number, Map<number, number | null>>>();
+  const trendAttendanceRows = trendAssessmentRows.length && historicalEnrollmentIds.length
+    ? await db.select({
+      enrollmentId: examAttendance.enrollmentId,
+      examSubjectId: examAttendance.examSubjectId,
+      status: examAttendance.status,
+    }).from(examAttendance).where(and(
+      eq(examAttendance.schoolId, context.schoolId),
+      inArray(examAttendance.enrollmentId, historicalEnrollmentIds),
+      inArray(examAttendance.examSubjectId, trendAssessmentRows.map((item) => item.examSubjectId)),
+    ))
+    : [];
+  const trendMarks = new Map<number, Map<number, number | null>>();
   for (const mark of trendMarkRows) {
-    const examMarksByStudent = trendMarks.get(mark.examId) ?? new Map<number, Map<number, number | null>>();
-    const studentMarks = examMarksByStudent.get(mark.enrollmentId) ?? new Map<number, number | null>();
+    const studentMarks = trendMarks.get(mark.enrollmentId) ?? new Map<number, number | null>();
     studentMarks.set(mark.examSubjectId, mark.marks === null ? null : Number(mark.marks));
-    examMarksByStudent.set(mark.enrollmentId, studentMarks);
-    trendMarks.set(mark.examId, examMarksByStudent);
+    trendMarks.set(mark.enrollmentId, studentMarks);
   }
+  const trendAttendance = new Map<string, string>();
+  for (const attendance of trendAttendanceRows) {
+    trendAttendance.set(`${attendance.enrollmentId}:${attendance.examSubjectId}`, attendance.status);
+  }
+  const historicalEnrollmentsByStudentYear = new Map<
+    string,
+    (typeof historicalEnrollmentRows)[number][]
+  >();
+  for (const enrollment of historicalEnrollmentRows) {
+    const key = `${enrollment.academicYearId}:${enrollment.studentId}`;
+    const rows = historicalEnrollmentsByStudentYear.get(key) ?? [];
+    rows.push(enrollment);
+    historicalEnrollmentsByStudentYear.set(key, rows);
+  }
+  const currentCohortStudents = [...new Map(roster.map((row) => [row.studentId, row])).values()];
+  const selectedTrendStudentId = cohortResults.find((row) =>
+    row.enrollmentId === requestedStudentId
+  )?.studentId ?? null;
+  const selectedAssessmentProfile = [...new Set(assessmentRows.map((item) =>
+    `${item.subjectId}:${Number(item.weight).toFixed(2)}`
+  ))].sort().join("|");
   const performanceTrend = trendExamRows.flatMap((trendExam) => {
     const assessments = trendAssessmentRows.filter((item) => item.examId === trendExam.id);
     if (!assessments.length) return [];
     const cohortScores: number[] = [];
-    let selectedStudentScore: number | null = null;
-    for (const learner of roster) {
-      const learnerAssessments = assessments.filter((assessment) => assessment.classLevelId === learner.classLevelId);
-      if (!learnerAssessments.length) continue;
-      const marks = trendMarks.get(trendExam.id)?.get(learner.enrollmentId);
-      if (!marks || !learnerAssessments.every((assessment) => typeof marks.get(assessment.examSubjectId) === "number")) continue;
-      const result = calculateWeightedAverage(learnerAssessments.map((assessment) => ({
-        marks: Number(marks.get(assessment.examSubjectId)),
-        maxMarks: Number(assessment.maxMarks),
-        weight: Number(assessment.weight),
-      })));
-      if (!result) throw new Error(`Invalid published marks found for examination ${trendExam.id}.`);
-      cohortScores.push(result.percentage);
-      if (learner.enrollmentId === requestedStudentId) selectedStudentScore = result.percentage;
+    const studentScores = new Map<number, number>();
+    for (const learner of currentCohortStudents) {
+      const historicalEnrollments = historicalEnrollmentsByStudentYear.get(
+        `${trendExam.academicYearId}:${learner.studentId}`,
+      ) ?? [];
+      const candidates = historicalEnrollments.flatMap((enrollment) => {
+        if (trendExam.id !== selectedExam?.id && enrollment.enrolledAt > trendExam.startDate) return [];
+        const learnerAssessments = assessments.filter((assessment) =>
+          assessment.classLevelId === enrollment.classLevelId
+        );
+        if (!learnerAssessments.length) return [];
+        const marks = trendMarks.get(enrollment.enrollmentId) ?? new Map<number, number | null>();
+        const statuses = new Map(learnerAssessments.flatMap((assessment) => {
+          const status = trendAttendance.get(`${enrollment.enrollmentId}:${assessment.examSubjectId}`);
+          return status ? [[assessment.examSubjectId, status] as const] : [];
+        }));
+        const completeness = summarizeExamCompleteness(learnerAssessments.map((assessment) => ({
+          marks: marks.get(assessment.examSubjectId),
+          attendanceStatus: statuses.get(assessment.examSubjectId),
+          isCompulsory: assessment.isCompulsory,
+        })));
+        if (completeness.expected === 0 || completeness.scored !== completeness.expected) return [];
+        const scoredAssessments = learnerAssessments.filter((assessment) =>
+          statuses.get(assessment.examSubjectId) !== "not_applicable"
+        );
+        const result = calculateWeightedAverage(scoredAssessments.map((assessment) => ({
+          marks: Number(marks.get(assessment.examSubjectId)),
+          maxMarks: Number(assessment.maxMarks),
+          weight: Number(assessment.weight),
+        })));
+        if (!result) throw new Error(`Invalid published marks found for examination ${trendExam.id}.`);
+        return [{ score: result.percentage, enrolledAt: enrollment.enrolledAt, status: enrollment.status }];
+      }).sort((a, b) =>
+        b.enrolledAt.localeCompare(a.enrolledAt) ||
+        Number(b.status === "enrolled") - Number(a.status === "enrolled")
+      );
+      if (candidates[0]) {
+        cohortScores.push(candidates[0].score);
+        studentScores.set(learner.studentId, candidates[0].score);
+      }
     }
+    const assessmentProfile = [...new Set(assessments.map((item) =>
+      `${item.subjectId}:${Number(item.weight).toFixed(2)}`
+    ))].sort().join("|");
     return [{
       ...trendExam,
       summary: summarizeExamScores(cohortScores),
-      selectedStudentScore,
+      selectedStudentScore: selectedTrendStudentId === null
+        ? null
+        : studentScores.get(selectedTrendStudentId) ?? null,
+      studentScores,
+      gradingScaleChanged: trendExam.gradingScaleId !== selectedExam?.gradingScaleId,
+      assessmentProfileChanged: assessmentProfile !== selectedAssessmentProfile,
     }];
   });
+  const previousScoreByStudent = new Map<number, number>();
+  for (const trend of performanceTrend) {
+    if (
+      !selectedExam ||
+      trend.startDate >= selectedExam.startDate ||
+      trend.gradingScaleChanged ||
+      trend.assessmentProfileChanged
+    ) continue;
+    for (const [studentId, score] of trend.studentScores) {
+      previousScoreByStudent.set(studentId, score);
+    }
+  }
+  const atRiskRows = results.flatMap((row) => {
+    const studentAssessments = assessmentRows.filter((assessment) =>
+      assessment.classLevelId === row.classLevelId
+    );
+    const completeness = summarizeExamCompleteness(studentAssessments.map((assessment) => ({
+      marks: row.marks.get(assessment.id),
+      attendanceStatus: row.attendanceStatuses.get(assessment.id),
+      isCompulsory: assessment.isCompulsory,
+    })));
+    const absenceCount = studentAssessments.filter((assessment) => {
+      const status = row.attendanceStatuses.get(assessment.id);
+      return status === "absent" || status === "x";
+    }).length;
+    const previousMean = previousScoreByStudent.get(row.studentId) ?? null;
+    const reasons = examAnalyticsRiskReasons({
+      currentScore: row.mean,
+      previousScore: previousMean,
+      passMark,
+      missingResultCount: completeness.missing,
+      absenceCount,
+    });
+    return reasons.length
+      ? [{ ...row, completeness, previousMean, absenceCount, reasons }]
+      : [];
+  }).sort((a, b) =>
+    b.reasons.length - a.reasons.length ||
+    (a.mean ?? -1) - (b.mean ?? -1) ||
+    a.lastName.localeCompare(b.lastName) ||
+    a.firstName.localeCompare(b.firstName)
+  );
+  const completenessRows = [...subjectPerformance].sort((a, b) =>
+    (a.completeness.scoreCoveragePercent ?? 101) -
+      (b.completeness.scoreCoveragePercent ?? 101) ||
+    b.completeness.missing - a.completeness.missing ||
+    a.className.localeCompare(b.className) ||
+    a.subjectName.localeCompare(b.subjectName)
+  );
   const classComparisonRows = [...classPerformance.entries()].map(([classLevelId, group]) => ({
     classLevelId,
     ...group,
     summary: summarizeExamScores(group.scores),
+    gradeDistribution: gradeDistribution(group.scores, bands),
   })).sort((a, b) => (b.summary.mean ?? -1) - (a.summary.mean ?? -1) || a.className.localeCompare(b.className));
   const sectionComparisonRows = [...sectionPerformance.entries()].map(([key, group]) => ({
     key,
     ...group,
     summary: summarizeExamScores(group.scores),
+    gradeDistribution: gradeDistribution(group.scores, bands),
   })).sort((a, b) => (b.summary.mean ?? -1) - (a.summary.mean ?? -1) ||
     a.className.localeCompare(b.className) || (a.sectionName ?? "").localeCompare(b.sectionName ?? ""));
   const attendancePerformanceRows = [...attendancePerformance].sort((a, b) =>
     (b.summary.coveragePercent ?? -1) - (a.summary.coveragePercent ?? -1) || a.className.localeCompare(b.className),
   );
   const studentResultRows = [...results].sort((a, b) => {
-    if (selectedExam?.allowRanking) {
+    if (rankingAvailable) {
       if (a.mean === null && b.mean !== null) return 1;
       if (b.mean === null && a.mean !== null) return -1;
       return (a.mean !== null && b.mean !== null ? b.mean - a.mean : 0) ||
@@ -612,12 +885,12 @@ export default async function ExamAnalyticsPage({
     "Section",
     "Mean mark (%)",
     "Mean grade",
-    ...(selectedExam?.allowRanking ? ["Position"] : []),
+    ...(rankingAvailable ? ["Position"] : []),
     "Result status",
     ...assessmentRows.flatMap((item) => [
       `${item.className} - ${item.subjectName} (%)`,
       `${item.className} - ${item.subjectName} grade`,
-      ...(selectedExam?.allowRanking ? [`${item.className} - ${item.subjectName} position`] : []),
+      ...(subjectRankAvailability.get(item.id) ? [`${item.className} - ${item.subjectName} position`] : []),
     ]),
   ];
   const studentCsvRows = studentResultRows.map((row) => [
@@ -627,7 +900,7 @@ export default async function ExamAnalyticsPage({
     row.sectionName,
     row.mean?.toFixed(2) ?? "",
     row.grade?.grade ?? "",
-    ...(selectedExam?.allowRanking ? [row.mean === null ? "" : ranks.get(row.enrollmentId) ?? ""] : []),
+    ...(rankingAvailable ? [row.mean === null ? "" : ranks.get(row.enrollmentId) ?? ""] : []),
     row.complete ? "Complete" : "Incomplete",
     ...assessmentRows
       .filter((item) => item.classLevelId === row.classLevelId)
@@ -637,13 +910,13 @@ export default async function ExamAnalyticsPage({
         return [
           typeof marks === "number" ? (marks / Number(item.maxMarks) * 100).toFixed(2) : "",
           detail?.grade ?? "",
-          ...(selectedExam?.allowRanking ? [detail?.rank ?? ""] : []),
+          ...(subjectRankAvailability.get(item.id) ? [detail?.rank ?? ""] : []),
         ];
       }),
   ]);
   const csvOutput = reportView === "classes"
     ? {
-      headers: ["Branch", "Class", "Enrolled", "Complete results", "Completion rate (%)", "Mean (%)", "Median (%)", "Highest (%)", "Lowest (%)", ...(passMark === null ? [] : ["At / above threshold"])],
+      headers: ["Branch", "Class", "Enrolled", "Complete results", "Completion rate (%)", "Mean (%)", "Median (%)", "Middle 50% (%)", "Grade distribution", "Highest (%)", "Lowest (%)", ...(passMark === null ? [] : ["At / above threshold"])],
       rows: classComparisonRows.map((item) => [
         item.branchName,
         item.className,
@@ -652,6 +925,10 @@ export default async function ExamAnalyticsPage({
         item.enrolled ? (item.completed / item.enrolled * 100).toFixed(2) : "0.00",
         item.summary.mean?.toFixed(2) ?? "",
         item.summary.median?.toFixed(2) ?? "",
+        item.summary.firstQuartile === null || item.summary.thirdQuartile === null
+          ? ""
+          : `${item.summary.firstQuartile.toFixed(2)}–${item.summary.thirdQuartile.toFixed(2)}`,
+        formatGradeDistribution(item.gradeDistribution),
         item.summary.highest?.toFixed(2) ?? "",
         item.summary.lowest?.toFixed(2) ?? "",
         ...(passMark === null ? [] : [`${item.passed}/${item.completed}`]),
@@ -659,7 +936,7 @@ export default async function ExamAnalyticsPage({
     }
     : reportView === "sections"
       ? {
-        headers: ["Branch", "Class", "Section", "Enrolled", "Complete results", "Completion rate (%)", "Mean (%)", "Median (%)", "Highest (%)", "Lowest (%)", ...(passMark === null ? [] : ["At / above threshold"])],
+        headers: ["Branch", "Class", "Section", "Enrolled", "Complete results", "Completion rate (%)", "Mean (%)", "Median (%)", "Middle 50% (%)", "Grade distribution", "Highest (%)", "Lowest (%)", ...(passMark === null ? [] : ["At / above threshold"])],
         rows: sectionComparisonRows.map((item) => [
           item.branchName,
           item.className,
@@ -669,6 +946,10 @@ export default async function ExamAnalyticsPage({
           item.enrolled ? (item.completed / item.enrolled * 100).toFixed(2) : "0.00",
           item.summary.mean?.toFixed(2) ?? "",
           item.summary.median?.toFixed(2) ?? "",
+          item.summary.firstQuartile === null || item.summary.thirdQuartile === null
+            ? ""
+            : `${item.summary.firstQuartile.toFixed(2)}–${item.summary.thirdQuartile.toFixed(2)}`,
+          formatGradeDistribution(item.gradeDistribution),
           item.summary.highest?.toFixed(2) ?? "",
           item.summary.lowest?.toFixed(2) ?? "",
           ...(passMark === null ? [] : [`${item.passed}/${item.completed}`]),
@@ -676,20 +957,27 @@ export default async function ExamAnalyticsPage({
       }
       : reportView === "subjects"
         ? {
-          headers: ["Branch", "Class", "Subject", "Students scored", "Enrolled", "Score coverage (%)", "Mean (%)", "Median (%)", "Highest (%)", "Lowest (%)", "Top grade", "Top grade count"],
+          headers: ["Branch", "Class", "Subject", "Students scored", "Expected scores", "Not applicable", "Missing", "Absent", "Excused", "Nullified", "Score coverage (%)", "Mean (%)", "Median (%)", "Middle 50% (%)", "Grade distribution", "Highest (%)", "Lowest (%)"],
           rows: subjectPerformance.map((item) => [
             item.classBranchName,
             item.className,
             item.subjectName,
             item.summary.count,
-            item.enrolled,
-            item.scoreRate.toFixed(2),
+            item.completeness.expected,
+            item.completeness.notApplicable,
+            item.completeness.missing,
+            item.completeness.absent,
+            item.completeness.excused,
+            item.completeness.nullified,
+            item.scoreRate?.toFixed(2) ?? "",
             item.summary.mean?.toFixed(2) ?? "",
             item.summary.median?.toFixed(2) ?? "",
+            item.summary.firstQuartile === null || item.summary.thirdQuartile === null
+              ? ""
+              : `${item.summary.firstQuartile.toFixed(2)}–${item.summary.thirdQuartile.toFixed(2)}`,
+            formatGradeDistribution(item.gradeDistribution),
             item.summary.highest?.toFixed(2) ?? "",
             item.summary.lowest?.toFixed(2) ?? "",
-            item.highestGrade ?? "",
-            item.highestGradeCount,
           ]),
         }
         : reportView === "attendance"
@@ -714,19 +1002,77 @@ export default async function ExamAnalyticsPage({
           }
           : reportView === "trends"
             ? {
-              headers: ["Examination", "Date", "Complete results", "Mean (%)", "Median (%)", "Highest (%)", "Lowest (%)", ...(requestedStudentId ? ["Selected student (%)"] : [])],
+              headers: ["Examination", "Academic year", "Date", "Grading scale", "Scale changed", "Subjects/weights changed", "Matched students", "Mean (%)", "Median (%)", "Middle 50% (%)", "Highest (%)", "Lowest (%)", ...(requestedStudentId ? ["Selected student (%)"] : [])],
               rows: performanceTrend.map((item) => [
                 item.name,
+                item.yearName,
                 item.startDate,
+                item.scaleName,
+                item.gradingScaleChanged ? "Yes" : "No",
+                item.assessmentProfileChanged ? "Yes" : "No",
                 item.summary.count,
                 item.summary.mean?.toFixed(2) ?? "",
                 item.summary.median?.toFixed(2) ?? "",
+                item.summary.firstQuartile === null || item.summary.thirdQuartile === null
+                  ? ""
+                  : `${item.summary.firstQuartile.toFixed(2)}–${item.summary.thirdQuartile.toFixed(2)}`,
                 item.summary.highest?.toFixed(2) ?? "",
                 item.summary.lowest?.toFixed(2) ?? "",
                 ...(requestedStudentId ? [item.selectedStudentScore?.toFixed(2) ?? ""] : []),
               ]),
             }
-            : { headers: studentCsvHeaders, rows: studentCsvRows };
+            : reportView === "at-risk"
+              ? {
+                headers: ["Student", "Admission number", "Class", "Section", "Current mean (%)", "Previous mean (%)", "Missing results", "Absent sessions", "Risk signals"],
+                rows: atRiskRows.map((row) => [
+                  `${row.firstName} ${row.lastName}`,
+                  row.admissionNumber ?? "",
+                  row.className,
+                  row.sectionName,
+                  row.mean?.toFixed(2) ?? "",
+                  row.previousMean?.toFixed(2) ?? "",
+                  row.completeness.missing,
+                  row.absenceCount,
+                  row.reasons.map((reason) => riskReasonLabels[reason]).join("; "),
+                ]),
+              }
+              : reportView === "completeness"
+                ? {
+                  headers: ["Branch", "Class", "Subject", "Scored", "Expected", "Coverage (%)", "Missing", "Absent", "Excused", "Nullified", "Not applicable"],
+                  rows: completenessRows.map((item) => [
+                    item.classBranchName,
+                    item.className,
+                    item.subjectName,
+                    item.completeness.scored,
+                    item.completeness.expected,
+                    item.scoreRate?.toFixed(2) ?? "",
+                    item.completeness.missing,
+                    item.completeness.absent,
+                    item.completeness.excused,
+                    item.completeness.nullified,
+                    item.completeness.notApplicable,
+                  ]),
+                }
+                : reportView === "components"
+                  ? {
+                    headers: ["Branch", "Class", "Subject", "Component", "Scored", "Expected", "Coverage (%)", "Mean (%)", "Median (%)", "Middle 50% (%)", "Grade distribution"],
+                    rows: componentPerformance.map((item) => [
+                      item.branchName,
+                      item.className,
+                      item.subjectName,
+                      item.title,
+                      item.summary.count,
+                      item.completeness.expected,
+                      item.completeness.scoreCoveragePercent?.toFixed(2) ?? "",
+                      item.summary.mean?.toFixed(2) ?? "",
+                      item.summary.median?.toFixed(2) ?? "",
+                      item.summary.firstQuartile === null || item.summary.thirdQuartile === null
+                        ? ""
+                        : `${item.summary.firstQuartile.toFixed(2)}–${item.summary.thirdQuartile.toFixed(2)}`,
+                      formatGradeDistribution(item.gradeDistribution),
+                    ]),
+                  }
+                  : { headers: studentCsvHeaders, rows: studentCsvRows };
   const schoolLogo = schoolLogoSource(school?.logoUrl ?? null);
   const subjectLabel = requestedSubjectId
     ? assessmentRows.find((item) => item.id === requestedSubjectId)?.subjectName ?? "Selected subject"
@@ -862,7 +1208,7 @@ export default async function ExamAnalyticsPage({
               <p className="mt-1 text-sm text-violet-900">
                 {results[0].firstName} {results[0].lastName}: <strong>{displayScore(results[0].mean)}</strong>
                   {summary.mean !== null ? ` · cohort mean ${displayScore(summary.mean)} · ${results[0].mean >= summary.mean ? "at or above" : "below"} the cohort mean` : ""}
-                  {selectedExam?.allowRanking ? ` · position ${ranks.get(results[0].enrollmentId) ?? "—"} of ${completeResults.length}` : ""}
+                  {rankingAvailable ? ` · position ${ranks.get(results[0].enrollmentId) ?? "—"} of ${completeResults.length}` : ""}
               </p>
               <p className="mt-1 text-xs text-violet-800">Comparisons need complete results. Grade points aren&apos;t configured for this scale.</p>
             </section>
@@ -937,14 +1283,18 @@ export default async function ExamAnalyticsPage({
             <AnalyticsPanel title="Overall class comparison">
               {classComparisonRows.length ? (
                 <div className="overflow-x-auto">
-                  <table className="print-report-table w-full min-w-[920px] border-collapse text-left text-sm">
-                    <thead><tr><th>Branch · class</th><th>Mean</th><th>Profile</th><th>Median</th><th>Highest</th><th>Lowest</th><th>Complete</th><th>Completion</th>{passMark !== null && <th>At threshold</th>}</tr></thead>
+                  <table className="print-report-table w-full min-w-[1180px] border-collapse text-left text-sm">
+                    <thead><tr><th>Branch · class</th><th>Mean</th><th>Profile</th><th>Median</th><th>Middle 50%</th><th>Grade distribution</th><th>Highest</th><th>Lowest</th><th>Complete</th><th>Completion</th>{passMark !== null && <th>At threshold</th>}</tr></thead>
                     <tbody>{classComparisonRows.map((item) => (
                       <tr key={item.classLevelId}>
                         <td>{item.branchName} · {item.className}</td>
                         <td className="font-semibold">{displayScore(item.summary.mean)}</td>
                         <td><ScoreBar value={item.summary.mean} /></td>
                         <td>{displayScore(item.summary.median)}</td>
+                        <td>{item.summary.firstQuartile === null || item.summary.thirdQuartile === null
+                          ? "—"
+                          : `${displayScore(item.summary.firstQuartile)}–${displayScore(item.summary.thirdQuartile)}`}</td>
+                        <td>{formatGradeDistribution(item.gradeDistribution)}</td>
                         <td>{displayScore(item.summary.highest)}</td>
                         <td>{displayScore(item.summary.lowest)}</td>
                         <td>{item.completed} / {item.enrolled}</td>
@@ -962,14 +1312,18 @@ export default async function ExamAnalyticsPage({
             <AnalyticsPanel title="Class section / stream comparison">
               {sectionComparisonRows.length ? (
                 <div className="overflow-x-auto">
-                  <table className="print-report-table w-full min-w-[980px] border-collapse text-left text-sm">
-                    <thead><tr><th>Branch · class · section</th><th>Mean</th><th>Profile</th><th>Median</th><th>Range</th><th>Complete</th><th>Completion</th>{passMark !== null && <th>At threshold</th>}</tr></thead>
+                  <table className="print-report-table w-full min-w-[1240px] border-collapse text-left text-sm">
+                    <thead><tr><th>Branch · class · section</th><th>Mean</th><th>Profile</th><th>Median</th><th>Middle 50%</th><th>Grade distribution</th><th>Range</th><th>Complete</th><th>Completion</th>{passMark !== null && <th>At threshold</th>}</tr></thead>
                     <tbody>{sectionComparisonRows.map((item) => (
                       <tr key={item.key}>
                         <td>{item.branchName} · {item.className} · {item.sectionName}</td>
                         <td className="font-semibold">{displayScore(item.summary.mean)}</td>
                         <td><ScoreBar value={item.summary.mean} /></td>
                         <td>{displayScore(item.summary.median)}</td>
+                        <td>{item.summary.firstQuartile === null || item.summary.thirdQuartile === null
+                          ? "—"
+                          : `${displayScore(item.summary.firstQuartile)}–${displayScore(item.summary.thirdQuartile)}`}</td>
+                        <td>{formatGradeDistribution(item.gradeDistribution)}</td>
                         <td>{displayScore(item.summary.lowest)}–{displayScore(item.summary.highest)}</td>
                         <td>{item.completed} / {item.enrolled}</td>
                         <td>{item.enrolled ? `${(item.completed / item.enrolled * 100).toFixed(1)}%` : "—"}</td>
@@ -986,21 +1340,27 @@ export default async function ExamAnalyticsPage({
             <AnalyticsPanel title="Subject performance and coverage">
               {subjectPerformance.length ? (
                 <div className="overflow-x-auto">
-                  <table className="print-report-table w-full min-w-[980px] border-collapse text-left text-sm">
-                    <thead><tr><th>Branch · class</th><th>Subject</th><th>Scored / enrolled</th><th>Coverage</th><th>Mean</th><th>Median</th><th>Highest</th><th>Lowest</th><th>Top grade</th></tr></thead>
+                  <table className="print-report-table w-full min-w-[1450px] border-collapse text-left text-sm">
+                    <thead><tr><th>Branch · class</th><th>Subject</th><th>Scored / expected</th><th>Coverage</th><th>Missing</th><th>Absent</th><th>Excused</th><th>Nullified</th><th>Not taking</th><th>Mean</th><th>Median</th><th>Middle 50%</th><th>Grade distribution</th></tr></thead>
                     <tbody>{[...subjectPerformance].sort((a, b) =>
                       (b.summary.mean ?? -1) - (a.summary.mean ?? -1) || a.subjectName.localeCompare(b.subjectName),
                     ).map((item) => (
                       <tr key={item.id}>
                         <td>{item.classBranchName} · {item.className}</td>
                         <td>{item.subjectName}<span className="block text-xs text-slate-500">{item.subjectCode}</span></td>
-                        <td>{item.summary.count} / {item.enrolled}</td>
-                        <td><div className="flex items-center gap-2"><ScoreBar value={item.scoreRate} /><span>{item.scoreRate.toFixed(1)}%</span></div></td>
+                        <td>{item.completeness.scored} / {item.completeness.expected}</td>
+                        <td><div className="flex items-center gap-2"><ScoreBar value={item.scoreRate} /><span>{displayScore(item.scoreRate)}</span></div></td>
+                        <td>{item.completeness.missing}</td>
+                        <td>{item.completeness.absent}</td>
+                        <td>{item.completeness.excused}</td>
+                        <td>{item.completeness.nullified}</td>
+                        <td>{item.completeness.notApplicable}</td>
                         <td className="font-semibold">{displayScore(item.summary.mean)}</td>
                         <td>{displayScore(item.summary.median)}</td>
-                        <td>{displayScore(item.summary.highest)}</td>
-                        <td>{displayScore(item.summary.lowest)}</td>
-                        <td>{item.highestGrade ? `${item.highestGrade} · ${item.highestGradeCount}` : "—"}</td>
+                        <td>{item.summary.firstQuartile === null || item.summary.thirdQuartile === null
+                          ? "—"
+                          : `${displayScore(item.summary.firstQuartile)}–${displayScore(item.summary.thirdQuartile)}`}</td>
+                        <td>{formatGradeDistribution(item.gradeDistribution)}</td>
                       </tr>
                     ))}</tbody>
                   </table>
@@ -1011,15 +1371,20 @@ export default async function ExamAnalyticsPage({
 
           {reportView === "students" && (
             <AnalyticsPanel
-              title={requestedStudentId ? "Student result detail" : selectedExam?.allowRanking ? "Student rankings across the selected cohort" : "Student performance"}
+              title={requestedStudentId ? "Student result detail" : rankingAvailable ? "Student rankings across the selected cohort" : "Student performance"}
             >
+              {selectedExam?.allowRanking && !rankingAvailable && (
+                <p className="mb-3 text-sm text-slate-600">
+                  Class positions are hidden until at least {examAnalyticsMinimumRankCohortSize} students have complete results.
+                </p>
+              )}
               {studentResultRows.length ? (
                 <div className="overflow-x-auto">
                   <table className="print-report-table w-full min-w-[1050px] border-collapse text-left text-sm">
                     <thead><tr>
-                      {selectedExam?.allowRanking && <th>Position</th>}
+                      {rankingAvailable && <th>Position</th>}
                       <th>Student</th><th>Class / section</th><th>Mean</th><th>Grade</th><th>Completion</th><th>Subjects scored</th><th>Highest subject</th><th>Lowest subject</th>
-                      {assessmentRows.map((item) => <th key={item.id}>{item.subjectName}<span className="block text-xs font-normal text-slate-500">Score · Grade · Position</span></th>)}
+                      {assessmentRows.map((item) => <th key={item.id}>{item.subjectName}<span className="block text-xs font-normal text-slate-500">Score · Grade{subjectRankAvailability.get(item.id) ? " · Position" : ""}</span></th>)}
                     </tr></thead>
                     <tbody>{studentResultRows.map((row) => {
                       const subjectScores = assessmentRows
@@ -1034,7 +1399,7 @@ export default async function ExamAnalyticsPage({
                       const lowestSubject = subjectScores[subjectScores.length - 1];
                       return (
                         <tr key={row.enrollmentId}>
-                          {selectedExam?.allowRanking && <td>{row.mean === null ? "—" : ranks.get(row.enrollmentId) ?? "—"}</td>}
+                          {rankingAvailable && <td>{row.mean === null ? "—" : ranks.get(row.enrollmentId) ?? "—"}</td>}
                           <td>{row.firstName} {row.lastName}<span className="block text-xs text-slate-500">{row.admissionNumber || "—"} · {row.rollNumber || "—"}</span></td>
                           <td>{row.className} · {row.sectionName}</td>
                           <td className="font-semibold">{displayScore(row.mean)}<ScoreBar value={row.mean} /></td>
@@ -1104,28 +1469,157 @@ export default async function ExamAnalyticsPage({
             </>
           )}
 
+          {reportView === "at-risk" && (
+            <AnalyticsPanel title="Students needing academic review">
+              <p className="mb-4 text-sm text-slate-600">
+                Flags use the configured exam pass mark, a drop of at least {examAnalyticsRiskDeclineThreshold} percentage points from the latest earlier complete result with the same scale and assessment profile, missing score entries, or two or more recorded absences. These are review prompts, not diagnoses.
+              </p>
+              {atRiskRows.length ? (
+                <div className="overflow-x-auto">
+                  <table className="print-report-table w-full min-w-[980px] border-collapse text-left text-sm">
+                    <thead><tr><th>Student</th><th>Class / section</th><th>Current mean</th><th>Previous mean</th><th>Missing scores</th><th>Absences</th><th>Review signals</th></tr></thead>
+                    <tbody>{atRiskRows.map((row) => (
+                      <tr key={row.enrollmentId}>
+                        <td>
+                          <Link href={reportHref(query, "students", row.enrollmentId)} className="font-semibold text-violet-700 hover:underline">
+                            {row.firstName} {row.lastName}
+                          </Link>
+                          <span className="block text-xs text-slate-500">{row.admissionNumber ?? "No admission number"}</span>
+                        </td>
+                        <td>{row.className} · {row.sectionName}</td>
+                        <td>{displayScore(row.mean)}</td>
+                        <td>{displayScore(row.previousMean)}</td>
+                        <td>{row.completeness.missing}</td>
+                        <td>{row.absenceCount}</td>
+                        <td>
+                          <div className="flex flex-wrap gap-1">
+                            {row.reasons.map((reason) => (
+                              <span key={reason} className="rounded-full bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-900">
+                                {riskReasonLabels[reason]}
+                              </span>
+                            ))}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}</tbody>
+                  </table>
+                </div>
+              ) : (
+                <p className="text-sm text-slate-500">
+                  No students match these review signals for the selected cohort. A configured pass mark and previous published results enable additional checks.
+                </p>
+              )}
+            </AnalyticsPanel>
+          )}
+
+          {reportView === "completeness" && (
+            <>
+              <section aria-label="Result completeness summary" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 print:grid-cols-4">
+                <MetricCard label="Scored entries" value={String(subjectPerformance.reduce((sum, item) => sum + item.completeness.scored, 0))} />
+                <MetricCard label="Missing entries" value={String(subjectPerformance.reduce((sum, item) => sum + item.completeness.missing, 0))} detail="No score and no recorded absence/exemption" />
+                <MetricCard label="Absent sessions" value={String(subjectPerformance.reduce((sum, item) => sum + item.completeness.absent, 0))} />
+                <MetricCard label="Optional not-taking" value={String(subjectPerformance.reduce((sum, item) => sum + item.completeness.notApplicable, 0))} />
+              </section>
+              <AnalyticsPanel title="Score entry by subject">
+                {completenessRows.length ? (
+                  <div className="overflow-x-auto">
+                    <table className="print-report-table w-full min-w-[1160px] border-collapse text-left text-sm">
+                      <thead><tr><th>Branch · class</th><th>Subject</th><th>Scored / expected</th><th>Coverage</th><th>Missing</th><th>Absent</th><th>Excused</th><th>Nullified</th><th>Not applicable</th></tr></thead>
+                      <tbody>{completenessRows.map((item) => (
+                        <tr key={item.id}>
+                          <td>{item.classBranchName} · {item.className}</td>
+                          <td>{item.subjectName}<span className="block text-xs text-slate-500">{item.subjectCode}</span></td>
+                          <td>{item.completeness.scored} / {item.completeness.expected}</td>
+                          <td>{displayScore(item.scoreRate)}</td>
+                          <td>{item.completeness.missing}</td>
+                          <td>{item.completeness.absent}</td>
+                          <td>{item.completeness.excused}</td>
+                          <td>{item.completeness.nullified}</td>
+                          <td>{item.completeness.notApplicable}</td>
+                        </tr>
+                      ))}</tbody>
+                    </table>
+                  </div>
+                ) : <p className="text-sm text-slate-500">No published subjects match these filters.</p>}
+              </AnalyticsPanel>
+            </>
+          )}
+
+          {reportView === "components" && (
+            <AnalyticsPanel title="Paper, section, or skill component analysis">
+              <p className="mb-4 text-sm text-slate-600">
+                Component labels come from the exam setup. Name components after a paper, topic, or skill to compare performance; analytics does not infer a competency from a label.
+              </p>
+              {componentPerformance.length ? (
+                <div className="overflow-x-auto">
+                  <table className="print-report-table w-full min-w-[1240px] border-collapse text-left text-sm">
+                    <thead><tr><th>Branch · class</th><th>Subject</th><th>Component</th><th>Scored / expected</th><th>Coverage</th><th>Mean</th><th>Median</th><th>Middle 50%</th><th>Grade distribution</th></tr></thead>
+                    <tbody>{[...componentPerformance].sort((a, b) =>
+                      (a.summary.mean ?? 101) - (b.summary.mean ?? 101) ||
+                      a.className.localeCompare(b.className) ||
+                      a.subjectName.localeCompare(b.subjectName) ||
+                      a.title.localeCompare(b.title),
+                    ).map((item) => (
+                      <tr key={`${item.examSubjectId}:${item.componentId}`}>
+                        <td>{item.branchName} · {item.className}</td>
+                        <td>{item.subjectName}</td>
+                        <td>{item.title}</td>
+                        <td>{item.completeness.scored} / {item.completeness.expected}</td>
+                        <td>{displayScore(item.completeness.scoreCoveragePercent)}</td>
+                        <td>{displayScore(item.summary.mean)}</td>
+                        <td>{displayScore(item.summary.median)}</td>
+                        <td>{item.summary.firstQuartile === null || item.summary.thirdQuartile === null
+                          ? "—"
+                          : `${displayScore(item.summary.firstQuartile)}–${displayScore(item.summary.thirdQuartile)}`}</td>
+                        <td>{formatGradeDistribution(item.gradeDistribution)}</td>
+                      </tr>
+                    ))}</tbody>
+                  </table>
+                </div>
+              ) : (
+                <p className="text-sm text-slate-500">
+                  No component marks have been recorded for the selected examination, class, and section.
+                </p>
+              )}
+            </AnalyticsPanel>
+          )}
+
           {reportView === "trends" && (
             <AnalyticsPanel
-              title={requestedStudentId ? "Student and cohort performance trend" : "Academic-year performance trend"}
+              title={requestedStudentId ? "Student and selected cohort across academic years" : "Selected cohort across academic years"}
             >
+              <p className="mb-4 text-sm text-slate-600">
+                Each row follows students in the selected cohort into their enrollment for that academic year. Interpret scores carefully when the grading scale, subjects, or weights changed; those differences are marked below.
+              </p>
               {performanceTrend.length ? (
                 <div className="overflow-x-auto">
-                  <table className="print-report-table w-full min-w-[720px] border-collapse text-left text-sm">
-                    <thead><tr><th>Examination</th><th>Cohort mean</th><th>Profile</th>{requestedStudentId && <th>Selected student</th>}<th>Complete results</th><th>Median</th><th>Range</th></tr></thead>
+                  <table className="print-report-table w-full min-w-[1380px] border-collapse text-left text-sm">
+                    <thead><tr><th>Academic year</th><th>Examination</th><th>Grading scale</th><th>Cohort mean</th><th>Profile</th>{requestedStudentId && <th>Selected student</th>}<th>Matched students</th><th>Median</th><th>Middle 50%</th><th>Range</th><th>Comparability</th></tr></thead>
                     <tbody>{performanceTrend.map((item) => (
                       <tr key={item.id}>
+                        <td>{item.yearName}</td>
                         <td>{item.name}<span className="block text-xs text-slate-500">{formatCalendarDateLabel(item.startDate)}</span></td>
+                        <td>{item.scaleName}{item.gradingScaleChanged && <span className="block text-xs text-amber-800">Scale changed</span>}</td>
                         <td className="font-semibold">{displayScore(item.summary.mean)}</td>
                         <td><ScoreBar value={item.summary.mean} /></td>
                         {requestedStudentId && <td>{displayScore(item.selectedStudentScore)}</td>}
                         <td>{item.summary.count}</td>
                         <td>{displayScore(item.summary.median)}</td>
+                        <td>{item.summary.firstQuartile === null || item.summary.thirdQuartile === null
+                          ? "—"
+                          : `${displayScore(item.summary.firstQuartile)}–${displayScore(item.summary.thirdQuartile)}`}</td>
                         <td>{displayScore(item.summary.lowest)}–{displayScore(item.summary.highest)}</td>
+                        <td>{item.gradingScaleChanged || item.assessmentProfileChanged
+                          ? [
+                            item.gradingScaleChanged ? "Scale changed" : "",
+                            item.assessmentProfileChanged ? "Subjects/weights changed" : "",
+                          ].filter(Boolean).join(" · ")
+                          : "Same scale and profile"}</td>
                       </tr>
                     ))}</tbody>
                   </table>
                 </div>
-              ) : <p className="text-sm text-slate-500">No published results in this academic year match the selected class / subject.</p>}
+              ) : <p className="text-sm text-slate-500">No earlier or current published results for the selected students and their enrollments.</p>}
             </AnalyticsPanel>
           )}
 

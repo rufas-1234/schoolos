@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   analyzeSubjectLearners,
   analyticsRank,
+  canShowExamAnalyticsRanks,
+  examAnalyticsRiskReasons,
   gradeDistribution,
   resolveExamAnalyticsReportView,
+  summarizeExamCompleteness,
   summarizeExamAttendance,
   summarizeExamScores,
 } from "./exam-analytics-policy";
@@ -16,11 +19,13 @@ const bands: GradeBand[] = [
 ];
 
 describe("exam analytics policy", () => {
-  it("summarizes class scores with mean, median and range", () => {
+  it("summarizes class scores with mean, quartiles, median and range", () => {
     expect(summarizeExamScores([90, 50, 70, 30])).toEqual({
       count: 4,
       mean: 60,
       median: 60,
+      firstQuartile: 45,
+      thirdQuartile: 75,
       highest: 90,
       lowest: 30,
     });
@@ -28,9 +33,13 @@ describe("exam analytics policy", () => {
       count: 0,
       mean: null,
       median: null,
+      firstQuartile: null,
+      thirdQuartile: null,
       highest: null,
       lowest: null,
     });
+    expect(summarizeExamScores([63]).firstQuartile).toBe(63);
+    expect(summarizeExamScores([63]).thirdQuartile).toBe(63);
   });
 
   it("rejects invalid scores rather than silently including them in analytics", () => {
@@ -70,7 +79,79 @@ describe("exam analytics policy", () => {
 
   it("resolves report dropdown selections and falls back to the overview", () => {
     expect(resolveExamAnalyticsReportView("sections")).toBe("sections");
+    expect(resolveExamAnalyticsReportView("at-risk")).toBe("at-risk");
     expect(resolveExamAnalyticsReportView("unknown")).toBe("overview");
+  });
+
+  it("separates scored, missing, absent, excused, nullified, and optional results", () => {
+    const completeness = summarizeExamCompleteness([
+      { marks: 80, attendanceStatus: "present", isCompulsory: true },
+      { marks: null, attendanceStatus: "present", isCompulsory: true },
+      { marks: null, attendanceStatus: "absent", isCompulsory: true },
+      { marks: null, attendanceStatus: "excused", isCompulsory: true },
+      { marks: null, attendanceStatus: "y", isCompulsory: true },
+      { marks: null, attendanceStatus: "not_applicable", isCompulsory: false },
+      { marks: null, attendanceStatus: "not_applicable", isCompulsory: true },
+    ]);
+    expect(completeness).toMatchObject({
+      assigned: 7,
+      expected: 6,
+      scored: 1,
+      missing: 2,
+      absent: 1,
+      excused: 1,
+      nullified: 1,
+      notApplicable: 1,
+    });
+    expect(completeness.scoreCoveragePercent).toBeCloseTo(100 / 6);
+    expect(summarizeExamCompleteness([{
+      marks: null,
+      attendanceStatus: "not_applicable",
+      isCompulsory: false,
+    }]).scoreCoveragePercent).toBeNull();
+    expect(() => summarizeExamCompleteness([{
+      marks: null,
+      attendanceStatus: "unknown",
+      isCompulsory: true,
+    }])).toThrow("Unknown exam attendance status");
+  });
+
+  it("flags configured performance risks without inventing a pass mark", () => {
+    expect(examAnalyticsRiskReasons({
+      currentScore: 54,
+      previousScore: 62,
+      passMark: 60,
+      missingResultCount: 1,
+      absenceCount: 2,
+    })).toEqual(["below-threshold", "declining", "missing-results", "repeated-absence"]);
+    expect(examAnalyticsRiskReasons({
+      currentScore: 54,
+      previousScore: null,
+      passMark: null,
+      missingResultCount: 0,
+      absenceCount: 1,
+    })).toEqual([]);
+    expect(() => examAnalyticsRiskReasons({
+      currentScore: null,
+      previousScore: null,
+      passMark: null,
+      missingResultCount: -1,
+      absenceCount: 0,
+    })).toThrow("non-negative integers");
+    expect(() => examAnalyticsRiskReasons({
+      currentScore: null,
+      previousScore: null,
+      passMark: null,
+      missingResultCount: 0,
+      absenceCount: 0,
+    }, -1)).toThrow("non-negative number");
+  });
+
+  it("only exposes analytics ranks for enabled scales with at least five complete learners", () => {
+    expect(canShowExamAnalyticsRanks(true, 4)).toBe(false);
+    expect(canShowExamAnalyticsRanks(true, 5)).toBe(true);
+    expect(canShowExamAnalyticsRanks(false, 10)).toBe(false);
+    expect(() => canShowExamAnalyticsRanks(true, -1)).toThrow("non-negative integer");
   });
 
   it("reports attendance coverage without counting not-applicable sessions as missing or treating X/Y as present", () => {
