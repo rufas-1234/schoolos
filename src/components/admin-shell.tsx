@@ -92,19 +92,12 @@ const navigation: NavigationItem[] = [
         href: "/admin/academics/overview",
         matchPath: "/admin/academics/overview",
       },
-      ...academicSections.map((section) => section.id === "teachers"
-        ? {
-          id: section.id,
-          label: section.label,
-          href: "/admin/academics/teachers",
-          matchPath: "/admin/academics/teachers",
-        }
-        : {
-          id: section.id,
-          label: section.label,
-          href: `/admin/academics?section=${section.id}`,
-          matchQuery: { key: "section", value: section.id },
-        }),
+      ...academicSections.filter((section) => section.id !== "teachers").map((section) => ({
+        id: section.id,
+        label: section.label,
+        href: `/admin/academics?section=${section.id}`,
+        matchQuery: { key: "section", value: section.id },
+      })),
     ],
   },
   {
