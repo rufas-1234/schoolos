@@ -145,7 +145,7 @@ export function PlatformShell({
         </aside>
       </div>
 
-      {mobileOpen && <div className="print:hidden fixed inset-0 top-16 z-40 bg-slate-950/30 lg:hidden" onClick={() => setMobileOpen(false)}>
+      {mobileOpen && <div className="print:hidden fixed inset-0 top-[104px] z-40 bg-slate-950/30 md:top-[76px] lg:hidden" onClick={() => setMobileOpen(false)}>
         <aside className="flex h-full w-[min(300px,86vw)] flex-col border-r border-slate-200 bg-white p-5 text-slate-900 shadow-xl" onClick={(event) => event.stopPropagation()}>
           <div className="mb-5 flex items-center justify-between border-b border-slate-200 px-1 pb-4"><div className="min-w-0"><p className="truncate text-sm font-semibold">{userName}</p><p className="truncate text-xs text-slate-500">{userEmail}</p></div><button type="button" onClick={() => setMobileOpen(false)} aria-label="Close navigation" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><X size={18}/></button></div>
           <label className="relative mb-4 block"><span className="sr-only">Search platform navigation</span><Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input type="search" value={leftQuery} onChange={(event) => setLeftQuery(event.target.value)} placeholder="Search platform..." className="h-10 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100"/></label>
@@ -155,15 +155,15 @@ export function PlatformShell({
       </div>}
 
       <div className={cn("flex min-h-screen flex-col transition-[padding] duration-200 ease-out motion-reduce:transition-none", leftExpanded ? "lg:pl-[260px]" : "lg:pl-[68px]", rightExpanded ? "2xl:pr-[260px]" : "2xl:pr-0")}>
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-3 text-slate-900 shadow-sm sm:px-5 md:h-[76px] md:px-8">
-          <div className="flex min-w-0 items-center gap-3">
+        <header className="sticky top-0 z-20 flex min-h-16 flex-wrap items-center justify-between gap-y-2 border-b border-slate-200 bg-white px-3 py-2 text-slate-900 shadow-sm sm:px-5 md:h-[76px] md:flex-nowrap md:py-0 md:px-8">
+          <div className="order-1 flex min-w-0 items-center gap-3">
             <button type="button" onClick={() => setMobileOpen(true)} aria-label="Open navigation" aria-expanded={mobileOpen} className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 lg:hidden"><Menu size={20}/></button>
             <div className="min-w-0"><p className="truncate text-sm font-semibold sm:text-base">Kamlytics SchoolOS platform</p><p className="hidden truncate text-xs text-slate-500 sm:block">Workspace and account administration</p></div>
           </div>
-          <form action="/platform/search" method="get" className="mx-3 flex min-w-0 flex-1 max-w-2xl items-center sm:mx-6">
+          <form action="/platform/search" method="get" className="order-3 mx-0 flex w-full min-w-0 max-w-none flex-none items-center md:order-2 md:mx-3 md:flex-1 md:max-w-2xl">
             <label className="relative block w-full"><span className="sr-only">Search platform records</span><Search size={17} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input ref={globalSearchRef} name="q" type="search" minLength={2} maxLength={100} placeholder="Search workspaces, plans, invoices…" className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-14 text-sm text-slate-800 outline-none placeholder:text-slate-500 focus:border-violet-400 focus:bg-white focus:ring-2 focus:ring-violet-100"/><kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-500">Ctrl K</kbd></label>
           </form>
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <div className="order-2 flex shrink-0 items-center gap-2 sm:gap-3 md:order-3">
             <NotificationBell scope="platform" />
             <div className="hidden sm:block"><ThemeToggle /></div>
             <Popover>
