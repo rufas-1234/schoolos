@@ -643,26 +643,21 @@ export default async function FeeCollectionPage({
             const studentInvoices = invoicesByStudent.get(group.studentId) ?? [];
             return (
               <details key={group.studentId} className="group border-b border-slate-100 last:border-0">
-                <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-4 p-5 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
-                  <div>
+                <summary className="grid cursor-pointer grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 p-5 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
+                  <div className="min-w-0">
                     <h2 className="font-semibold text-slate-900">{group.studentName} {group.studentLastName}</h2>
                     <p className="mt-1 text-sm text-slate-500">
-                      Admission {group.admissionNumber || "—"}
+                      Admission {group.admissionNumber || "—"} · {group.invoiceCount} {group.invoiceCount === 1 ? "invoice" : "invoices"} · {group.openInvoiceCount} outstanding
                     </p>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <div className="text-right">
-                      <p className="text-xs text-slate-500">Outstanding balance · {selectedCurrency}</p>
-                      <p className="mt-1 font-semibold text-slate-900">{selectedCurrency} {money(group.outstandingMinor)}</p>
-                    </div>
-                    <ChevronDown
-                      size={18}
-                      className="shrink-0 text-slate-500 transition-transform duration-200 group-open:rotate-180"
-                      aria-hidden="true"
-                    />
-                    <p className="whitespace-nowrap text-sm text-slate-600">
-                      <span className="font-semibold text-slate-900">{group.openInvoiceCount}/{group.invoiceCount}</span> outstanding
-                    </p>
+                  <ChevronDown
+                    size={18}
+                    className="shrink-0 text-slate-500 transition-transform duration-200 group-open:rotate-180"
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0 text-right">
+                    <p className="text-xs text-slate-500">Outstanding balance · {selectedCurrency}</p>
+                    <p className="mt-1 font-semibold text-slate-900">{selectedCurrency} {money(group.outstandingMinor)}</p>
                   </div>
                 </summary>
                 <div className="border-t border-slate-100 bg-slate-50/60">
