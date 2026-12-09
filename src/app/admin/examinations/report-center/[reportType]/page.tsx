@@ -320,20 +320,16 @@ function ProgressCard({
       </section>
 
       {bands.length > 0 && (
-        <section className="academic-progress-grade-guide">
+        <section className="academic-progress-grade-guide academic-progress-grade-guide--compact">
           <h3>Grade guide</h3>
-          <table className="print-report-table w-full border-collapse text-left">
-            <thead>
-              <tr><th>Grade</th><th>Range</th><th>Description</th></tr>
-            </thead>
-            <tbody>{bands.map((band) => (
-              <tr key={`${band.grade}-${band.minPercent}`}>
-                <td>{band.grade}</td>
-                <td>{band.minPercent}–{band.maxPercent}%</td>
-                <td>{band.description || "—"}</td>
-              </tr>
-            ))}</tbody>
-          </table>
+          <div>
+            {bands.map((band) => (
+              <article key={`${band.grade}-${band.minPercent}`}>
+                <strong>{band.grade}</strong>
+                <span>{band.minPercent}–{band.maxPercent}%</span>
+              </article>
+            ))}
+          </div>
         </section>
       )}
       <section className="academic-progress-summary-grid exam-report-summary-grid">
