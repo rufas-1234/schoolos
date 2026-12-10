@@ -19,8 +19,8 @@ export const metadata: Metadata = {
     title: "SchoolOS",
   },
   icons: {
-    icon: [{ url: "/api/platform/branding/favicon", type: "image/png", sizes: "128x128" }],
-    apple: "/api/platform/branding/app-icon?size=180&v=3",
+    icon: [{ url: "/api/platform/branding/favicon?v=4", type: "image/png", sizes: "128x128" }],
+    apple: "/api/platform/branding/app-icon?size=180&v=4",
   },
 };
 

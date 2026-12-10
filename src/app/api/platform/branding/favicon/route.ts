@@ -1,11 +1,11 @@
-import { createCircularFavicon } from "@/lib/circular-favicon";
+import { createSchoolOSAppIcon } from "@/lib/platform-app-icon";
 import { getSchoolOSBrandingImage } from "@/lib/platform-logo-image";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const favicon = await createCircularFavicon(await getSchoolOSBrandingImage());
+  const favicon = await createSchoolOSAppIcon(await getSchoolOSBrandingImage(), 128, "any");
 
   return new Response(favicon, {
     headers: {
