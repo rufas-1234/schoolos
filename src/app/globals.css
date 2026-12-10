@@ -31,7 +31,8 @@
   --muted: #f1eef5;
   --muted-foreground: #85828d;
   --card: #ffffff;
-  --card-foreground: #20202a;
+  --card-foreground: #1d4ed8;
+  --schoolos-card-foreground: #1d4ed8;
   --popover: #ffffff;
   --popover-foreground: #20202a;
   --secondary: #f1eef5;
@@ -70,7 +71,8 @@
   --foreground: #e2e8f0;
   color-scheme: dark;
   --card: #111827;
-  --card-foreground: #e2e8f0;
+  --card-foreground: #93c5fd;
+  --schoolos-card-foreground: #93c5fd;
   --popover: #111827;
   --popover-foreground: #e2e8f0;
   --primary: #8b5cf6;
@@ -375,6 +377,35 @@
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
   :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-slate-300"] {
   color: #cbd5e1;
+}
+
+:is(.admin-shell-root, .portal-shell-root, .platform-shell-root)
+  :is(article, section, div, a)[class*="rounded-"]:is([class~="border"], [class*="border-"], [class*="shadow"], [class*="liquid-surface"], [class*="bg-"])
+  :is(h1, h2, h3, h4, h5, h6, [role="heading"]):not(.exam-report-document *):not(.print-report-content *):not(.student-certificate-document *):not([data-print-document] *) {
+  color: var(--schoolos-card-foreground) !important;
+}
+
+:is(.admin-shell-root, .portal-shell-root, .platform-shell-root)
+  :is(h1, h2, h3, h4, h5, h6, [role="heading"]):not(.exam-report-document *):not(.print-report-content *):not(.student-certificate-document *):not([data-print-document] *) {
+  text-align: center;
+}
+
+:is(.admin-shell-root, .portal-shell-root, .platform-shell-root)
+  :is(h1, h2, h3, h4, h5, h6) + p:not(.exam-report-document *):not(.print-report-content *):not(.student-certificate-document *):not([data-print-document] *) {
+  color: var(--schoolos-card-foreground) !important;
+  text-align: center;
+}
+
+:is(.admin-shell-root, .portal-shell-root, .platform-shell-root)
+  :is(article, section, div, a)[class*="rounded-"]:is([class~="border"], [class*="border-"], [class*="shadow"], [class*="liquid-surface"], [class*="bg-"])
+  :is([class~="font-medium"][class*="text-slate-"], [class~="font-semibold"][class*="text-slate-"], [class~="font-bold"][class*="text-slate-"]):not([class~="text-xl"]):not([class~="text-2xl"]):not([class~="text-3xl"]):not([class~="text-4xl"]):not([class~="text-5xl"]):not([class~="text-6xl"]):not(.exam-report-document *):not(.print-report-content *):not(.student-certificate-document *):not([data-print-document] *) {
+  color: var(--schoolos-card-foreground) !important;
+}
+
+:is(.admin-shell-root, .portal-shell-root, .platform-shell-root)
+  :is(article, section, div, a)[class*="rounded-"]:is([class~="border"], [class*="border-"], [class*="shadow"], [class*="liquid-surface"], [class*="bg-"])
+  :is(svg[class*="lucide-arrow-"], svg[class*="lucide-chevron-"]):not(.exam-report-document *):not(.print-report-content *):not(.student-certificate-document *):not([data-print-document] *) {
+  color: var(--schoolos-card-foreground) !important;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)

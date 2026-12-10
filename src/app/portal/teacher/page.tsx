@@ -1285,7 +1285,7 @@ export default async function TeacherPortalPage({
                 {sectionTitles[activeSection]}
               </h1>
               <p className="mt-2 max-w-3xl text-sm text-slate-500">
-                Only information within your active teaching assignments and class appointments is shown.
+                Your assigned classes and subjects only.
               </p>
             </div>
             <div className="self-start sm:self-auto">
