@@ -335,28 +335,28 @@ export default async function DashboardPage() {
           <MetricCard
             title="Active students"
             value={studentCount}
-            detail="Current student profiles"
+            detail="Student profiles"
             icon={<GraduationCap size={19} />}
             href="/admin/students"
           />
           <MetricCard
-            title="Current enrollments"
+            title="Enrollments"
             value={enrollmentCount}
-            detail={selectedYear ? `In ${selectedYear.name}` : "No academic year available"}
+            detail={selectedYear ? `In ${selectedYear.name}` : "No active year"}
             icon={<CalendarDays size={19} />}
             href="/admin/academics?section=enrollment"
           />
           <MetricCard
             title="Teachers"
             value={teacherCount}
-            detail="Active teaching staff"
+            detail="Teaching staff"
             icon={<BriefcaseBusiness size={19} />}
             href="/admin/academics/teachers"
           />
           <MetricCard
             title="Other staff"
             value={staffCount}
-            detail="Active school employees"
+            detail="School employees"
             icon={<Users size={19} />}
             href="/admin/staff"
           />

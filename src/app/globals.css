@@ -404,6 +404,18 @@
 
 :is(.admin-shell-root, .portal-shell-root, .platform-shell-root)
   :is(article, section, div, a)[class*="rounded-"]:is([class~="border"], [class*="border-"], [class*="shadow"], [class*="liquid-surface"], [class*="bg-"])
+  p[class*="text-slate-"]:not([class~="text-xl"]):not([class~="text-2xl"]):not([class~="text-3xl"]):not([class~="text-4xl"]):not([class~="text-5xl"]):not([class~="text-6xl"]):not(.exam-report-document *):not(.print-report-content *):not(.student-certificate-document *):not([data-print-document] *) {
+  color: var(--schoolos-card-foreground) !important;
+}
+
+:is(.admin-shell-root, .portal-shell-root, .platform-shell-root)
+  :is(article, section, div, a)[class*="rounded-"]:is([class~="border"], [class*="border-"], [class*="shadow"], [class*="liquid-surface"], [class*="bg-"])
+  :is(p, span, small)[class~="uppercase"]:not(.exam-report-document *):not(.print-report-content *):not(.student-certificate-document *):not([data-print-document] *) {
+  text-transform: none !important;
+}
+
+:is(.admin-shell-root, .portal-shell-root, .platform-shell-root)
+  :is(article, section, div, a)[class*="rounded-"]:is([class~="border"], [class*="border-"], [class*="shadow"], [class*="liquid-surface"], [class*="bg-"])
   :is(svg[class*="lucide-arrow-"], svg[class*="lucide-chevron-"]):not(.exam-report-document *):not(.print-report-content *):not(.student-certificate-document *):not([data-print-document] *) {
   color: var(--schoolos-card-foreground) !important;
 }
