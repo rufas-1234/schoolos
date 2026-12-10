@@ -12,17 +12,17 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#7027b8",
     icons: [
       {
-        src: "/api/platform/branding/app-icon?size=192",
+        src: "/api/platform/branding/app-icon?size=192&v=3",
         sizes: "192x192",
         type: "image/png",
       },
       {
-        src: "/api/platform/branding/app-icon?size=512",
+        src: "/api/platform/branding/app-icon?size=512&v=3",
         sizes: "512x512",
         type: "image/png",
       },
       {
-        src: "/api/platform/branding/app-icon?size=512&purpose=maskable",
+        src: "/api/platform/branding/app-icon?size=512&purpose=maskable&v=3",
         sizes: "512x512",
         type: "image/png",
         purpose: "maskable",
