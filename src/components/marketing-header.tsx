@@ -64,7 +64,7 @@ export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
 
       <nav
         aria-label="Mobile main navigation"
-        className="marketing-mobile-nav mx-auto flex max-w-[1240px] gap-6 overflow-x-auto px-5 pb-3 sm:px-8 lg:hidden"
+        className="marketing-mobile-nav mx-auto flex max-w-[1240px] flex-wrap items-center justify-center gap-x-4 gap-y-3 px-5 pb-3 sm:gap-x-6 sm:px-8 lg:hidden"
       >
         {links.map(({ href, label }) => (
           <Link
