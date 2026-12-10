@@ -4638,148 +4638,95 @@ h6 {
   }
 }
 
-/* App-wide monochrome theme. Keep print styles and generated documents unchanged. */
-@media screen {
-  html.monochrome {
-    --background: #050505;
-    --foreground: #f5f5f5;
-    --primary: #0070f3;
-    --primary-foreground: #ffffff;
-    --muted: #111111;
-    --muted-foreground: #a3a3a3;
-    --card: #090909;
-    --card-foreground: #f5f5f5;
-    --popover: #090909;
-    --popover-foreground: #f5f5f5;
-    --secondary: #111111;
-    --secondary-foreground: #f5f5f5;
-    --accent: #111111;
-    --accent-foreground: #f5f5f5;
-    --destructive: #f5f5f5;
-    --border: #282828;
-    --input: #333333;
-    --ring: #0070f3;
-    --report-brand: #f5f5f5;
-    --report-accent: #d4d4d4;
-    --report-ink: #f5f5f5;
-    --report-muted: #a3a3a3;
-    --report-border: #333333;
-    --report-soft: #0b0b0b;
-    --chart-1: oklch(0.95 0 0);
-    --chart-2: oklch(0.75 0 0);
-    --chart-3: oklch(0.55 0 0);
-    --chart-4: oklch(0.38 0 0);
-    --chart-5: oklch(0.25 0 0);
-    --sidebar: #080808;
-    --sidebar-foreground: #f5f5f5;
-    --sidebar-primary: #0070f3;
-    --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #111111;
-    --sidebar-border: #282828;
-    --sidebar-ring: #0070f3;
-    color-scheme: dark;
-    background: #050505;
-    color: #f5f5f5;
-  }
+/* Public marketing pages follow the saved theme toggle too. */
+.marketing-page {
+  min-height: 100vh;
+}
 
-  html.monochrome body {
-    background: #050505 !important;
-    color: #f5f5f5 !important;
-  }
+.dark .marketing-page {
+  background-color: #0b1120 !important;
+  color: #e2e8f0;
+}
 
-  html.monochrome.monochrome main {
-    background-color: #050505 !important;
-  }
+.dark .marketing-page [class*="bg-white"],
+.dark .marketing-page [class*="bg-[#fcfbfe]"],
+.dark .marketing-page [class*="bg-[#eee8ff]"] {
+  background-color: #111827 !important;
+  background-image: none;
+}
 
-  html.monochrome.monochrome [class*="bg-"] {
-    background-color: #090909 !important;
-    background-image: none !important;
-  }
+.dark .marketing-page [class*="bg-[#fffdf9]"] {
+  background-color: #0b1120 !important;
+}
 
-  /* Covers custom CSS-module surfaces as well as utility-class surfaces. */
-  html.monochrome.monochrome :is(main, div, section, article, aside, header, footer, nav, form, fieldset, details, summary)[class] {
-    background-color: #090909 !important;
-    background-image: none !important;
-  }
+.dark .marketing-page [class*="bg-[#fff8ef]"] {
+  background-color: #211b16 !important;
+}
 
-  html.monochrome.monochrome main[class],
-  html.monochrome.monochrome [class*="shell-root"] {
-    background-color: #050505 !important;
-    background-image: none !important;
-  }
+.dark .marketing-page [class*="border-white"],
+.dark .marketing-page [class*="border-slate-"] {
+  border-color: #334155 !important;
+}
 
-  html.monochrome.monochrome [class] {
-    border-color: #282828 !important;
-  }
+.dark .marketing-page [class*="text-slate-"] {
+  color: #94a3b8 !important;
+}
 
-  html.monochrome.monochrome body * {
-    color: #f5f5f5 !important;
-  }
+.dark .marketing-page [class~="text-slate-950"],
+.dark .marketing-page [class~="text-slate-900"],
+.dark .marketing-page [class~="text-slate-800"] {
+  color: #f1f5f9 !important;
+}
 
-  html.monochrome.monochrome :is(input, select, textarea, option) {
-    border-color: #333333 !important;
-    background-color: #050505 !important;
-    color: #f5f5f5 !important;
-    color-scheme: dark;
-  }
+.dark .marketing-page [class~="text-slate-700"],
+.dark .marketing-page [class~="text-slate-600"] {
+  color: #cbd5e1 !important;
+}
 
-  html.monochrome.monochrome :is(input, textarea)::placeholder {
-    color: #8a8a8a !important;
-    opacity: 1;
-  }
+.dark .marketing-page [class*="bg-violet-50"],
+.dark .marketing-page [class*="bg-violet-100"] {
+  background-color: #211b2b !important;
+}
 
-  html.monochrome.monochrome :is(input[type="checkbox"], input[type="radio"]) {
-    accent-color: #0070f3;
-  }
+.dark .marketing-page [class*="bg-orange-50"],
+.dark .marketing-page [class*="bg-orange-100"] {
+  background-color: #2b2414 !important;
+}
 
-  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-violet-600"],
-  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-violet-500"],
-  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-violet-700"],
-  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-violet-800"],
-  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-emerald-500"],
-  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-emerald-600"],
-  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-emerald-700"],
-  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-blue-500"],
-  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-blue-600"],
-  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-blue-700"],
-  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-blue-800"],
-  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-rose-500"],
-  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-rose-600"],
-  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-rose-700"],
-  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-sky-500"],
-  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-amber-600"],
-  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-orange-600"],
-  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-orange-700"],
-  html.monochrome.monochrome :is(button, a, [role="button"])[class~="bg-primary"],
-  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-slate-900"],
-  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-slate-950"],
-  html.monochrome.monochrome :is(button, a, [role="button"])[class*="f38020"],
-  html.monochrome.monochrome .landing-action {
-    border-color: #0070f3 !important;
-    background-color: #0070f3 !important;
-    color: #ffffff !important;
-    box-shadow: none !important;
-  }
+.dark .marketing-page [class*="bg-emerald-50"] {
+  background-color: #10241a !important;
+}
 
-  html.monochrome.monochrome :is(a, button, [role="button"]):focus-visible {
-    outline: 2px solid #0070f3 !important;
-    outline-offset: 3px;
-  }
+.dark .marketing-page [class*="bg-sky-50"] {
+  background-color: #10212b !important;
+}
 
-  html.monochrome.monochrome [aria-current="page"] {
-    box-shadow: inset 2px 0 #0070f3;
-  }
+.dark .marketing-page [class*="bg-rose-50"] {
+  background-color: #2b171b !important;
+}
 
-  html.monochrome.monochrome .schoolos-brand-logo img {
-    filter: grayscale(1);
-  }
+.dark .marketing-page [class*="bg-amber-50"] {
+  background-color: #2b2414 !important;
+}
 
-  html.monochrome.monochrome .schoolos-brand-logo {
-    background-color: #050505 !important;
-    box-shadow: none !important;
-  }
+.dark .marketing-page [class*="text-violet-"] { color: #c9b8ff !important; }
+.dark .marketing-page [class*="text-orange-"] { color: #fdba74 !important; }
+.dark .marketing-page [class*="text-emerald-"] { color: #86efac !important; }
+.dark .marketing-page [class*="text-sky-"] { color: #7dd3fc !important; }
+.dark .marketing-page [class*="text-rose-"] { color: #fda4af !important; }
+.dark .marketing-page [class*="text-amber-"] { color: #fcd34d !important; }
 
-  html.monochrome.monochrome .recharts-wrapper {
-    filter: grayscale(1);
-  }
+.dark .marketing-page > [aria-hidden="true"] {
+  opacity: 0.2;
+}
+
+.dark .marketing-page :is(input, select, textarea) {
+  border-color: #475569;
+  background-color: #0f172a;
+  color: #f1f5f9;
+  color-scheme: dark;
+}
+
+.dark .marketing-page :is(input, textarea)::placeholder {
+  color: #94a3b8;
 }

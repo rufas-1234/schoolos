@@ -6,13 +6,6 @@
   padding: 24px;
 }
 
-@media screen {
-  :global(html.monochrome.monochrome) .page :global(span[class]) {
-    background-color: #090909 !important;
-    background-image: none !important;
-  }
-}
-
 .heading {
   display: flex;
   align-items: center;

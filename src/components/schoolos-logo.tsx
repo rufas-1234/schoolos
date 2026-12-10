@@ -19,7 +19,7 @@ export function SchoolOSLogo({
   return (
     <span
       className={cn(
-        "schoolos-brand-logo flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#f38020] text-white",
+        "flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#f38020] text-white",
         className,
       )}
       aria-hidden={alt ? undefined : true}

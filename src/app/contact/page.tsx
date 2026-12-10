@@ -31,7 +31,7 @@ export default async function ContactPage({
       : null;
 
   return (
-    <main className="relative min-h-dvh overflow-hidden bg-[#fffdf9] text-slate-950">
+    <main className="marketing-page relative min-h-dvh overflow-hidden bg-[#fffdf9] text-slate-950">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[760px] bg-[radial-gradient(ellipse_at_68%_30%,rgba(233,222,255,0.72),transparent_42%),radial-gradient(ellipse_at_11%_12%,rgba(255,235,211,0.72),transparent_35%)]"

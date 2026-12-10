@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { isMultiSchoolEnabled } from "@/lib/school-context-policy";
 import { SchoolOSLogo } from "@/components/schoolos-logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 type MarketingHeaderProps = {
   activePage?: "home" | "pricing" | "contact" | "demo" | "guide";
@@ -43,6 +44,7 @@ export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
         </nav>
 
         <div className="flex items-center gap-0.5 sm:gap-3">
+          <ThemeToggle />
           {canCreateSchool && (
             <Link
               href="/signup"

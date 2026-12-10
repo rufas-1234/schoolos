@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function LegalPage() {
   return (
-    <div className="flex min-h-dvh flex-col bg-[#fffdf9] text-slate-950">
+    <div className="marketing-page flex min-h-dvh flex-col bg-[#fffdf9] text-slate-950">
       <MarketingHeader />
       <main className="mx-auto w-full max-w-[1000px] flex-1 px-5 py-10 sm:px-8 sm:py-14 lg:px-10">
         <p className="text-sm font-semibold text-violet-800">Kamlytics SchoolOS guidance</p>

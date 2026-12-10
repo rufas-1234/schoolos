@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function DemoPage() {
   return (
-    <main className="min-h-dvh bg-[#fffdf9] text-slate-950">
+    <main className="marketing-page min-h-dvh bg-[#fffdf9] text-slate-950">
       <MarketingHeader activePage="demo" />
       <section className="mx-auto max-w-[1240px] px-5 pb-16 pt-8 sm:px-8 sm:pb-20 sm:pt-12 lg:px-10">
         <div className="mx-auto grid max-w-5xl items-start gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-12">

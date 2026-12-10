@@ -3,7 +3,6 @@ import Link from "next/link";
 import { MarketingHeader } from "@/components/marketing-header";
 import { MarketingFooter } from "@/components/marketing-footer";
 import { SchoolOSLogo } from "@/components/schoolos-logo";
-import styles from "./landing-page.module.css";
 import {
   ArrowDown,
   ArrowRight,
@@ -215,7 +214,7 @@ function ProductPreview() {
 
 export default function Home() {
   return (
-    <main className={`${styles.landingPage} overflow-hidden bg-[#fffdf9] text-slate-950`}>
+    <main className="marketing-page overflow-hidden bg-[#fffdf9] text-slate-950">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 -z-0 h-[760px] bg-[radial-gradient(ellipse_at_68%_30%,rgba(233,222,255,0.72),transparent_42%),radial-gradient(ellipse_at_11%_12%,rgba(255,235,211,0.72),transparent_35%)]"
@@ -226,7 +225,7 @@ export default function Home() {
         <section id="platform" className="mx-auto grid max-w-[1240px] items-center gap-14 px-5 pb-24 pt-12 sm:px-8 sm:pb-28 sm:pt-16 lg:grid-cols-[0.9fr_1.1fr] lg:gap-10 lg:px-10 lg:pb-32 lg:pt-20">
           <div className="relative z-10 mx-auto max-w-[560px] lg:mx-0">
             <div className="inline-flex items-center gap-2 rounded-full border border-violet-100 bg-white/80 px-3.5 py-2 text-[11px] font-semibold text-violet-800 shadow-sm sm:text-xs">
-              <span className={`${styles.blueDot} h-2 w-2 rounded-full bg-[#f38020]`} />
+              <span className="h-2 w-2 rounded-full bg-[#f38020]" />
               A more connected way to run school
             </div>
             <h1 className="!normal-case mt-7 max-w-[600px] text-[clamp(3rem,7.2vw,5.75rem)] font-semibold leading-[0.99] tracking-[-0.075em] text-slate-950">
