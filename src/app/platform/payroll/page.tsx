@@ -136,7 +136,7 @@ export default async function PlatformPayrollPage({ searchParams }: { searchPara
     <main className="min-h-screen bg-slate-50 px-5 py-10 sm:px-8">
       <div className="mx-auto max-w-7xl space-y-6">
         <header>
-          <p className="text-sm font-semibold uppercase tracking-widest text-violet-700">Kamlytics SchoolOS platform</p>
+          <p className="text-sm font-semibold uppercase tracking-widest text-blue-700">Kamlytics SchoolOS platform</p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900">Staff payroll</h1>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
           </p>

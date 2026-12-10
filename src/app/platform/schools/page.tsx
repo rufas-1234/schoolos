@@ -23,8 +23,8 @@ const workspaceStatusLabels: Record<string, string> = {
   deleted: "Deleted",
 };
 
-function Metric({ label, value, detail, icon: Icon, tone, href }: { label: string; value: number; detail: string; icon: typeof Building2; tone: string; href: string }) {
-  return <Link href={href} className="block rounded-xl border border-slate-200 bg-white p-3 shadow-sm hover:border-violet-200 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-violet-300"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="text-[11px] font-medium leading-4 text-slate-500">{label}</p><p className="mt-1 text-2xl font-bold tracking-tight text-slate-900">{value}</p><p className="mt-1 text-[10px] leading-4 text-slate-500">{detail}</p></div><span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${tone}`}><Icon size={16}/></span></div></Link>;
+function Metric({ label, value, detail, icon: Icon, href }: { label: string; value: number; detail: string; icon: typeof Building2; href: string }) {
+  return <Link href={href} className="block rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-300"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="text-[10px] font-semibold uppercase leading-4 tracking-wide text-slate-500">{label}</p><p className="mt-1 text-2xl font-bold tracking-tight text-slate-900">{value}</p><p className="mt-1 text-[10px] leading-4 text-slate-500">{detail}</p></div><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700"><Icon size={16}/></span></div></Link>;
 }
 
 export default async function PlatformSchoolsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
@@ -151,26 +151,26 @@ export default async function PlatformSchoolsPage({ searchParams }: { searchPara
 
   return <main className="min-h-screen bg-slate-50 px-4 py-6 text-slate-900 sm:px-6 lg:px-8 lg:py-8">
     <div className="mx-auto max-w-7xl space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-        <div className="min-w-0"><p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-700">Kamlytics SchoolOS platform</p><h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">School workspaces</h1></div>
+      <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <div className="min-w-0"><p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-700">Kamlytics SchoolOS platform</p><h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">School workspaces</h1></div>
         <div className="flex flex-wrap items-center gap-2"><Link href="/platform/finance" className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">School finance</Link><Link href="/platform/accounts" className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">Account recovery</Link></div>
       </header>
 
       <section aria-label="Workspace summary" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
-        <Metric label="All workspaces" value={schoolList.length - deletedCount} detail="Open active and archived records" icon={Building2} tone="bg-violet-50 text-violet-700" href="/platform/schools?status=all#workspace-list"/>
-        <Metric label="Awaiting review" value={pendingCount} detail="Approval starts the trial" icon={Clock3} tone="bg-amber-50 text-amber-700" href="/platform/schools?status=pending#workspace-list"/>
-        <Metric label="Active schools" value={activeCount} detail="Approved live workspaces" icon={GraduationCap} tone="bg-emerald-50 text-emerald-700" href="/platform/schools?status=active#workspace-list"/>
-        <Metric label="Suspended workspaces" value={suspendedCount} detail="Access paused; data preserved" icon={ShieldAlert} tone="bg-rose-50 text-rose-700" href="/platform/schools?status=suspended#workspace-list"/>
-        <Metric label="Still onboarding" value={onboardingCount} detail="Complete initial setup steps" icon={Users} tone="bg-sky-50 text-sky-700" href="/platform/schools?onboarding=1#workspace-list"/>
-        <Metric label="Practice workspaces" value={practiceCount} detail="Training environments" icon={Sparkles} tone="bg-indigo-50 text-indigo-700" href="/platform/schools?type=practice#workspace-list"/>
-        <Metric label="Deleted" value={deletedCount} detail="Restore or permanently remove" icon={Trash2} tone="bg-rose-50 text-rose-700" href="/platform/schools?status=deleted#workspace-list"/>
+        <Metric label="All workspaces" value={schoolList.length - deletedCount} detail="Open active and archived records" icon={Building2} href="/platform/schools?status=all#workspace-list"/>
+        <Metric label="Awaiting review" value={pendingCount} detail="Approval starts the trial" icon={Clock3} href="/platform/schools?status=pending#workspace-list"/>
+        <Metric label="Active schools" value={activeCount} detail="Approved live workspaces" icon={GraduationCap} href="/platform/schools?status=active#workspace-list"/>
+        <Metric label="Suspended workspaces" value={suspendedCount} detail="Access paused; data preserved" icon={ShieldAlert} href="/platform/schools?status=suspended#workspace-list"/>
+        <Metric label="Still onboarding" value={onboardingCount} detail="Complete initial setup steps" icon={Users} href="/platform/schools?onboarding=1#workspace-list"/>
+        <Metric label="Practice workspaces" value={practiceCount} detail="Training environments" icon={Sparkles} href="/platform/schools?type=practice#workspace-list"/>
+        <Metric label="Deleted" value={deletedCount} detail="Restore or permanently remove" icon={Trash2} href="/platform/schools?status=deleted#workspace-list"/>
       </section>
 
       {pendingCount > 0 && <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-5"><div><p className="font-semibold text-amber-950">{pendingCount} {pendingCount === 1 ? "application needs" : "applications need"} review</p><p className="mt-1 text-sm text-amber-900">Approve to activate the workspace and start its trial. Approval can also confirm an unverified administrator email, so verify the school request independently.</p></div><Link href="/platform/schools?status=pending#workspace-list" className="inline-flex items-center gap-2 rounded-xl bg-amber-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-amber-950">Review applications<ArrowRight size={16}/></Link></section>}
 
       <section id="workspace-list" className="space-y-4">
         <div className="flex flex-wrap items-center justify-end gap-3">
-          <Link href="/platform/guide" className="text-sm font-semibold text-violet-700 hover:text-violet-900">Platform guide</Link>
+          <Link href="/platform/guide" className="text-sm font-semibold text-blue-700 hover:text-blue-900">Platform guide</Link>
         </div>
         <AdminDataTable
           key={`${search}:${selectedStatus}:${selectedType}:${onboardingOnly}`}

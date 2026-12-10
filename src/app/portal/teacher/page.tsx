@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { and, asc, count, eq, gte, inArray, isNotNull, isNull, lte, ne, or } from "drizzle-orm";
-import { ArrowLeft, ArrowUpRight, BookOpenCheck, CalendarDays, ClipboardCheck, GraduationCap, UsersRound } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowUpRight, BookOpenCheck, CalendarDays, ClipboardCheck, GraduationCap, UsersRound } from "lucide-react";
 import { db } from "@/db";
 import {
   academicYears,
@@ -32,7 +32,11 @@ import { isAttendanceStatus } from "@/lib/attendance-policy";
 import { getElectiveAttendanceDefault, isElectiveSelectionStatus } from "@/lib/elective-selection-policy";
 import { canEditExamAttendance } from "@/lib/examination-policy";
 import { getExamSubjectMarkEntryScope } from "@/lib/exam-subject-teacher-scope";
-import { getTeacherMarkAttendanceState, matchesTeacherExamAssessment } from "@/lib/teacher-portal-policy";
+import {
+  countTeacherMissingMarks,
+  getTeacherMarkAttendanceState,
+  matchesTeacherExamAssessment,
+} from "@/lib/teacher-portal-policy";
 import { AdminDataTable } from "@/components/admin-data-table";
 import { AttendanceTrendChart, type AttendanceTrendPoint } from "@/app/admin/dashboard/attendance-trend-chart";
 import { PrintButton } from "@/components/print-button";
@@ -261,6 +265,8 @@ export default async function TeacherPortalPage({
         examTypeName: examTypes.name,
         examStatus: examinations.status,
         assessmentStatus: examSubjects.status,
+        reviewNote: examSubjects.reviewNote,
+        reviewedAt: examSubjects.reviewedAt,
         examDate: examSubjects.examDate,
         classLevelId: classLevels.id,
         academicYearId: examinations.academicYearId,
@@ -729,53 +735,73 @@ export default async function TeacherPortalPage({
   const markEntryScopeByAssessmentId = new Map<number, number[] | null | undefined>(
     markEntryScopes.map(({ assessmentId, sectionIds }) => [assessmentId, sectionIds] as const),
   );
-  const markEntryAttendanceRows = draftMarkAssessments.length
+  const markEntryScopeConditions = draftMarkAssessments.flatMap((assessment) => {
+    const sectionIds = markEntryScopeByAssessmentId.get(assessment.assessmentId);
+    if (sectionIds === undefined) return [];
+    return [and(
+      eq(examSubjects.id, assessment.assessmentId),
+      sectionIds === null ? undefined : inArray(classSections.id, sectionIds),
+    )];
+  });
+  const markEntryAttendanceRows = markEntryScopeConditions.length
     ? await db.select({
-      examSubjectId: examMarks.examSubjectId,
+      examSubjectId: examSubjects.id,
       sectionId: classSections.id,
+      enrollmentId: studentEnrollments.id,
+      marks: examMarks.marks,
       attendanceStatus: examAttendance.status,
+      attendanceNote: examAttendance.note,
       isCompulsory: classSubjects.isCompulsory,
       electiveSelectionStatus: studentElectiveSelections.status,
-    }).from(examMarks)
-      .innerJoin(examSubjects, and(
-        eq(examSubjects.id, examMarks.examSubjectId),
-        eq(examSubjects.schoolId, context.schoolId),
+    }).from(examSubjects)
+      .innerJoin(examClasses, and(
+        eq(examClasses.id, examSubjects.examClassId),
+        eq(examClasses.schoolId, context.schoolId),
       ))
       .innerJoin(classSubjects, and(
         eq(classSubjects.id, examSubjects.classSubjectId),
         eq(classSubjects.schoolId, context.schoolId),
       ))
-      .innerJoin(examClasses, and(
-        eq(examClasses.id, examSubjects.examClassId),
-        eq(examClasses.schoolId, context.schoolId),
-      ))
       .innerJoin(examinations, and(
         eq(examinations.id, examClasses.examinationId),
         eq(examinations.schoolId, context.schoolId),
       ))
-      .innerJoin(studentEnrollments, and(
-        eq(studentEnrollments.id, examMarks.enrollmentId),
-        eq(studentEnrollments.schoolId, context.schoolId),
-      ))
       .innerJoin(classSections, and(
-        eq(classSections.id, studentEnrollments.classSectionId),
-        eq(classSections.schoolId, context.schoolId),
         eq(classSections.classLevelId, examClasses.classLevelId),
         eq(classSections.academicYearId, examinations.academicYearId),
+        eq(classSections.schoolId, context.schoolId),
+      ))
+      .innerJoin(studentEnrollments, and(
+        eq(studentEnrollments.classSectionId, classSections.id),
+        eq(studentEnrollments.schoolId, context.schoolId),
+        eq(studentEnrollments.academicYearId, examinations.academicYearId),
+        eq(studentEnrollments.status, "enrolled"),
+      ))
+      .innerJoin(students, and(
+        eq(students.id, studentEnrollments.studentId),
+        eq(students.schoolId, context.schoolId),
+        ne(students.status, "disabled"),
       ))
       .leftJoin(studentElectiveSelections, and(
         eq(studentElectiveSelections.studentEnrollmentId, studentEnrollments.id),
         eq(studentElectiveSelections.classSubjectId, classSubjects.id),
         eq(studentElectiveSelections.schoolId, context.schoolId),
       ))
+      .leftJoin(examMarks, and(
+        eq(examMarks.examSubjectId, examSubjects.id),
+        eq(examMarks.enrollmentId, studentEnrollments.id),
+        eq(examMarks.schoolId, context.schoolId),
+      ))
       .leftJoin(examAttendance, and(
-        eq(examAttendance.examSubjectId, examMarks.examSubjectId),
+        eq(examAttendance.examSubjectId, examSubjects.id),
         eq(examAttendance.enrollmentId, studentEnrollments.id),
         eq(examAttendance.schoolId, context.schoolId),
       ))
       .where(and(
-        eq(examMarks.schoolId, context.schoolId),
-        inArray(examMarks.examSubjectId, draftMarkAssessments.map((assessment) => assessment.assessmentId)),
+        eq(examSubjects.schoolId, context.schoolId),
+        eq(examSubjects.status, "draft"),
+        eq(examinations.status, "open"),
+        or(...markEntryScopeConditions),
       ))
     : [];
   const readyMarkAssessments = draftMarkAssessments.map((assessment) => {
@@ -783,8 +809,24 @@ export default async function TeacherPortalPage({
     return {
       ...assessment,
       ...getTeacherMarkAttendanceState(assessment.assessmentId, sectionIds, markEntryAttendanceRows),
+      missingMarkCount: countTeacherMissingMarks(assessment.assessmentId, sectionIds, markEntryAttendanceRows),
     };
   });
+  const returnedAssessmentAlerts = assessments.filter((assessment) =>
+    assessment.examStatus === "open" &&
+    assessment.assessmentStatus === "draft" &&
+    assessment.reviewedAt !== null &&
+    Boolean(assessment.reviewNote?.trim()),
+  );
+  const missingMarkAlerts = readyMarkAssessments.filter((assessment) =>
+    assessment.hasRoster && assessment.missingMarkCount > 0,
+  );
+  const submittedAssessmentAlerts = assessments.filter((assessment) =>
+    assessment.examStatus === "open" && assessment.assessmentStatus === "submitted",
+  );
+  const publishedAssessmentAlerts = assessments.filter((assessment) =>
+    assessment.examStatus === "published" || assessment.assessmentStatus === "published",
+  );
 
   const classTeacherExamRows = teacherIds.length && (showOverview || activeSection === "assessments")
     ? await db.selectDistinct({
@@ -1315,6 +1357,58 @@ export default async function TeacherPortalPage({
                   />
                   </div>
                 </section>
+
+                {(returnedAssessmentAlerts.length > 0 ||
+                  missingMarkAlerts.length > 0 ||
+                  submittedAssessmentAlerts.length > 0 ||
+                  publishedAssessmentAlerts.length > 0) && (
+                  <section aria-label="Exam workflow alerts" className="grid gap-3 sm:grid-cols-2">
+                    {returnedAssessmentAlerts.length > 0 && (
+                      <TeacherWorkflowAlert
+                        title="Returned assessments"
+                        items={returnedAssessmentAlerts.map((assessment) => ({
+                          label: `${assessment.examName} · ${assessment.subjectName}`,
+                          detail: assessment.reviewNote ?? "Review requested",
+                          href: `/portal/teacher?section=assessments&examTitle=${assessment.examId}&q=${encodeURIComponent(assessment.subjectName)}`,
+                        }))}
+                        tone="rose"
+                      />
+                    )}
+                    {missingMarkAlerts.length > 0 && (
+                      <TeacherWorkflowAlert
+                        title="Marks still needed"
+                        items={missingMarkAlerts.map((assessment) => ({
+                          label: `${assessment.examName} · ${assessment.subjectName}`,
+                          detail: `${assessment.missingMarkCount} marks missing`,
+                          href: `/portal/teacher?section=assessments&examTitle=${assessment.examId}&q=${encodeURIComponent(assessment.subjectName)}`,
+                        }))}
+                        tone="amber"
+                      />
+                    )}
+                    {submittedAssessmentAlerts.length > 0 && (
+                      <TeacherWorkflowAlert
+                        title="Submitted for approval"
+                        items={submittedAssessmentAlerts.map((assessment) => ({
+                          label: `${assessment.examName} · ${assessment.subjectName}`,
+                          detail: "Waiting for reviewer approval",
+                          href: `/portal/teacher?section=assessments&examTitle=${assessment.examId}&q=${encodeURIComponent(assessment.subjectName)}`,
+                        }))}
+                        tone="blue"
+                      />
+                    )}
+                    {publishedAssessmentAlerts.length > 0 && (
+                      <TeacherWorkflowAlert
+                        title="Results published"
+                        items={publishedAssessmentAlerts.map((assessment) => ({
+                          label: `${assessment.examName} · ${assessment.subjectName}`,
+                          detail: "Results are ready to view",
+                          href: `/portal/teacher?section=assessments&examTitle=${assessment.examId}&q=${encodeURIComponent(assessment.subjectName)}`,
+                        }))}
+                        tone="emerald"
+                      />
+                    )}
+                  </section>
+                )}
 
                 <section aria-label="Teaching summary" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
                   <SummaryCard icon={BookOpenCheck} label="Subject assignments" value={uniqueAssignments.length} />
@@ -1855,6 +1949,44 @@ function SummaryCard({
         <span className="block text-xl font-bold leading-tight tabular-nums text-slate-950 sm:text-2xl">{value}</span>
         <span className="mt-0.5 block text-xs leading-4 text-slate-500 sm:text-sm">{label}</span>
       </span>
+    </article>
+  );
+}
+
+function TeacherWorkflowAlert({
+  title,
+  items,
+  tone,
+}: {
+  title: string;
+  items: Array<{ label: string; detail: string; href: string }>;
+  tone: "rose" | "amber" | "blue" | "emerald";
+}) {
+  const styles = {
+    rose: "border-rose-200 bg-rose-50 text-rose-950",
+    amber: "border-amber-200 bg-amber-50 text-amber-950",
+    blue: "border-blue-200 bg-blue-50 text-blue-950",
+    emerald: "border-emerald-200 bg-emerald-50 text-emerald-950",
+  }[tone];
+  return (
+    <article className={`rounded-xl border p-3 ${styles}`}>
+      <h2 className="flex items-center gap-2 text-sm font-bold">
+        <AlertTriangle size={16} aria-hidden="true" />
+        {title} <span className="text-xs font-semibold">({items.length})</span>
+      </h2>
+      <ul className="mt-2 space-y-2">
+        {items.slice(0, 3).map((item, index) => (
+          <li key={`${item.label}-${index}`} className="min-w-0">
+            <Link href={item.href} className="block truncate text-xs font-semibold underline-offset-2 hover:underline">
+              {item.label}
+            </Link>
+            <p className="truncate text-xs opacity-80">{item.detail}</p>
+          </li>
+        ))}
+        {items.length > 3 && (
+          <li className="text-xs font-medium">And {items.length - 3} more</li>
+        )}
+      </ul>
     </article>
   );
 }

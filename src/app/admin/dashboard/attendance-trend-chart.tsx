@@ -47,7 +47,7 @@ export function AttendanceTrendChart({
   if (!hasAttendance) {
     return (
       <div className={cn("flex h-64 flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-white px-5 text-center", className)}>
-        <span className="mb-3 flex size-10 items-center justify-center rounded-xl bg-white text-violet-600 shadow-sm">
+        <span className="mb-3 flex size-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
           <Activity size={18} aria-hidden="true" />
         </span>
         <p className="text-sm font-semibold text-slate-700">No recent attendance records</p>

@@ -28,6 +28,26 @@ export type TeacherMarkAttendanceRow = {
   electiveSelectionStatus: string | null;
 };
 
+export type TeacherMarkEntryRow = TeacherMarkAttendanceRow & {
+  attendanceNote: string | null;
+  marks: number | string | null;
+};
+
+export function countTeacherMissingMarks(
+  assessmentId: number,
+  sectionIds: number[] | null | undefined,
+  rows: TeacherMarkEntryRow[],
+): number {
+  if (sectionIds === undefined) return 0;
+  return rows.filter((row) =>
+    row.examSubjectId === assessmentId &&
+    (sectionIds === null || sectionIds.includes(row.sectionId)) &&
+    (row.isCompulsory || row.electiveSelectionStatus === "selected") &&
+    row.marks === null &&
+    !((row.attendanceStatus === "x" || row.attendanceStatus === "y") && row.attendanceNote?.trim()),
+  ).length;
+}
+
 export function getTeacherMarkAttendanceState(
   assessmentId: number,
   sectionIds: number[] | null | undefined,

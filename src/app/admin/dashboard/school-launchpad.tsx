@@ -55,7 +55,7 @@ export function SchoolLaunchpad({
     {
       id: "academics",
       title: "Academic structure",
-      description: "Years, classes, subjects, and timetables.",
+      description: "Manage years, classes, subjects, timetables.",
       href: "/admin/academics/overview",
       category: "school",
       icon: CalendarDays,
@@ -63,7 +63,7 @@ export function SchoolLaunchpad({
     {
       id: "students",
       title: "Student directory",
-      description: "Admissions, profiles, and enrollment.",
+      description: "Manage student admissions, profiles, and enrollment.",
       href: "/admin/students",
       category: "people",
       icon: GraduationCap,
@@ -71,7 +71,7 @@ export function SchoolLaunchpad({
     {
       id: "staff",
       title: "Staff directory",
-      description: "Teaching and non-teaching staff.",
+      description: "Manage teaching and non-teaching staff.",
       href: "/admin/staff",
       category: "people",
       icon: BriefcaseBusiness,
@@ -79,7 +79,7 @@ export function SchoolLaunchpad({
     {
       id: "profile",
       title: "School profile",
-      description: "Contact details, currency, and timezone.",
+      description: "Update school contact and regional settings.",
       href: "/admin/settings",
       category: "school",
       icon: Settings2,
@@ -88,7 +88,7 @@ export function SchoolLaunchpad({
       ? [{
           id: "fees",
           title: "Fees & payments",
-          description: "Fee structures, collections, and balances.",
+          description: "Manage fee structures, collections, and balances.",
           href: canManageFees ? "/admin/fees" : "/admin/fees/collection",
           category: "finance" as const,
           icon: CircleDollarSign,
@@ -98,7 +98,7 @@ export function SchoolLaunchpad({
       ? [{
           id: "exams",
           title: "Examinations",
-          description: "Manage exams, marks, and results.",
+          description: "Manage examinations, marks, and results.",
           href: examsHref,
           category: "school" as const,
           icon: BookOpen,
@@ -151,7 +151,7 @@ export function SchoolLaunchpad({
                 {schoolName}
               </h2>
               <p className="mt-1 text-xs text-slate-500">
-                Everything your school needs, one click away.
+                School tools, organized in one place.
               </p>
             </div>
           </div>

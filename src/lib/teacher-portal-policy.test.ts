@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { getTeacherMarkAttendanceState, matchesTeacherExamAssessment } from "./teacher-portal-policy";
+import {
+  countTeacherMissingMarks,
+  getTeacherMarkAttendanceState,
+  matchesTeacherExamAssessment,
+} from "./teacher-portal-policy";
 
 const assessment = {
   examId: 7,
@@ -72,6 +76,22 @@ describe("teacher mark attendance readiness", () => {
     expect(getTeacherMarkAttendanceState(7, null, recordedForSelectedRoster)).toEqual({
       hasRoster: true,
       attendanceComplete: true,
+    });
+  });
+
+  describe("teacher missing mark reminders", () => {
+    const rows = [
+      { examSubjectId: 7, enrollmentId: 1, sectionId: 28, attendanceStatus: "present", attendanceNote: null, isCompulsory: true, electiveSelectionStatus: null, marks: null },
+      { examSubjectId: 7, enrollmentId: 2, sectionId: 28, attendanceStatus: "x", attendanceNote: "Misconduct", isCompulsory: true, electiveSelectionStatus: null, marks: null },
+      { examSubjectId: 7, enrollmentId: 3, sectionId: 28, attendanceStatus: "present", attendanceNote: null, isCompulsory: false, electiveSelectionStatus: "not_selected", marks: null },
+      { examSubjectId: 7, enrollmentId: 4, sectionId: 29, attendanceStatus: "present", attendanceNote: null, isCompulsory: true, electiveSelectionStatus: null, marks: null },
+      { examSubjectId: 7, enrollmentId: 5, sectionId: 28, attendanceStatus: "present", attendanceNote: null, isCompulsory: true, electiveSelectionStatus: null, marks: "82.00" },
+    ];
+
+    it("counts only missing marks in the assigned eligible roster", () => {
+      expect(countTeacherMissingMarks(7, [28], rows)).toBe(1);
+      expect(countTeacherMissingMarks(7, null, rows)).toBe(2);
+      expect(countTeacherMissingMarks(7, undefined, rows)).toBe(0);
     });
   });
 

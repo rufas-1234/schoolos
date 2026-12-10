@@ -179,7 +179,7 @@ export function AdminActionDialog({
         type="button"
         onClick={openDialog}
         aria-label={label}
-        className="inline-flex items-center justify-center gap-2 rounded-xl bg-violet-700 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2"
+        className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-700 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
       >
         <Plus size={16} aria-hidden="true" />
         {label}
@@ -269,8 +269,8 @@ export function AdminRecordDialog({
         aria-label={`${actionLabel} ${title}`}
         title={`${actionLabel} ${title}`}
         className={triggerLabel
-          ? `cursor-pointer text-left text-slate-700 focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${triggerClassName}`
-          : `inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 transition hover:border-violet-200 hover:bg-violet-50 hover:text-violet-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${showLabel ? "px-2.5" : "w-9"}`}
+          ? `cursor-pointer text-left text-slate-700 focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${triggerClassName}`
+          : `inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${showLabel ? "px-2.5" : "w-9"}`}
       >
         {triggerLabel ? triggerLabel : (
           <>
@@ -294,7 +294,7 @@ export function AdminRecordDialog({
             type="button"
             aria-label={`Close ${mode} dialog`}
             onClick={() => dialogRef.current?.close()}
-            className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+            className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           >
             <X size={18} />
           </button>
@@ -337,12 +337,12 @@ export function AdminConfirmSubmitButton({
   const buttonClass = variant === "danger"
     ? "border-rose-200 bg-white text-rose-700 hover:bg-rose-50 hover:text-rose-800"
     : variant === "primary"
-      ? "border-violet-700 bg-violet-700 text-white hover:bg-violet-800 hover:text-white"
+      ? "border-blue-700 bg-blue-700 text-white hover:bg-blue-800 hover:text-white"
       : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50";
   const confirmClass = variant === "danger"
     ? "bg-rose-700 hover:bg-rose-800 focus-visible:ring-rose-500"
     : variant === "primary"
-      ? "bg-violet-700 hover:bg-violet-800 focus-visible:ring-violet-500"
+      ? "bg-blue-700 hover:bg-blue-800 focus-visible:ring-blue-500"
       : "bg-slate-700 hover:bg-slate-800 focus-visible:ring-slate-500";
 
   return (
@@ -380,7 +380,7 @@ export function AdminConfirmSubmitButton({
             <button
               type="button"
               onClick={() => dialogRef.current?.close()}
-              className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+              className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             >
               Cancel
             </button>
@@ -632,7 +632,7 @@ export function AdminDataTable({
         setQuery("");
         setPage(1);
       }}
-      className="inline-flex items-center justify-center rounded-xl border border-violet-200 bg-violet-50 px-3 py-2.5 text-sm font-medium text-violet-800 transition hover:bg-violet-100"
+      className="inline-flex items-center justify-center rounded-xl border border-blue-200 bg-blue-50 px-3 py-2.5 text-sm font-medium text-blue-800 transition hover:bg-blue-100"
     >
       {showAllRecords ? "Showing all sections" : showAllRecordsLabel}
     </button>
@@ -769,7 +769,7 @@ export function AdminDataTable({
                               nextParams.set(mobileProfileParam.name, mobileProfileParam.value);
                               router.push(`${pathname}?${nextParams.toString()}`, { scroll: false });
                             }}
-                            className="break-words text-left font-semibold text-violet-800 underline decoration-violet-300 underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
+                            className="break-words text-left font-semibold text-blue-800 underline decoration-blue-300 underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                           >
                             {row.values[primaryColumn.key] || "Record"}
                           </button>
@@ -837,7 +837,7 @@ export function AdminDataTable({
                       <button
                         type="button"
                         onClick={() => changeSort(column.key)}
-                        className={`inline-flex items-center gap-1 text-left hover:text-violet-700 ${fitTableToContainer ? "flex-wrap" : ""}`}
+                        className={`inline-flex items-center gap-1 text-left hover:text-blue-700 ${fitTableToContainer ? "flex-wrap" : ""}`}
                         aria-label={`Sort by ${column.label}${sortKey === column.key ? `, currently ${sortDirection === "asc" ? "ascending" : "descending"}` : ""}`}
                       >
                         {column.label}
@@ -854,7 +854,7 @@ export function AdminDataTable({
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {(printAll ? visibleRows : pageRows).map((row, index) => (
-                  <tr key={row.id} className="align-top text-slate-700 hover:bg-violet-50/40">
+                  <tr key={row.id} className="align-top text-slate-700 hover:bg-blue-50/40">
                     {showRowNumber && (
                       <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-500">
                         {(printAll ? 0 : firstRowNumber - 1) + index + 1}
@@ -988,7 +988,7 @@ function PageButton({
       onClick={() => onSelect(number)}
       className={`min-w-9 rounded-lg border px-2.5 py-2 text-sm font-medium ${
         currentPage === number
-          ? "border-violet-700 bg-violet-700 text-white"
+          ? "border-blue-700 bg-blue-700 text-white"
           : "border-slate-200 text-slate-600 hover:bg-slate-50"
       }`}
     >

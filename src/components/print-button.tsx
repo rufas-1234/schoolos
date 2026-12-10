@@ -2,6 +2,7 @@
 
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
+import { ChevronDown, Printer } from "lucide-react";
 import {
   printDocumentTypeSchema,
   printRuntimeConfigSchema,
@@ -11,6 +12,15 @@ import {
   type PrintPageSize,
   type PrintRuntimeConfig,
 } from "@/lib/tools-policy";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 type PrintOptions = {
   title?: string;
@@ -495,46 +505,64 @@ export function PrintButton({
   usePrintDocumentMarker(targetId);
 
   return (
-    <span className="print:hidden inline-flex flex-wrap items-center gap-2">
-      {colorModeSelector && (
-        <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-700">
-          <span>Print color</span>
-          <select
-            aria-label="Print color"
-            value={selectedColorMode}
-            onChange={(event) => {
-              const value = event.currentTarget.value;
-              if (value === "color" || value === "monochrome") setSelectedColorMode(value);
-            }}
-            className="h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-800"
-          >
-            <option value="color">Color</option>
-            <option value="monochrome">Black &amp; white</option>
-          </select>
-        </label>
-      )}
-      {orientationSelector && (
-        <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-700">
-          <span>Orientation</span>
-          <select
-            aria-label="Print orientation"
-            value={selectedOrientation}
-            onChange={(event) => setSelectedOrientation(event.currentTarget.value as "portrait" | "landscape")}
-            className="h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-800"
-          >
-            <option value="landscape">Landscape</option>
-            <option value="portrait">Portrait</option>
-          </select>
-        </label>
-      )}
+    <span className="print:hidden relative ml-auto inline-flex h-8 items-stretch">
       <button
         type="button"
         disabled={disabled}
+        aria-label={label}
+        title={label}
         onClick={() => printCurrentPage({ targetId, title: label, pageOrientation: orientationSelector ? selectedOrientation : pageOrientation, pageSize, pageMargin, includeQrCode, printColorMode: selectedColorMode })}
-        className="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50"
+        className="inline-flex items-center gap-1.5 rounded-l-lg border border-blue-700 bg-blue-700 px-2.5 text-xs font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {label}
+        <Printer size={14} aria-hidden="true" />
+        Print
       </button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            disabled={disabled}
+            aria-label={`Print settings for ${label}`}
+            title="Print settings"
+            className="inline-flex items-center rounded-r-lg border border-l-blue-600 border-blue-700 bg-blue-700 px-1.5 text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <ChevronDown size={14} aria-hidden="true" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-48">
+          <DropdownMenuLabel>Print settings</DropdownMenuLabel>
+          {orientationSelector && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel>Orientation</DropdownMenuLabel>
+              <DropdownMenuRadioGroup
+                value={selectedOrientation}
+                onValueChange={(value) => {
+                  if (value === "portrait" || value === "landscape") setSelectedOrientation(value);
+                }}
+              >
+                <DropdownMenuRadioItem value="portrait">Portrait</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="landscape">Landscape</DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </>
+          )}
+          {colorModeSelector && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel>Print color</DropdownMenuLabel>
+              <DropdownMenuRadioGroup
+                value={selectedColorMode}
+                onValueChange={(value) => {
+                  if (value === "color" || value === "monochrome") setSelectedColorMode(value);
+                }}
+              >
+                <DropdownMenuRadioItem value="color">Color</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="monochrome">Black &amp; white</DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
     </span>
   );
 }
