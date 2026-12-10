@@ -52,6 +52,106 @@
   opacity: 0.8;
 }
 
+/* Each award family has its own printable border and watermark treatment. */
+:global([data-design="academic"]) .certificate { border-style: double; }
+:global([data-design="academic"]) .paper::before {
+  width: min(38vw, 350px);
+  border-width: 3px;
+  box-shadow: 0 0 0 10px rgb(255 255 255 / 24%), 0 0 0 11px var(--certificate-soft);
+}
+
+:global([data-design="subject"]) .paper {
+  background: linear-gradient(135deg, transparent 0 18%, rgb(40 93 131 / 5%) 18% 19%, transparent 19% 81%, rgb(40 93 131 / 5%) 81% 82%, transparent 82%), var(--certificate-wash);
+}
+:global([data-design="subject"]) .paper::before {
+  top: 18%; left: auto; right: -5%; width: 190px; border-radius: 0;
+  transform: rotate(45deg); opacity: 0.22;
+}
+
+:global([data-design="growth"]) .certificate { border-style: solid; }
+:global([data-design="growth"]) .paper::before {
+  top: auto; bottom: -38%; left: 18%; width: 68%; border-width: 2px 0 0;
+  border-radius: 50%; transform: rotate(-12deg); opacity: 0.22;
+  box-shadow: 0 -14px 0 -13px var(--certificate-accent), 0 -30px 0 -29px var(--certificate-soft);
+}
+
+:global([data-design="attendance"]) .paper::before {
+  width: min(44vw, 410px); border-width: 2px; outline: 1px dashed var(--certificate-soft); outline-offset: 8px;
+}
+:global([data-design="attendance"]) .paper::after {
+  height: 5px; background: repeating-linear-gradient(90deg, var(--certificate-accent) 0 12px, transparent 12px 20px); opacity: 0.48;
+}
+
+:global([data-design="leadership"]) .certificate { border-style: double; border-width: 10px; }
+:global([data-design="leadership"]) .paper::before {
+  width: 165px; border-radius: 42% 42% 50% 50%; transform: translate(-50%, -50%) rotate(45deg);
+  box-shadow: 0 0 0 13px rgb(255 255 255 / 30%), 0 0 0 14px var(--certificate-soft);
+}
+
+:global([data-design="sports"]) .paper {
+  background: linear-gradient(115deg, transparent 0 8%, rgb(164 73 50 / 7%) 8% 11%, transparent 11% 89%, rgb(164 73 50 / 7%) 89% 92%, transparent 92%), var(--certificate-wash);
+}
+:global([data-design="sports"]) .paper::before {
+  top: 50%; left: 50%; width: 190px; border-width: 2px; border-radius: 8px;
+  transform: translate(-50%, -50%) rotate(45deg); opacity: 0.2;
+}
+:global([data-design="sports"]) .paper::after {
+  height: 6px; background: repeating-linear-gradient(115deg, var(--certificate-accent) 0 22px, var(--certificate-soft) 22px 34px, transparent 34px 48px);
+}
+
+:global([data-design="arts"]) .paper {
+  background: radial-gradient(circle at 12% 20%, rgb(138 77 120 / 9%) 0 7%, transparent 7.5%), radial-gradient(circle at 88% 78%, rgb(138 77 120 / 9%) 0 9%, transparent 9.5%), var(--certificate-wash);
+}
+:global([data-design="arts"]) .paper::before {
+  width: 48%; border-width: 1px; border-radius: 44% 56% 63% 37%; transform: translate(-50%, -50%) rotate(-25deg); opacity: 0.26;
+}
+
+:global([data-design="service"]) .paper::before {
+  width: 40%; border-radius: 50% 0 50% 0; transform: translate(-50%, -50%) rotate(45deg); opacity: 0.19;
+}
+:global([data-design="service"]) .cornerTop { width: 48px; height: 48px; border-width: 2px; }
+
+:global([data-design="participation"]) .paper {
+  background: radial-gradient(circle, var(--certificate-soft) 1px, transparent 1.5px) 0 0 / 16px 16px, var(--certificate-wash);
+}
+:global([data-design="participation"]) .paper::before {
+  width: 42%; border-style: dashed; border-width: 2px; opacity: 0.16;
+}
+
+:global([data-design="reading"]) .paper::before {
+  width: 45%; border-width: 1px 1px 3px; border-radius: 50% 50% 4px 4px; opacity: 0.19;
+}
+:global([data-design="reading"]) .paper::after {
+  height: 5px; background: linear-gradient(90deg, transparent 5%, var(--certificate-soft) 5% 12%, var(--certificate-accent) 12% 88%, var(--certificate-soft) 88% 95%, transparent 95%);
+}
+
+:global([data-design="science"]) .paper {
+  background: radial-gradient(circle at 50% 50%, transparent 0 23%, rgb(52 114 110 / 5%) 23% 24%, transparent 24%), var(--certificate-wash);
+}
+:global([data-design="science"]) .paper::before {
+  width: 34%; border-radius: 50%; transform: translate(-50%, -50%) scaleX(1.7) rotate(35deg); opacity: 0.24;
+  box-shadow: 0 0 0 1px var(--certificate-soft);
+}
+
+:global([data-design="citizenship"]) .certificate { border-style: solid; border-width: 5px; }
+:global([data-design="citizenship"]) .paper::before {
+  width: 32%; border-radius: 8px; transform: translate(-50%, -50%) rotate(45deg); opacity: 0.17;
+  box-shadow: 0 0 0 9px rgb(255 255 255 / 50%), 0 0 0 10px var(--certificate-soft);
+}
+
+:global([data-design="completion"]) .certificate { border-style: double; border-width: 12px; }
+:global([data-design="completion"]) .paper::before {
+  width: 30%; border-width: 2px; border-radius: 50%; opacity: 0.19;
+  box-shadow: 0 0 0 8px rgb(255 255 255 / 40%), 0 0 0 9px var(--certificate-soft), 0 0 0 18px rgb(255 255 255 / 40%), 0 0 0 19px var(--certificate-soft);
+}
+
+:global([data-design="kindness"]) .paper {
+  background: radial-gradient(ellipse at 15% 50%, rgb(160 82 103 / 7%) 0 12%, transparent 12.5%), radial-gradient(ellipse at 85% 50%, rgb(160 82 103 / 7%) 0 12%, transparent 12.5%), var(--certificate-wash);
+}
+:global([data-design="kindness"]) .paper::before {
+  width: 35%; border-radius: 50% 50% 5px 50%; transform: translate(-50%, -50%) rotate(45deg); opacity: 0.17;
+}
+
 .corner {
   position: absolute;
   z-index: 1;

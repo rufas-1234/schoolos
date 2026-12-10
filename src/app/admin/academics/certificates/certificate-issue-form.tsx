@@ -1,10 +1,11 @@
 "use client";
 
 import { DateInput } from "@/components/ui/date-input";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
 import { RequiredMark } from "@/components/required-mark";
 import { SearchableSelect } from "@/components/searchable-select";
+import type { StudentCertificateCategory } from "@/lib/student-certificate-categories";
 import { issueStudentCertificate, type CertificateActionState } from "./actions";
 
 type StudentOption = {
@@ -23,13 +24,16 @@ export function CertificateIssueForm({
   academicYearName: string;
   issueDate: string;
   students: StudentOption[];
-  categories: string[];
+  categories: StudentCertificateCategory[];
 }) {
   const [state, formAction, pending] = useActionState<CertificateActionState, FormData>(
     issueStudentCertificate,
     {},
   );
-  const listId = "certificate-category-suggestions";
+  const [category, setCategory] = useState(categories[0]?.value ?? "");
+  const [customCategory, setCustomCategory] = useState("");
+  const isCustom = category === "__custom__";
+  const selectedCategory = categories.find((item) => item.value === category);
 
   return (
     <form action={formAction} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
@@ -49,18 +53,32 @@ export function CertificateIssueForm({
       />
       <label className="block space-y-1.5 text-sm font-medium text-slate-700">
         Certificate category <RequiredMark />
-        <input
-          name="category"
-          list={listId}
+        <select
+          value={category}
+          onChange={(event) => setCategory(event.target.value)}
           required
-          minLength={2}
-          maxLength={120}
-          placeholder="For example, Prefect or Sports"
           className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-slate-900 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100"
-        />
-        <datalist id={listId}>
-          {categories.map((category) => <option key={category} value={category} />)}
-        </datalist>
+        >
+          {categories.map((item) => <option key={item.value} value={item.value}>{item.value}</option>)}
+          <option value="__custom__">Custom recognition…</option>
+        </select>
+        {isCustom ? (
+          <input
+            name="category"
+            value={customCategory}
+            onChange={(event) => setCustomCategory(event.target.value)}
+            required
+            minLength={2}
+            maxLength={120}
+            placeholder="Enter a custom award category"
+            className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-slate-900 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100"
+          />
+        ) : (
+          <input type="hidden" name="category" value={category} />
+        )}
+        <span className="block text-xs font-normal text-slate-500">
+          {isCustom ? "Custom certificates use the academic design family." : selectedCategory?.description}
+        </span>
       </label>
       <label className="block space-y-1.5 text-sm font-medium text-slate-700">
         Certificate title <RequiredMark />

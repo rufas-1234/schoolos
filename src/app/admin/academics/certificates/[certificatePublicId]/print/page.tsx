@@ -4,6 +4,7 @@ import Image from "next/image";
 import type { CSSProperties } from "react";
 import {
   Award,
+  Atom,
   BookOpenCheck,
   CalendarDays,
   Hash,
@@ -12,6 +13,10 @@ import {
   ShieldCheck,
   Sparkles,
   Trophy,
+  TrendingUp,
+  Palette,
+  BookMarked,
+  Heart,
   type LucideIcon,
 } from "lucide-react";
 import { PrintButton } from "@/components/print-button";
@@ -19,62 +24,25 @@ import { db } from "@/db";
 import { academicYears, studentCertificates, students, user } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { schoolLogoSource } from "@/lib/school-logo";
+import { resolveStudentCertificateDesign } from "@/lib/student-certificate-categories";
 import styles from "./student-certificate.module.css";
 
-type CertificateDesign = {
-  accent: string;
-  soft: string;
-  wash: string;
-  descriptor: string;
-  Icon: LucideIcon;
+const designIcons: Record<string, LucideIcon> = {
+  academic: BookOpenCheck,
+  subject: Award,
+  growth: TrendingUp,
+  attendance: CalendarDays,
+  leadership: ShieldCheck,
+  sports: Trophy,
+  arts: Palette,
+  service: HeartHandshake,
+  participation: Sparkles,
+  reading: BookMarked,
+  science: Atom,
+  citizenship: ShieldCheck,
+  completion: Award,
+  kindness: Heart,
 };
-
-function getCertificateDesign(category: string): CertificateDesign {
-  const value = category.toLocaleLowerCase();
-  if (/sport|athlet|game|team/.test(value)) {
-    return {
-      accent: "#a74b2b",
-      soft: "#d8a48f",
-      wash: "#fbf2ed",
-      descriptor: "Athletic distinction",
-      Icon: Trophy,
-    };
-  }
-  if (/leader|prefect|captain/.test(value)) {
-    return {
-      accent: "#513a78",
-      soft: "#b8a5d1",
-      wash: "#f5f1fa",
-      descriptor: "Leadership distinction",
-      Icon: ShieldCheck,
-    };
-  }
-  if (/service|community|volunteer/.test(value)) {
-    return {
-      accent: "#286b63",
-      soft: "#9cc4bd",
-      wash: "#eef7f5",
-      descriptor: "Service distinction",
-      Icon: HeartHandshake,
-    };
-  }
-  if (/participat|completion|attendance/.test(value)) {
-    return {
-      accent: "#315d85",
-      soft: "#9cb9d2",
-      wash: "#eff5fa",
-      descriptor: "School community recognition",
-      Icon: Sparkles,
-    };
-  }
-  return {
-    accent: "#513a78",
-    soft: "#b8a5d1",
-    wash: "#f5f1fa",
-    descriptor: "Academic distinction",
-    Icon: BookOpenCheck,
-  };
-}
 
 export default async function PrintCertificatePage({
   params,
@@ -120,8 +88,8 @@ export default async function PrintCertificatePage({
     timeZone: "UTC",
   }).format(new Date(`${certificate.issuedAt}T00:00:00.000Z`));
   const studentName = `${certificate.firstName} ${certificate.lastName}`;
-  const design = getCertificateDesign(certificate.category);
-  const DesignIcon = design.Icon;
+  const design = resolveStudentCertificateDesign(certificate.category);
+  const DesignIcon = designIcons[design.icon];
 
   return (
     <div className="space-y-4">
@@ -146,6 +114,7 @@ export default async function PrintCertificatePage({
           "--certificate-soft": design.soft,
           "--certificate-wash": design.wash,
         } as CSSProperties}
+        data-design={design.design}
         data-print-qr-document
         data-print-self-contained-letterhead
       >

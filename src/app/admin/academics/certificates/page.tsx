@@ -6,16 +6,8 @@ import { db } from "@/db";
 import { academicYears, studentCertificates, studentEnrollments, students } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { getSchoolAcademicYearSelection } from "@/lib/academic-year-selection";
+import { STUDENT_CERTIFICATE_CATEGORIES } from "@/lib/student-certificate-categories";
 import { CertificateIssueForm } from "./certificate-issue-form";
-
-const suggestedCategories = [
-  "Academic Excellence",
-  "Leadership",
-  "Participation",
-  "Prefect",
-  "Service",
-  "Sports",
-];
 
 const columns: AdminTableColumn[] = [
   { key: "certificateNumber", label: "Certificate number" },
@@ -80,7 +72,7 @@ export default async function CertificatesPage() {
     : [[], []];
 
   const categories = [...new Set([
-    ...suggestedCategories,
+    ...STUDENT_CERTIFICATE_CATEGORIES.map((category) => category.value),
     ...certificates.map((certificate) => certificate.category),
   ])].sort((first, second) => first.localeCompare(second));
   const filters: AdminTableFilter[] = [{
@@ -150,7 +142,7 @@ export default async function CertificatesPage() {
               id: student.id,
               label: `${student.firstName} ${student.lastName}${student.admissionNumber ? ` · ${student.admissionNumber}` : ""}`,
             }))}
-            categories={categories}
+            categories={STUDENT_CERTIFICATE_CATEGORIES}
           />
           <AdminDataTable
             title={`Certificates · ${selectedYear.name}`}
