@@ -36,7 +36,7 @@ import { requireSchoolPermission } from "@/lib/access-control";
 import { schoolCalendarEventsCacheTag } from "@/lib/school-calendar";
 import { isCalendarDate, isValidDateRange } from "@/lib/academic-policy";
 import { isDuplicateEntryError } from "@/lib/db-errors";
-import { getExamSubjectTeacherSectionScope } from "@/lib/exam-subject-teacher-scope";
+import { getExamSubjectMarkEntryScope } from "@/lib/exam-subject-teacher-scope";
 import {
   isElectiveSelectionStatus,
   resolveElectiveRoster,
@@ -92,8 +92,8 @@ function value(formData: FormData, key: string): string {
   return typeof field === "string" ? field : "";
 }
 
-async function assignedSubject(examSubjectId: number, schoolId: number, userId: string) {
-  return getExamSubjectTeacherSectionScope(examSubjectId, schoolId, userId);
+async function assignedMarkEntrySubject(examSubjectId: number, schoolId: number, userId: string) {
+  return getExamSubjectMarkEntryScope(examSubjectId, schoolId, userId);
 }
 
 export async function createGradingScale(
@@ -1089,7 +1089,7 @@ export async function syncExamMarksRoster(examSubjectId: number): Promise<{
   if (!record || record.status !== "draft" || record.examStatus !== "open") {
     return { error: "Only an open draft assessment roster can be synchronized." };
   }
-  const assignment = await assignedSubject(record.id, context.schoolId, context.user.id);
+  const assignment = await assignedMarkEntrySubject(record.id, context.schoolId, context.user.id);
   if (!canEnterExamMarks(
     context.grantedPermissions,
     Boolean(assignment),
@@ -1283,7 +1283,7 @@ export async function saveExamMarks(
   if (!record || record.examinationStatus !== "open" || record.status !== "draft") {
     return { error: "Marks can only be edited while this subject is in draft and the examination is open." };
   }
-  const assignment = await assignedSubject(record.id, context.schoolId, context.user.id);
+  const assignment = await assignedMarkEntrySubject(record.id, context.schoolId, context.user.id);
   if (!canEnterExamMarks(context.grantedPermissions, Boolean(assignment))) {
     return { error: "You can only enter marks for your assigned subjects unless your role has examination management or results publishing access." };
   }
@@ -1732,7 +1732,7 @@ export async function saveExamAttendance(
   const canManage = context.grantedPermissions.includes("examinations.create") ||
     context.grantedPermissions.includes("results.publish");
   const assignment = subject.status !== "approved"
-    ? await assignedSubject(subject.id, context.schoolId, context.user.id)
+    ? await assignedMarkEntrySubject(subject.id, context.schoolId, context.user.id)
     : undefined;
   if (subject.status !== "approved" && !canManage && !assignment) {
     return { error: "You can only mark attendance for your assigned subjects." };
@@ -1925,7 +1925,7 @@ export async function submitExamSubject(
   if (!subjectId.success) return { error: "Choose a valid exam subject." };
   if (!canEnterExamMarks(
     context.grantedPermissions,
-    Boolean(await assignedSubject(subjectId.data, context.schoolId, context.user.id)),
+    Boolean(await assignedMarkEntrySubject(subjectId.data, context.schoolId, context.user.id)),
   )) {
     return { error: "You can only submit marks for your assigned subjects unless your role has examination management or results publishing access." };
   }
@@ -2006,6 +2006,10 @@ export async function submitExamSubject(
       eq(examAttendance.schoolId, context.schoolId),
       inArray(examAttendance.enrollmentId, rosterIds),
     )) : [];
+    if (!hasCompleteExamAttendance(
+      rosterIds,
+      attendanceRows.map((entry) => entry.enrollmentId),
+    )) return "invalid-marks" as const;
     if (attendanceRows.some((entry) => entry.status === "not_applicable")) return "invalid-marks" as const;
     const allowedUnmarkedEnrollmentIds = attendanceRows.filter((entry) =>
       (entry.status === "x" || entry.status === "y") && Boolean(entry.note?.trim()),
@@ -2146,77 +2150,79 @@ export async function reviewExamSubject(
         return "forbidden" as const;
       }
     }
-    const roster = await tx.select({
-      id: studentEnrollments.id,
-      selectionStatus: studentElectiveSelections.status,
-    })
-      .from(studentEnrollments)
-      .innerJoin(classSections, and(
-        eq(classSections.id, studentEnrollments.classSectionId),
-        eq(classSections.schoolId, context.schoolId),
-        eq(classSections.classLevelId, record.classLevelId),
-        eq(classSections.academicYearId, record.academicYearId),
-      ))
-      .innerJoin(students, and(
-        eq(students.id, studentEnrollments.studentId),
-        eq(students.schoolId, context.schoolId),
-      ))
-      .leftJoin(studentElectiveSelections, and(
-        eq(studentElectiveSelections.studentEnrollmentId, studentEnrollments.id),
-        eq(studentElectiveSelections.classSubjectId, record.classSubjectId),
-        eq(studentElectiveSelections.schoolId, context.schoolId),
-      ))
-      .where(and(
-        eq(studentEnrollments.schoolId, context.schoolId),
-        eq(studentEnrollments.academicYearId, record.academicYearId),
-        eq(studentEnrollments.status, "enrolled"),
-        ne(students.status, "disabled"),
-      ))
-      .for("update");
-    if (!roster.length) return "no-enrollments" as const;
-    for (const enrollment of roster) {
-      if (enrollment.selectionStatus !== null && !isElectiveSelectionStatus(enrollment.selectionStatus)) {
-        throw new Error(`Unknown elective selection status: ${enrollment.selectionStatus}`);
+    if (parsed.data.decision === "approve") {
+      const roster = await tx.select({
+        id: studentEnrollments.id,
+        selectionStatus: studentElectiveSelections.status,
+      })
+        .from(studentEnrollments)
+        .innerJoin(classSections, and(
+          eq(classSections.id, studentEnrollments.classSectionId),
+          eq(classSections.schoolId, context.schoolId),
+          eq(classSections.classLevelId, record.classLevelId),
+          eq(classSections.academicYearId, record.academicYearId),
+        ))
+        .innerJoin(students, and(
+          eq(students.id, studentEnrollments.studentId),
+          eq(students.schoolId, context.schoolId),
+        ))
+        .leftJoin(studentElectiveSelections, and(
+          eq(studentElectiveSelections.studentEnrollmentId, studentEnrollments.id),
+          eq(studentElectiveSelections.classSubjectId, record.classSubjectId),
+          eq(studentElectiveSelections.schoolId, context.schoolId),
+        ))
+        .where(and(
+          eq(studentEnrollments.schoolId, context.schoolId),
+          eq(studentEnrollments.academicYearId, record.academicYearId),
+          eq(studentEnrollments.status, "enrolled"),
+          ne(students.status, "disabled"),
+        ))
+        .for("update");
+      if (!roster.length) return "no-enrollments" as const;
+      for (const enrollment of roster) {
+        if (enrollment.selectionStatus !== null && !isElectiveSelectionStatus(enrollment.selectionStatus)) {
+          throw new Error(`Unknown elective selection status: ${enrollment.selectionStatus}`);
+        }
       }
+      const electiveRoster = resolveElectiveRoster(roster.map((enrollment) => ({
+        enrollmentId: enrollment.id,
+        selectionStatus: enrollment.selectionStatus,
+      })), record.isCompulsory);
+      if (electiveRoster.pendingEnrollmentIds.length) return "pending-elections" as const;
+      const rosterIds = electiveRoster.participantEnrollmentIds;
+      const attendanceRows = rosterIds.length ? await tx.select({
+        enrollmentId: examAttendance.enrollmentId,
+        status: examAttendance.status,
+        note: examAttendance.note,
+      }).from(examAttendance).where(and(
+        eq(examAttendance.examSubjectId, record.id),
+        eq(examAttendance.schoolId, context.schoolId),
+        inArray(examAttendance.enrollmentId, rosterIds),
+      )) : [];
+      if (attendanceRows.some((entry) => entry.status === "not_applicable")) return "invalid-marks" as const;
+      const allowedUnmarkedEnrollmentIds = attendanceRows.filter((entry) =>
+        (entry.status === "x" || entry.status === "y") && Boolean(entry.note?.trim()),
+      ).map((entry) => entry.enrollmentId);
+      const markRows = rosterIds.length ? await tx.select({
+        enrollmentId: examMarks.enrollmentId,
+        marks: examMarks.marks,
+      }).from(examMarks)
+        .where(and(
+          eq(examMarks.schoolId, context.schoolId),
+          eq(examMarks.examSubjectId, record.id),
+          inArray(examMarks.enrollmentId, rosterIds),
+        ))
+        .for("update") : [];
+      if (
+        missingExamRosterEnrollmentIds(rosterIds, markRows.map((mark) => mark.enrollmentId)).length
+      ) {
+        return "invalid-marks" as const;
+      }
+      if (
+        missingExamMarkEnrollmentIds(rosterIds, markRows, allowedUnmarkedEnrollmentIds).length ||
+        markRows.some((mark) => mark.marks !== null && Number(mark.marks) > Number(record.maxMarks))
+      ) return "invalid-marks" as const;
     }
-    const electiveRoster = resolveElectiveRoster(roster.map((enrollment) => ({
-      enrollmentId: enrollment.id,
-      selectionStatus: enrollment.selectionStatus,
-    })), record.isCompulsory);
-    if (electiveRoster.pendingEnrollmentIds.length) return "pending-elections" as const;
-    const rosterIds = electiveRoster.participantEnrollmentIds;
-    const attendanceRows = rosterIds.length ? await tx.select({
-      enrollmentId: examAttendance.enrollmentId,
-      status: examAttendance.status,
-      note: examAttendance.note,
-    }).from(examAttendance).where(and(
-      eq(examAttendance.examSubjectId, record.id),
-      eq(examAttendance.schoolId, context.schoolId),
-      inArray(examAttendance.enrollmentId, rosterIds),
-    )) : [];
-    if (attendanceRows.some((entry) => entry.status === "not_applicable")) return "invalid-marks" as const;
-    const allowedUnmarkedEnrollmentIds = attendanceRows.filter((entry) =>
-      (entry.status === "x" || entry.status === "y") && Boolean(entry.note?.trim()),
-    ).map((entry) => entry.enrollmentId);
-    const markRows = rosterIds.length ? await tx.select({
-      enrollmentId: examMarks.enrollmentId,
-      marks: examMarks.marks,
-    }).from(examMarks)
-      .where(and(
-        eq(examMarks.schoolId, context.schoolId),
-        eq(examMarks.examSubjectId, record.id),
-        inArray(examMarks.enrollmentId, rosterIds),
-      ))
-      .for("update") : [];
-    if (
-      missingExamRosterEnrollmentIds(rosterIds, markRows.map((mark) => mark.enrollmentId)).length
-    ) {
-      return "invalid-marks" as const;
-    }
-    if (
-      missingExamMarkEnrollmentIds(rosterIds, markRows, allowedUnmarkedEnrollmentIds).length ||
-      markRows.some((mark) => mark.marks !== null && Number(mark.marks) > Number(record.maxMarks))
-    ) return "invalid-marks" as const;
     await tx.update(examSubjects).set({
       status: nextStatus,
       reviewedBy: context.user.id,
@@ -2237,8 +2243,10 @@ export async function reviewExamSubject(
   if (outcome === "forbidden") return { error: "Only the assigned class teacher or a results publisher can review this assessment." };
   if (outcome === "no-enrollments") return { error: "There are no enrolled students on this exam roster." };
   if (outcome === "pending-elections") return { error: "Confirm every student's optional-subject choice before reviewing marks." };
-  if (outcome === "invalid-marks") return { error: "This assessment has incomplete or invalid marks and cannot be approved." };
+  if (outcome === "invalid-marks") return { error: "This assessment has missing attendance or incomplete or invalid marks and cannot be approved." };
   revalidatePath(`/admin/examinations/${outcome}`);
+  revalidatePath(`/admin/examinations/${outcome}/subjects/${parsed.data.examSubjectId}`);
+  revalidatePath("/admin/examinations/approval");
   revalidatePath("/portal/teacher");
   return { success: true };
 }

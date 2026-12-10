@@ -881,7 +881,9 @@ export function ReviewSubjectForm({
   return (
     <form action={action} className="mt-3 space-y-2 rounded-xl bg-violet-50 p-3">
       <input type="hidden" name="examSubjectId" value={examSubjectId} />
-      <label className="block text-xs font-medium">Review note<input name="reviewNote" maxLength={1000} className="mt-1 w-full rounded border p-2" /></label>
+      <label className="block text-xs font-medium">Review note
+        <input name="reviewNote" maxLength={1000} placeholder="Required when returning marks for correction" className="mt-1 w-full rounded border p-2" />
+      </label>
       <div className="flex flex-wrap gap-2">
         <AdminConfirmSubmitButton
           label="Approve submitted marks"

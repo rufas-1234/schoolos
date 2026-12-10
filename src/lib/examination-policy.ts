@@ -21,6 +21,29 @@ export type ExamMarkEntry =
   | { kind: "score"; marks: number | null }
   | { kind: "status"; status: "x" | "y" };
 
+export type ExamSubjectMarkEntryScope = {
+  sectionIds: number[] | null;
+  isSubjectTeacher: boolean;
+};
+
+export function combineExamSubjectMarkEntryScopes(
+  subjectTeacherScope: { sectionIds: number[] | null } | undefined,
+  classTeacherSectionIds: number[],
+): ExamSubjectMarkEntryScope | undefined {
+  const isSubjectTeacher = Boolean(subjectTeacherScope);
+  if (!isSubjectTeacher && classTeacherSectionIds.length === 0) return undefined;
+  if (subjectTeacherScope?.sectionIds === null) {
+    return { sectionIds: null, isSubjectTeacher };
+  }
+  const sectionIds = [...new Set([
+    ...(subjectTeacherScope?.sectionIds ?? []),
+    ...classTeacherSectionIds,
+  ])];
+  return sectionIds.length
+    ? { sectionIds, isSubjectTeacher }
+    : undefined;
+}
+
 const examAttendanceStatuses: ExamAttendanceStatus[] = [
   "present",
   "absent",

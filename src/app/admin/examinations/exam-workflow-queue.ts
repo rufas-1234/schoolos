@@ -33,6 +33,67 @@ export type ExamWorkflowQueueClassGroup = Omit<
   subjects: Array<{ id: number; name: string; status: string }>;
 };
 
+export type ExamWorkflowQueueFilters = {
+  search: string;
+  yearName: string;
+  examId: string;
+  classLevelId: string;
+  subjectId: string;
+  sort: "date-asc" | "date-desc" | "exam-asc" | "class-asc" | "subject-asc";
+};
+
+export function filterExamWorkflowQueueRows(
+  rows: ExamWorkflowQueueRow[],
+  filters: ExamWorkflowQueueFilters,
+): ExamWorkflowQueueRow[] {
+  const search = filters.search.trim().toLocaleLowerCase();
+  const filtered = rows.filter((row) =>
+    (!search || [
+      row.examName,
+      row.yearName,
+      row.className,
+      row.subjectName,
+    ].some((value) => value.toLocaleLowerCase().includes(search))) &&
+    (!filters.yearName || row.yearName === filters.yearName) &&
+    (!filters.examId || String(row.examId) === filters.examId) &&
+    (!filters.classLevelId || String(row.classLevelId) === filters.classLevelId) &&
+    (!filters.subjectId || String(row.examSubjectId) === filters.subjectId),
+  );
+  const compareText = (left: string, right: string) =>
+    left.localeCompare(right, undefined, { numeric: true, sensitivity: "base" });
+
+  return filtered.sort((left, right) => {
+    switch (filters.sort) {
+      case "date-desc":
+        return right.examStartDate.localeCompare(left.examStartDate) ||
+          compareText(left.examName, right.examName) ||
+          compareText(left.className, right.className) ||
+          compareText(left.subjectName, right.subjectName);
+      case "exam-asc":
+        return compareText(left.examName, right.examName) ||
+          left.examStartDate.localeCompare(right.examStartDate) ||
+          compareText(left.className, right.className) ||
+          compareText(left.subjectName, right.subjectName);
+      case "class-asc":
+        return compareText(left.className, right.className) ||
+          left.examStartDate.localeCompare(right.examStartDate) ||
+          compareText(left.examName, right.examName) ||
+          compareText(left.subjectName, right.subjectName);
+      case "subject-asc":
+        return compareText(left.subjectName, right.subjectName) ||
+          left.examStartDate.localeCompare(right.examStartDate) ||
+          compareText(left.examName, right.examName) ||
+          compareText(left.className, right.className);
+      case "date-asc":
+      default:
+        return left.examStartDate.localeCompare(right.examStartDate) ||
+          compareText(left.examName, right.examName) ||
+          compareText(left.className, right.className) ||
+          compareText(left.subjectName, right.subjectName);
+    }
+  });
+}
+
 export function groupExamWorkflowQueueRows(rows: ExamWorkflowQueueRow[]): ExamWorkflowQueueClassGroup[] {
   const classGroups = new Map<number, ExamWorkflowQueueClassGroup>();
   for (const row of rows) {
@@ -61,8 +122,7 @@ export async function getExamWorkflowQueueRows(context: {
   user: { id: string };
   grantedPermissions: readonly string[];
 }): Promise<ExamWorkflowQueueRow[]> {
-  const canReviewAllClasses = context.grantedPermissions.includes("results.approve") ||
-    context.grantedPermissions.includes("results.publish");
+  const canReviewAllClasses = context.grantedPermissions.includes("results.approve");
   const teacherIds = canReviewAllClasses
     ? []
     : (await db.select({ id: teachers.id }).from(teachers)

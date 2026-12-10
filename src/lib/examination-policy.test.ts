@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  combineExamSubjectMarkEntryScopes,
   canPreviewDraftTestReport,
   canPublishExamClass,
   canEnterExamMarks,
@@ -76,6 +77,25 @@ describe("examination policy", () => {
     expect(canEnterExamMarks(["results.enter", "examinations.create"], false)).toBe(true);
     expect(canEnterExamMarks(["results.enter", "results.publish"], false)).toBe(true);
     expect(canEnterExamMarks(["results.publish"], false)).toBe(false);
+  });
+
+  it("limits class-teacher marks access to assigned sections while preserving subject-teacher scopes", () => {
+    const classTeacherScope = combineExamSubjectMarkEntryScopes(undefined, [12]);
+    expect(classTeacherScope).toEqual({
+      sectionIds: [12],
+      isSubjectTeacher: false,
+    });
+    expect(canEnterExamMarks(["results.enter"], Boolean(classTeacherScope))).toBe(true);
+    expect(canEnterExamMarks([], Boolean(classTeacherScope))).toBe(false);
+    expect(combineExamSubjectMarkEntryScopes({ sectionIds: [12, 14] }, [12])).toEqual({
+      sectionIds: [12, 14],
+      isSubjectTeacher: true,
+    });
+    expect(combineExamSubjectMarkEntryScopes({ sectionIds: null }, [12])).toEqual({
+      sectionIds: null,
+      isSubjectTeacher: true,
+    });
+    expect(combineExamSubjectMarkEntryScopes(undefined, [])).toBeUndefined();
   });
 
   it("separates approval from publication and limits teacher approvals to appointed classes", () => {

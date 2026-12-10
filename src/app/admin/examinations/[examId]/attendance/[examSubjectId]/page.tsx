@@ -17,7 +17,7 @@ import {
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { canEditExamAttendance, canViewExamSubject } from "@/lib/examination-policy";
-import { getExamSubjectTeacherSectionScope } from "@/lib/exam-subject-teacher-scope";
+import { getExamSubjectMarkEntryScope } from "@/lib/exam-subject-teacher-scope";
 import { getElectiveAttendanceDefault, isElectiveSelectionStatus } from "@/lib/elective-selection-policy";
 import { isSystemSuperAdmin } from "@/lib/platform-admin-policy";
 import { SaveExamAttendanceForm } from "../../../examination-forms";
@@ -77,19 +77,16 @@ export default async function ExamAttendancePage({
   if (!record) notFound();
   const canManage = context.grantedPermissions.includes("examinations.create") ||
     context.grantedPermissions.includes("results.publish");
-  let assignedTeacherSectionIds: number[] | null = null;
-  let assignedTeacher = false;
-  if (context.grantedPermissions.includes("results.enter")) {
-    const assignment = await getExamSubjectTeacherSectionScope(
+  const markEntryScope = context.grantedPermissions.includes("results.enter")
+    ? await getExamSubjectMarkEntryScope(
       record.id,
       context.schoolId,
       context.user.id,
-    );
-    assignedTeacher = Boolean(assignment);
-    assignedTeacherSectionIds = assignment?.sectionIds ?? null;
-  }
-  if (!canViewExamSubject(context.grantedPermissions, assignedTeacher)) notFound();
-  const rosterSectionIds = canManage ? null : assignedTeacherSectionIds;
+    )
+    : undefined;
+  const assignedMarkEntryScope = Boolean(markEntryScope);
+  if (!canViewExamSubject(context.grantedPermissions, assignedMarkEntryScope)) notFound();
+  const rosterSectionIds = canManage ? null : markEntryScope?.sectionIds ?? null;
   const isSuperAdmin = isSystemSuperAdmin(context.user.email, context.roleNames);
   const roster = await db.select({
     enrollmentId: studentEnrollments.id,
@@ -174,7 +171,7 @@ export default async function ExamAttendancePage({
             examStatus: record.examStatus,
             assessmentStatus: record.subjectStatus,
             isSuperAdmin,
-          }) && (isSuperAdmin || canManage || assignedTeacher)}
+          }) && (isSuperAdmin || canManage || assignedMarkEntryScope)}
           approvedAssessment={record.subjectStatus === "approved"}
           submittedAssessment={record.subjectStatus === "submitted"}
         />

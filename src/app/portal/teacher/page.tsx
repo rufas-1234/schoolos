@@ -31,7 +31,7 @@ import { isCalendarDate } from "@/lib/academic-policy";
 import { isAttendanceStatus } from "@/lib/attendance-policy";
 import { getElectiveAttendanceDefault, isElectiveSelectionStatus } from "@/lib/elective-selection-policy";
 import { canEditExamAttendance } from "@/lib/examination-policy";
-import { getExamSubjectTeacherSectionScope } from "@/lib/exam-subject-teacher-scope";
+import { getExamSubjectMarkEntryScope } from "@/lib/exam-subject-teacher-scope";
 import { getTeacherMarkAttendanceState, matchesTeacherExamAssessment } from "@/lib/teacher-portal-policy";
 import { AdminDataTable } from "@/components/admin-data-table";
 import { AttendanceTrendChart, type AttendanceTrendPoint } from "@/app/admin/dashboard/attendance-trend-chart";
@@ -315,6 +315,8 @@ export default async function TeacherPortalPage({
           or(
             inArray(classSubjects.teacherId, teacherIds),
             inArray(classSectionSubjectTeachers.teacherId, teacherIds),
+            inArray(classSections.classTeacherId, teacherIds),
+            inArray(examClasses.classTeacherId, teacherIds),
           ),
         ))
         .orderBy(asc(examSubjects.examDate), asc(classLevels.name), asc(subjects.name)) : Promise.resolve([]),
@@ -639,7 +641,7 @@ export default async function TeacherPortalPage({
     ? assessments.find((assessment) => assessment.assessmentId === requestedExamSubjectId)
     : undefined;
   const selectedAttendanceScope = selectedAttendanceAssessment
-    ? await getExamSubjectTeacherSectionScope(
+    ? await getExamSubjectMarkEntryScope(
       selectedAttendanceAssessment.assessmentId,
       context.schoolId,
       context.user.id,
@@ -718,7 +720,7 @@ export default async function TeacherPortalPage({
   ) : [];
   const markEntryScopes = await Promise.all(draftMarkAssessments.map(async (assessment) => ({
     assessmentId: assessment.assessmentId,
-    sectionIds: (await getExamSubjectTeacherSectionScope(
+    sectionIds: (await getExamSubjectMarkEntryScope(
       assessment.assessmentId,
       context.schoolId,
       context.user.id,
@@ -1168,7 +1170,11 @@ export default async function TeacherPortalPage({
   );
   const grantedPermissions = new Set(context.grantedPermissions);
   const capabilities = [
-    ...(grantedPermissions.has("results.enter") ? ["Enter and submit marks for assigned subjects"] : []),
+    ...(grantedPermissions.has("results.enter")
+      ? [classTeacherSections.length
+        ? "Enter and submit marks for assigned subjects and all subjects in your appointed class sections"
+        : "Enter and submit marks for assigned subjects"]
+      : []),
     ...(classTeacherSections.length ? ["View appointed class registers and record daily attendance"] : []),
     ...(classTeacherSections.length ? ["View complete published report cards for appointed classes"] : []),
     ...(grantedPermissions.has("results.enter") && classTeacherSections.length ? ["Approve results for appointed classes"] : []),
