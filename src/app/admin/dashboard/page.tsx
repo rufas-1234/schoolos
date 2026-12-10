@@ -1,6 +1,7 @@
 import { and, asc, count, desc, eq, gte, lte } from "drizzle-orm";
 import type { ReactNode } from "react";
 import {
+  ArrowRight,
   ArrowUpRight,
   BriefcaseBusiness,
   CalendarDays,
@@ -475,13 +476,18 @@ function MetricCard({
   return (
     <Link
       href={href}
-      className={`block min-w-0 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:p-5 ${className ?? ""}`}
+      className={`group block min-w-0 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:p-5 ${className ?? ""}`}
     >
-      <div className="flex min-w-0 items-start justify-between gap-1">
-        <p className="min-w-0 text-[11px] font-semibold uppercase leading-4 tracking-wide text-slate-500 sm:text-xs">{title}</p>
+      <div className="flex min-w-0 items-center justify-between gap-1">
+        <p className="min-w-0 truncate text-[11px] font-bold leading-4 text-blue-700 transition group-hover:text-blue-800 group-hover:underline sm:text-sm">{title}</p>
+        <span aria-hidden="true" className="shrink-0 text-blue-300 transition group-hover:translate-x-0.5 group-hover:text-blue-700">
+          <ArrowRight size={17} />
+        </span>
+      </div>
+      <div className="mt-2 flex min-w-0 items-center justify-between gap-1">
+        <p className="min-w-0 text-2xl font-bold tracking-tight text-slate-900 sm:mt-2 sm:text-3xl">{value}</p>
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700 sm:h-10 sm:w-10 sm:rounded-xl">{icon}</span>
       </div>
-      <p className="mt-3 text-2xl font-bold tracking-tight text-slate-900 sm:mt-4 sm:text-3xl">{value}</p>
       <p className="mt-1 hidden text-xs text-slate-400 sm:block">{detail}</p>
     </Link>
   );
