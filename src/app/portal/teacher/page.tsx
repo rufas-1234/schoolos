@@ -130,7 +130,7 @@ export default async function TeacherPortalPage({
     ));
   const teacherIds = [...new Set(teacherRecords.map((teacher) => teacher.id))];
   const teacherName = teacherRecords.length
-    ? [...new Set(teacherRecords.map((teacher) => `${teacher.firstName} ${teacher.lastName}`))].join(" Â· ")
+    ? [...new Set(teacherRecords.map((teacher) => `${teacher.firstName} ${teacher.lastName}`))].join(" · ")
     : context.user.name;
   const teacherFirstName = teacherRecords[0]?.firstName.trim().split(/\s+/)[0] ||
     context.user.name.trim().split(/\s+/)[0] ||
@@ -615,7 +615,7 @@ export default async function TeacherPortalPage({
   for (const section of assessmentSectionRows) {
     const option = assessmentSectionsById.get(section.sectionId) ?? {
       id: section.sectionId,
-      label: `${section.className} Â· ${section.sectionName}`,
+      label: `${section.className} · ${section.sectionName}`,
       classLevelId: section.classLevelId,
       examIds: new Set<string>(),
     };
@@ -1081,7 +1081,7 @@ export default async function TeacherPortalPage({
   }));
   const attendanceSections = classTeacherSections.map((section) => ({
     id: section.id,
-    label: `${section.branchName} Â· ${section.yearName} Â· ${section.className} Â· ${section.sectionName}`,
+    label: `${section.branchName} · ${section.yearName} · ${section.className} · ${section.sectionName}`,
   }));
   const selectedAttendanceSectionId = selectedClassSection ? String(selectedClassSection.id) : "";
   const filteredAssignments = uniqueAssignments.filter((assignment) =>
@@ -1321,7 +1321,7 @@ export default async function TeacherPortalPage({
                   <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
                     <QuickLink href="/portal/teacher?section=classes" label="My Classes" detail={`${uniqueAssignments.length} subject assignments / ${classTeacherSections.length} appointed classes`} icon={UsersRound} />
                     <QuickLink href="/portal/teacher?section=register" label="Class register" detail={`${classTeacherSections.length} appointed classes`} icon={ClipboardCheck} />
-                    <QuickLink href="/portal/teacher?section=assessments" label="Examination work" detail={`${assessments.length} subject assessments Â· ${classTeacherExamRows.length} class exams`} icon={BookOpenCheck} />
+                    <QuickLink href="/portal/teacher?section=assessments" label="Examination work" detail={`${assessments.length} subject assessments · ${classTeacherExamRows.length} class exams`} icon={BookOpenCheck} />
                     <QuickLink href="/portal/teacher?section=timetable" label="My timetable" detail={`${routines.length} scheduled lessons`} icon={CalendarDays} />
                   </div>
                 </section>
@@ -1330,7 +1330,7 @@ export default async function TeacherPortalPage({
                   <div className="mb-2 flex flex-wrap items-start justify-between gap-2 sm:mb-3">
                     <div>
                       <h2 className="text-sm font-semibold text-slate-900 sm:text-base">Attendance tracking</h2>
-                      <p className="mt-1 text-xs text-slate-500 sm:text-sm">Daily register totals for your assigned classes Â· last seven days</p>
+                      <p className="mt-1 text-xs text-slate-500 sm:text-sm">Daily register totals for your assigned classes · last seven days</p>
                     </div>
                     <Link
                       href="/portal/teacher?section=register"
@@ -1361,7 +1361,7 @@ export default async function TeacherPortalPage({
                     <ul className="mt-3 space-y-2 text-sm text-slate-700">
                       {capabilities.map((capability) => (
                         <li key={capability} className="flex gap-2">
-                          <span className="font-bold text-emerald-700" aria-hidden="true">âœ“</span>{capability}
+                          <span className="font-bold text-emerald-700" aria-hidden="true">✓</span>{capability}
                         </li>
                       ))}
                       {!classTeacherSections.length && (
@@ -1375,7 +1375,7 @@ export default async function TeacherPortalPage({
                     <ul className="mt-3 space-y-2 text-sm text-slate-700">
                       {restrictions.map((restriction) => (
                         <li key={restriction} className="flex gap-2">
-                          <span className="font-bold text-slate-400" aria-hidden="true">â€¢</span>{restriction}
+                          <span className="font-bold text-slate-400" aria-hidden="true">•</span>{restriction}
                         </li>
                       ))}
                       <li>Marks and student results are limited to assigned subjects or appointed classes.</li>
@@ -1467,10 +1467,10 @@ export default async function TeacherPortalPage({
                         <article key={section.id} className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-md">
                           <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-violet-600 via-violet-400 to-slate-300" aria-hidden="true" />
                           <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
-                            {section.branchName} Â· {section.yearName}
+                            {section.branchName} · {section.yearName}
                           </p>
                           <h4 className="mt-2 text-xl font-bold tracking-tight text-slate-950">
-                            {section.className} Â· {section.sectionName}
+                            {section.className} · {section.sectionName}
                           </h4>
                           {section.subjects.length ? (
                             <ul className="mt-3 space-y-2 border-t border-slate-100 pt-3">
@@ -1515,10 +1515,10 @@ export default async function TeacherPortalPage({
                         >
                           <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-slate-300 via-violet-400 to-violet-600" aria-hidden="true" />
                           <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
-                            {assignment.branchName} Â· {assignment.yearName}
+                            {assignment.branchName} · {assignment.yearName}
                           </p>
                           <h4 className="mt-2 text-xl font-bold tracking-tight text-slate-950">
-                            {assignment.className} Â· {assignment.sectionName}
+                            {assignment.className} · {assignment.sectionName}
                           </h4>
                           <p className="mt-1 text-sm text-slate-600">{assignment.subjectName}</p>
                           <p className="mt-2 text-xs text-slate-400">{assignment.subjectCode}</p>
@@ -1577,7 +1577,7 @@ export default async function TeacherPortalPage({
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
                             <h3 className="break-words font-bold text-slate-950">{assessment.examName}</h3>
-                            <p className="mt-1 text-xs text-slate-500">{assessment.yearName} Â· {assessment.examDate}</p>
+                            <p className="mt-1 text-xs text-slate-500">{assessment.yearName} · {assessment.examDate}</p>
                           </div>
                           <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
                             {assessment.examStatus === "published" ? "Published" : assessment.assessmentStatus.replaceAll("_", " ")}
@@ -1657,10 +1657,10 @@ export default async function TeacherPortalPage({
                       );
                       return (
                         <article key={examClass.examClassId} className="rounded-xl border border-slate-200 bg-white p-4">
-                          <p className="text-xs font-semibold uppercase tracking-wide text-violet-700">{examClass.yearName} Â· {examClass.className}</p>
+                          <p className="text-xs font-semibold uppercase tracking-wide text-violet-700">{examClass.yearName} · {examClass.className}</p>
                           <h3 className="mt-1 font-bold text-slate-950">{examClass.examName}</h3>
                           <p className="mt-1 text-sm text-slate-600">
-                            {published ? "Published N/A marks are locked." : `${progress.submitted} subjects await review Â· ${progress.approved} of ${progress.total} approved.`}
+                            {published ? "Published N/A marks are locked." : `${progress.submitted} subjects await review · ${progress.approved} of ${progress.total} approved.`}
                           </p>
                           {!published && submittedSubjects.length > 0 && (
                             <div className="mt-3 space-y-3">
@@ -1677,7 +1677,7 @@ export default async function TeacherPortalPage({
                               ))}
                             </div>
                           )}
-                          <Link href={`/admin/examinations/${examClass.examId}`} className="mt-3 inline-block text-sm font-semibold text-violet-700">Review class assessment details â†’</Link>
+                          <Link href={`/admin/examinations/${examClass.examId}`} className="mt-3 inline-block text-sm font-semibold text-violet-700">Review class assessment details →</Link>
                         </article>
                       );
                     })}
@@ -1706,9 +1706,9 @@ export default async function TeacherPortalPage({
                   <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                     {attendanceAssessments.map((assessment) => (
                       <article key={assessment.assessmentId} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                        <p className="text-xs font-medium text-slate-500">{assessment.yearName} Â· {assessment.examDate}</p>
+                        <p className="text-xs font-medium text-slate-500">{assessment.yearName} · {assessment.examDate}</p>
                         <h3 className="mt-1 font-bold text-slate-950">{assessment.examName}</h3>
-                        <p className="mt-2 text-sm text-slate-700">{assessment.className} Â· {assessment.sectionNames.join(", ") || "Assigned sections"}</p>
+                        <p className="mt-2 text-sm text-slate-700">{assessment.className} · {assessment.sectionNames.join(", ") || "Assigned sections"}</p>
                         <p className="mt-1 text-sm text-slate-600">{assessment.subjectName}</p>
                         <p className="mt-2 text-xs capitalize text-slate-500">{assessment.assessmentStatus.replaceAll("_", " ")}</p>
                         <Link
@@ -1731,8 +1731,8 @@ export default async function TeacherPortalPage({
                   <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <p className="text-xs font-semibold uppercase tracking-wide text-violet-700">{selectedAttendanceAssessment.examDate} Â· {selectedAttendanceAssessment.className}</p>
-                        <h2 className="mt-1 text-lg font-bold text-slate-950">{selectedAttendanceAssessment.examName} Â· {selectedAttendanceAssessment.subjectName}</h2>
+                        <p className="text-xs font-semibold uppercase tracking-wide text-violet-700">{selectedAttendanceAssessment.examDate} · {selectedAttendanceAssessment.className}</p>
+                        <h2 className="mt-1 text-lg font-bold text-slate-950">{selectedAttendanceAssessment.examName} · {selectedAttendanceAssessment.subjectName}</h2>
                       </div>
                       <Link href={attendanceListHref} className="text-sm font-semibold text-violet-700 hover:text-violet-900">
                         Back to exam attendance
@@ -1770,15 +1770,15 @@ export default async function TeacherPortalPage({
                           <h3 className="font-bold text-slate-950">
                             {entry.entryType === "lesson"
                               ? entry.subjectName
-                              : `${entry.blockType === "break" ? "Break" : "Free period"} Â· ${entry.label}`}
+                              : `${entry.blockType === "break" ? "Break" : "Free period"} · ${entry.label}`}
                           </h3>
                           <span className="shrink-0 text-xs font-semibold text-violet-700">{weekdays.get(entry.dayOfWeek) ?? "Other"}</span>
                         </div>
-                        <p className="mt-2 text-sm text-slate-700">{entry.startsAt}â€“{entry.endsAt}</p>
-                        <p className="mt-1 text-sm text-slate-600">{entry.className} Â· {entry.sectionName}</p>
+                        <p className="mt-2 text-sm text-slate-700">{entry.startsAt}–{entry.endsAt}</p>
+                        <p className="mt-1 text-sm text-slate-600">{entry.className} · {entry.sectionName}</p>
                         {entry.entryType === "lesson" ? (
                           <>
-                            <p className="mt-1 text-xs text-slate-500">{entry.teacherRole} Â· Subject teacher: {entry.assignedTeacherName}</p>
+                            <p className="mt-1 text-xs text-slate-500">{entry.teacherRole} · Subject teacher: {entry.assignedTeacherName}</p>
                             <p className="mt-1 text-xs text-slate-500">Room {entry.roomNumber ?? "not assigned"}</p>
                           </>
                         ) : <p className="mt-1 text-xs text-slate-500">Section schedule block</p>}
@@ -1803,14 +1803,14 @@ export default async function TeacherPortalPage({
                         {filteredTimetableEntries.map((entry, index) => (
                           <tr key={`${entry.entryType}-${entry.dayOfWeek}-${entry.startsAt}-${entry.className}-${entry.sectionName}-${index}`}>
                             <td className="px-4 py-3 font-medium text-slate-900">{weekdays.get(entry.dayOfWeek) ?? "Other"}</td>
-                            <td className="px-4 py-3 text-slate-700">{entry.startsAt}â€“{entry.endsAt}</td>
-                            <td className="px-4 py-3 text-slate-700">{entry.className} Â· {entry.sectionName}</td>
+                            <td className="px-4 py-3 text-slate-700">{entry.startsAt}–{entry.endsAt}</td>
+                            <td className="px-4 py-3 text-slate-700">{entry.className} · {entry.sectionName}</td>
                             <td className="px-4 py-3 text-slate-700">
                               {entry.entryType === "lesson" ? "Lesson" : entry.blockType === "break" ? "Break" : "Free period"}
                             </td>
                             <td className="px-4 py-3 text-slate-700">{entry.entryType === "lesson" ? entry.subjectName : entry.label}</td>
                             <td className="px-4 py-3 text-slate-700">
-                              {entry.entryType === "lesson" ? `${entry.teacherRole} Â· ${entry.assignedTeacherName}` : "N/A"}
+                              {entry.entryType === "lesson" ? `${entry.teacherRole} · ${entry.assignedTeacherName}` : "N/A"}
                             </td>
                             <td className="px-4 py-3 text-slate-700">{entry.entryType === "lesson" ? entry.roomNumber ?? "N/A" : "N/A"}</td>
                           </tr>
