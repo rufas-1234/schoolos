@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [{ url: "/api/platform/branding/favicon", type: "image/png", sizes: "128x128" }],
-    apple: "/schoolos-apple-touch-icon.png",
+    apple: "/api/platform/branding/app-icon?size=180",
   },
 };
 

@@ -1,16 +1,11 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { createCircularFavicon } from "@/lib/circular-favicon";
-import { readSchoolOSLogoImage } from "@/lib/platform-logo-image";
-import { getSchoolOSLogoResponse } from "@/lib/platform-logo-response";
+import { getSchoolOSBrandingImage } from "@/lib/platform-logo-image";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const image = await readSchoolOSLogoImage(await getSchoolOSLogoResponse())
-    ?? await readFile(join(process.cwd(), "public", "schoolos-favicon.svg"));
-  const favicon = await createCircularFavicon(image);
+  const favicon = await createCircularFavicon(await getSchoolOSBrandingImage());
 
   return new Response(favicon, {
     headers: {

@@ -1,3 +1,7 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { getSchoolOSLogoResponse } from "./platform-logo-response";
+
 export async function readSchoolOSLogoImage(response: Response) {
   if (response.status === 404) return null;
 
@@ -12,4 +16,9 @@ export async function readSchoolOSLogoImage(response: Response) {
   }
 
   return Buffer.from(await imageResponse.arrayBuffer());
+}
+
+export async function getSchoolOSBrandingImage() {
+  return await readSchoolOSLogoImage(await getSchoolOSLogoResponse())
+    ?? await readFile(join(process.cwd(), "public", "schoolos-favicon.svg"));
 }

@@ -12,14 +12,20 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#7027b8",
     icons: [
       {
-        src: "/schoolos-favicon-192.png",
+        src: "/api/platform/branding/app-icon?size=192",
         sizes: "192x192",
         type: "image/png",
       },
       {
-        src: "/schoolos-favicon.png",
+        src: "/api/platform/branding/app-icon?size=512",
         sizes: "512x512",
         type: "image/png",
+      },
+      {
+        src: "/api/platform/branding/app-icon?size=512&purpose=maskable",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "maskable",
       },
     ],
   };
