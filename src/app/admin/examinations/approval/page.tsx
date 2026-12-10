@@ -81,7 +81,7 @@ export default async function ExaminationApprovalPage({
         <p className="text-sm font-semibold text-violet-700">{context.schoolName} · Examinations</p>
         <h1 className="mt-1 text-3xl font-bold text-slate-950">Exam approvals</h1>
         <p className="mt-2 max-w-3xl text-sm text-slate-600">
-          Review submitted subject marks and approve them for publication. Class teachers only see classes they are appointed to; approval does not publish results.
+          Review submitted marks for publication. Approval does not publish results. Class teachers see appointed classes only.
         </p>
       </header>
       <SmartFilterForm method="get" className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
