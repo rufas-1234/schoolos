@@ -9,7 +9,6 @@ import {
   CalendarDays,
   Hash,
   HeartHandshake,
-  PenLine,
   ShieldCheck,
   Sparkles,
   Trophy,
@@ -119,10 +118,12 @@ export default async function PrintCertificatePage({
         data-print-self-contained-letterhead
       >
         <div className={styles.paper}>
+          <span aria-hidden="true" className={`${styles.frame} ${styles.frameOuter}`} />
+          <span aria-hidden="true" className={`${styles.frame} ${styles.frameInner}`} />
           <span aria-hidden="true" className={`${styles.corner} ${styles.cornerTop}`} />
           <span aria-hidden="true" className={`${styles.corner} ${styles.cornerBottom}`} />
 
-          <header className={styles.masthead}>
+          <header className={styles.masthead} data-print-qr-header>
             <div className={styles.schoolIdentity}>
               {logo ? (
                 <Image
@@ -144,20 +145,14 @@ export default async function PrintCertificatePage({
                 {context.schoolAddress && <p className={styles.schoolAddress}>{context.schoolAddress}</p>}
               </div>
             </div>
-            <div className={styles.designSeal} aria-hidden="true">
-              <DesignIcon size={25} strokeWidth={1.6} />
-            </div>
           </header>
 
           <main className={styles.certificateBody}>
-            <div className={styles.categoryLabel}>
-              <span className={styles.categoryRule} />
+            <div className={styles.categoryRibbon}>
               <span>{certificate.category}</span>
-              <span className={styles.categoryRule} />
             </div>
             <p className={styles.designDescriptor}>{design.descriptor}</p>
             <h1 className={styles.certificateTitle}>{certificate.title}</h1>
-            <div className={styles.titleOrnament} aria-hidden="true"><span /><Award size={15} /><span /></div>
             <p className={styles.presentedLabel}>This certificate is proudly presented to</p>
             <p className={styles.studentName}>{studentName}</p>
             <span className={styles.nameRule} aria-hidden="true" />
@@ -165,18 +160,27 @@ export default async function PrintCertificatePage({
               <p className={styles.admissionNumber}>Student no. {certificate.admissionNumber}</p>
             )}
             <p className={styles.achievement}>{certificate.achievement}</p>
-            <p className={styles.academicYear}>For the academic year {certificate.academicYearName}</p>
           </main>
 
-          <footer className={styles.certificateFooter} data-print-qr-header>
+          <footer className={styles.certificateFooter}>
+            <div className={`${styles.signatureBlock} ${styles.signatureLeft}`}>
+              <span className={styles.signatureLine} aria-hidden="true" />
+              <p>{certificate.issuerName}</p>
+              <small>Awarding officer</small>
+            </div>
+            <div className={styles.awardSeal} aria-label={`Awarded for ${certificate.academicYearName}`}>
+              <span className={styles.sealIcon}><DesignIcon size={22} strokeWidth={1.6} /></span>
+              <strong>{certificate.academicYearName}</strong>
+              <small>AWARD</small>
+            </div>
             <div className={styles.issueDetails}>
               <p><Hash size={12} aria-hidden="true" />Certificate no. {certificate.certificateNumber}</p>
               <p><CalendarDays size={12} aria-hidden="true" />Issued {issueDate}</p>
             </div>
-            <div className={styles.signatureBlock}>
+            <div className={`${styles.signatureBlock} ${styles.signatureRight}`}>
               <span className={styles.signatureLine} aria-hidden="true" />
-              <p><PenLine size={12} aria-hidden="true" />{certificate.issuerName}</p>
-              <small>Issued by the school</small>
+              <p>Head of school</p>
+              <small>Authorized signature</small>
             </div>
           </footer>
         </div>
