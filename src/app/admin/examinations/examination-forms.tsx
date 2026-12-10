@@ -602,11 +602,15 @@ export function SaveMarksForm({
   maxMarks,
   componentMarkCount,
   editable,
+  teacherWorkflow,
+  approvalDetails,
 }: {
   examSubjectId: number;
   maxMarks: string;
   componentMarkCount: number;
   editable: boolean;
+  teacherWorkflow?: boolean;
+  approvalDetails?: { examName: string; className: string; subjectName: string };
   students: Array<{
     markId: number;
     enrollmentId: number;
@@ -693,6 +697,7 @@ export function SaveMarksForm({
     );
   }
   return (
+    <div className="space-y-4">
     <form action={action} className="space-y-4">
       <input type="hidden" name="examSubjectId" value={examSubjectId} />
       <p className="text-sm text-slate-600">Attendance is required before marks can be saved. Enter marks or X (absent) / Y (malpractice); codes clear scores. Use one code across components (max {maxMarks}).</p>
@@ -753,6 +758,19 @@ export function SaveMarksForm({
       <SubmitButton pending={pending}>Save marks for shown students</SubmitButton>
       <Feedback state={state} />
     </form>
+    {teacherWorkflow && state.success && (
+      <section aria-live="polite" className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 sm:p-5">
+        <h3 className="font-semibold text-emerald-950">Marks saved as a draft</h3>
+        <p className="mt-1 text-sm text-emerald-900">You can submit this subject for approval now, or leave it as a draft and enter marks for another subject. You can return to this subject and submit it later.</p>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Link href="/portal/teacher?section=assessments" className="inline-flex min-h-10 items-center justify-center rounded-xl border border-emerald-300 bg-white px-4 py-2 text-sm font-semibold text-emerald-950 hover:bg-emerald-100">
+            Enter marks for another subject <span className="ml-2" aria-hidden="true">-&gt;</span>
+          </Link>
+          {approvalDetails && <SubmitSubjectForm examSubjectId={examSubjectId} {...approvalDetails} />}
+        </div>
+      </section>
+    )}
+    </div>
   );
 }
 

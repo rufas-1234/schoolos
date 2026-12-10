@@ -370,6 +370,12 @@ export default async function SubjectMarksPage({
           students={studentRows}
           componentMarkCount={componentRows.length}
           editable
+          teacherWorkflow={assignedTeacher}
+          approvalDetails={{
+            examName: subject.examName,
+            className: subject.className,
+            subjectName: subject.subjectName,
+          }}
         />}
         {!editable && (
           <div className="overflow-x-auto">
@@ -401,7 +407,7 @@ export default async function SubjectMarksPage({
         </section>
       )}
 
-      {subject.examStatus === "open" && subject.status === "draft" && canEnterMarks && roster.length > 0 && (
+      {subject.examStatus === "open" && subject.status === "draft" && canEnterMarks && roster.length > 0 && !assignedTeacher && (
         <section className="rounded-2xl border border-slate-200 bg-white p-5">
           <h2 className="font-bold text-slate-900">Submit for approval</h2>
           <p className="mt-1 text-sm text-slate-600">Submit complete marks for review. Attendance is separate. Edit only if returned; published results stay locked.</p>
