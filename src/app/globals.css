@@ -304,274 +304,274 @@
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
-  :not(.exam-report-document):not(.exam-report-document *) {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *) {
   color-scheme: dark;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-white"] {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="bg-white"] {
   background-color: #1e293b;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-white/75"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="bg-white/75"],
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-white/80"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="bg-white/80"],
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-white/85"] {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="bg-white/85"] {
   background-color: rgb(30 41 59 / 85%);
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-white/50"] {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="bg-white/50"] {
   background-color: rgb(51 65 85 / 50%);
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-slate-50"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="bg-slate-50"],
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-slate-50/70"] {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="bg-slate-50/70"] {
   background-color: #111827;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-slate-100"] {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="bg-slate-100"] {
   background-color: #1f2937;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-violet-50"] {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="bg-violet-50"] {
   background-color: #312e4e;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-black"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-black"],
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-slate-950"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-slate-950"],
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-slate-900"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-slate-900"],
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-slate-800"] {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-slate-800"] {
   color: #f1f5f9;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-slate-700"] {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-slate-700"] {
   color: #e2e8f0;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-slate-600"] {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-slate-600"] {
   color: #cbd5e1;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-slate-500"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-slate-500"],
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-slate-400"] {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-slate-400"] {
   color: #94a3b8;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-slate-300"] {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-slate-300"] {
   color: #cbd5e1;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="border-slate-100"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="border-slate-100"],
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="border-slate-200"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="border-slate-200"],
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="border-slate-300"] {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="border-slate-300"] {
   border-color: #334155;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="divide-slate-100"] > :not(:last-child) {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="divide-slate-100"] > :not(:last-child) {
   border-color: #334155;
 }
 
 /* Keep tinted callouts legible as their backgrounds move to dark surfaces. */
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-amber-50"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="bg-amber-50"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-amber-100"] {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="bg-amber-100"] {
   background-color: #422006;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-rose-50"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="bg-rose-50"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-rose-100"] {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="bg-rose-100"] {
   background-color: #4c0519;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-emerald-50"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="bg-emerald-50"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-emerald-100"] {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="bg-emerald-100"] {
   background-color: #052e16;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-sky-50"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="bg-sky-50"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-sky-100"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="bg-sky-100"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-blue-100"] {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="bg-blue-100"] {
   background-color: #082f49;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-orange-50"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="bg-orange-50"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-orange-100"] {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="bg-orange-100"] {
   background-color: #431407;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-violet-100"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="bg-violet-100"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-violet-200"] {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="bg-violet-200"] {
   background-color: #1c3567;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-blue-50"] {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="bg-blue-50"] {
   background-color: #172554;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-indigo-50"] {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="bg-indigo-50"] {
   background-color: #1e1b4b;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-indigo-200"] {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="bg-indigo-200"] {
   background-color: #312e81;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="bg-fuchsia-50"] {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="bg-fuchsia-50"] {
   background-color: #4a044e;
 }
 
 /* Accent text otherwise keeps dark-mode-inappropriate colors from light mode. */
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-amber-700"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-amber-700"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-amber-600"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-amber-600"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-amber-800"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-amber-800"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-amber-900"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-amber-900"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-amber-950"] {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-amber-950"] {
   color: #fde68a !important;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-blue-300"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-blue-300"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-blue-700"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-blue-700"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-blue-800"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-blue-800"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-blue-900"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-blue-900"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-blue-950"] {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-blue-950"] {
   color: #bfdbfe !important;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-emerald-600"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-emerald-600"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-emerald-700"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-emerald-700"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-emerald-800"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-emerald-800"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-emerald-900"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-emerald-900"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-emerald-950"] {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-emerald-950"] {
   color: #a7f3d0 !important;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-orange-600"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-orange-600"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-orange-700"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-orange-700"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-orange-800"] {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-orange-800"] {
   color: #fed7aa !important;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-red-700"] {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-red-700"] {
   color: #fca5a5 !important;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-rose-600"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-rose-600"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-rose-700"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-rose-700"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-rose-800"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-rose-800"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-rose-900"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-rose-900"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-rose-950"] {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-rose-950"] {
   color: #fecdd3 !important;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-sky-600"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-sky-600"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-sky-700"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-sky-700"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-sky-800"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-sky-800"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-sky-900"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-sky-900"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-sky-950"] {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-sky-950"] {
   color: #bae6fd !important;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-indigo-700"] {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-indigo-700"] {
   color: #c7d2fe !important;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-fuchsia-700"] {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-fuchsia-700"] {
   color: #f0abfc !important;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-violet-100"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-violet-100"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-violet-200"] {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-violet-200"] {
   color: #ddd6fe !important;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-violet-300"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-violet-300"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-violet-400"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-violet-400"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-violet-500"] {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-violet-500"] {
   color: #9fb6ee !important;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-violet-600"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-violet-600"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-violet-700"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-violet-700"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-violet-800"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-violet-800"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-violet-900"],
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-violet-900"],
 .dark :is(.admin-shell-main, .portal-shell-content)
-  :not(.exam-report-document):not(.exam-report-document *)[class~="text-violet-950"] {
+  :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="text-violet-950"] {
   color: #c0cff2 !important;
 }
 
@@ -586,72 +586,72 @@
   --report-soft: #17284e;
 }
 
-.dark .exam-analytics-page #exam-analytics-report,
-.dark .exam-analytics-page #exam-analytics-report .print-report-panel,
-.dark .exam-analytics-page #exam-analytics-report [aria-label="Exam summary"] > div {
+.dark .exam-analytics-page #exam-analytics-report:not([data-print-document]),
+.dark .exam-analytics-page #exam-analytics-report:not([data-print-document]) .print-report-panel,
+.dark .exam-analytics-page #exam-analytics-report:not([data-print-document]) [aria-label="Exam summary"] > div {
   border-color: #475569 !important;
   background-color: #1e293b !important;
   color: #e2e8f0;
 }
 
-.dark .exam-analytics-page #exam-analytics-report [class~="bg-violet-50"] {
+.dark .exam-analytics-page #exam-analytics-report:not([data-print-document]) [class~="bg-violet-50"] {
   border-color: #3b4e7e !important;
   background-color: #12234a !important;
 }
 
-.dark .exam-analytics-page #exam-analytics-report [class~="bg-slate-100"] {
+.dark .exam-analytics-page #exam-analytics-report:not([data-print-document]) [class~="bg-slate-100"] {
   background-color: #334155 !important;
 }
 
-.dark .exam-analytics-page #exam-analytics-report .print-report-panel > header {
+.dark .exam-analytics-page #exam-analytics-report:not([data-print-document]) .print-report-panel > header {
   border-color: #475569 !important;
   background-color: #172033 !important;
 }
 
-.dark .exam-analytics-page #exam-analytics-report .print-report-panel > header h3,
-.dark .exam-analytics-page #exam-analytics-report .print-report-heading h2 {
+.dark .exam-analytics-page #exam-analytics-report:not([data-print-document]) .print-report-panel > header h3,
+.dark .exam-analytics-page #exam-analytics-report:not([data-print-document]) .print-report-heading h2 {
   color: #dbeafe !important;
 }
 
-.dark .exam-analytics-page #exam-analytics-report .print-report-table th {
+.dark .exam-analytics-page #exam-analytics-report:not([data-print-document]) .print-report-table th {
   border-color: #64748b !important;
   background-color: #1a2e5e !important;
   color: #dbeafe !important;
 }
 
-.dark .exam-analytics-page #exam-analytics-report .print-report-table td {
+.dark .exam-analytics-page #exam-analytics-report:not([data-print-document]) .print-report-table td {
   border-color: #475569 !important;
   color: #e2e8f0 !important;
 }
 
-.dark .exam-analytics-page #exam-analytics-report .print-report-table tbody tr:nth-child(even) {
+.dark .exam-analytics-page #exam-analytics-report:not([data-print-document]) .print-report-table tbody tr:nth-child(even) {
   background-color: #172033 !important;
 }
 
-.dark .exam-analytics-page #exam-analytics-report .analytics-score-track {
+.dark .exam-analytics-page #exam-analytics-report:not([data-print-document]) .analytics-score-track {
   background-color: #334155 !important;
 }
 
-.dark .exam-analytics-page [class~="text-slate-950"],
-.dark .exam-analytics-page [class~="text-slate-900"],
-.dark .exam-analytics-page [class~="text-slate-800"] {
+.dark .exam-analytics-page :not([data-print-document]):not([data-print-document] *)[class~="text-slate-950"],
+.dark .exam-analytics-page :not([data-print-document]):not([data-print-document] *)[class~="text-slate-900"],
+.dark .exam-analytics-page :not([data-print-document]):not([data-print-document] *)[class~="text-slate-800"] {
   color: #f1f5f9 !important;
 }
 
-.dark .exam-analytics-page [class~="text-slate-700"] {
+.dark .exam-analytics-page :not([data-print-document]):not([data-print-document] *)[class~="text-slate-700"] {
   color: #e2e8f0 !important;
 }
 
-.dark .exam-analytics-page [class~="text-slate-600"],
-.dark .exam-analytics-page [class~="text-slate-500"],
-.dark .exam-analytics-page [class~="text-slate-400"] {
+.dark .exam-analytics-page :not([data-print-document]):not([data-print-document] *)[class~="text-slate-600"],
+.dark .exam-analytics-page :not([data-print-document]):not([data-print-document] *)[class~="text-slate-500"],
+.dark .exam-analytics-page :not([data-print-document]):not([data-print-document] *)[class~="text-slate-400"] {
   color: #cbd5e1 !important;
 }
 
-.dark .exam-analytics-page [class~="text-violet-700"],
-.dark .exam-analytics-page [class~="text-violet-800"],
-.dark .exam-analytics-page [class~="text-violet-900"],
-.dark .exam-analytics-page [class~="text-violet-950"] {
+.dark .exam-analytics-page :not([data-print-document]):not([data-print-document] *)[class~="text-violet-700"],
+.dark .exam-analytics-page :not([data-print-document]):not([data-print-document] *)[class~="text-violet-800"],
+.dark .exam-analytics-page :not([data-print-document]):not([data-print-document] *)[class~="text-violet-900"],
+.dark .exam-analytics-page :not([data-print-document]):not([data-print-document] *)[class~="text-violet-950"] {
   color: #c0cff2 !important;
 }
 }
@@ -4687,93 +4687,93 @@ h6 {
     color: #f5f5f5 !important;
   }
 
-  html.dark :is([class^="bg-"], [class*=" bg-"]) {
+  html.dark :is([class^="bg-"], [class*=" bg-"]):not([data-print-document]):not([data-print-document] *) {
     background-color: #090909 !important;
     background-image: none !important;
   }
 
-  html.dark main[class],
-  html.dark [class*="shell-root"] {
+  html.dark main[class]:not([data-print-document]):not([data-print-document] *),
+  html.dark [class*="shell-root"]:not([data-print-document]):not([data-print-document] *) {
     background-color: #050505 !important;
     background-image: none !important;
   }
 
-  html.dark :not(.student-certificate-document):not(.student-certificate-document *)[class] {
+  html.dark :not(.student-certificate-document):not(.student-certificate-document *)[class]:not([data-print-document]):not([data-print-document] *) {
     border-color: #282828 !important;
   }
 
-  html.dark [data-slot="card"],
-  html.dark [class*="rounded-"][class*="border"]:is([class^="bg-"], [class*=" bg-"]):not(:is(input, select, textarea, button, a, [role="button"])) {
+  html.dark [data-slot="card"]:not([data-print-document]):not([data-print-document] *),
+  html.dark [class*="rounded-"][class*="border"]:is([class^="bg-"], [class*=" bg-"]):not(:is(input, select, textarea, button, a, [role="button"])):not([data-print-document]):not([data-print-document] *) {
     border-color: #252525 !important;
     background-color: #0b0b0b !important;
     background-image: none !important;
     box-shadow: none !important;
   }
 
-  html.dark .admin-mobile-bottom-navigation,
-  html.dark .teacher-mobile-bottom-navigation,
-  html.dark .admin-mobile-more-panel {
+  html.dark .admin-mobile-bottom-navigation:not([data-print-document]):not([data-print-document] *),
+  html.dark .teacher-mobile-bottom-navigation:not([data-print-document]):not([data-print-document] *),
+  html.dark .admin-mobile-more-panel:not([data-print-document]):not([data-print-document] *) {
     border-color: #282828 !important;
     background-color: #090909 !important;
     background-image: none !important;
     box-shadow: 0 12px 32px rgb(0 0 0 / 45%) !important;
   }
 
-  html.dark body :not(.student-certificate-document):not(.student-certificate-document *) {
+  html.dark body :not(.student-certificate-document):not(.student-certificate-document *):not([data-print-document]):not([data-print-document] *) {
     color: #f5f5f5 !important;
   }
 
-  html.dark :is(input, select, textarea, option) {
+  html.dark :is(input, select, textarea, option):not([data-print-document]):not([data-print-document] *) {
     border-color: #333333 !important;
     background-color: #050505 !important;
     color: #f5f5f5 !important;
     color-scheme: dark;
   }
 
-  html.dark :is(input, textarea)::placeholder {
+  html.dark :is(input, textarea):not([data-print-document]):not([data-print-document] *)::placeholder {
     color: #8a8a8a !important;
     opacity: 1;
   }
 
-  html.dark :is(input[type="checkbox"], input[type="radio"]) {
+  html.dark :is(input[type="checkbox"], input[type="radio"]):not([data-print-document]):not([data-print-document] *) {
     accent-color: #0070f3;
   }
 
-  html.dark :is(button, a, [role="button"])[class~="bg-violet-500"],
-  html.dark :is(button, a, [role="button"])[class~="bg-violet-600"],
-  html.dark :is(button, a, [role="button"])[class~="bg-violet-700"],
-  html.dark :is(button, a, [role="button"])[class~="bg-violet-800"],
-  html.dark :is(button, a, [role="button"])[class~="bg-emerald-500"],
-  html.dark :is(button, a, [role="button"])[class~="bg-emerald-600"],
-  html.dark :is(button, a, [role="button"])[class~="bg-emerald-700"],
-  html.dark :is(button, a, [role="button"])[class~="bg-blue-500"],
-  html.dark :is(button, a, [role="button"])[class~="bg-blue-600"],
-  html.dark :is(button, a, [role="button"])[class~="bg-blue-700"],
-  html.dark :is(button, a, [role="button"])[class~="bg-blue-800"],
-  html.dark :is(button, a, [role="button"])[class~="bg-rose-500"],
-  html.dark :is(button, a, [role="button"])[class~="bg-rose-600"],
-  html.dark :is(button, a, [role="button"])[class~="bg-rose-700"],
-  html.dark :is(button, a, [role="button"])[class~="bg-sky-500"],
-  html.dark :is(button, a, [role="button"])[class~="bg-amber-600"],
-  html.dark :is(button, a, [role="button"])[class~="bg-orange-600"],
-  html.dark :is(button, a, [role="button"])[class~="bg-orange-700"],
-  html.dark :is(button, a, [role="button"])[class~="bg-primary"],
-  html.dark :is(button, a, [role="button"])[class~="bg-slate-900"],
-  html.dark :is(button, a, [role="button"])[class~="bg-slate-950"],
-  html.dark :is(button, a, [role="button"])[class~="bg-[#f38020]"],
-  html.dark .landing-action {
+  html.dark :is(button, a, [role="button"])[class~="bg-violet-500"]:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-violet-600"]:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-violet-700"]:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-violet-800"]:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-emerald-500"]:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-emerald-600"]:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-emerald-700"]:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-blue-500"]:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-blue-600"]:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-blue-700"]:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-blue-800"]:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-rose-500"]:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-rose-600"]:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-rose-700"]:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-sky-500"]:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-amber-600"]:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-orange-600"]:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-orange-700"]:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-primary"]:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-slate-900"]:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-slate-950"]:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-[#f38020]"]:not([data-print-document]):not([data-print-document] *),
+  html.dark .landing-action:not([data-print-document]):not([data-print-document] *) {
     border-color: #0070f3 !important;
     background-color: #0070f3 !important;
     color: #ffffff !important;
     box-shadow: none !important;
   }
 
-  html.dark :is(a, button, [role="button"]):focus-visible {
+  html.dark :is(a, button, [role="button"]):focus-visible:not([data-print-document]):not([data-print-document] *) {
     outline: 2px solid #0070f3 !important;
     outline-offset: 3px;
   }
 
-  html.dark :is(a, button, [role="button"]):hover {
+  html.dark :is(a, button, [role="button"]):hover:not([data-print-document]):not([data-print-document] *) {
     border-color: #383838 !important;
     background-color: #141414 !important;
     background-image: none !important;
@@ -4781,48 +4781,90 @@ h6 {
     filter: none !important;
   }
 
-  html.dark .landing-action:hover,
-  html.dark :is(button, a, [role="button"])[class~="bg-violet-500"]:hover,
-  html.dark :is(button, a, [role="button"])[class~="bg-violet-600"]:hover,
-  html.dark :is(button, a, [role="button"])[class~="bg-violet-700"]:hover,
-  html.dark :is(button, a, [role="button"])[class~="bg-violet-800"]:hover,
-  html.dark :is(button, a, [role="button"])[class~="bg-emerald-500"]:hover,
-  html.dark :is(button, a, [role="button"])[class~="bg-emerald-600"]:hover,
-  html.dark :is(button, a, [role="button"])[class~="bg-emerald-700"]:hover,
-  html.dark :is(button, a, [role="button"])[class~="bg-blue-500"]:hover,
-  html.dark :is(button, a, [role="button"])[class~="bg-blue-600"]:hover,
-  html.dark :is(button, a, [role="button"])[class~="bg-blue-700"]:hover,
-  html.dark :is(button, a, [role="button"])[class~="bg-blue-800"]:hover,
-  html.dark :is(button, a, [role="button"])[class~="bg-rose-500"]:hover,
-  html.dark :is(button, a, [role="button"])[class~="bg-rose-600"]:hover,
-  html.dark :is(button, a, [role="button"])[class~="bg-rose-700"]:hover,
-  html.dark :is(button, a, [role="button"])[class~="bg-sky-500"]:hover,
-  html.dark :is(button, a, [role="button"])[class~="bg-amber-600"]:hover,
-  html.dark :is(button, a, [role="button"])[class~="bg-orange-600"]:hover,
-  html.dark :is(button, a, [role="button"])[class~="bg-orange-700"]:hover,
-  html.dark :is(button, a, [role="button"])[class~="bg-primary"]:hover,
-  html.dark :is(button, a, [role="button"])[class~="bg-slate-900"]:hover,
-  html.dark :is(button, a, [role="button"])[class~="bg-slate-950"]:hover {
+  html.dark .landing-action:hover:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-violet-500"]:hover:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-violet-600"]:hover:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-violet-700"]:hover:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-violet-800"]:hover:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-emerald-500"]:hover:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-emerald-600"]:hover:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-emerald-700"]:hover:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-blue-500"]:hover:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-blue-600"]:hover:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-blue-700"]:hover:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-blue-800"]:hover:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-rose-500"]:hover:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-rose-600"]:hover:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-rose-700"]:hover:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-sky-500"]:hover:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-amber-600"]:hover:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-orange-600"]:hover:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-orange-700"]:hover:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-primary"]:hover:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-slate-900"]:hover:not([data-print-document]):not([data-print-document] *),
+  html.dark :is(button, a, [role="button"])[class~="bg-slate-950"]:hover:not([data-print-document]):not([data-print-document] *) {
     border-color: #1685ff !important;
     background-color: #0070f3 !important;
     color: #ffffff !important;
   }
 
-  html.dark [aria-current="page"] {
+  html.dark [aria-current="page"]:not([data-print-document]):not([data-print-document] *) {
     background-color: #111111 !important;
     box-shadow: inset 2px 0 #0070f3;
   }
 
-  html.dark .schoolos-brand-logo img {
+  html.dark .schoolos-brand-logo img:not([data-print-document]):not([data-print-document] *) {
     filter: grayscale(1);
   }
 
-  html.dark .schoolos-brand-logo {
+  html.dark .schoolos-brand-logo:not([data-print-document]):not([data-print-document] *) {
     background-color: #050505 !important;
     box-shadow: none !important;
   }
 
-  html.dark .recharts-wrapper {
+  html.dark .recharts-wrapper:not([data-print-document]):not([data-print-document] *) {
     filter: grayscale(1);
+  }
+
+  html.dark [data-print-document] {
+    --background: #f7f7fa;
+    --foreground: #20202a;
+    --primary: #7027b8;
+    --primary-foreground: #ffffff;
+    --muted: #f1eef5;
+    --muted-foreground: #85828d;
+    --card: #ffffff;
+    --card-foreground: #20202a;
+    --popover: #ffffff;
+    --popover-foreground: #20202a;
+    --secondary: #f1eef5;
+    --secondary-foreground: #352340;
+    --accent: #f4eafe;
+    --accent-foreground: #4a186e;
+    --destructive: #dc2626;
+    --border: #e5e1eb;
+    --input: #e5e1eb;
+    --ring: #8b5cf6;
+    --report-brand: #4f46a5;
+    --report-accent: #0f766e;
+    --report-ink: #1f2937;
+    --report-muted: #64748b;
+    --report-border: #cbd5e1;
+    --report-soft: #eef2ff;
+    --chart-1: oklch(0.87 0 0);
+    --chart-2: oklch(0.556 0 0);
+    --chart-3: oklch(0.439 0 0);
+    --chart-4: oklch(0.371 0 0);
+    --chart-5: oklch(0.269 0 0);
+    --sidebar: #ffffff;
+    --sidebar-foreground: #20202a;
+    --sidebar-primary: #7027b8;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #f4eafe;
+    --sidebar-accent-foreground: #4a186e;
+    --sidebar-border: #e5e1eb;
+    --sidebar-ring: #8b5cf6;
+    color: #20202a !important;
+    color-scheme: light;
   }
 }

@@ -1,12 +1,24 @@
 import { and, asc, desc, eq } from "drizzle-orm";
 import { Award, Printer } from "lucide-react";
 import Link from "next/link";
-import { AdminDataTable, type AdminTableColumn, type AdminTableFilter, type AdminTableRow } from "@/components/admin-data-table";
+import {
+  AdminActionDialog,
+  AdminDataTable,
+  AdminRecordDialog,
+  type AdminTableColumn,
+  type AdminTableFilter,
+  type AdminTableRow,
+} from "@/components/admin-data-table";
 import { db } from "@/db";
 import { academicYears, studentCertificates, studentEnrollments, students } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { getSchoolAcademicYearSelection } from "@/lib/academic-year-selection";
 import { STUDENT_CERTIFICATE_CATEGORIES } from "@/lib/student-certificate-categories";
+import {
+  CertificateBulkIssueForm,
+  CertificateDeleteForm,
+  CertificateEditForm,
+} from "./certificate-actions";
 import { CertificateIssueForm } from "./certificate-issue-form";
 
 const columns: AdminTableColumn[] = [
@@ -48,6 +60,7 @@ export default async function CertificatesPage() {
           certificateNumber: studentCertificates.certificateNumber,
           category: studentCertificates.category,
           title: studentCertificates.title,
+          achievement: studentCertificates.achievement,
           issuedAt: studentCertificates.issuedAt,
           firstName: students.firstName,
           lastName: students.lastName,
@@ -80,6 +93,13 @@ export default async function CertificatesPage() {
     label: "Category",
     options: categories.map((category) => ({ value: category, label: category })),
   }];
+  const studentOptions = enrolledStudents.map((student) => ({
+    id: student.id,
+    label: `${student.firstName} ${student.lastName}${student.admissionNumber ? ` · ${student.admissionNumber}` : ""}`,
+  }));
+  const issueDate = new Intl.DateTimeFormat("en-CA", {
+    timeZone: context.schoolTimezone,
+  }).format(new Date());
   const rows: AdminTableRow[] = certificates.map((certificate) => {
     const studentName = `${certificate.firstName} ${certificate.lastName}`;
     return {
@@ -103,13 +123,31 @@ export default async function CertificatesPage() {
         certificate.academicYear,
       ].filter(Boolean).join(" "),
       actions: (
-        <Link
-          href={`/admin/academics/certificates/${certificate.publicId}/print?academicYearId=${selectedYear?.id}`}
-          className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-violet-200 px-3 py-1.5 text-sm font-semibold text-violet-800 transition hover:bg-violet-50"
-        >
-          <Printer size={15} aria-hidden="true" />
-          Print
-        </Link>
+        <div className="flex flex-wrap items-center gap-1">
+          <AdminRecordDialog title={`Edit certificate ${certificate.certificateNumber}`}>
+            <CertificateEditForm
+              certificate={{
+                publicId: certificate.publicId,
+                category: certificate.category,
+                title: certificate.title,
+                achievement: certificate.achievement,
+                issuedAt: certificate.issuedAt,
+              }}
+            />
+          </AdminRecordDialog>
+          <CertificateDeleteForm
+            publicId={certificate.publicId}
+            certificateNumber={certificate.certificateNumber}
+          />
+          <Link
+            href={`/admin/academics/certificates/${certificate.publicId}/print?academicYearId=${selectedYear?.id}`}
+            aria-label={`Print certificate ${certificate.certificateNumber}`}
+            title={`Print certificate ${certificate.certificateNumber}`}
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-violet-200 text-sm font-semibold text-violet-800 transition hover:bg-violet-50"
+          >
+            <Printer size={15} aria-hidden="true" />
+          </Link>
+        </div>
       ),
     };
   });
@@ -137,11 +175,8 @@ export default async function CertificatesPage() {
           <CertificateIssueForm
             academicYearId={selectedYear.id}
             academicYearName={selectedYear.name}
-            issueDate={new Intl.DateTimeFormat("en-CA", { timeZone: context.schoolTimezone }).format(new Date())}
-            students={enrolledStudents.map((student) => ({
-              id: student.id,
-              label: `${student.firstName} ${student.lastName}${student.admissionNumber ? ` · ${student.admissionNumber}` : ""}`,
-            }))}
+            issueDate={issueDate}
+            students={studentOptions}
             categories={STUDENT_CERTIFICATE_CATEGORIES}
           />
           <AdminDataTable
@@ -150,6 +185,17 @@ export default async function CertificatesPage() {
             columns={columns}
             filters={filters}
             rows={rows}
+            toolbarActions={
+              <AdminActionDialog label="Bulk generate certificates" title="Bulk generate student certificates">
+                <CertificateBulkIssueForm
+                  academicYearId={selectedYear.id}
+                  academicYearName={selectedYear.name}
+                  issueDate={issueDate}
+                  students={studentOptions}
+                  categories={STUDENT_CERTIFICATE_CATEGORIES}
+                />
+              </AdminActionDialog>
+            }
             emptyMessage={`No certificates have been issued for ${selectedYear.name}.`}
           />
         </div>

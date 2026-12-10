@@ -5,11 +5,15 @@ import { getCountries, getCountryCallingCode, parsePhoneNumber, type CountryCode
 import { defaultPhoneCountry, getPhoneNumberHint, isPhoneNumberPossible } from "@/lib/phone-number-policy";
 
 const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
-const countryOptions = getCountries().map((country) => ({
-  code: country,
-  name: countryNames.of(country) ?? country,
-  callingCode: getCountryCallingCode(country),
-})).sort((left, right) => left.name.localeCompare(right.name));
+const eastAfricanCountryCodes: CountryCode[] = ["BI", "CD", "KE", "RW", "SO", "SS", "TZ", "UG"];
+const countryOptions = getCountries()
+  .filter((country) => eastAfricanCountryCodes.includes(country))
+  .map((country) => ({
+    code: country,
+    name: countryNames.of(country) ?? country,
+    callingCode: getCountryCallingCode(country),
+  }))
+  .sort((left, right) => left.name.localeCompare(right.name));
 
 export function PhoneNumberInput({
   name,
@@ -29,7 +33,10 @@ export function PhoneNumberInput({
     const initial = defaultValue ?? "";
     try {
       const parsed = parsePhoneNumber(initial);
-      if (parsed.country) return { country: parsed.country, national: parsed.nationalNumber };
+      if (parsed.country && eastAfricanCountryCodes.includes(parsed.country)) {
+        return { country: parsed.country, national: parsed.nationalNumber };
+      }
+      if (parsed.country) return { country: defaultPhoneCountry, national: initial };
     } catch { /* A local or incomplete value uses the default country. */ }
     return { country: defaultPhoneCountry, national: initial };
   }, [defaultValue]);

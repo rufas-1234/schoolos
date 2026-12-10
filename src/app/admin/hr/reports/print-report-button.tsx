@@ -1,7 +1,7 @@
 "use client";
 
 import { Printer } from "lucide-react";
-import { printCurrentPage } from "@/components/print-button";
+import { printCurrentPage, usePrintDocumentMarker } from "@/components/print-button";
 
 export function PrintReportButton({
   title = "Staff attendance report",
@@ -14,6 +14,8 @@ export function PrintReportButton({
   pageMargin?: string;
   targetId?: string;
 }) {
+  usePrintDocumentMarker(targetId);
+
   return (
     <button
       type="button"

@@ -1,7 +1,7 @@
 "use client";
 
 import QRCode from "qrcode";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   printDocumentTypeSchema,
   printRuntimeConfigSchema,
@@ -26,15 +26,33 @@ const printHiddenAttribute = "data-print-hidden";
 const printStructureAttribute = "data-print-structure";
 const printTargetAttribute = "data-print-target";
 
-export async function printCurrentPage(options: PrintOptions = {}) {
-  const { title, targetId, includeQrCode = true, printColorMode = "color" } = options;
-  const isTouchLayout = window.matchMedia("(pointer: coarse), (max-width: 767px)").matches;
-  const target = targetId
+function getPrintTarget(targetId?: string): HTMLElement | null {
+  return targetId
     ? document.getElementById(targetId)
     : document.querySelector<HTMLElement>(".fee-receipt-page")
       ?? document.querySelector<HTMLElement>(".print-report-content")
       ?? document.querySelector<HTMLElement>(".admin-data-table")
       ?? document.querySelector<HTMLElement>("main");
+}
+
+export function usePrintDocumentMarker(targetId?: string) {
+  useEffect(() => {
+    const target = getPrintTarget(targetId);
+    if (!target) return;
+
+    const previousValue = target.getAttribute("data-print-document");
+    target.setAttribute("data-print-document", "");
+    return () => {
+      if (previousValue === null) target.removeAttribute("data-print-document");
+      else target.setAttribute("data-print-document", previousValue);
+    };
+  }, [targetId]);
+}
+
+export async function printCurrentPage(options: PrintOptions = {}) {
+  const { title, targetId, includeQrCode = true, printColorMode = "color" } = options;
+  const isTouchLayout = window.matchMedia("(pointer: coarse), (max-width: 767px)").matches;
+  const target = getPrintTarget(targetId);
   if (targetId && !target) {
     window.alert("The selected report content could not be found. Refresh the page and try again.");
     return;
@@ -474,6 +492,8 @@ export function PrintButton({
 }) {
   const [selectedOrientation, setSelectedOrientation] = useState<PrintOrientation>(pageOrientation ?? "landscape");
   const [selectedColorMode, setSelectedColorMode] = useState<PrintColorMode>("color");
+  usePrintDocumentMarker(targetId);
+
   return (
     <span className="print:hidden inline-flex flex-wrap items-center gap-2">
       {colorModeSelector && (

@@ -13,6 +13,11 @@
   -webkit-print-color-adjust: exact;
 }
 
+.pageBreakBefore {
+  break-before: page;
+  page-break-before: always;
+}
+
 .paper {
   position: relative;
   display: flex;
@@ -607,6 +612,11 @@
 }
 
 @media print {
+  .pageBreakBefore {
+    break-before: page;
+    page-break-before: always;
+  }
+
   .certificate {
     width: 277mm !important;
     max-width: none !important;
