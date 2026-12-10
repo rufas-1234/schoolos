@@ -8,7 +8,7 @@ export function MarketingFooter() {
       <div className="mx-auto grid max-w-[1240px] gap-6 px-5 py-7 sm:px-8 lg:grid-cols-[1fr_auto] lg:items-center lg:px-10">
         <div>
           <Link href="/" className="inline-flex items-center gap-2 text-sm font-bold tracking-tight text-slate-800">
-            <SchoolOSLogo className="h-8 w-8 rounded-lg" />
+            <SchoolOSLogo className="landing-logo h-8 w-8 rounded-lg" />
             Kamlytics SchoolOS
           </Link>
           <p className="mt-2 text-xs text-slate-500">A thoughtful workspace for the work of school.</p>

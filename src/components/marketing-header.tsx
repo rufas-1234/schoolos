@@ -20,7 +20,7 @@ export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
     <>
       <header className="mx-auto flex max-w-[1240px] items-center justify-between px-3 py-4 sm:px-8 sm:py-5 lg:px-10">
         <Link href="/" aria-label="Kamlytics SchoolOS home" className="flex items-center gap-2.5">
-          <SchoolOSLogo className="rounded-[14px] shadow-[0_7px_18px_-8px_rgba(243,128,32,0.85)]" />
+          <SchoolOSLogo className="landing-logo rounded-[14px] shadow-[0_7px_18px_-8px_rgba(243,128,32,0.85)]" />
           <span className="text-[19px] font-extrabold tracking-[-0.06em] text-slate-950">Kamlytics SchoolOS</span>
         </Link>
 
@@ -46,14 +46,14 @@ export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
           {canCreateSchool && (
             <Link
               href="/signup"
-              className="hidden h-10 items-center rounded-full border border-violet-200 bg-white px-3 text-xs font-semibold text-violet-800 transition hover:border-violet-300 hover:bg-violet-50 lg:inline-flex sm:h-11 sm:px-4 sm:text-sm"
+              className="landing-action hidden h-10 items-center rounded-full border border-violet-200 bg-white px-3 text-xs font-semibold text-violet-800 transition hover:border-violet-300 hover:bg-violet-50 lg:inline-flex sm:h-11 sm:px-4 sm:text-sm"
             >
               Create your school
             </Link>
           )}
           <Link
             href="/login"
-            className="inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-slate-950 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-violet-800 sm:h-11 sm:px-5 sm:text-sm"
+            className="landing-action inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-slate-950 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-violet-800 sm:h-11 sm:px-5 sm:text-sm"
           >
             Sign in
           </Link>
@@ -87,7 +87,7 @@ export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
         {canCreateSchool && (
           <Link
             href="/signup"
-            className="shrink-0 rounded-full bg-violet-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-violet-800"
+            className="landing-action shrink-0 rounded-full bg-violet-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-violet-800"
           >
             Create your school
           </Link>
