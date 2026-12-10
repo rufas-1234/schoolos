@@ -644,6 +644,14 @@ export default async function ExaminationDetailPage({
                   {canConfigure && exam.status === "open" && <Link className="mt-2 inline-block text-sm font-semibold text-violet-700" href="/admin/academics?section=sections">Change this class teacher in Academics</Link>}
                   {canPublishExamClass(context.grantedPermissions) && exam.status === "open" && !classPublished && (
                     <div className="mt-3">
+                      {classApproved && (
+                        <Link
+                          href={`/admin/examinations/${exam.id}/reports/${classRow.id}?preview=publication`}
+                          className="mb-3 inline-flex min-h-9 items-center font-semibold text-violet-700 hover:text-violet-900"
+                        >
+                          Inspect results before publishing →
+                        </Link>
+                      )}
                       <PublishExamClassForm
                         examClassId={classRow.id}
                         examName={exam.name}

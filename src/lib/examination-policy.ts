@@ -141,6 +141,17 @@ export function canPublishExamClass(grantedPermissions: readonly string[]): bool
   return grantedPermissions.includes("results.publish");
 }
 
+export function canInspectPrePublicationExamClass(input: {
+  grantedPermissions: readonly string[];
+  examStatus: string;
+  subjectStatuses: readonly string[];
+}): boolean {
+  return canPublishExamClass(input.grantedPermissions) &&
+    input.examStatus === "open" &&
+    input.subjectStatuses.length > 0 &&
+    input.subjectStatuses.every((status) => status === "approved");
+}
+
 export function examAssessmentResultState(input: {
   attendanceStatus: string | null;
   isCompulsory: boolean;

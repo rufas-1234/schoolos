@@ -39,14 +39,22 @@ export default async function ExaminationPublicationPage() {
                     Results published — marks are locked.
                   </p>
                 ) : allApproved ? (
-                  <div className="mt-4">
-                    <PublishExamClassForm
-                      examClassId={group.examClassId}
-                      examName={group.examName}
-                      className={group.className}
-                      disabled={false}
-                    />
-                  </div>
+                  <>
+                    <Link
+                      href={`/admin/examinations/${group.examId}/reports/${group.examClassId}?preview=publication`}
+                      className="mt-4 inline-flex min-h-10 items-center font-semibold text-violet-700 hover:text-violet-900"
+                    >
+                      Inspect class results before publishing →
+                    </Link>
+                    <div className="mt-4">
+                      <PublishExamClassForm
+                        examClassId={group.examClassId}
+                        examName={group.examName}
+                        className={group.className}
+                        disabled={false}
+                      />
+                    </div>
+                  </>
                 ) : (
                   <div className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
                     Waiting for approval: {approvedCount} of {group.subjects.length} subjects approved.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   combineExamSubjectMarkEntryScopes,
+  canInspectPrePublicationExamClass,
   canPreviewDraftTestReport,
   canPublishExamClass,
   canEnterExamMarks,
@@ -107,6 +108,31 @@ describe("examination policy", () => {
     expect(canPublishExamClass(["results.enter"])).toBe(false);
     expect(canPublishExamClass(["results.approve"])).toBe(false);
     expect(canPublishExamClass(["results.publish"])).toBe(true);
+  });
+
+  it("limits pre-publication previews to publishers of open, fully approved classes", () => {
+    const approvedClass = {
+      grantedPermissions: ["results.publish"],
+      examStatus: "open",
+      subjectStatuses: ["approved", "approved"],
+    };
+    expect(canInspectPrePublicationExamClass(approvedClass)).toBe(true);
+    expect(canInspectPrePublicationExamClass({
+      ...approvedClass,
+      grantedPermissions: ["results.approve"],
+    })).toBe(false);
+    expect(canInspectPrePublicationExamClass({
+      ...approvedClass,
+      examStatus: "closed",
+    })).toBe(false);
+    expect(canInspectPrePublicationExamClass({
+      ...approvedClass,
+      subjectStatuses: ["approved", "submitted"],
+    })).toBe(false);
+    expect(canInspectPrePublicationExamClass({
+      ...approvedClass,
+      subjectStatuses: [],
+    })).toBe(false);
   });
 
   it("rejects grade scales with gaps or overlaps", () => {

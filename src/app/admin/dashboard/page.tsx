@@ -9,6 +9,7 @@ import {
   ClipboardList,
   GraduationCap,
   Megaphone,
+  Settings2,
   Users,
 } from "lucide-react";
 import Link from "next/link";
@@ -207,73 +208,25 @@ export default async function DashboardPage() {
         <p className="text-xs font-medium text-slate-500">
           {new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(new Date())}
         </p>
-        <div className="mt-1 flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="text-2xl font-bold leading-tight tracking-tight text-slate-900">
-              Hello, {context.user.name.split(" ")[0]}
-            </h1>
-            <p className="mt-0.5 truncate text-sm text-slate-500">{context.schoolName}</p>
-          </div>
-          {(canAddStudents || canAddStaff || canManageCommunications) && (
-            <div className="flex shrink-0 flex-nowrap gap-2">
-              {canManageCommunications && (
-                <Link
-                  href="/admin/communications?action=create-notice"
-                  aria-label="Create a notice"
-                  title="Create a notice"
-                  className="inline-flex size-10 items-center justify-center rounded-xl bg-blue-700 text-white shadow-sm hover:bg-blue-800"
-                >
-                  <Megaphone size={18} />
-                </Link>
-              )}
-              {canAddStudents && (
-                <Link
-                  href="/admin/students?action=add"
-                  aria-label="Add student"
-                  className="inline-flex size-10 items-center justify-center rounded-xl bg-blue-700 text-white shadow-sm hover:bg-blue-800"
-                >
-                  <GraduationCap size={19} />
-                </Link>
-              )}
-              {canAddStaff && (
-                <Link
-                  href="/admin/staff?action=add"
-                  aria-label="Add staff"
-                  className="inline-flex size-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:border-blue-200 hover:bg-blue-50"
-                >
-                  <BriefcaseBusiness size={18} />
-                </Link>
-              )}
-            </div>
-          )}
+        <div className="mt-1 min-w-0">
+          <h1 className="text-2xl font-bold leading-tight tracking-tight text-slate-900">
+            Hello, {context.user.name.split(" ")[0]}
+          </h1>
+          <p className="mt-0.5 truncate text-sm text-slate-500">{context.schoolName}</p>
         </div>
       </section>
 
-      <div className="hidden flex-col justify-between gap-4 md:flex md:flex-row md:items-end">
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-blue-700">
-            {new Intl.DateTimeFormat("en-GB", { dateStyle: "full" }).format(new Date())}
-          </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            Welcome to your workspace
-          </h1>
-          <p className="mt-2 text-sm text-slate-500">
-            Welcome back, {context.user.name.split(" ")[0]}. Here&apos;s your school at a glance.
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-nowrap items-center gap-1">
-          {canManageCommunications && <Link href="/admin/communications?action=create-notice" className="inline-flex h-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg bg-blue-700 px-2 text-xs font-semibold text-white shadow-sm hover:bg-blue-800"><Megaphone size={14}/>Create a notice</Link>}
-          {canAddStudents && <Link href="/admin/students?action=add" className="inline-flex h-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg bg-blue-700 px-2 text-xs font-semibold text-white shadow-sm hover:bg-blue-800"><GraduationCap size={14}/>Add student</Link>}
-          {canAddStaff && <Link href="/admin/staff?action=add" className="inline-flex h-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 shadow-sm hover:border-blue-200 hover:bg-blue-50"><BriefcaseBusiness size={14}/>Add staff</Link>}
-          <Link
-            href="/admin/settings"
-            className="inline-flex h-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
-          >
-            Configure school
-            <ArrowUpRight size={14} />
-          </Link>
-        </div>
-      </div>
+      <section className="hidden min-w-0 md:block">
+        <p className="text-sm font-medium text-blue-700">
+          {new Intl.DateTimeFormat("en-GB", { dateStyle: "full" }).format(new Date())}
+        </p>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+          Welcome to your workspace
+        </h1>
+        <p className="mt-2 text-sm text-slate-500">
+          Welcome back, {context.user.name.split(" ")[0]}. Here&apos;s your school at a glance.
+        </p>
+      </section>
 
       {(pendingStudentCount > 0 || pendingStaffCount > 0 || pendingExamCount > 0) && (
         <section className="space-y-2" aria-label="Items needing review">
@@ -322,47 +275,94 @@ export default async function DashboardPage() {
         </section>
       )}
 
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold text-slate-800 md:hidden">School at a glance</h2>
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">
-          <MetricCard
-            title="School members"
-            value={memberCount}
-            detail="Authorized accounts"
-            icon={<Users size={19} />}
-            href="/admin/settings"
-            className="hidden sm:block"
-          />
-          <MetricCard
-            title="Active students"
-            value={studentCount}
-            detail="Student profiles"
-            icon={<GraduationCap size={19} />}
-            href="/admin/students"
-          />
-          <MetricCard
-            title="Enrollments"
-            value={enrollmentCount}
-            detail={selectedYear ? `In ${selectedYear.name}` : "No active year"}
-            icon={<CalendarDays size={19} />}
-            href="/admin/academics?section=enrollment"
-          />
-          <MetricCard
-            title="Teachers"
-            value={teacherCount}
-            detail="Teaching staff"
-            icon={<BriefcaseBusiness size={19} />}
-            href="/admin/academics/teachers"
-          />
-          <MetricCard
-            title="Other staff"
-            value={staffCount}
-            detail="School employees"
-            icon={<Users size={19} />}
-            href="/admin/staff"
-          />
-        </div>
-      </section>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(18rem,0.7fr)]">
+        <section aria-labelledby="dashboard-metrics-title" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <h2 id="dashboard-metrics-title" className="text-base font-semibold text-slate-900">School at a glance</h2>
+          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <MetricCard
+              title="School members"
+              value={memberCount}
+              detail="Authorized accounts"
+              icon={<Users size={19} />}
+              href="/admin/settings"
+              className="hidden sm:block"
+            />
+            <MetricCard
+              title="Active students"
+              value={studentCount}
+              detail="Student profiles"
+              icon={<GraduationCap size={19} />}
+              href="/admin/students"
+            />
+            <MetricCard
+              title="Enrollments"
+              value={enrollmentCount}
+              detail={selectedYear ? `In ${selectedYear.name}` : "No active year"}
+              icon={<CalendarDays size={19} />}
+              href="/admin/academics?section=enrollment"
+            />
+            <MetricCard
+              title="Teachers"
+              value={teacherCount}
+              detail="Teaching staff"
+              icon={<BriefcaseBusiness size={19} />}
+              href="/admin/academics/teachers"
+            />
+            <MetricCard
+              title="Other staff"
+              value={staffCount}
+              detail="School employees"
+              icon={<Users size={19} />}
+              href="/admin/staff"
+            />
+          </div>
+        </section>
+
+        <section aria-labelledby="dashboard-quick-access-title" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <h2 id="dashboard-quick-access-title" className="text-base font-semibold text-slate-900">Quick access</h2>
+          <p className="mt-1 text-sm text-slate-500">Fast links to common tasks.</p>
+          <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
+            {canManageCommunications && (
+              <Link
+                href="/admin/communications?action=create-notice"
+                className="group flex min-h-11 items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50"
+              >
+                <Megaphone size={17} className="shrink-0 text-blue-700" />
+                <span className="min-w-0 flex-1 truncate">Create a notice</span>
+                <ArrowUpRight size={15} className="shrink-0 text-blue-400 transition group-hover:text-blue-700" />
+              </Link>
+            )}
+            {canAddStudents && (
+              <Link
+                href="/admin/students?action=add"
+                className="group flex min-h-11 items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50"
+              >
+                <GraduationCap size={18} className="shrink-0 text-blue-700" />
+                <span className="min-w-0 flex-1 truncate">Add student</span>
+                <ArrowUpRight size={15} className="shrink-0 text-blue-400 transition group-hover:text-blue-700" />
+              </Link>
+            )}
+            {canAddStaff && (
+              <Link
+                href="/admin/staff?action=add"
+                className="group flex min-h-11 items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50"
+              >
+                <BriefcaseBusiness size={17} className="shrink-0 text-blue-700" />
+                <span className="min-w-0 flex-1 truncate">Add staff</span>
+                <ArrowUpRight size={15} className="shrink-0 text-blue-400 transition group-hover:text-blue-700" />
+              </Link>
+            )}
+            <Link
+              href="/admin/settings"
+              className="group flex min-h-11 items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50"
+            >
+              <Settings2 size={17} className="shrink-0 text-blue-700" />
+              <span className="min-w-0 flex-1 truncate">School settings</span>
+              <ArrowUpRight size={15} className="shrink-0 text-blue-400 transition group-hover:text-blue-700" />
+            </Link>
+          </div>
+        </section>
+      </div>
 
       {canViewStudentAttendance && (
         <section className="rounded-xl border border-slate-200 bg-white px-3 py-3 shadow-sm md:hidden">

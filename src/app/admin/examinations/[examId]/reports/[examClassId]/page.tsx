@@ -31,6 +31,7 @@ import { getExamTeacherSignatures } from "@/lib/exam-report-signatures";
 import { ReportSignatureStrip } from "@/app/admin/examinations/signatures/report-signature-strip";
 import {
   calculateWeightedAverage,
+  canInspectPrePublicationExamClass,
   canPreviewDraftTestReport,
   examAssessmentResultState,
   gradeForPercentage,
@@ -143,10 +144,20 @@ export default async function ClassMarksheetReportPage({
       draftPreview ? eq(examSubjects.status, "draft") : undefined,
     ))
     .orderBy(asc(subjects.name));
-  if (
-    !assessmentRows.length ||
-    !draftPreview && assessmentRows.some((assessment) => assessment.status !== "published")
-  ) notFound();
+  const publicationPreview = query.preview === "publication" &&
+    canInspectPrePublicationExamClass({
+      grantedPermissions: context.grantedPermissions,
+      examStatus: exam.status,
+      subjectStatuses: assessmentRows.map((assessment) => assessment.status),
+    });
+  const expectedSubjectStatus = draftPreview
+    ? "draft"
+    : publicationPreview
+      ? "approved"
+      : "published";
+  if (!assessmentRows.length || assessmentRows.some((assessment) => assessment.status !== expectedSubjectStatus)) {
+    notFound();
+  }
 
   const roster = await db.select({
     id: studentEnrollments.id,
@@ -319,6 +330,7 @@ export default async function ClassMarksheetReportPage({
       </header>
 
       <section id="class-marks-only-sheet" className="hidden print:block print-report-content space-y-4 rounded-2xl border border-slate-200 bg-white p-6 print:rounded-none print:border-0 print:p-0">
+        {publicationPreview && <div className="rounded-lg border-2 border-amber-500 bg-amber-50 p-3 text-center text-sm font-bold text-amber-950 print:border-2">Pre-publication preview — results have not been published.</div>}
         <header className="print-report-heading flex items-center gap-4">
           {schoolLogo && <Image src={schoolLogo} unoptimized width={56} height={56} alt={`${exam.schoolName} logo`} className="exam-report-school-logo h-14 w-14 object-contain" />}
           <div className="flex-1">
@@ -371,6 +383,7 @@ export default async function ClassMarksheetReportPage({
 
       <section id="class-marksheet-report" className="print-report-content space-y-4 rounded-2xl border border-slate-200 bg-white p-6 print:rounded-none print:border-0 print:p-0">
         {draftPreview && <div className="rounded-lg border-2 border-amber-500 bg-amber-50 p-3 text-center text-sm font-bold uppercase text-amber-950 print:border-2">Draft test preview — not official; scores are synthetic</div>}
+        {publicationPreview && <div className="rounded-lg border-2 border-amber-500 bg-amber-50 p-3 text-center text-sm font-bold text-amber-950 print:border-2">Pre-publication preview — results have not been published.</div>}
         <header className="print-report-heading flex items-center gap-4">
           {schoolLogo && <Image src={schoolLogo} unoptimized width={56} height={56} alt={`${exam.schoolName} logo`} className="h-14 w-14 object-contain" />}
           <div className="flex-1">
@@ -410,7 +423,7 @@ export default async function ClassMarksheetReportPage({
                   <td className="p-2">{exam.allowRanking ? ranking.get(result.id) ?? "—" : "—"}</td>
                   <td className="p-2 font-medium">
                     {result.firstName} {result.lastName}
-                    {!draftPreview && <Link href={reportHref} className="ml-1 text-violet-700 print:hidden">Report card</Link>}
+                    {!draftPreview && !publicationPreview && <Link href={reportHref} className="ml-1 text-violet-700 print:hidden">Report card</Link>}
                   </td>
                   <td className="p-2">{result.sectionName}</td>
                   <td className="p-2">{result.admissionNumber ?? "—"}</td>
