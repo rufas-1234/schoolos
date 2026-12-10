@@ -30,7 +30,14 @@ import {
   type ExaminationActionState,
 } from "./actions";
 import { GRADING_SCALE_PRESETS } from "@/lib/grading-scale-presets";
-import { examMarkEntryInputPattern, type GradeBand } from "@/lib/examination-policy";
+import {
+  calculateComponentTotal,
+  examMarkEntryInputPattern,
+  gradePerformanceLabel,
+  gradeForPercentage,
+  parseExamMarkEntry,
+  type GradeBand,
+} from "@/lib/examination-policy";
 
 function Feedback({ state }: { state: ExaminationActionState }) {
   if (!state.error && !state.success) return null;
@@ -600,6 +607,7 @@ export function SaveMarksForm({
   examSubjectId,
   students,
   maxMarks,
+  gradeBands,
   componentMarkCount,
   editable,
   teacherWorkflow,
@@ -607,6 +615,7 @@ export function SaveMarksForm({
 }: {
   examSubjectId: number;
   maxMarks: string;
+  gradeBands: GradeBand[];
   componentMarkCount: number;
   editable: boolean;
   teacherWorkflow?: boolean;
@@ -734,7 +743,23 @@ export function SaveMarksForm({
       <div className="overflow-x-auto rounded-xl border border-slate-200">
         <table className="w-full min-w-[700px] text-left text-sm">
           <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-3">Student</th><th className="p-3">Admission no.</th><th className="p-3">Attendance</th>{students[0]?.components.map((component) => <th key={component.id} className="p-3">{component.title} / {component.maxMarks}</th>)}<th className="p-3">Teacher remark</th></tr></thead>
-          <tbody>{visibleStudents.length > 0 ? visibleStudents.map((student) => (
+          <tbody>{visibleStudents.length > 0 ? visibleStudents.map((student) => {
+            const remarkKey = `remark_${student.enrollmentId}`;
+            const remark = values[remarkKey] ?? "";
+            const componentTotal = calculateComponentTotal(student.components.map((component) => {
+              const componentKey = `component_${student.markId}_${component.id}`;
+              const entry = parseExamMarkEntry(values[componentKey] ?? component.marks ?? "");
+              return {
+                marks: entry?.kind === "score" ? entry.marks : null,
+                maxMarks: Number(component.maxMarks),
+              };
+            }));
+            const percentage = componentTotal && Number(maxMarks) > 0
+              ? componentTotal.marks / Number(maxMarks) * 100
+              : null;
+            const grade = percentage === null ? null : gradeForPercentage(percentage, gradeBands);
+            const suggestedRemark = grade ? gradePerformanceLabel(grade) : null;
+            return (
               <tr key={student.enrollmentId} className="border-t">
                 <td className="p-3 font-medium">{student.name}</td>
                 <td className="p-3">{student.admissionNumber ?? "—"}</td>
@@ -743,9 +768,13 @@ export function SaveMarksForm({
                   const name = `component_${student.markId}_${component.id}`;
                   return <td key={component.id} className="p-3"><input aria-label={`${component.title} marks or X/Y status for ${student.name}`} type="text" pattern={examMarkEntryInputPattern} name={name} maxLength={10} placeholder="Mark / X / Y" value={values[name] ?? ""} onChange={(event) => setValues((current) => ({ ...current, [name]: event.target.value }))} className="w-28 rounded-lg border p-2" /></td>;
                 })}
-                <td className="p-3"><input aria-label={`Optional teacher remark for ${student.name}`} name={`remark_${student.enrollmentId}`} maxLength={1000} value={values[`remark_${student.enrollmentId}`] ?? ""} onChange={(event) => setValues((current) => ({ ...current, [`remark_${student.enrollmentId}`]: event.target.value }))} className="w-56 rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100" /></td>
+                <td className="p-3">
+                  <input aria-label={`Optional teacher remark for ${student.name}`} name={remarkKey} maxLength={1000} value={remark} onChange={(event) => setValues((current) => ({ ...current, [remarkKey]: event.target.value }))} className="w-56 rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100" />
+                  {!remark.trim() && suggestedRemark && <span className="mt-1 block max-w-56 text-xs leading-4 text-slate-500">{suggestedRemark}</span>}
+                </td>
               </tr>
-            )) : <tr><td colSpan={(students[0]?.components.length ?? 0) + 4} className="p-4 text-center text-slate-500">No students match this search.</td></tr>}</tbody>
+            );
+          }) : <tr><td colSpan={(students[0]?.components.length ?? 0) + 4} className="p-4 text-center text-slate-500">No students match this search.</td></tr>}</tbody>
         </table>
       </div>
       {pageCount > 1 && (

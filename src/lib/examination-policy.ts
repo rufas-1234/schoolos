@@ -6,6 +6,35 @@ export type GradeBand = {
   performanceRemark: string;
 };
 
+export type GradeRemarkTone = "excellent" | "veryGood" | "good" | "support";
+
+export function gradeRemarkTone(grade: GradeBand): GradeRemarkTone {
+  const remark = grade.performanceRemark.toLowerCase();
+  if (/\b(very good|very strong|above average|commendable)\b/.test(remark)) return "veryGood";
+  if (/\b(excellent|outstanding|exceptional|superb|distinguished)\b/.test(remark)) return "excellent";
+  if (/\b(needs?|weak|below|practice|support|develop|improv|ungraded)\b/.test(remark)) return "support";
+  if (/\b(good|satisfactory|fair|pass|progress|steady)\b/.test(remark)) return "good";
+
+  const description = `${grade.description} ${grade.grade}`.toLowerCase();
+  if (/\b(very good|very strong|above average|commendable)\b/.test(description)) return "veryGood";
+  if (/\b(excellent|outstanding|exceptional|superb|distinguished)\b/.test(description)) return "excellent";
+  if (/\b(needs?|weak|below|practice|support|develop|improv|ungraded)\b/.test(description)) return "support";
+  if (/\b(good|satisfactory|fair|pass|progress|steady)\b/.test(description)) return "good";
+  if (grade.minPercent >= 85) return "excellent";
+  if (grade.minPercent >= 70) return "veryGood";
+  if (grade.minPercent >= 50) return "good";
+  return "support";
+}
+
+export function gradePerformanceLabel(grade: GradeBand): string {
+  switch (gradeRemarkTone(grade)) {
+    case "excellent": return "Excellent";
+    case "veryGood": return "V.Good";
+    case "good": return "Good";
+    case "support": return "Developing";
+  }
+}
+
 export type ExamAttendanceStatus =
   | "present"
   | "absent"

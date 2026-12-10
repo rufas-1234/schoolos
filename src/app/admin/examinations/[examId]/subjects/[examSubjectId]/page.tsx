@@ -24,9 +24,10 @@ import {
   subjects,
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
-import { canEnterExamMarks, canReviewExamSubject, canViewExamSubject } from "@/lib/examination-policy";
+import { canEnterExamMarks, canReviewExamSubject, canViewExamSubject, type GradeBand } from "@/lib/examination-policy";
 import { getExamSubjectMarkEntryScope } from "@/lib/exam-subject-teacher-scope";
 import { isSystemSuperAdmin } from "@/lib/platform-admin-policy";
+import { resolveSubjectPerformanceRemark } from "@/lib/exam-report-remarks";
 import { getExamTeacherSignatures } from "@/lib/exam-report-signatures";
 import { schoolLogoSource } from "@/lib/school-logo";
 import { PrintButton } from "@/components/print-button";
@@ -297,13 +298,21 @@ export default async function SubjectMarksPage({
   const missingAttendanceCount = expectedRoster.filter((row) => row.attendanceStatus === null).length;
   const absentCount = expectedRoster.filter((row) => row.attendanceStatus === "x").length;
   const malpracticeCount = expectedRoster.filter((row) => row.attendanceStatus === "y").length;
-  const gradeBands = await db.select({
+  const gradeBandRows = await db.select({
     minPercent: examGradeBands.minPercent,
     maxPercent: examGradeBands.maxPercent,
     grade: examGradeBands.grade,
     description: examGradeBands.description,
+    performanceRemark: examGradeBands.performanceRemark,
   }).from(examGradeBands).where(eq(examGradeBands.gradingScaleId, subject.scaleId))
     .orderBy(asc(examGradeBands.sortOrder));
+  const gradeBands: GradeBand[] = gradeBandRows.map((band) => ({
+    minPercent: Number(band.minPercent),
+    maxPercent: Number(band.maxPercent),
+    grade: band.grade,
+    description: band.description,
+    performanceRemark: band.performanceRemark,
+  }));
   const canEnterMarks = canEnterExamMarks(context.grantedPermissions, Boolean(markEntryScope));
   const attendanceComplete = roster.length > 0 && roster.every((row) => row.attendanceStatus !== null);
   const editable = subject.examStatus === "open" && subject.status === "draft" && canEnterMarks && attendanceComplete;
@@ -458,6 +467,7 @@ export default async function SubjectMarksPage({
           examSubjectId={subject.id}
           maxMarks={subject.maxMarks}
           students={studentRows}
+          gradeBands={gradeBands}
           componentMarkCount={componentRows.length}
           editable
           teacherWorkflow={assignedTeacher}
@@ -476,7 +486,7 @@ export default async function SubjectMarksPage({
                   row.attendanceStatus !== "y" &&
                   row.marks !== null;
                 const percentage = !hasScoredResult ? null : Number(row.marks) / Number(subject.maxMarks) * 100;
-                const grade = percentage === null ? null : gradeBands.find((band) => percentage >= Number(band.minPercent) && (percentage < Number(band.maxPercent) || Number(band.maxPercent) === 100));
+                const grade = percentage === null ? null : gradeBands.find((band) => percentage >= band.minPercent && (percentage < band.maxPercent || band.maxPercent === 100));
                 return <tr key={row.enrollmentId} className="border-t">
                   <td className="p-3">{row.firstName} {row.lastName}</td>
                   <td className="p-3">{row.admissionNumber ?? "—"}</td>
@@ -497,7 +507,7 @@ export default async function SubjectMarksPage({
                       : row.marks ?? "Missing"}
                   </td>
                   <td className="p-3">{grade?.grade ?? "—"}</td>
-                  <td className="p-3">{row.teacherRemark ?? "—"}</td>
+                  <td className="p-3">{resolveSubjectPerformanceRemark(row.teacherRemark, grade) ?? "—"}</td>
                 </tr>;
               })}</tbody>
             </table>

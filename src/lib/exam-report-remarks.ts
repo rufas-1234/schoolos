@@ -1,10 +1,13 @@
-import type { GradeBand } from "./examination-policy";
+import {
+  gradePerformanceLabel,
+  gradeRemarkTone,
+  type GradeBand,
+  type GradeRemarkTone,
+} from "./examination-policy";
 
 export type ExamRemarkAuthor = "classTeacher" | "headteacher";
 
-type RemarkTone = "excellent" | "veryGood" | "good" | "support";
-
-const remarkVariants: Record<ExamRemarkAuthor, Record<RemarkTone, readonly string[]>> = {
+const remarkVariants: Record<ExamRemarkAuthor, Record<GradeRemarkTone, readonly string[]>> = {
   classTeacher: {
     excellent: [
       "Excellent work—keep building on this success.",
@@ -67,26 +70,17 @@ const remarkVariants: Record<ExamRemarkAuthor, Record<RemarkTone, readonly strin
   },
 };
 
-function remarkTone(grade: GradeBand): RemarkTone {
-  const remark = grade.performanceRemark.toLowerCase();
-  if (/\b(very good|very strong|above average|commendable)\b/.test(remark)) return "veryGood";
-  if (/\b(excellent|outstanding|exceptional|superb|distinguished)\b/.test(remark)) return "excellent";
-  if (/\b(needs?|weak|below|practice|support|develop|improv|ungraded)\b/.test(remark)) return "support";
-  if (/\b(good|satisfactory|fair|pass|progress|steady)\b/.test(remark)) return "good";
-
-  const description = `${grade.description} ${grade.grade}`.toLowerCase();
-  if (/\b(very good|very strong|above average|commendable)\b/.test(description)) return "veryGood";
-  if (/\b(excellent|outstanding|exceptional|superb|distinguished)\b/.test(description)) return "excellent";
-  if (/\b(needs?|weak|below|practice|support|develop|improv|ungraded)\b/.test(description)) return "support";
-  if (/\b(good|satisfactory|fair|pass|progress|steady)\b/.test(description)) return "good";
-  if (grade.minPercent >= 85) return "excellent";
-  if (grade.minPercent >= 70) return "veryGood";
-  if (grade.minPercent >= 50) return "good";
-  return "support";
-}
-
 export function examRemarkVariantIndex(enrollmentId: number): number {
   return ((enrollmentId % 5) + 5) % 5;
+}
+
+export function resolveSubjectPerformanceRemark(
+  customRemark: string | null | undefined,
+  grade: GradeBand | null | undefined,
+): string | null {
+  const custom = customRemark?.trim();
+  if (custom) return custom;
+  return grade ? gradePerformanceLabel(grade) : null;
 }
 
 export function resolveExamReportRemark(
@@ -98,7 +92,7 @@ export function resolveExamReportRemark(
   const custom = customRemark?.trim();
   if (custom) return custom;
   if (!grade) return null;
-  const variants = remarkVariants[author][remarkTone(grade)];
+  const variants = remarkVariants[author][gradeRemarkTone(grade)];
   const index = ((variantIndex % variants.length) + variants.length) % variants.length;
   return variants[index];
 }

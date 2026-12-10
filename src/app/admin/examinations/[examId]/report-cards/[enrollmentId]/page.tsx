@@ -38,6 +38,7 @@ import {
 } from "@/lib/fee-currency-balances";
 import { ReportSignatureStrip } from "@/app/admin/examinations/signatures/report-signature-strip";
 import { getExamTeacherSignatures } from "@/lib/exam-report-signatures";
+import { resolveSubjectPerformanceRemark } from "@/lib/exam-report-remarks";
 import {
   calculateWeightedAverage,
   canPreviewDraftTestReport,
@@ -493,7 +494,7 @@ export default async function ReportCardPage({
                   : "Missing mark"}</td>
                 <td>{item.percentage === null ? "—" : `${item.percentage.toFixed(2)}%`}</td>
                 <td>{item.grade?.grade ?? "—"}{item.grade && <span className="ml-1 text-xs text-slate-500">{item.grade.description}</span>}</td>
-                <td>{item.teacherRemark || item.grade?.performanceRemark || "—"}</td>
+                <td>{resolveSubjectPerformanceRemark(item.teacherRemark, item.grade) ?? "—"}</td>
               </tr>
             ))}</tbody>
             <tfoot className="font-semibold">

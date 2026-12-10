@@ -58,6 +58,7 @@ import { formatCalendarDateLabel } from "@/lib/school-date";
 import {
   examRemarkVariantIndex,
   resolveExamReportRemark,
+  resolveSubjectPerformanceRemark,
 } from "@/lib/exam-report-remarks";
 import { getExamTeacherSignatures } from "@/lib/exam-report-signatures";
 import type { ExamTeacherSignature } from "@/lib/exam-report-signatures";
@@ -1119,7 +1120,7 @@ export default async function ExaminationReportPage({
                           const marksLabel = state === "scored" && typeof mark === "number"
                             ? `${formatMarks(mark)} / ${item.maxMarks}`
                             : assessmentStatusLabel(activeResult.attendanceStatuses.get(item.id), state);
-                          return <tr key={item.id}><td>{item.name}</td><td>{item.code || "—"}</td><td>{marksLabel}</td><td>{percentage === null ? "—" : `${percentage.toFixed(2)}%`}</td><td>{band?.grade ?? "—"}</td><td>{teacherRemark || band?.performanceRemark || "—"}</td></tr>;
+                          return <tr key={item.id}><td>{item.name}</td><td>{item.code || "—"}</td><td>{marksLabel}</td><td>{percentage === null ? "—" : `${percentage.toFixed(2)}%`}</td><td>{band?.grade ?? "—"}</td><td>{resolveSubjectPerformanceRemark(teacherRemark, band) ?? "—"}</td></tr>;
                         })}</tbody>
                         <tfoot><tr><td>Overall</td><td>—</td><td>{activeResult.overall ? `${activeResult.overall.totalMarks.toFixed(2)} / ${activeResult.overall.maxMarks.toFixed(2)}` : "Incomplete"}</td><td>{activeResult.overall ? `${activeResult.overall.percentage.toFixed(2)}%` : "—"}</td><td>{activeResult.grade?.grade ?? "—"}</td><td>{activeResult.grade?.performanceRemark ?? ""}</td></tr></tfoot>
                       </table>

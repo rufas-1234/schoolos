@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   examRemarkVariantIndex,
   resolveExamReportRemark,
+  resolveSubjectPerformanceRemark,
 } from "./exam-report-remarks";
 import type { GradeBand } from "./examination-policy";
 
@@ -44,5 +45,29 @@ describe("exam report remarks", () => {
     expect(resolveExamReportRemark("  Personal comment  ", veryGood, "headteacher", 0))
       .toBe("Personal comment");
     expect(resolveExamReportRemark("", null, "classTeacher", 0)).toBeNull();
+  });
+
+  it("uses the configured subject performance remark when the teacher leaves it blank", () => {
+    expect(resolveSubjectPerformanceRemark("", veryGood)).toBe("V.Good");
+    expect(resolveSubjectPerformanceRemark("", {
+      ...veryGood,
+      grade: "A",
+      description: "Excellent",
+      performanceRemark: "Excellent performance",
+    })).toBe("Excellent");
+    expect(resolveSubjectPerformanceRemark("", {
+      ...veryGood,
+      grade: "C",
+      description: "Satisfactory",
+      performanceRemark: "Good effort",
+    })).toBe("Good");
+    expect(resolveSubjectPerformanceRemark("  Personal comment  ", veryGood)).toBe("Personal comment");
+    expect(resolveSubjectPerformanceRemark(null, null)).toBeNull();
+    expect(resolveSubjectPerformanceRemark("", {
+      ...veryGood,
+      minPercent: 30,
+      description: "Developing",
+      performanceRemark: "Needs additional support",
+    })).toBe("Developing");
   });
 });
