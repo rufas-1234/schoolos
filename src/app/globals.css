@@ -4687,12 +4687,7 @@ h6 {
     color: #f5f5f5 !important;
   }
 
-  html.dark :is(main, div, section, article, aside, header, footer, nav, form, fieldset, details, summary)[class*="bg-"] {
-    background-color: #090909 !important;
-    background-image: none !important;
-  }
-
-  html.dark :is(main, div, section, article, aside, header, footer, nav, form, fieldset, details, summary)[class] {
+  html.dark [class*="bg-"] {
     background-color: #090909 !important;
     background-image: none !important;
   }
@@ -4705,6 +4700,23 @@ h6 {
 
   html.dark [class] {
     border-color: #282828 !important;
+  }
+
+  html.dark [data-slot="card"],
+  html.dark [class*="rounded-"][class*="border"][class*="bg-"]:not(:is(input, select, textarea, button, a, [role="button"])) {
+    border-color: #252525 !important;
+    background-color: #0b0b0b !important;
+    background-image: none !important;
+    box-shadow: none !important;
+  }
+
+  html.dark .admin-mobile-bottom-navigation,
+  html.dark .teacher-mobile-bottom-navigation,
+  html.dark .admin-mobile-more-panel {
+    border-color: #282828 !important;
+    background-color: #090909 !important;
+    background-image: none !important;
+    box-shadow: 0 12px 32px rgb(0 0 0 / 45%) !important;
   }
 
   html.dark body * {
@@ -4761,7 +4773,43 @@ h6 {
     outline-offset: 3px;
   }
 
+  html.dark :is(a, button, [role="button"]):hover {
+    border-color: #383838 !important;
+    background-color: #141414 !important;
+    background-image: none !important;
+    color: #ffffff !important;
+    filter: none !important;
+  }
+
+  html.dark .landing-action:hover,
+  html.dark :is(button, a, [role="button"])[class*="bg-violet-500"]:hover,
+  html.dark :is(button, a, [role="button"])[class*="bg-violet-600"]:hover,
+  html.dark :is(button, a, [role="button"])[class*="bg-violet-700"]:hover,
+  html.dark :is(button, a, [role="button"])[class*="bg-violet-800"]:hover,
+  html.dark :is(button, a, [role="button"])[class*="bg-emerald-500"]:hover,
+  html.dark :is(button, a, [role="button"])[class*="bg-emerald-600"]:hover,
+  html.dark :is(button, a, [role="button"])[class*="bg-emerald-700"]:hover,
+  html.dark :is(button, a, [role="button"])[class*="bg-blue-500"]:hover,
+  html.dark :is(button, a, [role="button"])[class*="bg-blue-600"]:hover,
+  html.dark :is(button, a, [role="button"])[class*="bg-blue-700"]:hover,
+  html.dark :is(button, a, [role="button"])[class*="bg-blue-800"]:hover,
+  html.dark :is(button, a, [role="button"])[class*="bg-rose-500"]:hover,
+  html.dark :is(button, a, [role="button"])[class*="bg-rose-600"]:hover,
+  html.dark :is(button, a, [role="button"])[class*="bg-rose-700"]:hover,
+  html.dark :is(button, a, [role="button"])[class*="bg-sky-500"]:hover,
+  html.dark :is(button, a, [role="button"])[class*="bg-amber-600"]:hover,
+  html.dark :is(button, a, [role="button"])[class*="bg-orange-600"]:hover,
+  html.dark :is(button, a, [role="button"])[class*="bg-orange-700"]:hover,
+  html.dark :is(button, a, [role="button"])[class~="bg-primary"]:hover,
+  html.dark :is(button, a, [role="button"])[class*="bg-slate-900"]:hover,
+  html.dark :is(button, a, [role="button"])[class*="bg-slate-950"]:hover {
+    border-color: #1685ff !important;
+    background-color: #0070f3 !important;
+    color: #ffffff !important;
+  }
+
   html.dark [aria-current="page"] {
+    background-color: #111111 !important;
     box-shadow: inset 2px 0 #0070f3;
   }
 
