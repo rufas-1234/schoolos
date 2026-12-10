@@ -201,6 +201,11 @@ export default async function DashboardPage() {
     ? await getExamWorkflowQueueRows(context)
     : [];
   const pendingExamCount = submittedExamRows.filter((row) => row.subjectStatus === "submitted").length;
+  const todayAttendanceTotal =
+    attendanceTrend[6].present +
+    attendanceTrend[6].absent +
+    attendanceTrend[6].late +
+    attendanceTrend[6].excused;
 
   return (
     <div className="space-y-5 md:space-y-8">
@@ -275,8 +280,8 @@ export default async function DashboardPage() {
         </section>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(18rem,0.7fr)]">
-        <section aria-labelledby="dashboard-metrics-title" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(20rem,0.85fr)]">
+        <section aria-labelledby="dashboard-metrics-title" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <h2 id="dashboard-metrics-title" className="text-base font-semibold text-slate-900">School at a glance</h2>
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
             <MetricCard
@@ -315,10 +320,19 @@ export default async function DashboardPage() {
               icon={<Users size={19} />}
               href="/admin/staff"
             />
+            {canViewStudentAttendance && (
+              <MetricCard
+                title="Attendance today"
+                value={todayAttendanceTotal}
+                detail="Students marked today"
+                icon={<ClipboardList size={19} />}
+                href="/admin/academics/attendance-reports"
+              />
+            )}
           </div>
         </section>
 
-        <section aria-labelledby="dashboard-quick-access-title" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <section aria-labelledby="dashboard-quick-access-title" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <h2 id="dashboard-quick-access-title" className="text-base font-semibold text-slate-900">Quick access</h2>
           <p className="mt-1 text-sm text-slate-500">Fast links to common tasks.</p>
           <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
@@ -375,7 +389,7 @@ export default async function DashboardPage() {
               Reports <ArrowUpRight size={14} />
             </Link>
           </div>
-          {attendanceTrend[6].present + attendanceTrend[6].absent + attendanceTrend[6].late + attendanceTrend[6].excused > 0 ? (
+          {todayAttendanceTotal > 0 ? (
             <div className="mt-3 grid grid-cols-4 divide-x divide-slate-100">
               {([
                 ["Present", attendanceTrend[6].present, "text-emerald-700"],
