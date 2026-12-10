@@ -28,7 +28,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#7027b8",
+  themeColor: "#050505",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -36,7 +36,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html
       lang="en-GB"
       suppressHydrationWarning
-      className={`h-full antialiased ${bodyFont.variable}`}
+      className={`monochrome h-full antialiased ${bodyFont.variable}`}
     >
       <body className="min-h-full flex flex-col">
         <Script src="/schoolos-theme-init.js" strategy="beforeInteractive" />

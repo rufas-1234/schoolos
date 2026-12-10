@@ -4637,3 +4637,149 @@ h6 {
     transition-duration: 0ms;
   }
 }
+
+/* App-wide monochrome theme. Keep print styles and generated documents unchanged. */
+@media screen {
+  html.monochrome {
+    --background: #050505;
+    --foreground: #f5f5f5;
+    --primary: #0070f3;
+    --primary-foreground: #ffffff;
+    --muted: #111111;
+    --muted-foreground: #a3a3a3;
+    --card: #090909;
+    --card-foreground: #f5f5f5;
+    --popover: #090909;
+    --popover-foreground: #f5f5f5;
+    --secondary: #111111;
+    --secondary-foreground: #f5f5f5;
+    --accent: #111111;
+    --accent-foreground: #f5f5f5;
+    --destructive: #f5f5f5;
+    --border: #282828;
+    --input: #333333;
+    --ring: #0070f3;
+    --report-brand: #f5f5f5;
+    --report-accent: #d4d4d4;
+    --report-ink: #f5f5f5;
+    --report-muted: #a3a3a3;
+    --report-border: #333333;
+    --report-soft: #0b0b0b;
+    --chart-1: oklch(0.95 0 0);
+    --chart-2: oklch(0.75 0 0);
+    --chart-3: oklch(0.55 0 0);
+    --chart-4: oklch(0.38 0 0);
+    --chart-5: oklch(0.25 0 0);
+    --sidebar: #080808;
+    --sidebar-foreground: #f5f5f5;
+    --sidebar-primary: #0070f3;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #111111;
+    --sidebar-border: #282828;
+    --sidebar-ring: #0070f3;
+    color-scheme: dark;
+    background: #050505;
+    color: #f5f5f5;
+  }
+
+  html.monochrome body {
+    background: #050505 !important;
+    color: #f5f5f5 !important;
+  }
+
+  html.monochrome.monochrome main {
+    background-color: #050505 !important;
+  }
+
+  html.monochrome.monochrome [class*="bg-"] {
+    background-color: #090909 !important;
+    background-image: none !important;
+  }
+
+  /* Covers custom CSS-module surfaces as well as utility-class surfaces. */
+  html.monochrome.monochrome :is(main, div, section, article, aside, header, footer, nav, form, fieldset, details, summary)[class] {
+    background-color: #090909 !important;
+    background-image: none !important;
+  }
+
+  html.monochrome.monochrome main[class],
+  html.monochrome.monochrome [class*="shell-root"] {
+    background-color: #050505 !important;
+    background-image: none !important;
+  }
+
+  html.monochrome.monochrome [class] {
+    border-color: #282828 !important;
+  }
+
+  html.monochrome.monochrome body * {
+    color: #f5f5f5 !important;
+  }
+
+  html.monochrome.monochrome :is(input, select, textarea, option) {
+    border-color: #333333 !important;
+    background-color: #050505 !important;
+    color: #f5f5f5 !important;
+    color-scheme: dark;
+  }
+
+  html.monochrome.monochrome :is(input, textarea)::placeholder {
+    color: #8a8a8a !important;
+    opacity: 1;
+  }
+
+  html.monochrome.monochrome :is(input[type="checkbox"], input[type="radio"]) {
+    accent-color: #0070f3;
+  }
+
+  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-violet-600"],
+  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-violet-500"],
+  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-violet-700"],
+  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-violet-800"],
+  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-emerald-500"],
+  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-emerald-600"],
+  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-emerald-700"],
+  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-blue-500"],
+  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-blue-600"],
+  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-blue-700"],
+  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-blue-800"],
+  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-rose-500"],
+  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-rose-600"],
+  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-rose-700"],
+  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-sky-500"],
+  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-amber-600"],
+  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-orange-600"],
+  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-orange-700"],
+  html.monochrome.monochrome :is(button, a, [role="button"])[class~="bg-primary"],
+  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-slate-900"],
+  html.monochrome.monochrome :is(button, a, [role="button"])[class*="bg-slate-950"],
+  html.monochrome.monochrome :is(button, a, [role="button"])[class*="f38020"],
+  html.monochrome.monochrome .landing-action {
+    border-color: #0070f3 !important;
+    background-color: #0070f3 !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+  }
+
+  html.monochrome.monochrome :is(a, button, [role="button"]):focus-visible {
+    outline: 2px solid #0070f3 !important;
+    outline-offset: 3px;
+  }
+
+  html.monochrome.monochrome [aria-current="page"] {
+    box-shadow: inset 2px 0 #0070f3;
+  }
+
+  html.monochrome.monochrome .schoolos-brand-logo img {
+    filter: grayscale(1);
+  }
+
+  html.monochrome.monochrome .schoolos-brand-logo {
+    background-color: #050505 !important;
+    box-shadow: none !important;
+  }
+
+  html.monochrome.monochrome .recharts-wrapper {
+    filter: grayscale(1);
+  }
+}

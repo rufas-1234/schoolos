@@ -28,6 +28,23 @@
   background: #223b68;
 }
 
+@media screen {
+  :global(html.monochrome.monochrome) .idCard,
+  :global(html.monochrome.monochrome) .idCard :global(*) {
+    border-color: #282828 !important;
+    color: #f5f5f5 !important;
+  }
+
+  :global(html.monochrome.monochrome) .idCard :global(span[class]) {
+    background-color: #090909 !important;
+    background-image: none !important;
+  }
+
+  :global(html.monochrome.monochrome) .logoFrame img {
+    filter: grayscale(1);
+  }
+}
+
 .cardHeader {
   position: absolute;
   z-index: 1;
