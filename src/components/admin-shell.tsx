@@ -402,7 +402,7 @@ const navigation: NavigationItem[] = [
     icon: Settings,
     permission: "school.settings.manage",
     children: [
-      { id: "user-logs", label: "User Logs", href: "/admin/system/user-logs" },
+      { id: "user-logs", label: "System Logs", href: "/admin/system/user-logs" },
       { id: "system-settings", label: "System Settings", href: "/admin/system/settings" },
     ],
   },
@@ -685,7 +685,7 @@ export function AdminShell({
           ? "Academic Overview"
           : activeSection?.label ?? "Academics"
     : pathname.startsWith("/admin/system")
-      ? pathname.endsWith("/user-logs") ? "User Logs" : "System Settings"
+      ? pathname.endsWith("/user-logs") ? "System Logs" : "System Settings"
     : pathname.startsWith("/admin/students")
       ? activeStudentSection?.label ?? "Student Info"
       : pathname.startsWith("/admin/staff")
