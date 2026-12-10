@@ -227,7 +227,7 @@ export function WorkspaceQuickSearch({
       className={variant === "hero"
         ? "relative w-full min-w-0"
         : compactOnMobile
-          ? "relative order-last mx-auto w-32 max-w-[34vw] min-w-0 sm:order-none sm:mx-4 sm:w-auto sm:max-w-xl sm:flex-1"
+          ? "relative order-last mx-auto w-40 max-w-[44vw] min-w-0 sm:order-none sm:mx-4 sm:w-auto sm:max-w-xl sm:flex-1"
           : "relative mx-0 min-w-0 flex-1 sm:mx-4 sm:max-w-xl"}
     >
       <label className="sr-only" htmlFor={instanceId}>
