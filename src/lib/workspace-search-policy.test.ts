@@ -6,6 +6,7 @@ import {
   rankWorkspaceSearchResults,
   studentCertificateWorkspaceResult,
   studentIdWorkspaceResult,
+  teacherClassStudentWorkspaceResult,
 } from "./workspace-search-policy";
 
 const results = [
@@ -78,6 +79,25 @@ describe("workspace search policy", () => {
         category: "Students",
         searchTerms: expect.arrayContaining(["Radhika Shriwastav", "S-104", "ID card"]),
       });
+  });
+
+  it("links teaching-scope student results to their assigned class roster", () => {
+    expect(teacherClassStudentWorkspaceResult({
+      publicId: "student-public-id",
+      firstName: "Radhika",
+      lastName: "Shriwastav",
+      admissionNumber: "S-104",
+      classSectionId: 28,
+      className: "Year 8",
+      sectionName: "Blue",
+      academicYearName: "2026",
+    })).toMatchObject({
+      id: "teacher-class-student-student-public-id",
+      title: "Radhika Shriwastav",
+      href: "/portal/teacher?section=classes&classSectionId=28",
+      category: "Academics",
+      searchTerms: expect.arrayContaining(["Radhika Shriwastav", "S-104", "Year 8", "Blue"]),
+    });
   });
 
   it("links a fee receipt search result with the public ID expected by its receipt page", () => {

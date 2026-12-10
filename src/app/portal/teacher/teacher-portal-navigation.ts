@@ -71,7 +71,7 @@ export function buildTeacherPortalNavigation(
       : []),
     ...(hasPermission("results.enter")
       ? [
-        { href: "/portal/teacher?section=classes", label: "Class work", icon: UsersRound },
+        { href: "/portal/teacher?section=classes", label: "My Classes", icon: UsersRound },
         { href: "/portal/teacher?section=register", label: "Class register & attendance", icon: ClipboardList },
         { href: "/portal/teacher?section=timetable", label: "My timetable", icon: CalendarDays },
       ]

@@ -1,6 +1,6 @@
 "use server";
 
-import { and, asc, desc, eq, like, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, like, ne, or, sql, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import {
@@ -12,6 +12,7 @@ import {
   chartOfAccounts,
   classLevels,
   classSections,
+  classSectionSubjectTeachers,
   classSubjects,
   dormitories,
   dormitoryRooms,
@@ -32,6 +33,7 @@ import {
   librarySubjects,
   staffMembers,
   studentFeeInvoices,
+  studentEnrollments,
   studentDormitoryAssignments,
   students,
   studentBehaviorRecords,
@@ -77,6 +79,7 @@ import {
   rankWorkspaceSearchResults,
   studentCertificateWorkspaceResult,
   studentIdWorkspaceResult,
+  teacherClassStudentWorkspaceResult,
 } from "@/lib/workspace-search-policy";
 
 const querySchema = z.string().trim().min(2).max(120);
@@ -1334,6 +1337,99 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
       .limit(30)
     : [];
 
+  const linkedTeacherRows = permissions.has("results.enter")
+    ? await db.select({ id: teachers.id }).from(teachers)
+      .innerJoin(staffMembers, and(
+        eq(staffMembers.id, teachers.staffMemberId!),
+        eq(staffMembers.schoolId, context.schoolId),
+        eq(staffMembers.linkedUserId, context.user.id),
+        eq(staffMembers.status, "active"),
+      ))
+      .where(and(eq(teachers.schoolId, context.schoolId), eq(teachers.status, "active")))
+    : [];
+  const linkedTeacherIds = [...new Set(linkedTeacherRows.map((teacher) => teacher.id))];
+  const teacherClassSectionRows = linkedTeacherIds.length
+    ? await db.selectDistinct({
+      id: classSections.id,
+      className: classLevels.name,
+      sectionName: classSections.name,
+      yearName: academicYears.name,
+    }).from(classSections)
+      .innerJoin(classLevels, and(
+        eq(classLevels.id, classSections.classLevelId),
+        eq(classLevels.schoolId, context.schoolId),
+        eq(classLevels.status, "active"),
+      ))
+      .innerJoin(academicYears, and(
+        eq(academicYears.id, classSections.academicYearId),
+        eq(academicYears.schoolId, context.schoolId),
+        eq(academicYears.status, "active"),
+      ))
+      .leftJoin(classSubjects, and(
+        eq(classSubjects.classLevelId, classSections.classLevelId),
+        eq(classSubjects.schoolId, context.schoolId),
+      ))
+      .leftJoin(classSectionSubjectTeachers, and(
+        eq(classSectionSubjectTeachers.classSectionId, classSections.id),
+        eq(classSectionSubjectTeachers.classSubjectId, classSubjects.id),
+        eq(classSectionSubjectTeachers.schoolId, context.schoolId),
+      ))
+      .where(and(
+        eq(classSections.schoolId, context.schoolId),
+        or(
+          inArray(classSections.classTeacherId, linkedTeacherIds),
+          inArray(classSubjects.teacherId, linkedTeacherIds),
+          inArray(classSectionSubjectTeachers.teacherId, linkedTeacherIds),
+        ),
+      ))
+    : [];
+  const teacherRosterRows = teacherClassSectionRows.length
+    ? await db.select({
+      publicId: students.publicId,
+      firstName: students.firstName,
+      lastName: students.lastName,
+      admissionNumber: students.admissionNumber,
+      classSectionId: classSections.id,
+      className: classLevels.name,
+      sectionName: classSections.name,
+      academicYearName: academicYears.name,
+    }).from(studentEnrollments)
+      .innerJoin(students, and(
+        eq(students.id, studentEnrollments.studentId),
+        eq(students.schoolId, context.schoolId),
+      ))
+      .innerJoin(classSections, and(
+        eq(classSections.id, studentEnrollments.classSectionId),
+        eq(classSections.schoolId, context.schoolId),
+      ))
+      .innerJoin(classLevels, and(
+        eq(classLevels.id, classSections.classLevelId),
+        eq(classLevels.schoolId, context.schoolId),
+      ))
+      .innerJoin(academicYears, and(
+        eq(academicYears.id, studentEnrollments.academicYearId),
+        eq(academicYears.id, classSections.academicYearId),
+        eq(academicYears.schoolId, context.schoolId),
+        eq(academicYears.status, "active"),
+      ))
+      .where(and(
+        eq(studentEnrollments.schoolId, context.schoolId),
+        eq(studentEnrollments.status, "enrolled"),
+        ne(students.status, "disabled"),
+        inArray(classSections.id, teacherClassSectionRows.map((section) => section.id)),
+        or(
+          tokenMatch(sql`concat(${students.firstName}, ' ', ${students.lastName})`),
+          tokenMatch(students.admissionNumber),
+          tokenMatch(classLevels.name),
+          tokenMatch(classSections.name),
+          tokenMatch(academicYears.name),
+          fuzzyTextMatch(queryTokens, students.firstName, students.lastName, sql`concat(${students.firstName}, ' ', ${students.lastName})`, students.admissionNumber, classLevels.name, classSections.name, academicYears.name),
+        ),
+      ))
+      .orderBy(asc(students.lastName), asc(students.firstName))
+      .limit(30)
+    : [];
+
   for (const account of userRows) {
     results.push({
       id: `user-${account.email}`,
@@ -1539,6 +1635,9 @@ export async function searchWorkspace(rawQuery: string): Promise<WorkspaceSearch
       category: "Academics",
       searchTerms: [assignment.subjectCode, assignment.yearName],
     });
+  }
+  for (const student of teacherRosterRows) {
+    results.push(teacherClassStudentWorkspaceResult(student));
   }
   for (const subject of academicRows[2]) {
     results.push({

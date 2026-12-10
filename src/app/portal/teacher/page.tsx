@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { and, asc, count, eq, gte, inArray, isNotNull, isNull, lte, ne, or } from "drizzle-orm";
-import { BookOpenCheck, CalendarDays, ClipboardCheck, GraduationCap, UsersRound } from "lucide-react";
+import { ArrowLeft, BookOpenCheck, CalendarDays, ClipboardCheck, GraduationCap, UsersRound } from "lucide-react";
 import { db } from "@/db";
 import {
   academicYears,
@@ -33,6 +33,7 @@ import { getElectiveAttendanceDefault, isElectiveSelectionStatus } from "@/lib/e
 import { canEditExamAttendance } from "@/lib/examination-policy";
 import { getExamSubjectTeacherSectionScope } from "@/lib/exam-subject-teacher-scope";
 import { getTeacherMarkAttendanceState, matchesTeacherExamAssessment } from "@/lib/teacher-portal-policy";
+import { AdminDataTable } from "@/components/admin-data-table";
 import { AttendanceTrendChart, type AttendanceTrendPoint } from "@/app/admin/dashboard/attendance-trend-chart";
 import { PrintButton } from "@/components/print-button";
 import { SearchableSelect } from "@/components/searchable-select";
@@ -57,7 +58,7 @@ const weekdays = new Map([
 ]);
 
 const sectionTitles: Record<string, string> = {
-  classes: "Class work",
+  classes: "My Classes",
   register: "Class register & attendance",
   assessments: "Examination work",
   "exam-attendance": "Exam attendance",
@@ -129,7 +130,7 @@ export default async function TeacherPortalPage({
     ));
   const teacherIds = [...new Set(teacherRecords.map((teacher) => teacher.id))];
   const teacherName = teacherRecords.length
-    ? [...new Set(teacherRecords.map((teacher) => `${teacher.firstName} ${teacher.lastName}`))].join(" · ")
+    ? [...new Set(teacherRecords.map((teacher) => `${teacher.firstName} ${teacher.lastName}`))].join(" Â· ")
     : context.user.name;
   const teacherNamesById = new Map(teacherRecords.map((teacher) => [
     teacher.id,
@@ -611,7 +612,7 @@ export default async function TeacherPortalPage({
   for (const section of assessmentSectionRows) {
     const option = assessmentSectionsById.get(section.sectionId) ?? {
       id: section.sectionId,
-      label: `${section.className} · ${section.sectionName}`,
+      label: `${section.className} Â· ${section.sectionName}`,
       classLevelId: section.classLevelId,
       examIds: new Set<string>(),
     };
@@ -861,6 +862,89 @@ export default async function TeacherPortalPage({
     `${assignment.yearName}:${assignment.className}:${assignment.sectionName}:${assignment.subjectName}`,
     assignment,
   ])).values()];
+  const myClassMap = new Map<number, {
+    id: number;
+    yearName: string;
+    className: string;
+    sectionName: string;
+    branchName: string;
+    roles: Set<string>;
+    subjects: Set<string>;
+  }>();
+  const addMyClass = (entry: {
+    classSectionId: number;
+    yearName: string;
+    className: string;
+    sectionName: string;
+    branchName: string;
+  }, role: string, subjectName?: string) => {
+    const current = myClassMap.get(entry.classSectionId) ?? {
+      id: entry.classSectionId,
+      yearName: entry.yearName,
+      className: entry.className,
+      sectionName: entry.sectionName,
+      branchName: entry.branchName,
+      roles: new Set<string>(),
+      subjects: new Set<string>(),
+    };
+    current.roles.add(role);
+    if (subjectName) current.subjects.add(subjectName);
+    myClassMap.set(entry.classSectionId, current);
+  };
+  for (const section of classTeacherSectionsWithSubjects) {
+    const classEntry = { ...section, classSectionId: section.id };
+    addMyClass(classEntry, "Class teacher");
+    for (const subject of section.subjects) {
+      addMyClass(classEntry, "Class teacher", subject.subjectName);
+    }
+  }
+  for (const assignment of uniqueAssignments) addMyClass(assignment, "Subject teacher", assignment.subjectName);
+  const myClasses = [...myClassMap.values()]
+    .map((item) => ({ ...item, roles: [...item.roles], subjects: [...item.subjects] }))
+    .sort((a, b) => a.className.localeCompare(b.className) || a.sectionName.localeCompare(b.sectionName));
+  const filteredMyClasses = myClasses.filter((item) =>
+    `${item.branchName} ${item.yearName} ${item.className} ${item.sectionName} ${item.roles.join(" ")} ${item.subjects.join(" ")}`
+      .toLocaleLowerCase().includes(normalizedSearch),
+  );
+  const myClassStudentCounts = myClasses.length
+    ? await db.select({ classSectionId: studentEnrollments.classSectionId, total: count() })
+      .from(studentEnrollments)
+      .innerJoin(students, and(
+        eq(students.id, studentEnrollments.studentId),
+        eq(students.schoolId, context.schoolId),
+      ))
+      .where(and(
+        eq(studentEnrollments.schoolId, context.schoolId),
+        eq(studentEnrollments.status, "enrolled"),
+        ne(students.status, "disabled"),
+        inArray(studentEnrollments.classSectionId, myClasses.map((item) => item.id)),
+      ))
+      .groupBy(studentEnrollments.classSectionId)
+    : [];
+  const myClassCountsBySection = new Map(myClassStudentCounts.map((row) => [row.classSectionId, Number(row.total)]));
+  const selectedMyClass = activeSection === "classes"
+    ? myClasses.find((item) => item.id === requestedSectionId)
+    : undefined;
+  const myClassRoster = selectedMyClass
+    ? await db.select({
+      id: students.id,
+      firstName: students.firstName,
+      lastName: students.lastName,
+      admissionNumber: students.admissionNumber,
+      rollNumber: studentEnrollments.rollNumber,
+    }).from(studentEnrollments)
+      .innerJoin(students, and(
+        eq(students.id, studentEnrollments.studentId),
+        eq(students.schoolId, context.schoolId),
+      ))
+      .where(and(
+        eq(studentEnrollments.schoolId, context.schoolId),
+        eq(studentEnrollments.classSectionId, selectedMyClass.id),
+        eq(studentEnrollments.status, "enrolled"),
+        ne(students.status, "disabled"),
+      ))
+      .orderBy(asc(studentEnrollments.rollNumber), asc(students.lastName), asc(students.firstName))
+    : [];
   const hasTeacherProfile = teacherRecords.length > 0;
   const selectedClassSection = activeSection === "register"
     ? classTeacherSections.find((section) => section.id === requestedSectionId)
@@ -994,7 +1078,7 @@ export default async function TeacherPortalPage({
   }));
   const attendanceSections = classTeacherSections.map((section) => ({
     id: section.id,
-    label: `${section.branchName} · ${section.yearName} · ${section.className} · ${section.sectionName}`,
+    label: `${section.branchName} Â· ${section.yearName} Â· ${section.className} Â· ${section.sectionName}`,
   }));
   const selectedAttendanceSectionId = selectedClassSection ? String(selectedClassSection.id) : "";
   const filteredAssignments = uniqueAssignments.filter((assignment) =>
@@ -1116,7 +1200,7 @@ export default async function TeacherPortalPage({
                 {new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(new Date())}
               </p>
               <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
-                Welcome back, {teacherName.split(" · ")[0].split(" ")[0]}
+                Welcome back, {teacherName.split(" Â· ")[0].split(" ")[0]}
               </h1>
               <p className="mt-1 truncate text-sm text-slate-500">{context.schoolName}</p>
             </header>
@@ -1194,7 +1278,7 @@ export default async function TeacherPortalPage({
                   <div className="mb-2 flex flex-wrap items-start justify-between gap-2 sm:mb-3">
                     <div>
                       <h2 className="text-sm font-semibold text-slate-900 sm:text-base">Attendance tracking</h2>
-                      <p className="mt-1 text-xs text-slate-500 sm:text-sm">Daily register totals for your assigned classes · last seven days</p>
+                      <p className="mt-1 text-xs text-slate-500 sm:text-sm">Daily register totals for your assigned classes Â· last seven days</p>
                     </div>
                     <Link
                       href="/portal/teacher?section=register"
@@ -1227,9 +1311,9 @@ export default async function TeacherPortalPage({
                     <MobileQuickLink href="/portal/teacher?section=timetable" label="Timetable" icon={CalendarDays} />
                   </div>
                   <div className="hidden gap-3 sm:grid sm:grid-cols-2 xl:grid-cols-4">
-                    <QuickLink href="/portal/teacher?section=classes" label="Class work" detail={`${uniqueAssignments.length} subject assignments · ${classTeacherSections.length} appointed classes`} icon={UsersRound} />
+                    <QuickLink href="/portal/teacher?section=classes" label="My Classes" detail={`${uniqueAssignments.length} subject assignments / ${classTeacherSections.length} appointed classes`} icon={UsersRound} />
                     <QuickLink href="/portal/teacher?section=register" label="Class register" detail={`${classTeacherSections.length} appointed classes`} icon={UsersRound} />
-                    <QuickLink href="/portal/teacher?section=assessments" label="Examination work" detail={`${assessments.length} subject assessments · ${classTeacherExamRows.length} class exams`} icon={ClipboardCheck} />
+                    <QuickLink href="/portal/teacher?section=assessments" label="Examination work" detail={`${assessments.length} subject assessments Â· ${classTeacherExamRows.length} class exams`} icon={ClipboardCheck} />
                     <QuickLink href="/portal/teacher?section=timetable" label="My timetable" detail={`${routines.length} scheduled lessons`} icon={CalendarDays} />
                   </div>
                 </section>
@@ -1240,7 +1324,7 @@ export default async function TeacherPortalPage({
                     <ul className="mt-3 space-y-2 text-sm text-slate-700">
                       {capabilities.map((capability) => (
                         <li key={capability} className="flex gap-2">
-                          <span className="font-bold text-emerald-700" aria-hidden="true">✓</span>{capability}
+                          <span className="font-bold text-emerald-700" aria-hidden="true">âœ“</span>{capability}
                         </li>
                       ))}
                       {!classTeacherSections.length && (
@@ -1254,7 +1338,7 @@ export default async function TeacherPortalPage({
                     <ul className="mt-3 space-y-2 text-sm text-slate-700">
                       {restrictions.map((restriction) => (
                         <li key={restriction} className="flex gap-2">
-                          <span className="font-bold text-slate-400" aria-hidden="true">•</span>{restriction}
+                          <span className="font-bold text-slate-400" aria-hidden="true">â€¢</span>{restriction}
                         </li>
                       ))}
                       <li>Marks and student results are limited to assigned subjects or appointed classes.</li>
@@ -1288,7 +1372,55 @@ export default async function TeacherPortalPage({
 
             {activeSection === "classes" && (
               <section id="classes" className="space-y-4">
-                <SectionHeading title="Class work" description="Your subject assignments and classes you are appointed to lead." />
+                <SectionHeading title="My Classes" description="Open an assigned class to see its current students and manage class work, attendance, and assessments." />
+                {selectedMyClass ? (
+                  <>
+                    <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5">
+                      <div className="min-w-0">
+                        <Link href="/portal/teacher?section=classes" className="inline-flex items-center gap-1.5 text-sm font-semibold text-violet-700 hover:text-violet-900">
+                          <ArrowLeft size={15} aria-hidden="true" /> All classes
+                        </Link>
+                        <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-slate-500">{selectedMyClass.branchName}  /  {selectedMyClass.yearName}</p>
+                        <h2 className="mt-1 text-xl font-bold text-slate-950">{selectedMyClass.className}  /  {selectedMyClass.sectionName}</h2>
+                        <p className="mt-1 text-sm text-slate-600">
+                          {selectedMyClass.roles.join(" and ")}{selectedMyClass.subjects.length ? `  /  ${selectedMyClass.subjects.join(", ")}` : ""}
+                          {`  /  ${myClassRoster.length} enrolled students`}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {selectedMyClass.roles.includes("Class teacher") && (
+                          <Link href={`/portal/teacher?section=register&classSectionId=${selectedMyClass.id}`} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-violet-700 px-3 py-2 text-sm font-semibold text-white hover:bg-violet-800">
+                            <ClipboardCheck size={16} aria-hidden="true" /> Take attendance
+                          </Link>
+                        )}
+                        <Link href={`/portal/teacher?section=assessments&q=${encodeURIComponent(selectedMyClass.className)}`} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                          <BookOpenCheck size={16} aria-hidden="true" /> Assessments
+                        </Link>
+                      </div>
+                    </div>
+                    <AdminDataTable
+                      title="Enrolled students"
+                      mobileCardView
+                      compactMobileCards
+                      columns={[
+                        { key: "student", label: "Student" },
+                        { key: "admissionNumber", label: "Admission number" },
+                        { key: "rollNumber", label: "Roll number" },
+                      ]}
+                      rows={myClassRoster.map((student) => ({
+                        id: student.id,
+                        values: {
+                          student: `${student.firstName} ${student.lastName}`,
+                          admissionNumber: student.admissionNumber ?? "N/A",
+                          rollNumber: student.rollNumber ?? "N/A",
+                        },
+                        searchableText: [student.firstName, student.lastName, student.admissionNumber, student.rollNumber].filter(Boolean).join(" "),
+                      }))}
+                      emptyMessage="There are no enrolled students in this class section yet."
+                    />
+                  </>
+                ) : (
+                  <>
                 <SectionFilter section="classes" search={search} />
                 {filteredClassTeacherSections.length > 0 && (
                   <section className="space-y-3">
@@ -1297,10 +1429,10 @@ export default async function TeacherPortalPage({
                       {filteredClassTeacherSections.map((section) => (
                         <article key={section.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                           <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
-                            {section.branchName} · {section.yearName}
+                            {section.branchName} Â· {section.yearName}
                           </p>
                           <h4 className="mt-2 text-lg font-bold text-slate-950">
-                            {section.className} · {section.sectionName}
+                            {section.className} Â· {section.sectionName}
                           </h4>
                           {section.subjects.length ? (
                             <ul className="mt-3 space-y-2 border-t border-slate-100 pt-3">
@@ -1317,6 +1449,18 @@ export default async function TeacherPortalPage({
                               ))}
                             </ul>
                           ) : <p className="mt-3 text-sm text-slate-500">No subjects are configured for this class yet.</p>}
+                          <p className="mt-3 text-sm text-slate-600">
+                            <UsersRound size={15} className="mr-1 inline-block" aria-hidden="true" />
+                            {myClassCountsBySection.get(section.id) ?? 0} enrolled students
+                          </p>
+                          <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+                            <Link href={`/portal/teacher?section=classes&classSectionId=${section.id}${search ? `&q=${encodeURIComponent(search)}` : ""}`} className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-violet-700 px-3 py-2 text-sm font-semibold text-white hover:bg-violet-800">
+                              <UsersRound size={16} aria-hidden="true" /> Manage class
+                            </Link>
+                            <Link href={`/portal/teacher?section=register&classSectionId=${section.id}`} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                              <ClipboardCheck size={16} aria-hidden="true" /> Attendance
+                            </Link>
+                          </div>
                         </article>
                       ))}
                     </div>
@@ -1332,13 +1476,22 @@ export default async function TeacherPortalPage({
                           className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
                         >
                           <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
-                            {assignment.branchName} · {assignment.yearName}
+                            {assignment.branchName} Â· {assignment.yearName}
                           </p>
                           <h4 className="mt-2 text-lg font-bold text-slate-950">
-                            {assignment.className} · {assignment.sectionName}
+                            {assignment.className} Â· {assignment.sectionName}
                           </h4>
                           <p className="mt-1 text-sm text-slate-600">{assignment.subjectName}</p>
                           <p className="mt-2 text-xs text-slate-400">{assignment.subjectCode}</p>
+                          <p className="mt-3 text-sm text-slate-600">
+                            <UsersRound size={15} className="mr-1 inline-block" aria-hidden="true" />
+                            {myClassCountsBySection.get(assignment.classSectionId) ?? 0} enrolled students
+                          </p>
+                          <div className="mt-4 border-t border-slate-100 pt-4">
+                            <Link href={`/portal/teacher?section=classes&classSectionId=${assignment.classSectionId}${search ? `&q=${encodeURIComponent(search)}` : ""}`} className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-violet-700 px-3 py-2 text-sm font-semibold text-white hover:bg-violet-800">
+                              <UsersRound size={16} aria-hidden="true" /> Manage class and students
+                            </Link>
+                          </div>
                         </article>
                       ))}
                     </div>
@@ -1346,6 +1499,8 @@ export default async function TeacherPortalPage({
                 )}
                 {!filteredClassTeacherSections.length && !filteredAssignments.length && (
                   <EmptyState>{search ? "No assignments match your search." : "There are no subject assignments or class-teacher appointments in an active academic year yet."}</EmptyState>
+                )}
+                  </>
                 )}
               </section>
             )}
@@ -1383,7 +1538,7 @@ export default async function TeacherPortalPage({
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
                             <h3 className="break-words font-bold text-slate-950">{assessment.examName}</h3>
-                            <p className="mt-1 text-xs text-slate-500">{assessment.yearName} · {assessment.examDate}</p>
+                            <p className="mt-1 text-xs text-slate-500">{assessment.yearName} Â· {assessment.examDate}</p>
                           </div>
                           <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
                             {assessment.examStatus === "published" ? "Published" : assessment.assessmentStatus.replaceAll("_", " ")}
@@ -1463,10 +1618,10 @@ export default async function TeacherPortalPage({
                       );
                       return (
                         <article key={examClass.examClassId} className="rounded-xl border border-slate-200 bg-white p-4">
-                          <p className="text-xs font-semibold uppercase tracking-wide text-violet-700">{examClass.yearName} · {examClass.className}</p>
+                          <p className="text-xs font-semibold uppercase tracking-wide text-violet-700">{examClass.yearName} Â· {examClass.className}</p>
                           <h3 className="mt-1 font-bold text-slate-950">{examClass.examName}</h3>
                           <p className="mt-1 text-sm text-slate-600">
-                            {published ? "Published — marks are locked." : `${progress.submitted} subjects await review · ${progress.approved} of ${progress.total} approved.`}
+                            {published ? "Published N/A marks are locked." : `${progress.submitted} subjects await review Â· ${progress.approved} of ${progress.total} approved.`}
                           </p>
                           {!published && submittedSubjects.length > 0 && (
                             <div className="mt-3 space-y-3">
@@ -1483,7 +1638,7 @@ export default async function TeacherPortalPage({
                               ))}
                             </div>
                           )}
-                          <Link href={`/admin/examinations/${examClass.examId}`} className="mt-3 inline-block text-sm font-semibold text-violet-700">Review class assessment details →</Link>
+                          <Link href={`/admin/examinations/${examClass.examId}`} className="mt-3 inline-block text-sm font-semibold text-violet-700">Review class assessment details â†’</Link>
                         </article>
                       );
                     })}
@@ -1512,9 +1667,9 @@ export default async function TeacherPortalPage({
                   <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                     {attendanceAssessments.map((assessment) => (
                       <article key={assessment.assessmentId} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                        <p className="text-xs font-medium text-slate-500">{assessment.yearName} · {assessment.examDate}</p>
+                        <p className="text-xs font-medium text-slate-500">{assessment.yearName} Â· {assessment.examDate}</p>
                         <h3 className="mt-1 font-bold text-slate-950">{assessment.examName}</h3>
-                        <p className="mt-2 text-sm text-slate-700">{assessment.className} · {assessment.sectionNames.join(", ") || "Assigned sections"}</p>
+                        <p className="mt-2 text-sm text-slate-700">{assessment.className} Â· {assessment.sectionNames.join(", ") || "Assigned sections"}</p>
                         <p className="mt-1 text-sm text-slate-600">{assessment.subjectName}</p>
                         <p className="mt-2 text-xs capitalize text-slate-500">{assessment.assessmentStatus.replaceAll("_", " ")}</p>
                         <Link
@@ -1537,8 +1692,8 @@ export default async function TeacherPortalPage({
                   <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <p className="text-xs font-semibold uppercase tracking-wide text-violet-700">{selectedAttendanceAssessment.examDate} · {selectedAttendanceAssessment.className}</p>
-                        <h2 className="mt-1 text-lg font-bold text-slate-950">{selectedAttendanceAssessment.examName} · {selectedAttendanceAssessment.subjectName}</h2>
+                        <p className="text-xs font-semibold uppercase tracking-wide text-violet-700">{selectedAttendanceAssessment.examDate} Â· {selectedAttendanceAssessment.className}</p>
+                        <h2 className="mt-1 text-lg font-bold text-slate-950">{selectedAttendanceAssessment.examName} Â· {selectedAttendanceAssessment.subjectName}</h2>
                       </div>
                       <Link href={attendanceListHref} className="text-sm font-semibold text-violet-700 hover:text-violet-900">
                         Back to exam attendance
@@ -1576,15 +1731,15 @@ export default async function TeacherPortalPage({
                           <h3 className="font-bold text-slate-950">
                             {entry.entryType === "lesson"
                               ? entry.subjectName
-                              : `${entry.blockType === "break" ? "Break" : "Free period"} · ${entry.label}`}
+                              : `${entry.blockType === "break" ? "Break" : "Free period"} Â· ${entry.label}`}
                           </h3>
                           <span className="shrink-0 text-xs font-semibold text-violet-700">{weekdays.get(entry.dayOfWeek) ?? "Other"}</span>
                         </div>
-                        <p className="mt-2 text-sm text-slate-700">{entry.startsAt}–{entry.endsAt}</p>
-                        <p className="mt-1 text-sm text-slate-600">{entry.className} · {entry.sectionName}</p>
+                        <p className="mt-2 text-sm text-slate-700">{entry.startsAt}â€“{entry.endsAt}</p>
+                        <p className="mt-1 text-sm text-slate-600">{entry.className} Â· {entry.sectionName}</p>
                         {entry.entryType === "lesson" ? (
                           <>
-                            <p className="mt-1 text-xs text-slate-500">{entry.teacherRole} · Subject teacher: {entry.assignedTeacherName}</p>
+                            <p className="mt-1 text-xs text-slate-500">{entry.teacherRole} Â· Subject teacher: {entry.assignedTeacherName}</p>
                             <p className="mt-1 text-xs text-slate-500">Room {entry.roomNumber ?? "not assigned"}</p>
                           </>
                         ) : <p className="mt-1 text-xs text-slate-500">Section schedule block</p>}
@@ -1609,16 +1764,16 @@ export default async function TeacherPortalPage({
                         {filteredTimetableEntries.map((entry, index) => (
                           <tr key={`${entry.entryType}-${entry.dayOfWeek}-${entry.startsAt}-${entry.className}-${entry.sectionName}-${index}`}>
                             <td className="px-4 py-3 font-medium text-slate-900">{weekdays.get(entry.dayOfWeek) ?? "Other"}</td>
-                            <td className="px-4 py-3 text-slate-700">{entry.startsAt}–{entry.endsAt}</td>
-                            <td className="px-4 py-3 text-slate-700">{entry.className} · {entry.sectionName}</td>
+                            <td className="px-4 py-3 text-slate-700">{entry.startsAt}â€“{entry.endsAt}</td>
+                            <td className="px-4 py-3 text-slate-700">{entry.className} Â· {entry.sectionName}</td>
                             <td className="px-4 py-3 text-slate-700">
                               {entry.entryType === "lesson" ? "Lesson" : entry.blockType === "break" ? "Break" : "Free period"}
                             </td>
                             <td className="px-4 py-3 text-slate-700">{entry.entryType === "lesson" ? entry.subjectName : entry.label}</td>
                             <td className="px-4 py-3 text-slate-700">
-                              {entry.entryType === "lesson" ? `${entry.teacherRole} · ${entry.assignedTeacherName}` : "—"}
+                              {entry.entryType === "lesson" ? `${entry.teacherRole} Â· ${entry.assignedTeacherName}` : "N/A"}
                             </td>
-                            <td className="px-4 py-3 text-slate-700">{entry.entryType === "lesson" ? entry.roomNumber ?? "—" : "—"}</td>
+                            <td className="px-4 py-3 text-slate-700">{entry.entryType === "lesson" ? entry.roomNumber ?? "N/A" : "N/A"}</td>
                           </tr>
                         ))}
                       </tbody>

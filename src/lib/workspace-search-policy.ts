@@ -95,6 +95,38 @@ export function studentIdWorkspaceResult(student: {
   };
 }
 
+export function teacherClassStudentWorkspaceResult(student: {
+  publicId: string;
+  firstName: string;
+  lastName: string;
+  admissionNumber: string | null;
+  classSectionId: number;
+  className: string;
+  sectionName: string;
+  academicYearName: string;
+}): Omit<RankedWorkspaceSearchResult, "category"> & { category: "Academics" } {
+  const studentName = `${student.firstName} ${student.lastName}`;
+  return {
+    id: `teacher-class-student-${student.publicId}`,
+    title: studentName,
+    description: [
+      `Assigned student · ${student.className} · ${student.sectionName}`,
+      student.academicYearName,
+      student.admissionNumber,
+    ].filter(Boolean).join(" · "),
+    href: `/portal/teacher?section=classes&classSectionId=${student.classSectionId}`,
+    category: "Academics",
+    searchTerms: [
+      studentName,
+      student.admissionNumber ?? "",
+      student.className,
+      student.sectionName,
+      student.academicYearName,
+      "my classes students roster",
+    ],
+  };
+}
+
 export function studentCertificateWorkspaceResult(certificate: {
   publicId: string;
   certificateNumber: string;
