@@ -227,7 +227,7 @@ export function WorkspaceQuickSearch({
       className={variant === "hero"
         ? "relative w-full min-w-0"
         : compactOnMobile
-          ? "relative order-last mx-auto basis-[calc(100%-1rem)] min-w-0 sm:order-none sm:mx-4 sm:basis-auto sm:flex-1 sm:max-w-xl"
+          ? "relative order-last mx-auto w-32 max-w-[34vw] min-w-0 sm:order-none sm:mx-4 sm:w-auto sm:max-w-xl sm:flex-1"
           : "relative mx-0 min-w-0 flex-1 sm:mx-4 sm:max-w-xl"}
     >
       <label className="sr-only" htmlFor={instanceId}>
@@ -267,11 +267,11 @@ export function WorkspaceQuickSearch({
             : undefined
         }
         placeholder={scope === "student"
-          ? "Search your portal..."
+          ? compactOnMobile ? "Search..." : "Search your portal..."
           : scope === "teaching"
-            ? "Search your classes, exams, subjects..."
-            : "Search students, staff, library, inventory, fees..."}
-        className={`admin-quick-search-input cloudflare-search-input ${compactOnMobile || variant === "hero" ? "admin-quick-search-input-wide " : ""}w-full rounded-md border border-[#d9d9d9] bg-white pr-10 text-[13px] text-[#202124] outline-none transition placeholder:text-[#777] focus:border-[#a6a6a6] focus:ring-2 focus:ring-[#f3f3f3] ${variant === "hero" ? "h-12 pl-11 text-sm" : "h-9 sm:h-10 pl-10 text-[13px]"}`}
+            ? compactOnMobile ? "Search..." : "Search your classes, exams, subjects..."
+            : compactOnMobile ? "Search..." : "Search students, staff, library, inventory, fees..."}
+        className={`admin-quick-search-input cloudflare-search-input ${compactOnMobile || variant === "hero" ? "admin-quick-search-input-wide " : ""}w-full rounded-md border border-[#d9d9d9] bg-white ${compactOnMobile ? "pr-2" : "pr-10"} text-[13px] text-[#202124] outline-none transition placeholder:text-[#777] focus:border-[#a6a6a6] focus:ring-2 focus:ring-[#f3f3f3] ${variant === "hero" ? "h-12 pl-11 text-sm" : "h-9 sm:h-10 pl-10 text-[13px]"}`}
       />
       {status === "searching" && normalizedQuery.length >= 2 && (
         <LoaderCircle
@@ -285,7 +285,7 @@ export function WorkspaceQuickSearch({
           id={`${instanceId}-results`}
           role="listbox"
           aria-label="Workspace search results"
-          className="absolute left-0 right-0 top-[calc(100%+0.5rem)] z-50 max-h-[min(70vh,32rem)] overflow-y-auto rounded-md border border-[#dedede] bg-white p-1.5 shadow-xl"
+          className={`absolute ${compactOnMobile ? "left-1/2 right-auto w-[min(90vw,24rem)] -translate-x-1/2 sm:left-0 sm:right-0 sm:w-auto sm:translate-x-0" : "left-0 right-0"} top-[calc(100%+0.5rem)] z-50 max-h-[min(70vh,32rem)] overflow-y-auto rounded-md border border-[#dedede] bg-white p-1.5 shadow-xl`}
         >
           {(scope === "student" || normalizedQuery.length < 2) && suggestions.length > 0 ? (
             <>
