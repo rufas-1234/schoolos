@@ -14,7 +14,7 @@ export function AccountSecurityContent({
   profilePhotoVersion: string | null;
 }) {
   return (
-    <main className="mx-auto max-w-2xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+    <main className="mx-auto w-full max-w-[1600px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
       <header className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
         <div className="flex items-start gap-3">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-700">
@@ -27,8 +27,10 @@ export function AccountSecurityContent({
           </div>
         </div>
       </header>
-      <AccountProfileForm name={userName} hasProfilePhoto={hasProfilePhoto} profilePhotoVersion={profilePhotoVersion} />
-      <AccountPasswordForm />
+      <div className="grid gap-6 2xl:grid-cols-2">
+        <AccountProfileForm name={userName} hasProfilePhoto={hasProfilePhoto} profilePhotoVersion={profilePhotoVersion} />
+        <AccountPasswordForm />
+      </div>
     </main>
   );
 }

@@ -47,7 +47,7 @@ export default async function SchoolSettingsPage() {
       )).limit(1);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-7">
+    <div className="mx-auto w-full max-w-[1600px] space-y-7">
       <div>
         <p className="text-sm font-medium text-violet-700">Administration</p>
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">School profile</h1>
@@ -55,28 +55,32 @@ export default async function SchoolSettingsPage() {
           Keep your school&apos;s core information and regional settings up to date.
         </p>
       </div>
-      <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7">
-        <SchoolLogoUpload logoUrl={school.logoUrl} />
-      </section>
-      <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7">
-        <SchoolSettingsForm school={school} currencies={currencies} />
-      </section>
-      <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7">
-        <SchoolGradingSettingsForm key={defaultChoice} gradingScales={gradingScales} defaultChoice={defaultChoice} />
-      </section>
-      <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7">
-        <FamilyPortalSettingsForm
-          studentPortalEnabled={school.studentPortalEnabled}
-          parentPortalEnabled={school.parentPortalEnabled}
-        />
-      </section>
-      <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7">
-        <SchoolCurrencySettings currencies={currencies} />
-      </section>
-      <PracticeWorkspacePanel
-        isPracticeWorkspace={school.isPracticeWorkspace}
-        activePracticeWorkspacePublicId={activePracticeWorkspace?.publicId ?? null}
-      />
+      <div className="grid gap-6 2xl:grid-cols-2">
+        <section className="min-w-0 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7 2xl:col-span-2">
+          <SchoolSettingsForm school={school} currencies={currencies} />
+        </section>
+        <section className="min-w-0 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7">
+          <SchoolLogoUpload logoUrl={school.logoUrl} />
+        </section>
+        <section className="min-w-0 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7">
+          <SchoolGradingSettingsForm key={defaultChoice} gradingScales={gradingScales} defaultChoice={defaultChoice} />
+        </section>
+        <section className="min-w-0 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7">
+          <FamilyPortalSettingsForm
+            studentPortalEnabled={school.studentPortalEnabled}
+            parentPortalEnabled={school.parentPortalEnabled}
+          />
+        </section>
+        <section className="min-w-0 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7">
+          <SchoolCurrencySettings currencies={currencies} />
+        </section>
+        <div className="2xl:col-span-2">
+          <PracticeWorkspacePanel
+            isPracticeWorkspace={school.isPracticeWorkspace}
+            activePracticeWorkspacePublicId={activePracticeWorkspace?.publicId ?? null}
+          />
+        </div>
+      </div>
     </div>
   );
 }

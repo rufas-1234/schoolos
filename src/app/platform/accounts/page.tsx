@@ -72,7 +72,7 @@ export default async function PlatformAccountsPage({ searchParams }: { searchPar
   }
 
   return <main className="min-h-screen bg-slate-50 px-4 py-6 text-slate-900 sm:px-6 lg:px-8 lg:py-8">
-    <div className="mx-auto max-w-7xl space-y-6">
+    <div className="mx-auto w-full max-w-[1600px] space-y-6">
       <header className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
         <Link href="/platform/schools" className="inline-flex items-center gap-2 text-sm font-semibold text-violet-700 hover:text-violet-900"><ArrowLeft size={16}/> School workspaces</Link>
         <div className="mt-5 flex flex-wrap items-end justify-between gap-4">

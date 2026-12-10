@@ -8,7 +8,7 @@ export default async function PlatformBrandingPage() {
 
   return (
     <main className="min-h-[calc(100vh-76px)] bg-slate-50 px-4 py-7 text-slate-900 sm:px-7">
-      <div className="mx-auto max-w-4xl space-y-6">
+      <div className="mx-auto w-full max-w-[1600px] space-y-6">
         <Link href="/platform/configure" className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-violet-800">
           <ArrowLeft size={16} aria-hidden="true" />
           Platform configuration
