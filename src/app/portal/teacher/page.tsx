@@ -1147,6 +1147,10 @@ export default async function TeacherPortalPage({
         : isSubjectTeacher ? "Subject teacher" : "Class teacher",
     };
   });
+  const todayWeekday = new Date(`${today}T12:00:00Z`).getUTCDay() || 7;
+  const todaysLessons = routinesWithRoles
+    .filter((routine) => routine.dayOfWeek === todayWeekday)
+    .sort((first, second) => first.startsAt.localeCompare(second.startsAt));
   const filteredTimetableEntries = [
     ...routinesWithRoles.map((routine) => ({ ...routine, entryType: "lesson" as const })),
     ...timetableBlocks.map((block) => ({ ...block, entryType: "block" as const })),
@@ -1195,7 +1199,7 @@ export default async function TeacherPortalPage({
       <main id="teacher-portal-print" className="mx-auto max-w-7xl space-y-5 px-3 py-5 sm:space-y-8 sm:px-6 sm:py-8 lg:px-8">
         {showOverview ? (
           <>
-            <header className="md:hidden">
+            <header className="rounded-3xl border border-violet-100 bg-gradient-to-br from-violet-50 via-white to-slate-50 p-5 md:hidden">
               <p className="text-xs font-medium text-slate-500">
                 {new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(new Date())}
               </p>
@@ -1204,7 +1208,7 @@ export default async function TeacherPortalPage({
               </h1>
               <p className="mt-1 truncate text-sm text-slate-500">{context.schoolName}</p>
             </header>
-            <header className="hidden items-end justify-between gap-4 border-b border-slate-200 pb-5 md:flex">
+            <header className="hidden items-end justify-between gap-4 rounded-3xl border border-violet-100 bg-gradient-to-br from-violet-50 via-white to-slate-50 p-6 md:flex">
               <div>
                 <p className="text-sm font-medium text-slate-600">Teacher dashboard</p>
                 <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
@@ -1245,11 +1249,41 @@ export default async function TeacherPortalPage({
           <>
             {activeSection === "overview" && (
               <>
-                <section aria-labelledby="teacher-marks-entry-heading" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                <section aria-labelledby="teacher-today-heading" className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.85fr)]">
+                  <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-violet-700">Your day</p>
+                        <h2 id="teacher-today-heading" className="mt-1 text-lg font-bold text-slate-950">Today&apos;s teaching schedule</h2>
+                        <p className="mt-1 text-sm text-slate-500">Your assigned lessons, in timetable order.</p>
+                      </div>
+                      <span className="rounded-xl bg-violet-50 px-3 py-2 text-sm font-bold tabular-nums text-violet-800">{todaysLessons.length} lessons</span>
+                    </div>
+                    {todaysLessons.length ? (
+                      <ol className="mt-4 divide-y divide-slate-100">
+                        {todaysLessons.slice(0, 4).map((lesson) => (
+                          <li key={`${lesson.classSectionId}-${lesson.startsAt}-${lesson.subjectName}`} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                            <span className="w-16 shrink-0 text-xs font-semibold tabular-nums text-slate-500">{lesson.startsAt.slice(0, 5)}</span>
+                            <span className="h-9 w-1 shrink-0 rounded-full bg-violet-500" aria-hidden="true" />
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-sm font-semibold text-slate-900">{lesson.subjectName}</span>
+                              <span className="block truncate text-xs text-slate-500">{lesson.className} / {lesson.sectionName}{lesson.roomNumber ? ` / Room ${lesson.roomNumber}` : ""}</span>
+                            </span>
+                            <span className="hidden rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600 sm:inline-flex">{lesson.endsAt.slice(0, 5)}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    ) : (
+                      <p className="mt-4 rounded-xl bg-slate-50 px-4 py-5 text-sm text-slate-600">No lessons are scheduled for today.</p>
+                    )}
+                    <Link href="/portal/teacher?section=timetable" className="mt-4 inline-flex text-sm font-semibold text-violet-700 hover:text-violet-900">Open full timetable <span className="ml-1" aria-hidden="true">-&gt;</span></Link>
+                  </div>
+                  <div aria-labelledby="teacher-marks-entry-heading" className="rounded-2xl border border-violet-100 bg-violet-50/50 p-4 sm:p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <h2 id="teacher-marks-entry-heading" className="text-sm font-semibold text-slate-900 sm:text-base">Ready for marks entry</h2>
-                      <p className="mt-1 text-xs text-slate-500 sm:text-sm">Search your open assessments, choose one, and go straight to its marks sheet.</p>
+                      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-violet-700">Assessment action</p>
+                      <h2 id="teacher-marks-entry-heading" className="mt-1 text-lg font-bold text-slate-950">Ready for marks entry</h2>
+                      <p className="mt-1 text-sm text-slate-600">Find an open assessment and continue to its marks sheet.</p>
                     </div>
                   </div>
                   <TeacherMarksEntryPicker
@@ -1265,6 +1299,7 @@ export default async function TeacherPortalPage({
                       attendanceComplete: assessment.attendanceComplete,
                     }))}
                   />
+                  </div>
                 </section>
 
                 <section aria-label="Teaching summary" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
@@ -1427,11 +1462,12 @@ export default async function TeacherPortalPage({
                     <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Classes you lead</h3>
                     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                       {filteredClassTeacherSections.map((section) => (
-                        <article key={section.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                        <article key={section.id} className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-md">
+                          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-violet-600 via-violet-400 to-slate-300" aria-hidden="true" />
                           <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
                             {section.branchName} Â· {section.yearName}
                           </p>
-                          <h4 className="mt-2 text-lg font-bold text-slate-950">
+                          <h4 className="mt-2 text-xl font-bold tracking-tight text-slate-950">
                             {section.className} Â· {section.sectionName}
                           </h4>
                           {section.subjects.length ? (
@@ -1473,12 +1509,13 @@ export default async function TeacherPortalPage({
                       {filteredAssignments.map((assignment) => (
                         <article
                           key={`${assignment.yearName}-${assignment.className}-${assignment.sectionName}-${assignment.subjectName}`}
-                          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                          className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-md"
                         >
+                          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-slate-300 via-violet-400 to-violet-600" aria-hidden="true" />
                           <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
                             {assignment.branchName} Â· {assignment.yearName}
                           </p>
-                          <h4 className="mt-2 text-lg font-bold text-slate-950">
+                          <h4 className="mt-2 text-xl font-bold tracking-tight text-slate-950">
                             {assignment.className} Â· {assignment.sectionName}
                           </h4>
                           <p className="mt-1 text-sm text-slate-600">{assignment.subjectName}</p>
@@ -1802,8 +1839,8 @@ function SummaryCard({
   value: number;
 }) {
   return (
-    <article className="flex min-w-0 items-center gap-2.5 rounded-2xl border border-slate-100 bg-white p-3 shadow-sm sm:gap-4 sm:p-5">
-      <span className="shrink-0 rounded-xl border border-slate-200 bg-white p-2 text-slate-700 sm:p-3">
+    <article className="group flex min-w-0 items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition hover:border-violet-200 hover:shadow-md sm:gap-4 sm:p-5">
+      <span className="shrink-0 rounded-xl bg-violet-50 p-2.5 text-violet-800 sm:p-3">
         <Icon size={20} aria-hidden="true" />
       </span>
       <span className="min-w-0">
@@ -1991,12 +2028,15 @@ function QuickLink({
   icon: typeof UsersRound;
 }) {
   return (
-    <Link href={href} className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-slate-400 hover:shadow-md">
-      <span className="inline-flex rounded-xl border border-slate-200 bg-white p-3 text-slate-700">
+    <Link href={href} className="group flex min-h-28 items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-md sm:p-5">
+      <span className="inline-flex shrink-0 rounded-2xl bg-violet-50 p-3 text-violet-800 transition group-hover:bg-violet-100">
         <Icon size={20} aria-hidden="true" />
       </span>
-      <h2 className="mt-3 font-semibold text-slate-950">{label}</h2>
-      <p className="mt-1 text-sm text-slate-500">{detail}</p>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold text-slate-950">{label}</span>
+        <span className="mt-1 block text-sm text-slate-500">{detail}</span>
+      </span>
+      <span className="text-lg font-medium text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-violet-700" aria-hidden="true">-&gt;</span>
     </Link>
   );
 }
