@@ -4698,7 +4698,7 @@ h6 {
     background-image: none !important;
   }
 
-  html.dark [class] {
+  html.dark :not(.student-certificate-document):not(.student-certificate-document *)[class] {
     border-color: #282828 !important;
   }
 
@@ -4719,7 +4719,7 @@ h6 {
     box-shadow: 0 12px 32px rgb(0 0 0 / 45%) !important;
   }
 
-  html.dark body * {
+  html.dark body :not(.student-certificate-document):not(.student-certificate-document *) {
     color: #f5f5f5 !important;
   }
 

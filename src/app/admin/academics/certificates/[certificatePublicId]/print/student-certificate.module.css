@@ -1,0 +1,530 @@
+.certificate {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1160px;
+  aspect-ratio: 1.414 / 1;
+  margin: 0 auto;
+  padding: 10px;
+  border: 8px double var(--certificate-accent);
+  background: #fff;
+  color: #27232d;
+  box-shadow: 0 24px 70px -44px rgb(25 17 38 / 42%);
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.paper {
+  position: relative;
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  border: 1px solid var(--certificate-soft);
+  background:
+    radial-gradient(circle at 50% 52%, rgb(255 255 255 / 92%) 0, rgb(255 255 255 / 72%) 38%, transparent 72%),
+    var(--certificate-wash);
+  padding: 26px 44px 20px;
+  text-align: center;
+}
+
+.paper::before {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(42vw, 390px);
+  aspect-ratio: 1;
+  border: 1px solid var(--certificate-soft);
+  border-radius: 50%;
+  content: "";
+  opacity: 0.14;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+.paper::after {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, transparent 5%, var(--certificate-accent) 50%, transparent 95%);
+  content: "";
+  opacity: 0.8;
+}
+
+.corner {
+  position: absolute;
+  z-index: 1;
+  width: 32px;
+  height: 32px;
+  pointer-events: none;
+}
+
+.cornerTop {
+  top: 10px;
+  left: 10px;
+  border-top: 1px solid var(--certificate-accent);
+  border-left: 1px solid var(--certificate-accent);
+}
+
+.cornerBottom {
+  right: 10px;
+  bottom: 10px;
+  border-right: 1px solid var(--certificate-accent);
+  border-bottom: 1px solid var(--certificate-accent);
+}
+
+.masthead,
+.schoolIdentity,
+.certificateFooter,
+.issueDetails,
+.signatureBlock {
+  position: relative;
+  z-index: 1;
+  display: flex;
+}
+
+.masthead {
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  text-align: left;
+}
+
+.schoolIdentity {
+  min-width: 0;
+  align-items: center;
+  gap: 14px;
+}
+
+.schoolLogo,
+.schoolMonogram {
+  box-sizing: border-box;
+  width: 58px;
+  height: 58px;
+  flex: 0 0 58px;
+  border: 1px solid var(--certificate-soft);
+  border-radius: 50%;
+  background: #fff;
+  object-fit: contain;
+  padding: 5px;
+}
+
+.schoolMonogram {
+  display: grid;
+  place-items: center;
+  color: var(--certificate-accent);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 25px;
+  font-weight: 700;
+}
+
+.schoolNameBlock {
+  min-width: 0;
+}
+
+.schoolEyebrow,
+.designDescriptor {
+  margin: 0;
+  color: var(--certificate-accent);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.schoolName {
+  margin: 3px 0 0;
+  color: #27232d;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.schoolAddress {
+  margin: 3px 0 0;
+  color: #66616c;
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.designSeal {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  place-items: center;
+  border: 1px solid var(--certificate-soft);
+  border-radius: 50%;
+  color: var(--certificate-accent);
+  outline: 1px solid var(--certificate-soft);
+  outline-offset: 3px;
+}
+
+.certificateBody {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 10px;
+}
+
+.categoryLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--certificate-accent);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.categoryRule {
+  width: 30px;
+  height: 1px;
+  background: var(--certificate-soft);
+}
+
+.designDescriptor {
+  margin-top: 6px;
+  color: #716b76;
+  font-size: 8px;
+  letter-spacing: 0.17em;
+}
+
+.certificateTitle {
+  max-width: 92%;
+  margin: 9px 0 0;
+  color: #292432;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(28px, 4vw, 45px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.titleOrnament {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 9px 0 7px;
+  color: var(--certificate-accent);
+}
+
+.titleOrnament span {
+  width: 38px;
+  height: 1px;
+  background: var(--certificate-soft);
+}
+
+.presentedLabel {
+  margin: 0;
+  color: #635d69;
+  font-size: 11px;
+  letter-spacing: 0.035em;
+}
+
+.studentName {
+  max-width: 96%;
+  margin: 5px 0 0;
+  color: var(--certificate-accent);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(32px, 5.4vw, 58px);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.04;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.nameRule {
+  width: min(360px, 64%);
+  height: 1px;
+  margin-top: 9px;
+  background: var(--certificate-soft);
+}
+
+.admissionNumber {
+  margin: 5px 0 0;
+  color: #716b76;
+  font-size: 9px;
+  letter-spacing: 0.06em;
+}
+
+.achievement {
+  max-width: 760px;
+  margin: 10px 0 0;
+  color: #4d4853;
+  font-size: clamp(11px, 1.35vw, 14px);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.academicYear {
+  margin: 10px 0 0;
+  color: var(--certificate-accent);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.certificateFooter {
+  min-height: 52px;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  border-top: 1px solid var(--certificate-soft);
+  padding-top: 12px;
+  text-align: left;
+}
+
+.issueDetails {
+  flex-direction: column;
+  gap: 5px;
+  color: #625c68;
+  font-size: 9px;
+}
+
+.issueDetails p,
+.signatureBlock p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.issueDetails svg,
+.signatureBlock svg {
+  flex: 0 0 auto;
+  color: var(--certificate-accent);
+}
+
+.signatureBlock {
+  min-width: 185px;
+  flex-direction: column;
+  align-items: center;
+  color: #393440;
+  font-size: 10px;
+  text-align: center;
+}
+
+.signatureLine {
+  width: 100%;
+  height: 1px;
+  margin-bottom: 5px;
+  background: var(--certificate-accent);
+}
+
+.signatureBlock small {
+  margin-top: 2px;
+  color: #736d78;
+  font-size: 8px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.certificateFooter :global(.print-qr-stamp) {
+  align-self: flex-end;
+  color: #4d4853;
+}
+
+@media (max-width: 640px) {
+  .certificate {
+    min-height: 600px;
+    aspect-ratio: auto;
+    padding: 7px;
+  }
+
+  .paper {
+    min-height: 584px;
+    padding: 22px 16px 18px;
+  }
+
+  .schoolLogo,
+  .schoolMonogram {
+    width: 46px;
+    height: 46px;
+    flex-basis: 46px;
+  }
+
+  .schoolName {
+    font-size: 14px;
+  }
+
+  .schoolAddress {
+    font-size: 8px;
+  }
+
+  .designSeal {
+    width: 38px;
+    height: 38px;
+    flex-basis: 38px;
+  }
+
+  .certificateBody {
+    padding: 30px 0;
+  }
+
+  .categoryLabel {
+    gap: 7px;
+    font-size: 8px;
+    letter-spacing: 0.12em;
+  }
+
+  .categoryRule {
+    width: 18px;
+  }
+
+  .certificateTitle {
+    max-width: 100%;
+    font-size: clamp(25px, 8vw, 36px);
+  }
+
+  .studentName {
+    max-width: 100%;
+    font-size: clamp(30px, 9vw, 43px);
+  }
+
+  .certificateFooter {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .signatureBlock {
+    min-width: 150px;
+    margin-left: auto;
+  }
+}
+
+@media print {
+  .certificate {
+    width: 277mm !important;
+    max-width: none !important;
+    height: 190mm !important;
+    min-height: 0 !important;
+    aspect-ratio: auto !important;
+    margin: 0 auto !important;
+    padding: 2mm !important;
+    border-width: 2mm !important;
+    box-shadow: none !important;
+    break-inside: avoid-page;
+    page-break-inside: avoid;
+  }
+
+  .paper {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    padding: 7mm 13mm 5mm;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .schoolLogo,
+  .schoolMonogram {
+    width: 17mm;
+    height: 17mm;
+    flex-basis: 17mm;
+  }
+
+  .schoolEyebrow {
+    font-size: 7pt;
+  }
+
+  .schoolName {
+    font-size: 13pt;
+  }
+
+  .schoolAddress {
+    font-size: 7pt;
+  }
+
+  .certificateBody {
+    padding: 2mm 0;
+  }
+
+  .designDescriptor {
+    margin-top: 1mm;
+    font-size: 6pt;
+  }
+
+  .certificateTitle {
+    margin-top: 1.5mm;
+    font-size: 23pt;
+  }
+
+  .titleOrnament {
+    margin: 1.5mm 0;
+  }
+
+  .presentedLabel {
+    font-size: 8pt;
+  }
+
+  .studentName {
+    margin-top: 1mm;
+    font-size: 34pt;
+  }
+
+  .nameRule {
+    margin-top: 1.5mm;
+  }
+
+  .admissionNumber {
+    margin-top: 1mm;
+    font-size: 7pt;
+  }
+
+  .achievement {
+    max-height: 27mm;
+    margin-top: 2mm;
+    font-size: 9pt;
+    line-height: 1.35;
+  }
+
+  .academicYear {
+    margin-top: 2mm;
+    font-size: 7pt;
+  }
+
+  .certificateFooter {
+    min-height: 13mm;
+    padding-top: 2mm;
+  }
+
+  .issueDetails {
+    font-size: 7pt;
+  }
+
+  .signatureBlock {
+    min-width: 45mm;
+    font-size: 8pt;
+  }
+
+  .signatureBlock small {
+    font-size: 6pt;
+  }
+
+  .cornerTop {
+    top: 2mm;
+    left: 2mm;
+  }
+
+  .cornerBottom {
+    right: 2mm;
+    bottom: 2mm;
+  }
+}

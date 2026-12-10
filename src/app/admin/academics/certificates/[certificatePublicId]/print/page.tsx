@@ -1,12 +1,80 @@
 import { and, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import Image from "next/image";
-import { Award, CalendarDays, Hash, PenLine } from "lucide-react";
+import type { CSSProperties } from "react";
+import {
+  Award,
+  BookOpenCheck,
+  CalendarDays,
+  Hash,
+  HeartHandshake,
+  PenLine,
+  ShieldCheck,
+  Sparkles,
+  Trophy,
+  type LucideIcon,
+} from "lucide-react";
 import { PrintButton } from "@/components/print-button";
 import { db } from "@/db";
 import { academicYears, studentCertificates, students, user } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { schoolLogoSource } from "@/lib/school-logo";
+import styles from "./student-certificate.module.css";
+
+type CertificateDesign = {
+  accent: string;
+  soft: string;
+  wash: string;
+  descriptor: string;
+  Icon: LucideIcon;
+};
+
+function getCertificateDesign(category: string): CertificateDesign {
+  const value = category.toLocaleLowerCase();
+  if (/sport|athlet|game|team/.test(value)) {
+    return {
+      accent: "#a74b2b",
+      soft: "#d8a48f",
+      wash: "#fbf2ed",
+      descriptor: "Athletic distinction",
+      Icon: Trophy,
+    };
+  }
+  if (/leader|prefect|captain/.test(value)) {
+    return {
+      accent: "#513a78",
+      soft: "#b8a5d1",
+      wash: "#f5f1fa",
+      descriptor: "Leadership distinction",
+      Icon: ShieldCheck,
+    };
+  }
+  if (/service|community|volunteer/.test(value)) {
+    return {
+      accent: "#286b63",
+      soft: "#9cc4bd",
+      wash: "#eef7f5",
+      descriptor: "Service distinction",
+      Icon: HeartHandshake,
+    };
+  }
+  if (/participat|completion|attendance/.test(value)) {
+    return {
+      accent: "#315d85",
+      soft: "#9cb9d2",
+      wash: "#eff5fa",
+      descriptor: "School community recognition",
+      Icon: Sparkles,
+    };
+  }
+  return {
+    accent: "#513a78",
+    soft: "#b8a5d1",
+    wash: "#f5f1fa",
+    descriptor: "Academic distinction",
+    Icon: BookOpenCheck,
+  };
+}
 
 export default async function PrintCertificatePage({
   params,
@@ -52,6 +120,8 @@ export default async function PrintCertificatePage({
     timeZone: "UTC",
   }).format(new Date(`${certificate.issuedAt}T00:00:00.000Z`));
   const studentName = `${certificate.firstName} ${certificate.lastName}`;
+  const design = getCertificateDesign(certificate.category);
+  const DesignIcon = design.Icon;
 
   return (
     <div className="space-y-4">
@@ -70,65 +140,74 @@ export default async function PrintCertificatePage({
 
       <article
         id="certificate-sheet"
-        className="exam-report-document mx-auto aspect-[1.414/1] w-full max-w-[1100px] border-[10px] border-double border-violet-900 bg-white p-2 shadow-xl sm:p-4 print:aspect-auto print:h-[190mm] print:w-[277mm] print:max-w-none print:border-[10px] print:p-2 print:shadow-none"
+        className={`student-certificate-document ${styles.certificate}`}
+        style={{
+          "--certificate-accent": design.accent,
+          "--certificate-soft": design.soft,
+          "--certificate-wash": design.wash,
+        } as CSSProperties}
         data-print-qr-document
+        data-print-self-contained-letterhead
       >
-        <div className="relative flex h-full flex-col items-center justify-between overflow-hidden border border-orange-400 bg-gradient-to-br from-white via-violet-50 to-orange-50 px-5 py-5 text-center sm:px-10 sm:py-7 print:px-10 print:py-5">
-          <span aria-hidden="true" className="absolute -left-12 -top-16 h-36 w-36 rounded-full border-[18px] border-violet-200/70" />
-          <span aria-hidden="true" className="absolute -bottom-16 -right-10 h-40 w-40 rounded-full border-[18px] border-orange-200/70" />
+        <div className={styles.paper}>
+          <span aria-hidden="true" className={`${styles.corner} ${styles.cornerTop}`} />
+          <span aria-hidden="true" className={`${styles.corner} ${styles.cornerBottom}`} />
 
-          <header className="relative flex w-full flex-col items-center gap-2">
-            {logo ? (
-              <Image
-                src={logo}
-                alt={`${context.schoolName} logo`}
-                width={72}
-                height={72}
-                unoptimized
-                className="h-14 w-14 rounded-full border border-orange-200 bg-white object-contain p-1 print:h-16 print:w-16"
-              />
-            ) : (
-              <div aria-hidden="true" className="grid h-14 w-14 place-items-center rounded-full border border-orange-200 bg-white text-lg font-bold text-violet-800 print:h-16 print:w-16">
-                {context.schoolName.trim().charAt(0).toUpperCase() || "S"}
+          <header className={styles.masthead}>
+            <div className={styles.schoolIdentity}>
+              {logo ? (
+                <Image
+                  src={logo}
+                  alt={`${context.schoolName} logo`}
+                  width={72}
+                  height={72}
+                  unoptimized
+                  className={styles.schoolLogo}
+                />
+              ) : (
+                <div aria-hidden="true" className={styles.schoolMonogram}>
+                  {context.schoolName.trim().charAt(0).toUpperCase() || "S"}
+                </div>
+              )}
+              <div className={styles.schoolNameBlock}>
+                <p className={styles.schoolEyebrow}>Official student recognition</p>
+                <h2 className={styles.schoolName}>{context.schoolName}</h2>
+                {context.schoolAddress && <p className={styles.schoolAddress}>{context.schoolAddress}</p>}
               </div>
-            )}
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-900 sm:text-sm">
-              {context.schoolName}
-            </p>
-            {context.schoolAddress && <p className="text-[10px] text-slate-600 sm:text-xs">{context.schoolAddress}</p>}
+            </div>
+            <div className={styles.designSeal} aria-hidden="true">
+              <DesignIcon size={25} strokeWidth={1.6} />
+            </div>
           </header>
 
-          <div className="relative my-3 max-w-3xl space-y-2 print:my-1">
-            <div className="mx-auto inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-white/80 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-orange-800 sm:text-xs">
-              <Award size={14} aria-hidden="true" />
-              {certificate.category}
+          <main className={styles.certificateBody}>
+            <div className={styles.categoryLabel}>
+              <span className={styles.categoryRule} />
+              <span>{certificate.category}</span>
+              <span className={styles.categoryRule} />
             </div>
-            <h2 className="font-serif text-2xl font-bold leading-tight text-violet-950 sm:text-4xl print:text-4xl">
-              {certificate.title}
-            </h2>
-            <p className="text-xs font-medium text-slate-600 sm:text-sm">This certificate is proudly presented to</p>
-            <p className="break-words font-serif text-3xl font-semibold leading-tight text-orange-700 sm:text-5xl print:text-5xl">
-              {studentName}
-            </p>
+            <p className={styles.designDescriptor}>{design.descriptor}</p>
+            <h1 className={styles.certificateTitle}>{certificate.title}</h1>
+            <div className={styles.titleOrnament} aria-hidden="true"><span /><Award size={15} /><span /></div>
+            <p className={styles.presentedLabel}>This certificate is proudly presented to</p>
+            <p className={styles.studentName}>{studentName}</p>
+            <span className={styles.nameRule} aria-hidden="true" />
             {certificate.admissionNumber && (
-              <p className="text-[10px] text-slate-500 sm:text-xs">Admission No. {certificate.admissionNumber}</p>
+              <p className={styles.admissionNumber}>Student no. {certificate.admissionNumber}</p>
             )}
-            <p className="mx-auto max-w-2xl text-xs leading-5 text-slate-700 sm:text-sm sm:leading-6">
-              {certificate.achievement}
-            </p>
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-violet-800 sm:text-xs">
-              Academic year · {certificate.academicYearName}
-            </p>
-          </div>
+            <p className={styles.achievement}>{certificate.achievement}</p>
+            <p className={styles.academicYear}>For the academic year {certificate.academicYearName}</p>
+          </main>
 
-          <footer className="relative flex w-full flex-col items-end justify-between gap-3 border-t border-orange-200 pt-2 text-left sm:flex-row sm:items-end sm:pt-3">
-            <div className="space-y-1 text-[10px] text-slate-600 sm:text-xs">
-              <p className="inline-flex items-center gap-1.5"><Hash size={12} aria-hidden="true" />{certificate.certificateNumber}</p>
-              <p className="inline-flex items-center gap-1.5"><CalendarDays size={12} aria-hidden="true" />Issued {issueDate}</p>
+          <footer className={styles.certificateFooter} data-print-qr-header>
+            <div className={styles.issueDetails}>
+              <p><Hash size={12} aria-hidden="true" />Certificate no. {certificate.certificateNumber}</p>
+              <p><CalendarDays size={12} aria-hidden="true" />Issued {issueDate}</p>
             </div>
-            <div className="min-w-36 border-t border-violet-400 pt-1 text-right text-[10px] text-slate-700 sm:min-w-48 sm:text-xs">
-              <p className="inline-flex items-center gap-1"><PenLine size={12} aria-hidden="true" />{certificate.issuerName}</p>
-              <p className="text-[9px] uppercase tracking-wide text-slate-500 sm:text-[10px]">Authorized by the school</p>
+            <div className={styles.signatureBlock}>
+              <span className={styles.signatureLine} aria-hidden="true" />
+              <p><PenLine size={12} aria-hidden="true" />{certificate.issuerName}</p>
+              <small>Issued by the school</small>
             </div>
           </footer>
         </div>
