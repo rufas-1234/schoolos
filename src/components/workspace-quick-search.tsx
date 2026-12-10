@@ -227,8 +227,8 @@ export function WorkspaceQuickSearch({
       className={variant === "hero"
         ? "relative w-full min-w-0"
         : compactOnMobile
-          ? "relative order-last mx-0 basis-full min-w-0 sm:order-none sm:mx-4 sm:basis-auto sm:flex-1 sm:max-w-xl"
-          : "relative mx-2 min-w-0 flex-1 sm:mx-4 sm:max-w-xl"}
+          ? "relative order-last mx-auto basis-[calc(100%-1rem)] min-w-0 sm:order-none sm:mx-4 sm:basis-auto sm:flex-1 sm:max-w-xl"
+          : "relative mx-0 min-w-0 flex-1 sm:mx-4 sm:max-w-xl"}
     >
       <label className="sr-only" htmlFor={instanceId}>
         {scope === "student"
@@ -271,7 +271,7 @@ export function WorkspaceQuickSearch({
           : scope === "teaching"
             ? "Search your classes, exams, subjects..."
             : "Search students, staff, library, inventory, fees..."}
-        className={`admin-quick-search-input cloudflare-search-input ${compactOnMobile || variant === "hero" ? "admin-quick-search-input-wide " : ""}w-full rounded-md border border-[#d9d9d9] bg-white pr-10 text-[13px] text-[#202124] outline-none transition placeholder:text-[#777] focus:border-[#a6a6a6] focus:ring-2 focus:ring-[#f3f3f3] ${variant === "hero" ? "h-12 pl-11 text-sm" : "h-10 pl-10 text-[13px]"}`}
+        className={`admin-quick-search-input cloudflare-search-input ${compactOnMobile || variant === "hero" ? "admin-quick-search-input-wide " : ""}w-full rounded-md border border-[#d9d9d9] bg-white pr-10 text-[13px] text-[#202124] outline-none transition placeholder:text-[#777] focus:border-[#a6a6a6] focus:ring-2 focus:ring-[#f3f3f3] ${variant === "hero" ? "h-12 pl-11 text-sm" : "h-9 sm:h-10 pl-10 text-[13px]"}`}
       />
       {status === "searching" && normalizedQuery.length >= 2 && (
         <LoaderCircle
