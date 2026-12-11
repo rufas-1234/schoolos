@@ -29,6 +29,7 @@ type SearchParams = {
   q?: string | string[];
   category?: string | string[];
   status?: string | string[];
+  action?: string | string[];
 };
 
 function first(value: string | string[] | undefined) {
@@ -98,7 +99,12 @@ export default async function SchoolEventsPage({ searchParams }: { searchParams:
         <p className="text-sm font-semibold text-violet-700">School operations</p>
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">School events</h1>
       </div>
-      <AdminActionDialog label="Create event" title="Create a school event" className="w-[min(96vw,48rem)]">
+      <AdminActionDialog
+        label="Create event"
+        title="Create a school event"
+        className="w-[min(96vw,48rem)]"
+        openWhenSearchParam={{ name: "action", value: "create" }}
+      >
         <SchoolEventForm />
       </AdminActionDialog>
     </header>

@@ -3,10 +3,12 @@ import type { ReactNode } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
+  BookOpen,
   BriefcaseBusiness,
   CalendarDays,
   CircleHelp,
   ClipboardList,
+  CircleDollarSign,
   GraduationCap,
   Megaphone,
   Settings2,
@@ -170,6 +172,24 @@ export default async function DashboardPage() {
   });
   const canManageFees = context.grantedPermissions.includes("fees.manage");
   const canRecordPayments = context.grantedPermissions.includes("payments.record");
+  const canManageAcademicAttendance = [
+    "academics.manage",
+    "school.settings.manage",
+  ].some((permission) => context.grantedPermissions.includes(permission));
+  const canTakeAttendance =
+    canManageAcademicAttendance ||
+    context.grantedPermissions.includes("results.enter");
+  const takeAttendanceHref = canManageAcademicAttendance
+    ? "/admin/academics?section=attendance"
+    : "/portal/teacher?section=register";
+  const canEnterExamMarks = [
+    "results.enter",
+    "results.publish",
+  ].some((permission) => context.grantedPermissions.includes(permission));
+  const examMarksHref = context.grantedPermissions.includes("results.enter")
+    ? "/portal/teacher?section=assessments"
+    : "/admin/examinations?section=marks";
+  const canRecordFees = canManageFees || canRecordPayments;
   const canAddStudents = context.grantedPermissions.includes("students.view") && context.grantedPermissions.includes("students.create");
   const canAddStaff = context.grantedPermissions.includes("staff.manage") || context.grantedPermissions.includes("school.settings.manage");
   const canManageCommunications = [
@@ -225,7 +245,7 @@ export default async function DashboardPage() {
         <p className="text-sm font-medium text-blue-700">
           {new Intl.DateTimeFormat("en-GB", { dateStyle: "full" }).format(new Date())}
         </p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+        <h1 className="mt-1 text-2xl font-bold uppercase tracking-tight text-slate-900 sm:text-3xl">
           Welcome to your workspace
         </h1>
         <p className="mt-2 text-sm text-slate-500">
@@ -332,50 +352,101 @@ export default async function DashboardPage() {
           </div>
         </section>
 
-        <section aria-labelledby="dashboard-quick-access-title" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-          <h2 id="dashboard-quick-access-title" className="text-base font-semibold text-slate-900">Quick access</h2>
-          <p className="mt-1 text-sm text-slate-500">Fast links to common tasks.</p>
-          <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
-            {canManageCommunications && (
+        <div className="space-y-5">
+          {(canTakeAttendance || canEnterExamMarks || canManageCommunications || canRecordFees) && (
+            <section aria-labelledby="dashboard-quick-actions-title" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+              <h2 id="dashboard-quick-actions-title" className="text-base font-semibold text-slate-900">Quick actions</h2>
+              <p className="mt-1 text-sm text-slate-500">Choose a common task to begin.</p>
+              <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
+                {canTakeAttendance && (
+                  <Link
+                    href={takeAttendanceHref}
+                    className="group flex min-h-11 items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50"
+                  >
+                    <ClipboardList size={17} className="shrink-0 text-blue-700" />
+                    <span className="min-w-0 flex-1 truncate">Take attendance</span>
+                    <ArrowUpRight size={15} className="shrink-0 text-blue-400 transition group-hover:text-blue-700" />
+                  </Link>
+                )}
+                {canEnterExamMarks && (
+                  <Link
+                    href={examMarksHref}
+                    className="group flex min-h-11 items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50"
+                  >
+                    <BookOpen size={17} className="shrink-0 text-blue-700" />
+                    <span className="min-w-0 flex-1 truncate">Enter exam marks</span>
+                    <ArrowUpRight size={15} className="shrink-0 text-blue-400 transition group-hover:text-blue-700" />
+                  </Link>
+                )}
+                {canManageCommunications && (
+                  <Link
+                    href="/admin/events?action=create"
+                    className="group flex min-h-11 items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50"
+                  >
+                    <CalendarDays size={17} className="shrink-0 text-blue-700" />
+                    <span className="min-w-0 flex-1 truncate">Create event</span>
+                    <ArrowUpRight size={15} className="shrink-0 text-blue-400 transition group-hover:text-blue-700" />
+                  </Link>
+                )}
+                {canRecordFees && (
+                  <Link
+                    href="/admin/fees/collection"
+                    className="group flex min-h-11 items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50"
+                  >
+                    <CircleDollarSign size={17} className="shrink-0 text-blue-700" />
+                    <span className="min-w-0 flex-1 truncate">Record payment</span>
+                    <ArrowUpRight size={15} className="shrink-0 text-blue-400 transition group-hover:text-blue-700" />
+                  </Link>
+                )}
+              </div>
+            </section>
+          )}
+
+          <section aria-labelledby="dashboard-quick-access-title" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+            <h2 id="dashboard-quick-access-title" className="text-base font-semibold text-slate-900">Quick access</h2>
+            <p className="mt-1 text-sm text-slate-500">Fast links to common tasks.</p>
+            <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
+              {canManageCommunications && (
+                <Link
+                  href="/admin/communications?action=create-notice"
+                  className="group flex min-h-11 items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50"
+                >
+                  <Megaphone size={17} className="shrink-0 text-blue-700" />
+                  <span className="min-w-0 flex-1 truncate">Create a notice</span>
+                  <ArrowUpRight size={15} className="shrink-0 text-blue-400 transition group-hover:text-blue-700" />
+                </Link>
+              )}
+              {canAddStudents && (
+                <Link
+                  href="/admin/students?action=add"
+                  className="group flex min-h-11 items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50"
+                >
+                  <GraduationCap size={18} className="shrink-0 text-blue-700" />
+                  <span className="min-w-0 flex-1 truncate">Add student</span>
+                  <ArrowUpRight size={15} className="shrink-0 text-blue-400 transition group-hover:text-blue-700" />
+                </Link>
+              )}
+              {canAddStaff && (
+                <Link
+                  href="/admin/staff?action=add"
+                  className="group flex min-h-11 items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50"
+                >
+                  <BriefcaseBusiness size={17} className="shrink-0 text-blue-700" />
+                  <span className="min-w-0 flex-1 truncate">Add staff</span>
+                  <ArrowUpRight size={15} className="shrink-0 text-blue-400 transition group-hover:text-blue-700" />
+                </Link>
+              )}
               <Link
-                href="/admin/communications?action=create-notice"
+                href="/admin/settings"
                 className="group flex min-h-11 items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50"
               >
-                <Megaphone size={17} className="shrink-0 text-blue-700" />
-                <span className="min-w-0 flex-1 truncate">Create a notice</span>
+                <Settings2 size={17} className="shrink-0 text-blue-700" />
+                <span className="min-w-0 flex-1 truncate">School settings</span>
                 <ArrowUpRight size={15} className="shrink-0 text-blue-400 transition group-hover:text-blue-700" />
               </Link>
-            )}
-            {canAddStudents && (
-              <Link
-                href="/admin/students?action=add"
-                className="group flex min-h-11 items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50"
-              >
-                <GraduationCap size={18} className="shrink-0 text-blue-700" />
-                <span className="min-w-0 flex-1 truncate">Add student</span>
-                <ArrowUpRight size={15} className="shrink-0 text-blue-400 transition group-hover:text-blue-700" />
-              </Link>
-            )}
-            {canAddStaff && (
-              <Link
-                href="/admin/staff?action=add"
-                className="group flex min-h-11 items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50"
-              >
-                <BriefcaseBusiness size={17} className="shrink-0 text-blue-700" />
-                <span className="min-w-0 flex-1 truncate">Add staff</span>
-                <ArrowUpRight size={15} className="shrink-0 text-blue-400 transition group-hover:text-blue-700" />
-              </Link>
-            )}
-            <Link
-              href="/admin/settings"
-              className="group flex min-h-11 items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50"
-            >
-              <Settings2 size={17} className="shrink-0 text-blue-700" />
-              <span className="min-w-0 flex-1 truncate">School settings</span>
-              <ArrowUpRight size={15} className="shrink-0 text-blue-400 transition group-hover:text-blue-700" />
-            </Link>
-          </div>
-        </section>
+            </div>
+          </section>
+        </div>
       </div>
 
       {canViewStudentAttendance && (
