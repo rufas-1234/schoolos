@@ -307,13 +307,13 @@ export default async function DashboardPage() {
       )}
 
       {(canTakeAttendance || canEnterExamMarks || canManageCommunications || canRecordFees) && (
-        <div className="flex flex-wrap justify-end gap-1">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:justify-end">
           {canTakeAttendance && (
             <DashboardActionPopup
               label="Take attendance"
               title="Take attendance"
-              className="inline-flex h-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 shadow-sm hover:border-blue-200 hover:bg-blue-50"
-              trigger={<><ClipboardList size={14} />Take attendance</>}
+              className="inline-flex min-w-0 min-h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-semibold text-slate-700 shadow-sm hover:border-blue-200 hover:bg-blue-50 sm:h-8 sm:min-h-0 sm:w-auto sm:whitespace-nowrap sm:px-2 sm:text-xs"
+              trigger={<><ClipboardList size={14} className="shrink-0" /><span className="truncate">Take attendance</span></>}
             >
               <TakeAttendanceActionForm />
             </DashboardActionPopup>
@@ -322,8 +322,8 @@ export default async function DashboardPage() {
             <DashboardActionPopup
               label="Enter exam marks"
               title="Enter exam marks"
-              className="inline-flex h-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 shadow-sm hover:border-blue-200 hover:bg-blue-50"
-              trigger={<><BookOpen size={14} />Enter exam marks</>}
+              className="inline-flex min-w-0 min-h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-semibold text-slate-700 shadow-sm hover:border-blue-200 hover:bg-blue-50 sm:h-8 sm:min-h-0 sm:w-auto sm:whitespace-nowrap sm:px-2 sm:text-xs"
+              trigger={<><BookOpen size={14} className="shrink-0" /><span className="truncate">Enter exam marks</span></>}
             >
               <EnterMarksActionForm />
             </DashboardActionPopup>
@@ -332,8 +332,8 @@ export default async function DashboardPage() {
             <DashboardActionPopup
               label="Create event"
               title="Create a school event"
-              className="inline-flex h-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 shadow-sm hover:border-blue-200 hover:bg-blue-50"
-              trigger={<><CalendarDays size={14} />Create event</>}
+              className="inline-flex min-w-0 min-h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-semibold text-slate-700 shadow-sm hover:border-blue-200 hover:bg-blue-50 sm:h-8 sm:min-h-0 sm:w-auto sm:whitespace-nowrap sm:px-2 sm:text-xs"
+              trigger={<><CalendarDays size={14} className="shrink-0" /><span className="truncate">Create event</span></>}
             >
               <CreateEventActionForm />
             </DashboardActionPopup>
@@ -342,8 +342,8 @@ export default async function DashboardPage() {
             <DashboardActionPopup
               label="Record payment"
               title="Record a fee payment"
-              className="inline-flex h-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 shadow-sm hover:border-blue-200 hover:bg-blue-50"
-              trigger={<><CircleDollarSign size={14} />Record payment</>}
+              className="inline-flex min-w-0 min-h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-semibold text-slate-700 shadow-sm hover:border-blue-200 hover:bg-blue-50 sm:h-8 sm:min-h-0 sm:w-auto sm:whitespace-nowrap sm:px-2 sm:text-xs"
+              trigger={<><CircleDollarSign size={14} className="shrink-0" /><span className="truncate">Record payment</span></>}
             >
               <RecordPaymentActionForm />
             </DashboardActionPopup>

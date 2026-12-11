@@ -162,8 +162,8 @@ export function AttendanceWorkspace({
               <input type="hidden" name="classSectionId" value={selectedSectionId} />
               <input type="hidden" name="attendanceDate" value={attendanceDate} />
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[38rem] border-collapse text-left text-sm">
-                  <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                <table className="w-full min-w-0 border-collapse text-left text-sm md:min-w-[38rem]">
+                  <thead className="hidden bg-slate-50 text-xs uppercase tracking-wide text-slate-500 md:table-header-group">
                     <tr>
                       <th scope="col" className="px-4 py-3 font-semibold">No.</th>
                       <th scope="col" className="px-4 py-3 font-semibold">Student</th>
@@ -189,41 +189,52 @@ export function AttendanceWorkspace({
                       <CheckCheck size={14} aria-hidden="true" /> All absent
                     </button>
                   </caption>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="block space-y-3 md:table-row-group md:space-y-0 md:divide-y md:divide-slate-100">
                     {roster.map((student, index) => (
-                      <tr key={student.studentId}>
-                        <td className="px-4 py-3 text-slate-500">{index + 1}</td>
-                        <td className="px-4 py-3 font-medium text-slate-800">
+                      <tr key={student.studentId} className="block rounded-xl border border-slate-200 bg-white p-3 md:table-row md:rounded-none md:border-0 md:bg-transparent md:p-0">
+                        <td className="block px-0 py-1 text-slate-500 md:table-cell md:px-4 md:py-3">
+                          <span className="mr-2 text-xs md:hidden">No.</span>{index + 1}
+                        </td>
+                        <td className="block px-0 py-1 font-medium text-slate-800 md:table-cell md:px-4 md:py-3">
+                          <span className="mr-2 text-xs font-normal text-slate-500 md:hidden">Student</span>
                           {student.firstName} {student.lastName}
                         </td>
-                        <td className="px-4 py-3 text-slate-600">{student.admissionNumber ?? "—"}</td>
-                        <td className="px-4 py-3">
-                          <select
-                            name={`status_${student.studentId}`}
-                            value={statuses[student.studentId] ?? ""}
-                            onChange={(event) =>
-                              setStatuses((current) => ({
-                                ...current,
-                                [student.studentId]: event.target.value as AttendanceStatus | "",
-                              }))
-                            }
-                            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-violet-400"
-                          >
-                            <option value="">Not marked</option>
-                            {attendanceStatuses.map((status) => (
-                              <option key={status} value={status}>{statusLabels[status]}</option>
-                            ))}
-                          </select>
+                        <td className="block px-0 py-1 text-slate-600 md:table-cell md:px-4 md:py-3">
+                          <span className="mr-2 text-xs text-slate-500 md:hidden">Admission no.</span>{student.admissionNumber ?? "—"}
                         </td>
-                        <td className="px-4 py-3">
-                          <input
-                            name={`note_${student.studentId}`}
-                            defaultValue={student.note ?? ""}
-                            maxLength={500}
-                            aria-label={`Attendance note for ${student.firstName} ${student.lastName}`}
-                            placeholder="Optional note"
-                            className="w-full min-w-40 rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-violet-400"
-                          />
+                        <td className="block px-0 py-1 md:table-cell md:px-4 md:py-3">
+                          <label className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-2 md:block">
+                            <span className="text-xs text-slate-500 md:hidden">Status</span>
+                            <select
+                              name={`status_${student.studentId}`}
+                              value={statuses[student.studentId] ?? ""}
+                              onChange={(event) =>
+                                setStatuses((current) => ({
+                                  ...current,
+                                  [student.studentId]: event.target.value as AttendanceStatus | "",
+                                }))
+                              }
+                              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-violet-400 md:w-auto"
+                            >
+                              <option value="">Not marked</option>
+                              {attendanceStatuses.map((status) => (
+                                <option key={status} value={status}>{statusLabels[status]}</option>
+                              ))}
+                            </select>
+                          </label>
+                        </td>
+                        <td className="block px-0 py-1 md:table-cell md:px-4 md:py-3">
+                          <label className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-2 md:block">
+                            <span className="text-xs text-slate-500 md:hidden">Note</span>
+                            <input
+                              name={`note_${student.studentId}`}
+                              defaultValue={student.note ?? ""}
+                              maxLength={500}
+                              aria-label={`Attendance note for ${student.firstName} ${student.lastName}`}
+                              placeholder="Optional note"
+                              className="w-full min-w-0 rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-violet-400 md:min-w-40"
+                            />
+                          </label>
                         </td>
                       </tr>
                     ))}
@@ -246,22 +257,26 @@ export function AttendanceWorkspace({
             </form>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[32rem] text-left text-sm">
-                <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+              <table className="w-full min-w-0 text-left text-sm md:min-w-[32rem]">
+                <thead className="hidden bg-slate-50 text-xs uppercase tracking-wide text-slate-500 md:table-header-group">
                   <tr>
                     <th scope="col" className="px-4 py-3 font-semibold">No.</th>
                     <th scope="col" className="px-4 py-3 font-semibold">Student</th>
                     <th scope="col" className="px-4 py-3 font-semibold">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="block space-y-3 md:table-row-group md:space-y-0 md:divide-y md:divide-slate-100">
                   {roster.map((student, index) => (
-                    <tr key={student.studentId}>
-                      <td className="px-4 py-3 text-slate-500">{index + 1}</td>
-                      <td className="px-4 py-3 font-medium text-slate-800">
+                    <tr key={student.studentId} className="block rounded-xl border border-slate-200 bg-white p-3 md:table-row md:rounded-none md:border-0 md:bg-transparent md:p-0">
+                      <td className="block px-0 py-1 text-slate-500 md:table-cell md:px-4 md:py-3">
+                        <span className="mr-2 text-xs md:hidden">No.</span>{index + 1}
+                      </td>
+                      <td className="block px-0 py-1 font-medium text-slate-800 md:table-cell md:px-4 md:py-3">
+                        <span className="mr-2 text-xs font-normal text-slate-500 md:hidden">Student</span>
                         {student.firstName} {student.lastName}
                       </td>
-                      <td className="px-4 py-3 text-slate-600">
+                      <td className="block px-0 py-1 text-slate-600 md:table-cell md:px-4 md:py-3">
+                        <span className="mr-2 text-xs text-slate-500 md:hidden">Status</span>
                         {student.status ? statusLabels[student.status] : "Not marked"}
                       </td>
                     </tr>

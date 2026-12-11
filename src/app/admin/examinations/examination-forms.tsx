@@ -741,9 +741,10 @@ export function SaveMarksForm({
         </select>
       </label>
       <div className="overflow-x-auto rounded-xl border border-slate-200">
-        <table className="w-full min-w-[700px] text-left text-sm">
-          <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-3">Student</th><th className="p-3">Admission no.</th><th className="p-3">Attendance</th>{students[0]?.components.map((component) => <th key={component.id} className="p-3">{component.title} / {component.maxMarks}</th>)}<th className="p-3">Teacher remark</th></tr></thead>
-          <tbody>{visibleStudents.length > 0 ? visibleStudents.map((student) => {
+        <table className="w-full min-w-0 text-left text-sm md:min-w-[700px]">
+          <thead className="hidden bg-slate-50 text-xs uppercase text-slate-500 md:table-header-group"><tr><th className="p-3">Student</th><th className="p-3">Admission no.</th><th className="p-3">Attendance</th>{students[0]?.components.map((component) => <th key={component.id} className="p-3">{component.title} / {component.maxMarks}</th>)}<th className="p-3">Teacher remark</th></tr></thead>
+          <tbody className="block space-y-3 md:table-row-group md:space-y-0">
+          {visibleStudents.length > 0 ? visibleStudents.map((student) => {
             const remarkKey = `remark_${student.enrollmentId}`;
             const remark = values[remarkKey] ?? "";
             const componentTotal = calculateComponentTotal(student.components.map((component) => {
@@ -760,21 +761,39 @@ export function SaveMarksForm({
             const grade = percentage === null ? null : gradeForPercentage(percentage, gradeBands);
             const suggestedRemark = grade ? gradePerformanceLabel(grade) : null;
             return (
-              <tr key={student.enrollmentId} className="border-t">
-                <td className="p-3 font-medium">{student.name}</td>
-                <td className="p-3">{student.admissionNumber ?? "—"}</td>
-                <td className="p-3">{student.attendanceStatus === "x" ? "X · Absent" : student.attendanceStatus === "y" ? "Y · Nullified (malpractice)" : student.attendanceStatus ?? "Not recorded"}</td>
+              <tr key={student.enrollmentId} className="block rounded-xl border border-slate-200 bg-white p-3 md:table-row md:rounded-none md:border-0 md:border-t md:p-0">
+                <td className="block p-1 font-medium md:table-cell md:p-3">
+                  <span className="mr-2 text-xs font-normal text-slate-500 md:hidden">Student</span>{student.name}
+                </td>
+                <td className="block p-1 md:table-cell md:p-3">
+                  <span className="mr-2 text-xs text-slate-500 md:hidden">Admission no.</span>{student.admissionNumber ?? "—"}
+                </td>
+                <td className="block p-1 md:table-cell md:p-3">
+                  <span className="mr-2 text-xs text-slate-500 md:hidden">Attendance</span>
+                  {student.attendanceStatus === "x" ? "X · Absent" : student.attendanceStatus === "y" ? "Y · Nullified (malpractice)" : student.attendanceStatus ?? "Not recorded"}
+                </td>
                 {student.components.map((component) => {
                   const name = `component_${student.markId}_${component.id}`;
-                  return <td key={component.id} className="p-3"><input aria-label={`${component.title} marks or X/Y status for ${student.name}`} type="text" pattern={examMarkEntryInputPattern} name={name} maxLength={10} placeholder="Mark / X / Y" value={values[name] ?? ""} onChange={(event) => setValues((current) => ({ ...current, [name]: event.target.value }))} className="w-28 rounded-lg border p-2" /></td>;
+                  return (
+                    <td key={component.id} className="block p-1 md:table-cell md:p-3">
+                      <label className="block">
+                        <span className="mb-1 block text-xs text-slate-500 md:hidden">{component.title} / {component.maxMarks}</span>
+                        <input aria-label={`${component.title} marks or X/Y status for ${student.name}`} type="text" pattern={examMarkEntryInputPattern} name={name} maxLength={10} placeholder="Mark / X / Y" value={values[name] ?? ""} onChange={(event) => setValues((current) => ({ ...current, [name]: event.target.value }))} className="w-full rounded-lg border p-2 md:w-28" />
+                      </label>
+                    </td>
+                  );
                 })}
-                <td className="p-3">
-                  <input aria-label={`Optional teacher remark for ${student.name}`} name={remarkKey} maxLength={1000} value={remark} onChange={(event) => setValues((current) => ({ ...current, [remarkKey]: event.target.value }))} className="w-56 rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100" />
+                <td className="block p-1 md:table-cell md:p-3">
+                  <label className="block">
+                    <span className="mb-1 block text-xs text-slate-500 md:hidden">Teacher remark</span>
+                    <input aria-label={`Optional teacher remark for ${student.name}`} name={remarkKey} maxLength={1000} value={remark} onChange={(event) => setValues((current) => ({ ...current, [remarkKey]: event.target.value }))} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100 md:w-56" />
+                  </label>
                   {!remark.trim() && suggestedRemark && <span className="mt-1 block max-w-56 text-xs leading-4 text-slate-500">{suggestedRemark}</span>}
                 </td>
               </tr>
             );
-          }) : <tr><td colSpan={(students[0]?.components.length ?? 0) + 4} className="p-4 text-center text-slate-500">No students match this search.</td></tr>}</tbody>
+          }) : <tr className="block md:table-row"><td colSpan={(students[0]?.components.length ?? 0) + 4} className="block p-4 text-center text-slate-500 md:table-cell">No students match this search.</td></tr>}
+          </tbody>
         </table>
       </div>
       {pageCount > 1 && (
