@@ -422,11 +422,12 @@ export default async function ExaminationReportPage({
   const rawSectionId = first(query.sectionId);
   const rawSubjectId = first(query.subjectId);
   const rawEnrollmentId = first(query.enrollmentId);
+  const isBulkIndividualTabulation = reportType === "tabulation-sheet" && first(query.bulk) === "individuals";
   const requestedExamId = validId(rawExamId);
   const requestedClassId = validId(rawClassId);
   const requestedSectionId = validId(rawSectionId);
   const requestedSubjectId = validId(rawSubjectId);
-  const requestedEnrollmentId = validId(rawEnrollmentId);
+  const requestedEnrollmentId = isBulkIndividualTabulation ? null : validId(rawEnrollmentId);
 
   const assignedExamIds = canManage
     ? null
@@ -960,9 +961,11 @@ export default async function ExaminationReportPage({
             label={canPrintBulkCards && !requestedEnrollmentId
               ? "Print all progress cards / Save PDF"
               : isTabulationSheet
-                ? requestedEnrollmentId
-                  ? "Print individual tabulation / Save PDF"
-                  : "Print all student tabulations / Save PDF"
+                ? isBulkIndividualTabulation
+                  ? "Print individual tabulations / Save PDF"
+                  : requestedEnrollmentId
+                    ? "Print individual tabulation / Save PDF"
+                    : "Print class tabulation sheet / Save PDF"
                 : "Print / Save PDF"}
             targetId="exam-report-output"
             pageOrientation="landscape"
@@ -991,6 +994,7 @@ export default async function ExaminationReportPage({
       ) : (
         <>
           <SmartFilterForm method="get" className="grid max-w-6xl gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5 print:hidden">
+            {isBulkIndividualTabulation && <input type="hidden" name="bulk" value="individuals" />}
             <SearchableSelect label="Examination" name="examId" defaultValue={String(exam?.id ?? "")} required
               options={[{ value: "", label: "Select an exam" }, ...examOptions.map((option) => ({ value: String(option.id), label: `${option.name} · ${option.yearName}${option.status !== "published" ? ` · ${option.status}` : ""}` }))]}
               placeholder="Search examinations..." />
@@ -1158,73 +1162,154 @@ export default async function ExaminationReportPage({
 
               {reportType === "tabulation-sheet" && (
                 <section id="exam-report-output" className="print-report-content space-y-4 rounded-2xl border border-slate-200 bg-white p-5 print:border-0 print:p-0">
-                  <ReportHeading schoolName={examDetails.schoolName} schoolLogoUrl={examDetails.schoolLogoUrl} schoolAddress={examDetails.schoolAddress} schoolPhone={examDetails.schoolPhone} schoolEmail={examDetails.schoolEmail} title={`${examDetails.name} · Tabulation Sheet`} subtitle={`${examClass.className} · Sections: ${sectionSummary || "—"} · ${examDetails.termName ?? examDetails.yearName}`} />
-                  <div className="hidden overflow-x-auto md:block print:block print:overflow-visible">
-                    <table className="print-report-table w-full border-collapse text-left text-xs">
-                      <thead><tr><th>Position</th><th>Student</th><th>Section</th><th>Admission no.</th>{assessments.map((item) => <th key={item.id}>{item.name} / {item.maxMarks}</th>)}<th>Total</th><th>Average</th><th>Grade</th></tr></thead>
-                      <tbody>{reportOrderedResults.map((row) => <tr key={row.enrollmentId}><td>{examDetails.allowRanking ? ranking.get(row.enrollmentId) ?? "—" : "—"}</td><td>
-                        <Link
-                          href={reportUrl("tabulation-sheet", { examId: examDetails.id, classId: examClass.id, sectionId: row.sectionId, enrollmentId: row.enrollmentId })}
-                          className="text-violet-800 hover:underline print:text-black print:no-underline"
-                        >
-                          {row.name}
-                        </Link>
-                      </td><td>{row.sectionName}</td><td>{row.admissionNumber ?? "—"}</td>{assessments.map((item) => {
-                        const mark = row.marks.get(item.id);
-                        const state = row.assessmentStates.get(item.id);
-                        const label = state === "scored" && typeof mark === "number"
-                          ? formatMarks(mark)
-                          : assessmentStatusLabel(row.attendanceStatuses.get(item.id), state);
-                        return <td key={item.id}>{label}</td>;
-                      })}<td>{row.overall ? `${row.overall.totalMarks.toFixed(2)} / ${row.overall.maxMarks.toFixed(2)}` : "Incomplete"}</td><td>{row.overall ? `${row.overall.percentage.toFixed(2)}%` : "—"}</td><td>{row.grade?.grade ?? "—"}</td></tr>)}</tbody>
-                    </table>
+                  <div className="print:hidden flex justify-end">
+                    <Link
+                      href={reportUrl("tabulation-sheet", {
+                        examId: examDetails.id,
+                        classId: examClass.id,
+                        sectionId: examSection?.id,
+                        bulk: isBulkIndividualTabulation ? undefined : "individuals",
+                      })}
+                      className="rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-sm font-semibold text-violet-800 hover:bg-violet-100"
+                    >
+                      {isBulkIndividualTabulation ? "Back to class tabulation sheet" : "Bulk print individual tabulations"}
+                    </Link>
                   </div>
-                  <div className="space-y-3 md:hidden print:hidden">
-                    {reportOrderedResults.map((row) => (
-                      <article key={row.enrollmentId} className="rounded-xl border border-slate-200 p-3">
-                        <header className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
+                  {isBulkIndividualTabulation ? (
+                    reportOrderedResults.length > 0 ? reportOrderedResults.map((row, index) => (
+                        <article
+                          key={row.enrollmentId}
+                          data-print-qr-document
+                          className={`a4-report-card space-y-4 border border-slate-200 bg-white p-5${index === reportOrderedResults.length - 1 ? " a4-report-card-last" : ""}`}
+                        >
+                          <ReportHeading
+                            schoolName={examDetails.schoolName}
+                            schoolLogoUrl={examDetails.schoolLogoUrl}
+                            schoolAddress={examDetails.schoolAddress}
+                            schoolPhone={examDetails.schoolPhone}
+                            schoolEmail={examDetails.schoolEmail}
+                            title={`${examDetails.name} · Individual Tabulation`}
+                            subtitle={`${examClass.className} · ${row.sectionName} · ${examDetails.termName ?? examDetails.yearName}`}
+                          />
+                          <section className="grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-4 text-sm sm:grid-cols-4">
+                            <p><b>Student</b><br />{row.name}</p>
+                            <p><b>Admission no.</b><br />{row.admissionNumber ?? "—"}</p>
+                            <p><b>Position</b><br />{examDetails.allowRanking ? `${ranking.get(row.enrollmentId) ?? "—"} of ${ranking.size}` : "Not ranked"}</p>
+                            <p><b>Overall</b><br />{row.overall ? `${row.overall.percentage.toFixed(2)}% · ${row.grade?.grade ?? "—"}` : "Incomplete"}</p>
+                          </section>
+                          <table className="print-report-table w-full border-collapse text-left text-sm">
+                            <thead>
+                              <tr><th>Subject</th><th>Code</th><th>Marks / status</th><th>Score</th><th>Grade</th><th>Remark</th></tr>
+                            </thead>
+                            <tbody>{assessments.filter((item) => row.assessmentStates.get(item.id) !== "not-applicable").map((item) => {
+                              const mark = row.marks.get(item.id);
+                              const state = row.assessmentStates.get(item.id);
+                              const percentage = state === "scored" && typeof mark === "number"
+                                ? mark / Number(item.maxMarks) * 100
+                                : null;
+                              const band = percentage === null ? null : gradeForPercentage(percentage, bands);
+                              const marksLabel = state === "scored" && typeof mark === "number"
+                                ? `${formatMarks(mark)} / ${item.maxMarks}`
+                                : assessmentStatusLabel(row.attendanceStatuses.get(item.id), state);
+                              return (
+                                <tr key={item.id}>
+                                  <td>{item.name}</td>
+                                  <td>{item.code ?? "—"}</td>
+                                  <td>{marksLabel}</td>
+                                  <td>{percentage === null ? "—" : `${percentage.toFixed(2)}%`}</td>
+                                  <td>{band?.grade ?? "—"}</td>
+                                  <td>{band?.description ?? "—"}</td>
+                                </tr>
+                              );
+                            })}</tbody>
+                            <tfoot>
+                              <tr>
+                                <td colSpan={2}>Overall</td>
+                                <td>{row.overall ? `${row.overall.totalMarks.toFixed(2)} / ${row.overall.maxMarks.toFixed(2)}` : "Incomplete"}</td>
+                                <td>{row.overall ? `${row.overall.percentage.toFixed(2)}%` : "—"}</td>
+                                <td>{row.grade?.grade ?? "—"}</td>
+                                <td>{row.grade?.description ?? "—"}</td>
+                              </tr>
+                            </tfoot>
+                          </table>
+                          <ReportSignatureStrip
+                            signatures={configuredSignatures}
+                            teacherSignatures={teacherSignaturesForStudent(row)}
+                          />
+                        </article>
+                      ))
+                      : <p className="rounded-xl border border-dashed p-5 text-center text-sm text-slate-500">No students are available for this selection.</p>
+                  ) : (
+                    <>
+                      <ReportHeading schoolName={examDetails.schoolName} schoolLogoUrl={examDetails.schoolLogoUrl} schoolAddress={examDetails.schoolAddress} schoolPhone={examDetails.schoolPhone} schoolEmail={examDetails.schoolEmail} title={`${examDetails.name} · Tabulation Sheet`} subtitle={`${examClass.className} · Sections: ${sectionSummary || "—"} · ${examDetails.termName ?? examDetails.yearName}`} />
+                      <div className="hidden overflow-x-auto md:block print:block print:overflow-visible">
+                        <table className="print-report-table w-full border-collapse text-left text-xs">
+                          <thead><tr><th>Position</th><th>Student</th><th>Section</th><th>Admission no.</th>{assessments.map((item) => <th key={item.id}>{item.name} / {item.maxMarks}</th>)}<th>Total</th><th>Average</th><th>Grade</th></tr></thead>
+                          <tbody>{reportOrderedResults.map((row) => <tr key={row.enrollmentId}><td>{examDetails.allowRanking ? ranking.get(row.enrollmentId) ?? "—" : "—"}</td><td>
                             <Link
                               href={reportUrl("tabulation-sheet", { examId: examDetails.id, classId: examClass.id, sectionId: row.sectionId, enrollmentId: row.enrollmentId })}
-                              className="break-words font-semibold text-violet-900 hover:underline"
+                              className="text-violet-800 hover:underline print:text-black print:no-underline"
                             >
                               {row.name}
                             </Link>
-                            <p className="mt-1 text-xs text-slate-600">
-                              {row.sectionName}{row.admissionNumber ? ` · ${row.admissionNumber}` : ""}
-                            </p>
-                          </div>
-                          <span className="shrink-0 rounded-full bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-900">
-                            {examDetails.allowRanking ? `#${ranking.get(row.enrollmentId) ?? "—"}` : "Unranked"}
-                          </span>
-                        </header>
-                        <dl className="mt-3 divide-y divide-slate-100">
-                          {assessments.map((item) => {
+                          </td><td>{row.sectionName}</td><td>{row.admissionNumber ?? "—"}</td>{assessments.map((item) => {
                             const mark = row.marks.get(item.id);
                             const state = row.assessmentStates.get(item.id);
                             const label = state === "scored" && typeof mark === "number"
                               ? formatMarks(mark)
                               : assessmentStatusLabel(row.attendanceStatuses.get(item.id), state);
-                            return (
-                              <div key={item.id} className="flex items-start justify-between gap-3 py-2 text-sm">
-                                <dt className="min-w-0 break-words text-slate-600">{item.name}</dt>
-                                <dd className="shrink-0 text-right font-medium text-slate-900">{label}</dd>
+                            return <td key={item.id}>{label}</td>;
+                          })}<td>{row.overall ? `${row.overall.totalMarks.toFixed(2)} / ${row.overall.maxMarks.toFixed(2)}` : "Incomplete"}</td><td>{row.overall ? `${row.overall.percentage.toFixed(2)}%` : "—"}</td><td>{row.grade?.grade ?? "—"}</td></tr>)}</tbody>
+                        </table>
+                      </div>
+                      <div className="space-y-3 md:hidden print:hidden">
+                        {reportOrderedResults.map((row) => (
+                          <article key={row.enrollmentId} className="rounded-xl border border-slate-200 p-3">
+                            <header className="flex items-start justify-between gap-3">
+                              <div className="min-w-0">
+                                <Link
+                                  href={reportUrl("tabulation-sheet", { examId: examDetails.id, classId: examClass.id, sectionId: row.sectionId, enrollmentId: row.enrollmentId })}
+                                  className="break-words font-semibold text-violet-900 hover:underline"
+                                >
+                                  {row.name}
+                                </Link>
+                                <p className="mt-1 text-xs text-slate-600">
+                                  {row.sectionName}{row.admissionNumber ? ` · ${row.admissionNumber}` : ""}
+                                </p>
                               </div>
-                            );
-                          })}
-                        </dl>
-                        <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-200 pt-3 text-xs">
-                          <p><span className="block text-slate-500">Total</span><span className="font-semibold text-slate-900">{row.overall ? `${row.overall.totalMarks.toFixed(2)} / ${row.overall.maxMarks.toFixed(2)}` : "Incomplete"}</span></p>
-                          <p><span className="block text-slate-500">Average</span><span className="font-semibold text-slate-900">{row.overall ? `${row.overall.percentage.toFixed(2)}%` : "—"}</span></p>
-                          <p><span className="block text-slate-500">Grade</span><span className="font-semibold text-slate-900">{row.grade?.grade ?? "—"}</span></p>
-                        </div>
-                      </article>
-                    ))}
-                    {reportOrderedResults.length === 0 && (
-                      <p className="rounded-xl border border-dashed p-5 text-center text-sm text-slate-500">No students are available for this selection.</p>
-                    )}
-                  </div>
-                  <ReportSignatureStrip signatures={configuredSignatures} teacherSignatures={reportTeacherSignatures} />
+                              <span className="shrink-0 rounded-full bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-900">
+                                {examDetails.allowRanking ? `#${ranking.get(row.enrollmentId) ?? "—"}` : "Unranked"}
+                              </span>
+                            </header>
+                            <dl className="mt-3 divide-y divide-slate-100">
+                              {assessments.map((item) => {
+                                const mark = row.marks.get(item.id);
+                                const state = row.assessmentStates.get(item.id);
+                                const label = state === "scored" && typeof mark === "number"
+                                  ? formatMarks(mark)
+                                  : assessmentStatusLabel(row.attendanceStatuses.get(item.id), state);
+                                return (
+                                  <div key={item.id} className="flex items-start justify-between gap-3 py-2 text-sm">
+                                    <dt className="min-w-0 break-words text-slate-600">{item.name}</dt>
+                                    <dd className="shrink-0 text-right font-medium text-slate-900">{label}</dd>
+                                  </div>
+                                );
+                              })}
+                            </dl>
+                            <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-200 pt-3 text-xs">
+                              <p><span className="block text-slate-500">Total</span><span className="font-semibold text-slate-900">{row.overall ? `${row.overall.totalMarks.toFixed(2)} / ${row.overall.maxMarks.toFixed(2)}` : "Incomplete"}</span></p>
+                              <p><span className="block text-slate-500">Average</span><span className="font-semibold text-slate-900">{row.overall ? `${row.overall.percentage.toFixed(2)}%` : "—"}</span></p>
+                              <p><span className="block text-slate-500">Grade</span><span className="font-semibold text-slate-900">{row.grade?.grade ?? "—"}</span></p>
+                            </div>
+                          </article>
+                        ))}
+                        {reportOrderedResults.length === 0 && (
+                          <p className="rounded-xl border border-dashed p-5 text-center text-sm text-slate-500">No students are available for this selection.</p>
+                        )}
+                      </div>
+                      <ReportSignatureStrip signatures={configuredSignatures} teacherSignatures={reportTeacherSignatures} />
+                    </>
+                  )}
                 </section>
               )}
 
