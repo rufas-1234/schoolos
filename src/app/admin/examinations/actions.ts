@@ -58,6 +58,7 @@ import {
   validateGradeBands,
   type GradeBand,
 } from "@/lib/examination-policy";
+import { resolveDefaultGradingScaleId } from "@/lib/grading-scale-selection";
 
 export type ExaminationActionState = { error?: string; success?: boolean };
 const idField = z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().positive().safe());
@@ -199,7 +200,7 @@ export async function updateGradingScale(
     if (!scale) return null;
 
     const setDefault = value(formData, "isDefault") === "on" || scale.isDefault;
-    if (setDefault && !scale.isDefault) {
+    if (setDefault) {
       await tx.update(examGradingScales).set({ isDefault: false })
         .where(eq(examGradingScales.schoolId, context.schoolId));
     }
@@ -438,43 +439,38 @@ export async function createExamination(
   const createOutcome = await db.transaction(async (tx) => {
     let scaleId = selectedScaleId;
     if (!scaleId) {
-      const [existingScale] = await tx.select({
+      const availableScales = await tx.select({
         id: examGradingScales.id,
         name: examGradingScales.name,
+        isDefault: examGradingScales.isDefault,
+        updatedAt: examGradingScales.updatedAt,
       }).from(examGradingScales)
-        .where(and(eq(examGradingScales.schoolId, context.schoolId), eq(examGradingScales.isDefault, true)))
-        .orderBy(asc(examGradingScales.id))
-        .limit(1);
-      if (existingScale && !existingScale.name.startsWith("TEST DATA - ")) {
-        scaleId = existingScale.id;
-      } else {
-        const existingScales = await tx.select({
-          id: examGradingScales.id,
-          name: examGradingScales.name,
-        }).from(examGradingScales)
-          .where(eq(examGradingScales.schoolId, context.schoolId))
-          .orderBy(asc(examGradingScales.id));
-        const firstSchoolScale = existingScales.find((item) => !item.name.startsWith("TEST DATA - "));
-        if (firstSchoolScale) {
-          scaleId = firstSchoolScale.id;
-        } else {
-          const [createdScale] = await tx.insert(examGradingScales).values({
-            publicId: randomUUID(),
-            schoolId: context.schoolId,
-            name: "Standard 0-100",
-            allowRanking: false,
-            isDefault: true,
-            createdBy: context.user.id,
-          }).$returningId();
-          scaleId = createdScale.id;
-          await tx.insert(examGradeBands).values([
-            { gradingScaleId: scaleId, minPercent: "0.00", maxPercent: "40.00", grade: "F", description: "Needs improvement", performanceRemark: "Needs additional support", sortOrder: 0 },
-            { gradingScaleId: scaleId, minPercent: "40.00", maxPercent: "60.00", grade: "D", description: "Developing", performanceRemark: "Keep practicing", sortOrder: 1 },
-            { gradingScaleId: scaleId, minPercent: "60.00", maxPercent: "75.00", grade: "C", description: "Satisfactory", performanceRemark: "Good effort", sortOrder: 2 },
-            { gradingScaleId: scaleId, minPercent: "75.00", maxPercent: "90.00", grade: "B", description: "Very good", performanceRemark: "Very good work", sortOrder: 3 },
-            { gradingScaleId: scaleId, minPercent: "90.00", maxPercent: "100.00", grade: "A", description: "Excellent", performanceRemark: "Outstanding performance", sortOrder: 4 },
-          ]);
-        }
+        .where(eq(examGradingScales.schoolId, context.schoolId))
+        .orderBy(asc(examGradingScales.id));
+      const defaultScaleId = resolveDefaultGradingScaleId(availableScales);
+      if (defaultScaleId !== null) scaleId = defaultScaleId;
+      if (!scaleId) {
+        await tx.update(examGradingScales).set({ isDefault: false })
+          .where(and(
+            eq(examGradingScales.schoolId, context.schoolId),
+            eq(examGradingScales.isDefault, true),
+          ));
+        const [createdScale] = await tx.insert(examGradingScales).values({
+          publicId: randomUUID(),
+          schoolId: context.schoolId,
+          name: "Standard 0-100",
+          allowRanking: false,
+          isDefault: true,
+          createdBy: context.user.id,
+        }).$returningId();
+        scaleId = createdScale.id;
+        await tx.insert(examGradeBands).values([
+          { gradingScaleId: scaleId, minPercent: "0.00", maxPercent: "40.00", grade: "F", description: "Needs improvement", performanceRemark: "Needs additional support", sortOrder: 0 },
+          { gradingScaleId: scaleId, minPercent: "40.00", maxPercent: "60.00", grade: "D", description: "Developing", performanceRemark: "Keep practicing", sortOrder: 1 },
+          { gradingScaleId: scaleId, minPercent: "60.00", maxPercent: "75.00", grade: "C", description: "Satisfactory", performanceRemark: "Good effort", sortOrder: 2 },
+          { gradingScaleId: scaleId, minPercent: "75.00", maxPercent: "90.00", grade: "B", description: "Very good", performanceRemark: "Very good work", sortOrder: 3 },
+          { gradingScaleId: scaleId, minPercent: "90.00", maxPercent: "100.00", grade: "A", description: "Excellent", performanceRemark: "Outstanding performance", sortOrder: 4 },
+        ]);
       }
     }
 
@@ -619,7 +615,7 @@ export async function createExamination(
       action: "examination.created",
       resourceType: "examination",
       resourcePublicId: examPublicId,
-      changedFields: ["name", "branchId", "examSystem", "entryMode", "components", "examTypeId", "academicYearId", "academicTermId", "classes", "subjects", "dates"],
+      changedFields: ["name", "branchId", "examSystem", "entryMode", "components", "examTypeId", "gradingScaleId", "academicYearId", "academicTermId", "classes", "subjects", "dates"],
     });
     return exam.id;
   }).catch((error: unknown) => {
@@ -909,6 +905,75 @@ export async function updateExamination(
   revalidatePath(`/admin/examinations/${outcome}`);
   return { success: true };
 }
+
+export async function changeExaminationGradingScale(
+  _previousState: ExaminationActionState,
+  formData: FormData,
+): Promise<ExaminationActionState> {
+  const context = await requireSchoolPermission("examinations.create");
+  const parsed = z.object({
+    examinationId: idField,
+    gradingScaleId: idField,
+    confirmScaleChange: z.literal("on"),
+  }).safeParse({
+    examinationId: value(formData, "examinationId"),
+    gradingScaleId: value(formData, "gradingScaleId"),
+    confirmScaleChange: value(formData, "confirmScaleChange"),
+  });
+  if (!parsed.success) {
+    return { error: "Select a grading scale and confirm that this exam's published grades will be recalculated." };
+  }
+
+  const outcome = await db.transaction(async (tx) => {
+    const [exam] = await tx.select({
+      id: examinations.id,
+      publicId: examinations.publicId,
+      gradingScaleId: examinations.gradingScaleId,
+    }).from(examinations).where(and(
+      eq(examinations.id, parsed.data.examinationId),
+      eq(examinations.schoolId, context.schoolId),
+    )).for("update").limit(1);
+    if (!exam) return "missing-exam" as const;
+
+    const [scale] = await tx.select({ id: examGradingScales.id })
+      .from(examGradingScales).where(and(
+        eq(examGradingScales.id, parsed.data.gradingScaleId),
+        eq(examGradingScales.schoolId, context.schoolId),
+      )).limit(1);
+    if (!scale) return "missing-scale" as const;
+    if (exam.gradingScaleId === scale.id) return { id: exam.id, changed: false } as const;
+
+    await tx.update(examinations).set({ gradingScaleId: scale.id })
+      .where(and(
+        eq(examinations.id, exam.id),
+        eq(examinations.schoolId, context.schoolId),
+      ));
+    await tx.insert(auditLogs).values({
+      schoolId: context.schoolId,
+      actorUserId: context.user.id,
+      action: "examination.grading_scale.changed",
+      resourceType: "examination",
+      resourcePublicId: exam.publicId,
+      changedFields: ["gradingScaleId"],
+    });
+    return { id: exam.id, changed: true } as const;
+  });
+
+  if (outcome === "missing-exam") return { error: "This examination no longer exists." };
+  if (outcome === "missing-scale") return { error: "Choose a grading scale belonging to your school." };
+  if (!outcome.changed) return { success: true };
+
+  revalidatePath("/admin/examinations");
+  revalidatePath("/admin/examinations/[examId]", "page");
+  revalidatePath("/admin/examinations/[examId]/reports/[examClassId]", "page");
+  revalidatePath("/admin/examinations/[examId]/report-cards/[enrollmentId]", "page");
+  revalidatePath("/admin/examinations/[examId]/exam-only", "page");
+  revalidatePath("/admin/examinations/report-center/[reportType]", "page");
+  revalidatePath("/admin/examinations/report-center/annual-progress-card");
+  revalidatePath("/portal/student");
+  return { success: true };
+}
+
 export async function deleteExamination(
   _previousState: ExaminationActionState,
   formData: FormData,

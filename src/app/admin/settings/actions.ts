@@ -238,7 +238,10 @@ export async function updateSchoolGradingSystem(
           .where(eq(examGradingScales.schoolId, context.schoolId))
           .for("update");
         const existing = scales.find((scale) => scale.name === preset.name);
-        if (existing?.isDefault) return true;
+        if (
+          existing?.isDefault &&
+          scales.every((scale) => scale.id === existing.id || !scale.isDefault)
+        ) return true;
 
         await tx.update(examGradingScales).set({ isDefault: false })
           .where(eq(examGradingScales.schoolId, context.schoolId));
@@ -307,7 +310,14 @@ export async function updateSchoolGradingSystem(
         eq(examGradingScales.schoolId, context.schoolId),
       )).for("update").limit(1);
       if (!scale) return false;
-      if (scale.isDefault) return true;
+      const defaults = await tx.select({ id: examGradingScales.id })
+        .from(examGradingScales)
+        .where(and(
+          eq(examGradingScales.schoolId, context.schoolId),
+          eq(examGradingScales.isDefault, true),
+        ))
+        .for("update");
+      if (scale.isDefault && defaults.length === 1) return true;
 
       await tx.update(examGradingScales).set({ isDefault: false })
         .where(eq(examGradingScales.schoolId, context.schoolId));

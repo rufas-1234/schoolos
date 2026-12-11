@@ -14,6 +14,7 @@ import {
   examClasses,
   examAttendance,
   examMarkCorrections,
+  examGradingScales,
   examMarks,
   examSubjects,
   examTypes,
@@ -34,6 +35,7 @@ import {
 } from "@/lib/examination-policy";
 import {
   PrincipalRemarkForm,
+  ChangeExaminationGradingScaleForm,
   PublishExamClassForm,
   ReviewCorrectionForm,
   ReviewSubjectForm,
@@ -87,6 +89,8 @@ export default async function ExaminationDetailPage({
     examTypeName: examTypes.name,
     branchName: schoolBranches.name,
     examSystem: examinations.examSystem,
+    gradingScaleId: examinations.gradingScaleId,
+    scaleName: examGradingScales.name,
     status: examinations.status,
     startDate: examinations.startDate,
     endDate: examinations.endDate,
@@ -97,6 +101,10 @@ export default async function ExaminationDetailPage({
     .innerJoin(academicYears, and(
       eq(academicYears.id, examinations.academicYearId),
       eq(academicYears.schoolId, context.schoolId),
+    ))
+    .innerJoin(examGradingScales, and(
+      eq(examGradingScales.id, examinations.gradingScaleId),
+      eq(examGradingScales.schoolId, context.schoolId),
     ))
     .leftJoin(examTypes, and(
       eq(examTypes.id, examinations.examTypeId!),
@@ -110,6 +118,14 @@ export default async function ExaminationDetailPage({
   const canConfigure = context.grantedPermissions.includes("examinations.create");
   const canReview = context.grantedPermissions.includes("results.publish");
   const canApprove = context.grantedPermissions.includes("results.approve");
+  const gradingScales = canConfigure
+    ? await db.select({
+      id: examGradingScales.id,
+      name: examGradingScales.name,
+    }).from(examGradingScales)
+      .where(eq(examGradingScales.schoolId, context.schoolId))
+      .orderBy(asc(examGradingScales.name))
+    : [];
   const myTeacherRows = context.grantedPermissions.includes("results.enter")
     ? await db.select({ id: teachers.id }).from(teachers)
       .innerJoin(staffMembers, and(
@@ -488,6 +504,21 @@ export default async function ExaminationDetailPage({
           </Link>
         )}
       </header>
+
+      {canConfigure && (
+        <details className="rounded-xl border border-amber-200 bg-amber-50/60 p-4">
+          <summary className="cursor-pointer text-sm font-semibold text-amber-950">
+            Correct grading scale · Current: {exam.scaleName}
+          </summary>
+          <div className="mt-4 max-w-2xl">
+            <ChangeExaminationGradingScaleForm
+              examinationId={exam.id}
+              currentScaleId={exam.gradingScaleId}
+              gradingScales={gradingScales}
+            />
+          </div>
+        </details>
+      )}
 
       <section aria-label="Exam workflow" className={`grid gap-3 sm:grid-cols-2 ${approvalOnly ? "xl:grid-cols-4" : "xl:grid-cols-5"}`}>
         {workflowSteps.map((step) => (

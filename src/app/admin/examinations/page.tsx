@@ -34,6 +34,7 @@ import { SearchableSelect } from "@/components/searchable-select";
 import { SmartFilterForm } from "@/components/smart-filter-form";
 import { TablePagination } from "@/components/table-pagination";
 import { parsePageSize } from "@/components/pagination-utils";
+import { resolveDefaultGradingScaleId } from "@/lib/grading-scale-selection";
 import {
   CreateExamTypeForm,
   CreateExaminationForm,
@@ -142,6 +143,7 @@ export default async function ExaminationsPage({
         name: examGradingScales.name,
         isDefault: examGradingScales.isDefault,
         allowRanking: examGradingScales.allowRanking,
+        updatedAt: examGradingScales.updatedAt,
       }).from(examGradingScales).where(eq(examGradingScales.schoolId, context.schoolId))
         .orderBy(asc(examGradingScales.name))
       : Promise.resolve([]),
@@ -156,6 +158,7 @@ export default async function ExaminationsPage({
         .leftJoin(schoolBranches, and(eq(schoolBranches.id, examTypes.branchId!), eq(schoolBranches.schoolId, context.schoolId)))
         .where(eq(examTypes.schoolId, context.schoolId)).orderBy(asc(examTypes.name))
   ]);
+  const defaultGradingScaleId = resolveDefaultGradingScaleId(scales);
   const branchFilter = resolveBranchFilterId(branches, rawBranchId);
   const examTypePageSize = parsePageSize(rawPageSize);
   const examTypePageCount = Math.max(1, Math.ceil(examTypesList.length / examTypePageSize));
@@ -759,14 +762,32 @@ export default async function ExaminationsPage({
       {section === "setup" && canConfigure && editRecord && (
         <section className="space-y-4">
           <Link href="/admin/examinations?section=setup" className="text-sm font-semibold text-violet-700">← Back to Exam List</Link>
-          <CreateExaminationForm key={editRecord.id} years={years} terms={terms} branches={branches} classes={classes} today={today} record={editRecord} />
+          <CreateExaminationForm
+            key={editRecord.id}
+            years={years}
+            terms={terms}
+            branches={branches}
+            classes={classes}
+            gradingScales={scales.map(({ id, name }) => ({ id, name }))}
+            defaultGradingScaleId={defaultGradingScaleId}
+            today={today}
+            record={editRecord}
+          />
         </section>
       )}
 
       {section === "setup" && !editRecord && (
       <section className="space-y-8">
         {savedStatus === "1" && <p role="status" className="rounded-xl bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">Exam changes saved.</p>}
-        {canConfigure && <CreateExaminationForm years={years} terms={terms} branches={branches} classes={classes} today={today} />}
+        {canConfigure && <CreateExaminationForm
+          years={years}
+          terms={terms}
+          branches={branches}
+          classes={classes}
+          gradingScales={scales.map(({ id, name }) => ({ id, name }))}
+          defaultGradingScaleId={defaultGradingScaleId}
+          today={today}
+        />}
         <div>
           <div className="mb-4">
             <h2 className="text-xl font-bold text-slate-950">Exam List</h2>

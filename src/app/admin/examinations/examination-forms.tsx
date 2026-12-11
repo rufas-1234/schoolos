@@ -13,6 +13,7 @@ import {
   createExamType,
   createExamination,
   createGradingScale,
+  changeExaminationGradingScale,
   deleteExamination,
   publishExamination,
   reopenApprovedExamSubject,
@@ -60,6 +61,8 @@ export function CreateExaminationForm({
   terms,
   branches,
   classes,
+  gradingScales,
+  defaultGradingScaleId,
   today,
   record,
 }: {
@@ -67,6 +70,8 @@ export function CreateExaminationForm({
   terms: Array<{ id: number; academicYearId: number; name: string; startDate: string; endDate: string }>;
   branches: Array<{ id: number; name: string }>;
   classes: Array<{ id: number; name: string; branchId: number; branchName: string }>;
+  gradingScales: Array<{ id: number; name: string }>;
+  defaultGradingScaleId: number | null;
   today: string;
   record?: {
     id: number;
@@ -192,6 +197,25 @@ export function CreateExaminationForm({
         <label className="text-sm font-medium">Exam Mark *
           <input readOnly value={totalMarks.toFixed(2)} className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm font-semibold tabular-nums text-slate-700" />
         </label>
+        {!record && (
+          <label className="text-sm font-medium">Grading scale
+            <select
+              name="gradingScaleId"
+              defaultValue={String(defaultGradingScaleId ?? "")}
+              className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100"
+            >
+              {!defaultGradingScaleId && <option value="">Use system fallback</option>}
+              {gradingScales.map((scale) => (
+                <option key={scale.id} value={scale.id}>
+                  {scale.name}{scale.name.startsWith("TEST DATA - ") ? " (test data)" : ""}
+                </option>
+              ))}
+            </select>
+            <span className="mt-1 block text-xs font-normal text-slate-500">
+              New exams use this scale for subject and overall grades. Existing exams keep their assigned scale.
+            </span>
+          </label>
+        )}
       </div>
       <fieldset className="rounded-xl border border-slate-200 p-4">
         <legend className="px-1 text-sm font-semibold">Add Mark Distributions</legend>
@@ -241,6 +265,56 @@ export function CreateExaminationForm({
         ? "This mode stores exam candidates only. Add candidate names and subjects after creating the exam. It does not create student profiles, enrollments, or fee records."
         : "Choose the classes that will take this exam. Currently enrolled students and assigned subjects are added automatically."}</p>}
       <SubmitButton pending={pending}>{record ? "Save changes" : "Save Exam"}</SubmitButton>
+      <Feedback state={state} />
+    </form>
+  );
+}
+
+export function ChangeExaminationGradingScaleForm({
+  examinationId,
+  currentScaleId,
+  gradingScales,
+}: {
+  examinationId: number;
+  currentScaleId: number;
+  gradingScales: Array<{ id: number; name: string }>;
+}) {
+  const [state, action, pending] = useActionState<ExaminationActionState, FormData>(
+    changeExaminationGradingScale,
+    {},
+  );
+  return (
+    <form action={action} className="space-y-3">
+      <input type="hidden" name="examinationId" value={examinationId} />
+      <label className="block text-sm font-medium text-slate-700">
+        Grading scale for this exam
+        <select
+          required
+          name="gradingScaleId"
+          defaultValue={String(currentScaleId)}
+          className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900"
+        >
+          {gradingScales.map((scale) => (
+            <option key={scale.id} value={scale.id}>
+              {scale.name}{scale.name.startsWith("TEST DATA - ") ? " (test data)" : ""}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="text-xs leading-5 text-amber-900">
+        Changing this scale recalculates grade labels and rankings on this exam&apos;s published reports. Marks and publication status are not changed.
+      </p>
+      <label className="flex items-start gap-2 text-sm text-slate-700">
+        <input required type="checkbox" name="confirmScaleChange" value="on" className="mt-1" />
+        <span>I understand the published results for this exam will use the selected scale.</span>
+      </label>
+      <button
+        type="submit"
+        disabled={pending}
+        className="min-h-10 rounded-lg bg-violet-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+      >
+        {pending ? "Updating scale..." : "Apply grading scale"}
+      </button>
       <Feedback state={state} />
     </form>
   );
