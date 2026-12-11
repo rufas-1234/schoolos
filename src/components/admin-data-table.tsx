@@ -207,15 +207,15 @@ export function AdminActionDialog({
 }
 
 export function DashboardActionPopup({
-  href,
   label,
   title,
+  trigger,
   children,
   className = "",
 }: {
-  href: string;
   label: string;
   title: string;
+  trigger: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
@@ -236,14 +236,14 @@ export function DashboardActionPopup({
         }}
         className={className}
       >
-        {children}
+        {trigger}
       </button>
       <dialog
         ref={dialogRef}
         aria-labelledby={titleId}
-        className="admin-record-dialog m-auto flex max-h-[92dvh] w-[min(96vw,76rem)] max-w-none flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 shadow-2xl backdrop:bg-slate-950/40"
+        className="admin-record-dialog m-auto flex max-h-[96dvh] w-[calc(100vw-0.75rem)] max-w-none flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-0 shadow-2xl backdrop:bg-slate-950/40 sm:max-h-[90dvh] sm:w-[min(94vw,52rem)] sm:rounded-2xl"
       >
-        <div className="flex shrink-0 items-center justify-between border-b border-slate-100 bg-white px-4 py-3 sm:px-5">
+        <div className="flex shrink-0 items-center justify-between border-b border-slate-100 bg-white px-3 py-2.5 sm:px-5 sm:py-4">
           <h2 id={titleId} className="font-semibold text-slate-900">{title}</h2>
           <button
             type="button"
@@ -254,15 +254,8 @@ export function DashboardActionPopup({
             Close
           </button>
         </div>
-        <div className="min-h-0 flex-1">
-          {hasOpened && (
-            <iframe
-              title={title}
-              src={href}
-              loading="lazy"
-              className="h-[78dvh] w-full border-0 bg-slate-50"
-            />
-          )}
+        <div className="admin-dialog-content min-h-0 flex-1 overflow-y-auto p-3 sm:p-6">
+          {hasOpened && children}
         </div>
       </dialog>
     </>

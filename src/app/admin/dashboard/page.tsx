@@ -18,6 +18,16 @@ import Link from "next/link";
 import { db } from "@/db";
 import { DashboardActionPopup } from "@/components/admin-data-table";
 import {
+  AddStaffActionForm,
+  AddStudentActionForm,
+  CreateEventActionForm,
+  CreateNoticeActionForm,
+  EnterMarksActionForm,
+  RecordPaymentActionForm,
+  SchoolSettingsActionForm,
+  TakeAttendanceActionForm,
+} from "./dashboard-action-forms";
+import {
   academicYears,
   auditLogs,
   schoolMemberships,
@@ -180,17 +190,12 @@ export default async function DashboardPage() {
   const canTakeAttendance =
     canManageAcademicAttendance ||
     context.grantedPermissions.includes("results.enter");
-  const takeAttendanceHref = canManageAcademicAttendance
-    ? "/admin/academics?section=attendance"
-    : "/portal/teacher?section=register";
   const canEnterExamMarks = [
     "results.enter",
     "results.publish",
   ].some((permission) => context.grantedPermissions.includes(permission));
-  const examMarksHref = context.grantedPermissions.includes("results.enter")
-    ? "/portal/teacher?section=assessments"
-    : "/admin/examinations?section=marks";
   const canRecordFees = canManageFees || canRecordPayments;
+  const canManageSchoolSettings = context.grantedPermissions.includes("school.settings.manage");
   const canAddStudents = context.grantedPermissions.includes("students.view") && context.grantedPermissions.includes("students.create");
   const canAddStaff = context.grantedPermissions.includes("staff.manage") || context.grantedPermissions.includes("school.settings.manage");
   const canManageCommunications = [
@@ -305,46 +310,42 @@ export default async function DashboardPage() {
         <div className="flex flex-wrap justify-end gap-1">
           {canTakeAttendance && (
             <DashboardActionPopup
-              href={takeAttendanceHref}
               label="Take attendance"
               title="Take attendance"
               className="inline-flex h-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 shadow-sm hover:border-blue-200 hover:bg-blue-50"
+              trigger={<><ClipboardList size={14} />Take attendance</>}
             >
-              <ClipboardList size={14} />
-              Take attendance
+              <TakeAttendanceActionForm />
             </DashboardActionPopup>
           )}
           {canEnterExamMarks && (
             <DashboardActionPopup
-              href={examMarksHref}
               label="Enter exam marks"
               title="Enter exam marks"
               className="inline-flex h-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 shadow-sm hover:border-blue-200 hover:bg-blue-50"
+              trigger={<><BookOpen size={14} />Enter exam marks</>}
             >
-              <BookOpen size={14} />
-              Enter exam marks
+              <EnterMarksActionForm />
             </DashboardActionPopup>
           )}
           {canManageCommunications && (
             <DashboardActionPopup
-              href="/admin/events?action=create"
               label="Create event"
               title="Create a school event"
               className="inline-flex h-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 shadow-sm hover:border-blue-200 hover:bg-blue-50"
+              trigger={<><CalendarDays size={14} />Create event</>}
             >
-              <CalendarDays size={14} />
-              Create event
+              <CreateEventActionForm />
             </DashboardActionPopup>
           )}
           {canRecordFees && (
             <DashboardActionPopup
-              href="/admin/fees/collection?action=add-payment"
               label="Record payment"
               title="Record a fee payment"
               className="inline-flex h-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 shadow-sm hover:border-blue-200 hover:bg-blue-50"
+              trigger={<><CircleDollarSign size={14} />Record payment</>}
             >
-              <CircleDollarSign size={14} />
-              Record payment
+              <RecordPaymentActionForm />
             </DashboardActionPopup>
           )}
         </div>
@@ -408,50 +409,44 @@ export default async function DashboardPage() {
           <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
             {canManageCommunications && (
               <DashboardActionPopup
-                href="/admin/communications?action=create-notice"
                 label="Create a notice"
                 title="Create a school notice"
                 className="group flex min-h-11 items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50"
+                trigger={<><Megaphone size={17} className="shrink-0 text-blue-700" /><span className="min-w-0 flex-1 truncate">Create a notice</span><ArrowUpRight size={15} className="shrink-0 text-blue-400 transition group-hover:text-blue-700" /></>}
               >
-                <Megaphone size={17} className="shrink-0 text-blue-700" />
-                <span className="min-w-0 flex-1 truncate">Create a notice</span>
-                <ArrowUpRight size={15} className="shrink-0 text-blue-400 transition group-hover:text-blue-700" />
+                <CreateNoticeActionForm />
               </DashboardActionPopup>
             )}
             {canAddStudents && (
               <DashboardActionPopup
-                href="/admin/students?action=add"
                 label="Add student"
                 title="Add a student"
                 className="group flex min-h-11 items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50"
+                trigger={<><GraduationCap size={18} className="shrink-0 text-blue-700" /><span className="min-w-0 flex-1 truncate">Add student</span><ArrowUpRight size={15} className="shrink-0 text-blue-400 transition group-hover:text-blue-700" /></>}
               >
-                <GraduationCap size={18} className="shrink-0 text-blue-700" />
-                <span className="min-w-0 flex-1 truncate">Add student</span>
-                <ArrowUpRight size={15} className="shrink-0 text-blue-400 transition group-hover:text-blue-700" />
+                <AddStudentActionForm />
               </DashboardActionPopup>
             )}
             {canAddStaff && (
               <DashboardActionPopup
-                href="/admin/staff?action=add"
                 label="Add staff"
                 title="Add a staff member"
                 className="group flex min-h-11 items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50"
+                trigger={<><BriefcaseBusiness size={17} className="shrink-0 text-blue-700" /><span className="min-w-0 flex-1 truncate">Add staff</span><ArrowUpRight size={15} className="shrink-0 text-blue-400 transition group-hover:text-blue-700" /></>}
               >
-                <BriefcaseBusiness size={17} className="shrink-0 text-blue-700" />
-                <span className="min-w-0 flex-1 truncate">Add staff</span>
-                <ArrowUpRight size={15} className="shrink-0 text-blue-400 transition group-hover:text-blue-700" />
+                <AddStaffActionForm />
               </DashboardActionPopup>
             )}
-            <DashboardActionPopup
-              href="/admin/settings"
-              label="School settings"
-              title="School settings"
-              className="group flex min-h-11 items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50"
-            >
-              <Settings2 size={17} className="shrink-0 text-blue-700" />
-              <span className="min-w-0 flex-1 truncate">School settings</span>
-              <ArrowUpRight size={15} className="shrink-0 text-blue-400 transition group-hover:text-blue-700" />
-            </DashboardActionPopup>
+            {canManageSchoolSettings && (
+              <DashboardActionPopup
+                label="School settings"
+                title="School settings"
+                className="group flex min-h-11 items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50"
+                trigger={<><Settings2 size={17} className="shrink-0 text-blue-700" /><span className="min-w-0 flex-1 truncate">School settings</span><ArrowUpRight size={15} className="shrink-0 text-blue-400 transition group-hover:text-blue-700" /></>}
+              >
+                <SchoolSettingsActionForm />
+              </DashboardActionPopup>
+            )}
           </div>
         </section>
       </div>

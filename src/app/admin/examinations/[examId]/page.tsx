@@ -469,7 +469,7 @@ export default async function ExaminationDetailPage({
         ? visibleSubjects.length > 0 && visibleSubjects.every((subject) => subject.status === "approved" || subject.status === "published")
         : exam.status === "published",
     },
-    { number: "5", title: "Generate reports", detail: exam.status === "published" ? canConfigure || canReview ? "A4 marksheets and individual or bulk progress cards are ready" : "Your assigned subject results are ready to view" : canPreviewReports ? "Print a clearly marked test preview" : "Reports unlock after results are published", href: reportsReady && classRows[0] ? canConfigure || canReview ? `/admin/examinations/report-center/progress-card?examId=${exam.id}&classId=${classRows[0].id}` : `/admin/examinations/report-center/subject-wise-marksheet?examId=${exam.id}` : null, done: exam.status === "published" },
+    { number: "5", title: "Generate reports", detail: exam.status === "published" ? canConfigure || canReview ? "A4 marksheets, bulk tabulation, and individual or bulk progress cards are ready" : "Your assigned subject results are ready to view" : canPreviewReports ? "Print a clearly marked test preview" : "Reports unlock after results are published", href: reportsReady && classRows[0] ? canConfigure || canReview ? `/admin/examinations/report-center/progress-card?examId=${exam.id}&classId=${classRows[0].id}` : `/admin/examinations/report-center/subject-wise-marksheet?examId=${exam.id}` : null, done: exam.status === "published" },
   ].filter((step) => !approvalOnly || step.number !== "5");
 
   return (
@@ -628,7 +628,12 @@ export default async function ExaminationDetailPage({
                       <Link href={`/admin/examinations/${exam.id}/reports/${classRow.id}${classPublished ? "" : "?preview=test"}`} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700">
                         {classPublished ? "Generate class report" : "Preview test report"}
                       </Link>
-                      {classPublished && <Link href={`/admin/examinations/report-center/progress-card?examId=${exam.id}&classId=${classRow.id}`} className="rounded-lg bg-violet-700 px-3 py-2 text-sm font-semibold text-white">Bulk progress cards</Link>}
+                      {classPublished && (
+                        <>
+                          <Link href={`/admin/examinations/report-center/progress-card?examId=${exam.id}&classId=${classRow.id}`} className="rounded-lg bg-violet-700 px-3 py-2 text-sm font-semibold text-white">Bulk progress cards</Link>
+                          <Link href={`/admin/examinations/report-center/tabulation-sheet?examId=${exam.id}&classId=${classRow.id}`} className="rounded-lg border border-violet-200 bg-white px-3 py-2 text-sm font-semibold text-violet-800 hover:bg-violet-50">Bulk tabulation</Link>
+                        </>
+                      )}
                     </>
                   )}
                 </div>

@@ -72,7 +72,7 @@ const reportDefinitions = {
   "online-exam": { title: "Online Exam Report", description: "Review online examination attempts and scores.", results: true },
   "mark-sheet": { title: "Mark Sheet Report", description: "View and print an individual student's published marks.", results: true },
   "subject-wise-marksheet": { title: "Subject-wise Marksheet Report", description: "Print one subject's marks, grade and percentage for a class.", results: true },
-  "tabulation-sheet": { title: "Tabulation Sheet Report", description: "Compare student marks across every subject in a class.", results: true },
+  "tabulation-sheet": { title: "Tabulation Sheet Report", description: "Print all students together or open an individual student tabulation.", results: true },
   "progress-card": { title: "Progress Card Report", description: "Print individual or bulk A4 student progress cards.", results: true },
   "progress-card-100-percent": { title: "Progress Card Report 100 Percent", description: "Print progress cards with subject results normalized to percentages.", results: true },
   "previous-result": { title: "Previous Result", description: "Compare this class with its earlier published examinations.", results: true },
@@ -793,6 +793,7 @@ export default async function ExaminationReportPage({
   const activeResult = results.find((row) => row.enrollmentId === requestedEnrollmentId) ?? null;
   const reportIsReady = !!examDetails && (examDetails.status === "published" || classResultsPublished);
   const canPrintBulkCards = isProgressCard;
+  const isTabulationSheet = reportType === "tabulation-sheet";
   const showFeeBalance = context.grantedPermissions.includes("fees.balance.view") ||
     context.grantedPermissions.includes("payments.record") ||
     context.grantedPermissions.includes("fees.manage");
@@ -963,7 +964,13 @@ export default async function ExaminationReportPage({
         </div>
         {reportType !== "online-exam" && examDetails && examClass && (reportType === "exam-routine" || reportIsReady) && (
           <PrintButton
-            label={canPrintBulkCards && !requestedEnrollmentId ? "Print all progress cards / Save PDF" : "Print / Save PDF"}
+            label={canPrintBulkCards && !requestedEnrollmentId
+              ? "Print all progress cards / Save PDF"
+              : isTabulationSheet
+                ? requestedEnrollmentId
+                  ? "Print individual tabulation / Save PDF"
+                  : "Print all student tabulations / Save PDF"
+                : "Print / Save PDF"}
             targetId="exam-report-output"
             pageOrientation="landscape"
             orientationSelector
@@ -1159,10 +1166,17 @@ export default async function ExaminationReportPage({
               {reportType === "tabulation-sheet" && (
                 <section id="exam-report-output" className="print-report-content space-y-4 rounded-2xl border border-slate-200 bg-white p-5 print:border-0 print:p-0">
                   <ReportHeading schoolName={examDetails.schoolName} schoolLogoUrl={examDetails.schoolLogoUrl} schoolAddress={examDetails.schoolAddress} schoolPhone={examDetails.schoolPhone} schoolEmail={examDetails.schoolEmail} title={`${examDetails.name} · Tabulation Sheet`} subtitle={`${examClass.className} · Sections: ${sectionSummary || "—"} · ${examDetails.termName ?? examDetails.yearName}`} />
-                  <div className="overflow-x-auto">
+                  <div className="hidden overflow-x-auto md:block print:block print:overflow-visible">
                     <table className="print-report-table w-full border-collapse text-left text-xs">
                       <thead><tr><th>Position</th><th>Student</th><th>Section</th><th>Admission no.</th>{assessments.map((item) => <th key={item.id}>{item.name} / {item.maxMarks}</th>)}<th>Total</th><th>Average</th><th>Grade</th></tr></thead>
-                      <tbody>{reportOrderedResults.map((row) => <tr key={row.enrollmentId}><td>{examDetails.allowRanking ? ranking.get(row.enrollmentId) ?? "—" : "—"}</td><td>{row.name}</td><td>{row.sectionName}</td><td>{row.admissionNumber ?? "—"}</td>{assessments.map((item) => {
+                      <tbody>{reportOrderedResults.map((row) => <tr key={row.enrollmentId}><td>{examDetails.allowRanking ? ranking.get(row.enrollmentId) ?? "—" : "—"}</td><td>
+                        <Link
+                          href={reportUrl("tabulation-sheet", { examId: examDetails.id, classId: examClass.id, sectionId: row.sectionId, enrollmentId: row.enrollmentId })}
+                          className="text-violet-800 hover:underline print:text-black print:no-underline"
+                        >
+                          {row.name}
+                        </Link>
+                      </td><td>{row.sectionName}</td><td>{row.admissionNumber ?? "—"}</td>{assessments.map((item) => {
                         const mark = row.marks.get(item.id);
                         const state = row.assessmentStates.get(item.id);
                         const label = state === "scored" && typeof mark === "number"
@@ -1171,6 +1185,51 @@ export default async function ExaminationReportPage({
                         return <td key={item.id}>{label}</td>;
                       })}<td>{row.overall ? `${row.overall.totalMarks.toFixed(2)} / ${row.overall.maxMarks.toFixed(2)}` : "Incomplete"}</td><td>{row.overall ? `${row.overall.percentage.toFixed(2)}%` : "—"}</td><td>{row.grade?.grade ?? "—"}</td></tr>)}</tbody>
                     </table>
+                  </div>
+                  <div className="space-y-3 md:hidden print:hidden">
+                    {reportOrderedResults.map((row) => (
+                      <article key={row.enrollmentId} className="rounded-xl border border-slate-200 p-3">
+                        <header className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <Link
+                              href={reportUrl("tabulation-sheet", { examId: examDetails.id, classId: examClass.id, sectionId: row.sectionId, enrollmentId: row.enrollmentId })}
+                              className="break-words font-semibold text-violet-900 hover:underline"
+                            >
+                              {row.name}
+                            </Link>
+                            <p className="mt-1 text-xs text-slate-600">
+                              {row.sectionName}{row.admissionNumber ? ` · ${row.admissionNumber}` : ""}
+                            </p>
+                          </div>
+                          <span className="shrink-0 rounded-full bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-900">
+                            {examDetails.allowRanking ? `#${ranking.get(row.enrollmentId) ?? "—"}` : "Unranked"}
+                          </span>
+                        </header>
+                        <dl className="mt-3 divide-y divide-slate-100">
+                          {assessments.map((item) => {
+                            const mark = row.marks.get(item.id);
+                            const state = row.assessmentStates.get(item.id);
+                            const label = state === "scored" && typeof mark === "number"
+                              ? formatMarks(mark)
+                              : assessmentStatusLabel(row.attendanceStatuses.get(item.id), state);
+                            return (
+                              <div key={item.id} className="flex items-start justify-between gap-3 py-2 text-sm">
+                                <dt className="min-w-0 break-words text-slate-600">{item.name}</dt>
+                                <dd className="shrink-0 text-right font-medium text-slate-900">{label}</dd>
+                              </div>
+                            );
+                          })}
+                        </dl>
+                        <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-200 pt-3 text-xs">
+                          <p><span className="block text-slate-500">Total</span><span className="font-semibold text-slate-900">{row.overall ? `${row.overall.totalMarks.toFixed(2)} / ${row.overall.maxMarks.toFixed(2)}` : "Incomplete"}</span></p>
+                          <p><span className="block text-slate-500">Average</span><span className="font-semibold text-slate-900">{row.overall ? `${row.overall.percentage.toFixed(2)}%` : "—"}</span></p>
+                          <p><span className="block text-slate-500">Grade</span><span className="font-semibold text-slate-900">{row.grade?.grade ?? "—"}</span></p>
+                        </div>
+                      </article>
+                    ))}
+                    {reportOrderedResults.length === 0 && (
+                      <p className="rounded-xl border border-dashed p-5 text-center text-sm text-slate-500">No students are available for this selection.</p>
+                    )}
                   </div>
                   <ReportSignatureStrip signatures={configuredSignatures} teacherSignatures={reportTeacherSignatures} />
                 </section>

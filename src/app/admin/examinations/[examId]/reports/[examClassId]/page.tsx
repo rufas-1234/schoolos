@@ -398,7 +398,7 @@ export default async function ClassMarksheetReportPage({
           </div>
         </header>
 
-        <div className="overflow-x-auto">
+        <div className="hidden overflow-x-auto md:block print:block">
           <table className="print-report-table w-full min-w-[900px] border-collapse text-left text-xs">
             <thead className="bg-slate-50 text-[10px] uppercase text-slate-600">
               <tr>
@@ -456,6 +456,82 @@ export default async function ClassMarksheetReportPage({
               );
             })}</tbody>
           </table>
+        </div>
+        <div className="space-y-3 md:hidden print:hidden">
+          {results.map((result) => {
+            const isPassing = result.overall && passMark > 0 ? result.overall.percentage >= passMark : null;
+            const reportHref = `/admin/examinations/${examId}/report-cards/${result.id}${draftPreview ? "?preview=test" : ""}`;
+            return (
+              <article key={result.id} className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="font-semibold text-slate-900">{result.firstName} {result.lastName}</h3>
+                    <p className="mt-1 text-xs text-slate-500">
+                      {result.sectionName} · Admission {result.admissionNumber ?? "—"} · Roll {result.rollNumber ?? "—"}
+                    </p>
+                    {!draftPreview && !publicationPreview && (
+                      <Link href={reportHref} className="mt-1 inline-block text-xs font-semibold text-violet-700">Open report card</Link>
+                    )}
+                  </div>
+                  <span className="shrink-0 rounded-lg bg-violet-50 px-2 py-1 text-xs font-bold text-violet-800">
+                    {exam.allowRanking ? `#${ranking.get(result.id) ?? "—"}` : "Unranked"}
+                  </span>
+                </div>
+                <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                  <div className="rounded-lg bg-slate-50 p-2">
+                    <dt className="text-slate-500">Overall</dt>
+                    <dd className="mt-0.5 font-semibold text-slate-900">
+                      {result.overall ? `${result.overall.percentage.toFixed(2)}%` : "Incomplete"}
+                    </dd>
+                  </div>
+                  <div className="rounded-lg bg-slate-50 p-2">
+                    <dt className="text-slate-500">Grade / outcome</dt>
+                    <dd className="mt-0.5 font-semibold text-slate-900">
+                      {result.grade?.grade ?? "—"} · {passMark > 0 ? isPassing ? "Pass" : result.overall ? "Below pass mark" : "Incomplete" : "Pass mark not set"}
+                    </dd>
+                  </div>
+                  <div className="rounded-lg bg-slate-50 p-2">
+                    <dt className="text-slate-500">Total</dt>
+                    <dd className="mt-0.5 font-semibold text-slate-900">
+                      {result.overall ? `${result.overall.totalMarks.toFixed(2)} / ${result.overall.maxMarks.toFixed(2)}` : "Incomplete"}
+                    </dd>
+                  </div>
+                  <div className="rounded-lg bg-slate-50 p-2">
+                    <dt className="text-slate-500">Attendance</dt>
+                    <dd className="mt-0.5 font-semibold text-slate-900">{result.attendance.present}/{result.attendance.total} present</dd>
+                  </div>
+                </dl>
+                <div className="mt-3 divide-y divide-slate-100 border-t border-slate-100">
+                  {assessmentRows.map((assessment) => {
+                    const mark = result.marks.get(assessment.id);
+                    const state = result.assessmentStates.get(assessment.id);
+                    const percentage = state !== "scored" || mark === null || mark === undefined
+                      ? null
+                      : mark / Number(assessment.maxMarks) * 100;
+                    const grade = percentage === null ? null : gradeForPercentage(percentage, bands);
+                    const status = result.attendanceStatuses.get(assessment.id);
+                    const display = state === "not-applicable" ? "—"
+                      : state === "scored" && typeof mark === "number" ? String(mark)
+                      : status === "x" ? "X · Absent"
+                      : status === "y" ? "Y · Nullified"
+                      : status === "not_applicable" ? "Not taking"
+                      : status === "absent" ? "Absent"
+                      : status === "excused" ? "Excused"
+                      : state === "missing" ? "Missing"
+                      : "—";
+                    return (
+                      <div key={assessment.id} className="flex items-center justify-between gap-3 py-2 text-xs">
+                        <span className="min-w-0 text-slate-600">{assessment.name} <span className="text-slate-400">/ {assessment.maxMarks}</span></span>
+                        <span className="shrink-0 text-right font-medium text-slate-900">
+                          {display}{grade ? ` · ${grade.grade}` : ""}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </article>
+            );
+          })}
         </div>
         <footer className="flex justify-between border-t pt-3 text-xs text-slate-500"><span>{exam.schoolName} · {exam.examTypeName ?? "Examination"}</span><span>{exam.name} · {exam.className} · {sectionSummary}</span></footer>
         <ReportSignatureStrip signatures={signatureRows} teacherSignatures={teacherSignatures} />

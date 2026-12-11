@@ -39,11 +39,13 @@ export function TeacherClassAttendance({
   selectedSectionId,
   attendanceDate,
   students,
+  dashboardMode = false,
 }: {
   sections: TeacherClassSectionOption[];
   selectedSectionId: string;
   attendanceDate: string;
   students: TeacherClassStudent[];
+  dashboardMode?: boolean;
 }) {
   const initialStatuses = Object.fromEntries(
     students.map((student) => [student.id, student.status ?? ""]),
@@ -65,7 +67,7 @@ export function TeacherClassAttendance({
 
   return (
     <div className="space-y-4">
-      <SmartFilterForm method="get" className="print:hidden grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-[minmax(14rem,1fr)_auto_auto] sm:items-end">
+      {!dashboardMode && <SmartFilterForm method="get" className="print:hidden grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-[minmax(14rem,1fr)_auto_auto] sm:items-end">
         <input type="hidden" name="section" value="register" />
         <label className="block space-y-1.5 text-sm font-medium text-slate-700">
           Appointed class
@@ -91,7 +93,7 @@ export function TeacherClassAttendance({
         <button type="submit" className="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-violet-800">
           Load class
         </button>
-      </SmartFilterForm>
+      </SmartFilterForm>}
 
       {!sections.length ? (
         <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-500">

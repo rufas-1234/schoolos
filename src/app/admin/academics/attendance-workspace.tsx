@@ -36,6 +36,7 @@ export function AttendanceWorkspace({
   attendanceDate,
   roster,
   canManageAttendance,
+  dashboardMode = false,
 }: {
   sections: AttendanceOption[];
   schoolName: string;
@@ -44,6 +45,7 @@ export function AttendanceWorkspace({
   attendanceDate: string;
   roster: AttendanceRecord[];
   canManageAttendance: boolean;
+  dashboardMode?: boolean;
 }) {
   const initialStatuses = Object.fromEntries(
     roster.map((student) => [student.studentId, student.status ?? ""]),
@@ -76,9 +78,14 @@ export function AttendanceWorkspace({
 
   return (
     <div className="space-y-4">
+      {dashboardMode && (
+        <p className="text-sm font-medium text-slate-700">
+          {sections.find((section) => String(section.id) === selectedSectionId)?.label ?? "Selected class section"} · {attendanceDate}
+        </p>
+      )}
       <form
         method="get"
-        className="print:hidden grid gap-3 rounded-2xl border border-slate-200 bg-white p-5 sm:grid-cols-[minmax(14rem,1fr)_auto_auto] sm:items-end"
+        className={`${dashboardMode ? "hidden" : "print:hidden"} grid gap-3 rounded-2xl border border-slate-200 bg-white p-5 sm:grid-cols-[minmax(14rem,1fr)_auto_auto] sm:items-end`}
       >
         <input type="hidden" name="section" value="attendance" />
         <SearchableSelect
