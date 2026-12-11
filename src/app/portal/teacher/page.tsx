@@ -37,7 +37,7 @@ import {
   getTeacherMarkAttendanceState,
   matchesTeacherExamAssessment,
 } from "@/lib/teacher-portal-policy";
-import { AdminDataTable } from "@/components/admin-data-table";
+import { AdminDataTable, DashboardActionPopup } from "@/components/admin-data-table";
 import { AttendanceTrendChart, type AttendanceTrendPoint } from "@/app/admin/dashboard/attendance-trend-chart";
 import { PrintButton } from "@/components/print-button";
 import { SearchableSelect } from "@/components/searchable-select";
@@ -1331,36 +1331,71 @@ export default async function TeacherPortalPage({
                     )}
                     <Link href="/portal/teacher?section=timetable" className="mt-4 inline-flex text-sm font-semibold text-violet-700 hover:text-violet-900">Open full timetable <span className="ml-1" aria-hidden="true">-&gt;</span></Link>
                   </div>
-                  <div aria-labelledby="teacher-marks-entry-heading" className="rounded-2xl border border-violet-100 bg-violet-50/50 p-4 sm:p-5">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-violet-700">Assessment action</p>
-                      <h2 id="teacher-marks-entry-heading" className="mt-1 text-lg font-bold text-slate-950">Ready for marks entry</h2>
-                      <p className="mt-1 text-sm text-slate-600">Find an open assessment and continue to its marks sheet.</p>
+                  <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-violet-700">Quick actions</p>
+                    <h2 className="mt-1 text-lg font-bold text-slate-950">What would you like to do?</h2>
+                    <p className="mt-1 text-sm text-slate-600">Choose an action for your assigned classes and assessments.</p>
+                    <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
+                      {classTeacherSectionsWithSubjects.length > 0 && (
+                        <DashboardActionPopup
+                          label="Take attendance"
+                          title="Choose a class for attendance"
+                          className="group flex min-h-11 w-full items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-sm font-semibold text-slate-700 transition hover:border-violet-200 hover:bg-violet-50"
+                          trigger={<><ClipboardCheck size={17} className="shrink-0 text-violet-700" /><span className="min-w-0 flex-1 truncate">Take attendance</span><ArrowUpRight size={15} className="shrink-0 text-violet-400 transition group-hover:text-violet-700" /></>}
+                        >
+                          <div className="space-y-3">
+                            <p className="text-sm text-slate-600">Choose one of your appointed classes to open its register.</p>
+                            <div className="grid gap-2 sm:grid-cols-2">
+                              {classTeacherSectionsWithSubjects.map((section) => (
+                                <Link
+                                  key={section.id}
+                                  href={`/portal/teacher?section=register&classSectionId=${section.id}`}
+                                  className="group flex min-h-12 items-center justify-between gap-3 rounded-xl border border-slate-200 px-3 py-2.5 text-sm transition hover:border-violet-200 hover:bg-violet-50"
+                                >
+                                  <span className="min-w-0">
+                                    <span className="block truncate font-semibold text-slate-900">{section.className} / {section.sectionName}</span>
+                                    <span className="block truncate text-xs text-slate-500">{section.branchName} / {section.yearName}</span>
+                                  </span>
+                                  <ArrowUpRight size={15} className="shrink-0 text-slate-400 transition group-hover:text-violet-700" aria-hidden="true" />
+                                </Link>
+                              ))}
+                            </div>
+                          </div>
+                        </DashboardActionPopup>
+                      )}
+                      <DashboardActionPopup
+                        label="Enter exam marks"
+                        title="Choose an assessment for marks entry"
+                        className="group flex min-h-11 w-full items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-sm font-semibold text-slate-700 transition hover:border-violet-200 hover:bg-violet-50"
+                        trigger={<><BookOpenCheck size={17} className="shrink-0 text-violet-700" /><span className="min-w-0 flex-1 truncate">Enter exam marks</span><ArrowUpRight size={15} className="shrink-0 text-violet-400 transition group-hover:text-violet-700" /></>}
+                      >
+                        <div>
+                          <p className="mb-4 text-sm text-slate-600">Filter your open assessments by exam, class, or section, then choose the marks sheet.</p>
+                          <TeacherMarksEntryPicker
+                            assessments={readyMarkAssessments.map((assessment): TeacherMarkAssessmentOption => ({
+                              assessmentId: assessment.assessmentId,
+                              examId: assessment.examId,
+                              examName: assessment.examName,
+                              examDate: assessment.examDate,
+                              classLevelId: assessment.classLevelId,
+                              className: assessment.className,
+                              sections: assessment.sectionIds.flatMap((id, index) => {
+                                const scopeIds = markEntryScopeByAssessmentId.get(assessment.assessmentId);
+                                if (
+                                  scopeIds === undefined ||
+                                  (scopeIds !== null && !scopeIds.includes(id))
+                                ) return [];
+                                const name = assessment.sectionNames[index];
+                                return name ? [{ id, name }] : [];
+                              }),
+                              subjectName: assessment.subjectName,
+                              hasRoster: assessment.hasRoster,
+                              attendanceComplete: assessment.attendanceComplete,
+                            }))}
+                          />
+                        </div>
+                      </DashboardActionPopup>
                     </div>
-                  </div>
-                  <TeacherMarksEntryPicker
-                    assessments={readyMarkAssessments.map((assessment): TeacherMarkAssessmentOption => ({
-                      assessmentId: assessment.assessmentId,
-                      examId: assessment.examId,
-                      examName: assessment.examName,
-                      examDate: assessment.examDate,
-                      classLevelId: assessment.classLevelId,
-                      className: assessment.className,
-                      sections: assessment.sectionIds.flatMap((id, index) => {
-                        const scopeIds = markEntryScopeByAssessmentId.get(assessment.assessmentId);
-                        if (
-                          scopeIds === undefined ||
-                          (scopeIds !== null && !scopeIds.includes(id))
-                        ) return [];
-                        const name = assessment.sectionNames[index];
-                        return name ? [{ id, name }] : [];
-                      }),
-                      subjectName: assessment.subjectName,
-                      hasRoster: assessment.hasRoster,
-                      attendanceComplete: assessment.attendanceComplete,
-                    }))}
-                  />
                   </div>
                 </section>
 
