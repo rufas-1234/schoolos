@@ -64,6 +64,10 @@ import {
   parseMoneyToMinorUnits,
 } from "@/lib/fees-policy";
 import { getExamTeacherSignatures } from "@/lib/exam-report-signatures";
+import {
+  examRemarkVariantIndex,
+  resolveExamReportRemark,
+} from "@/lib/exam-report-remarks";
 import { schoolLogoSource } from "@/lib/school-logo";
 import { FamilyPortalShell } from "../family-portal-shell";
 
@@ -205,7 +209,6 @@ export default async function StudentPortalPage({
         admissionNumber: students.admissionNumber,
         termName: academicTerms.name,
         examClassId: examClasses.id,
-        classTeacherRemark: examClasses.classTeacherRemark,
         gradingScaleId: examGradingScales.id,
         subjectName: subjects.name,
         subjectCode: subjects.code,
@@ -484,7 +487,6 @@ export default async function StudentPortalPage({
     admissionNumber: string | null;
     termName: string | null;
     examClassId: number;
-    classTeacherRemark: string | null;
     classTeacherId: number | null;
     gradingScaleId: number;
     rows: typeof resultRows;
@@ -505,7 +507,6 @@ export default async function StudentPortalPage({
       admissionNumber: row.admissionNumber,
       termName: row.termName,
       examClassId: row.examClassId,
-      classTeacherRemark: row.classTeacherRemark,
       classTeacherId: row.classTeacherId,
       gradingScaleId: row.gradingScaleId,
       rows: [row],
@@ -551,7 +552,12 @@ export default async function StudentPortalPage({
     return {
       ...report,
       grade,
-      classTeacherRemark: report.classTeacherRemark,
+      progressComment: resolveExamReportRemark(
+        null,
+        grade,
+        "classTeacher",
+        examRemarkVariantIndex(report.enrollmentId),
+      ),
       rows: report.rows.map((row) => {
         const percentage = Number(row.marks) / Number(row.maxMarks) * 100;
         return {
@@ -1167,12 +1173,12 @@ export default async function StudentPortalPage({
                           </table>
                           </div>
                         </section>
-                        <section aria-label="Teacher remarks">
+                        <section aria-label="Individual progress comment">
                           <table className="print-report-table w-full border-collapse text-left text-sm">
                             <tbody>
                               <tr>
-                                <th scope="row">Class teacher&apos;s general remarks</th>
-                                <td>{report.classTeacherRemark || "—"}</td>
+                                <th scope="row">Individual progress comment</th>
+                                <td>{report.progressComment || "—"}</td>
                               </tr>
                             </tbody>
                           </table>

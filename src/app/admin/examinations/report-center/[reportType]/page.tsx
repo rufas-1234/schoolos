@@ -182,7 +182,6 @@ function ProgressCard({
   position,
   positionCount,
   remarkVariantIndex,
-  classRemark,
   principalRemark,
   showPercentages,
   teacherSignatures,
@@ -216,7 +215,6 @@ function ProgressCard({
   position: number | null;
   positionCount: number;
   remarkVariantIndex: number;
-  classRemark: string | null;
   principalRemark: string | null;
   showPercentages: boolean;
   teacherSignatures: ExamTeacherSignature[];
@@ -231,7 +229,7 @@ function ProgressCard({
   last: boolean;
 }) {
   const overallGrade = row.overall ? gradeForPercentage(row.overall.percentage, bands) : null;
-  const teacherFeedback = classRemark;
+  const progressComment = resolveExamReportRemark(null, overallGrade, "classTeacher", remarkVariantIndex);
   const headteacherFeedback = resolveExamReportRemark(principalRemark, overallGrade, "headteacher", remarkVariantIndex);
   const schoolLogo = schoolLogoSource(schoolLogoUrl);
   return (
@@ -361,8 +359,8 @@ function ProgressCard({
         <table className="print-report-table w-full border-collapse text-left">
           <tbody>
             <tr>
-              <th scope="row">Class teacher remarks</th>
-              <td>{teacherFeedback || "No class teacher remark recorded."}</td>
+              <th scope="row">Individual progress comment</th>
+              <td>{progressComment || "—"}</td>
             </tr>
             <tr>
               <th scope="row">Headteacher&apos;s remarks</th>
@@ -529,7 +527,6 @@ export default async function ExaminationReportPage({
     classLevelId: classLevels.id,
     className: classLevels.name,
     classBranchId: classLevels.branchId,
-    classTeacherRemark: examClasses.classTeacherRemark,
     principalRemark: examClasses.principalRemark,
   }).from(examClasses)
     .innerJoin(classLevels, and(
@@ -775,7 +772,6 @@ export default async function ExaminationReportPage({
       overall,
       complete,
       grade: overall ? gradeForPercentage(overall.percentage, bands) : null,
-      classRemark: examClass?.classTeacherRemark ?? null,
     };
   });
   const ranking = examDetails?.allowRanking
@@ -1245,7 +1241,6 @@ export default async function ExaminationReportPage({
                       position={ranking.get(activeResult.enrollmentId) ?? null}
                       positionCount={ranking.size}
                       remarkVariantIndex={examRemarkVariantIndex(activeResult.enrollmentId)}
-                      classRemark={activeResult.classRemark}
                       principalRemark={examClass.principalRemark}
                       showPercentages={reportType === "progress-card-100-percent"}
                       schoolName={examDetails.schoolName}
@@ -1269,7 +1264,6 @@ export default async function ExaminationReportPage({
                         position={ranking.get(row.enrollmentId) ?? null}
                         positionCount={ranking.size}
                         remarkVariantIndex={examRemarkVariantIndex(row.enrollmentId)}
-                        classRemark={row.classRemark}
                         principalRemark={examClass.principalRemark}
                         showPercentages={reportType === "progress-card-100-percent"}
                         schoolName={examDetails.schoolName}

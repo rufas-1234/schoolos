@@ -64,6 +64,19 @@ describe("examination policy", () => {
     })).toBe(false);
   });
 
+  it("uses the official KJSEA integer cut-offs and points", () => {
+    const kenyaJunior = GRADING_SCALE_PRESETS.find((preset) => preset.id === "kenya-secondary-cbc");
+    expect(kenyaJunior).toBeDefined();
+    if (!kenyaJunior) return;
+
+    expect(validateGradeBands(kenyaJunior.bands)).toBeNull();
+    expect([0, 10.99, 11, 20.99, 21, 30.99, 31, 40.99, 41, 57.99, 58, 74.99, 75, 89.99, 90, 100]
+      .map((percentage) => gradeForPercentage(percentage, kenyaJunior.bands)?.grade))
+      .toEqual(["BE2", "BE2", "BE1", "BE1", "AE2", "AE2", "AE1", "AE1", "ME2", "ME2", "ME1", "ME1", "EE2", "EE2", "EE1", "EE1"]);
+    expect(kenyaJunior.bands.map((band) => band.description.match(/\d+ points?$/)?.[0]))
+      .toEqual(["1 point", "2 points", "3 points", "4 points", "5 points", "6 points", "7 points", "8 points"]);
+  });
+
   it("limits subject-result visibility to assigned teachers unless examination oversight is granted", () => {
     expect(canViewExamSubject(["results.enter"], true)).toBe(true);
     expect(canViewExamSubject(["results.enter"], false)).toBe(false);

@@ -38,7 +38,11 @@ import {
 } from "@/lib/fee-currency-balances";
 import { ReportSignatureStrip } from "@/app/admin/examinations/signatures/report-signature-strip";
 import { getExamTeacherSignatures } from "@/lib/exam-report-signatures";
-import { resolveSubjectPerformanceRemark } from "@/lib/exam-report-remarks";
+import {
+  examRemarkVariantIndex,
+  resolveExamReportRemark,
+  resolveSubjectPerformanceRemark,
+} from "@/lib/exam-report-remarks";
 import {
   calculateWeightedAverage,
   canPreviewDraftTestReport,
@@ -93,7 +97,6 @@ export default async function ReportCardPage({
     examClassId: examClasses.id,
     classLevelId: classLevels.id,
     className: classLevels.name,
-    classTeacherRemark: examClasses.classTeacherRemark,
     enrollmentId: studentEnrollments.id,
     sectionId: classSections.id,
     studentId: students.id,
@@ -417,7 +420,12 @@ export default async function ReportCardPage({
     classRank = rankScores(scored).get(record.enrollmentId) ?? null;
     classSize = scored.length;
   }
-  const classTeacherFeedback = record.classTeacherRemark;
+  const progressComment = resolveExamReportRemark(
+    null,
+    overallGrade,
+    "classTeacher",
+    examRemarkVariantIndex(record.enrollmentId),
+  );
   const photo = record.profilePhoto?.profilePhoto;
   const photoAllowed = context.grantedPermissions.includes("students.view");
   const photoUrl = photoAllowed && photo?.objectKey && photo.fileName
@@ -502,12 +510,12 @@ export default async function ReportCardPage({
             </tfoot>
           </table>
         </section>
-        <section aria-label="Teacher remarks">
+        <section aria-label="Individual progress comment">
           <table className="print-report-table w-full border-collapse text-left text-sm">
             <tbody>
               <tr>
-                <th scope="row">Class teacher&apos;s general remarks</th>
-                <td>{classTeacherFeedback ?? "—"}</td>
+                <th scope="row">Individual progress comment</th>
+                <td>{progressComment ?? "—"}</td>
               </tr>
             </tbody>
           </table>

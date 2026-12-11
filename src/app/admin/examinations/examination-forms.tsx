@@ -5,7 +5,7 @@ import { useActionState, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCheck } from "lucide-react";
-import { AdminActionDialog, AdminConfirmSubmitButton, AdminDeleteButton } from "@/components/admin-data-table";
+import { AdminConfirmSubmitButton, AdminDeleteButton } from "@/components/admin-data-table";
 import { SearchableSelect } from "@/components/searchable-select";
 import { RequiredMark } from "@/components/required-mark";
 import { PAGE_SIZE_OPTIONS } from "@/components/pagination-utils";
@@ -18,7 +18,6 @@ import {
   reopenApprovedExamSubject,
   reviewExamSubject,
   reviewMarkCorrection,
-  saveClassTeacherRemark,
   saveExamMarks,
   saveExamAttendance,
   syncExamMarksRoster,
@@ -1024,42 +1023,6 @@ export function PublishExamClassForm({
       </div>
       <Feedback state={state} />
     </form>
-  );
-}
-
-export function ClassTeacherRemarkForm({
-  examClassId,
-  remark,
-}: {
-  examClassId: number;
-  remark: string | null;
-}) {
-  const [state, action, pending] = useActionState<ExaminationActionState, FormData>(saveClassTeacherRemark, {});
-  return (
-    <AdminActionDialog
-      label={remark ? "Edit class remarks" : "Add class remarks"}
-      title={remark ? "Edit general class remarks" : "Add general class remarks"}
-    >
-      <p className="mb-4 text-sm text-slate-600">
-        This single comment is shared across the class and appears below the marks on student report cards.
-      </p>
-      <form action={action} className="space-y-4">
-        <input type="hidden" name="examClassId" value={examClassId} />
-        <label className="block text-sm font-medium text-slate-700">General class remarks
-          <textarea
-            name="remark"
-            maxLength={1000}
-            rows={5}
-            defaultValue={remark ?? ""}
-            className="mt-1 w-full rounded-lg border border-slate-200 p-3 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100"
-          />
-        </label>
-        <button disabled={pending} className="rounded-lg bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60">
-          {pending ? "Saving..." : "Save general class remarks"}
-        </button>
-        <Feedback state={state} />
-      </form>
-    </AdminActionDialog>
   );
 }
 
