@@ -363,7 +363,10 @@ export function PortalShell({
         ),
       )}>
         <header className="sticky top-0 z-30 border-b border-slate-200 bg-white text-slate-950 print:hidden">
-          <div className="flex min-h-[4.5rem] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+          <div className={cn(
+            "flex min-h-[4.5rem] items-center justify-between gap-3",
+            systemWorkspace ? "px-3 sm:px-4 lg:px-6" : "px-4 sm:px-6 lg:px-8",
+          )}>
             <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"

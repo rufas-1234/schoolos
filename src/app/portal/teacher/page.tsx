@@ -1247,7 +1247,7 @@ export default async function TeacherPortalPage({
       permissions={context.grantedPermissions}
       linkedStaffMember={teacherRecords.length > 0}
     >
-      <main id="teacher-portal-print" className="mx-auto max-w-7xl space-y-5 px-3 py-5 sm:space-y-8 sm:px-6 sm:py-8 lg:px-8">
+      <main id="teacher-portal-print" className="w-full space-y-4 px-3 py-3 sm:space-y-5 sm:px-4 sm:py-5 lg:space-y-6 lg:px-6 lg:py-6">
         {showOverview ? (
           <>
             <header className="grid gap-5 border-b border-slate-200 pb-5 sm:gap-6 sm:pb-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(18rem,0.9fr)] lg:items-center">
