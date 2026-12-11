@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { db } from "@/db";
+import { DashboardActionPopup } from "@/components/admin-data-table";
 import {
   academicYears,
   auditLogs,
@@ -303,40 +304,48 @@ export default async function DashboardPage() {
       {(canTakeAttendance || canEnterExamMarks || canManageCommunications || canRecordFees) && (
         <div className="flex flex-wrap justify-end gap-1">
           {canTakeAttendance && (
-            <Link
+            <DashboardActionPopup
               href={takeAttendanceHref}
+              label="Take attendance"
+              title="Take attendance"
               className="inline-flex h-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 shadow-sm hover:border-blue-200 hover:bg-blue-50"
             >
               <ClipboardList size={14} />
               Take attendance
-            </Link>
+            </DashboardActionPopup>
           )}
           {canEnterExamMarks && (
-            <Link
+            <DashboardActionPopup
               href={examMarksHref}
+              label="Enter exam marks"
+              title="Enter exam marks"
               className="inline-flex h-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 shadow-sm hover:border-blue-200 hover:bg-blue-50"
             >
               <BookOpen size={14} />
               Enter exam marks
-            </Link>
+            </DashboardActionPopup>
           )}
           {canManageCommunications && (
-            <Link
+            <DashboardActionPopup
               href="/admin/events?action=create"
+              label="Create event"
+              title="Create a school event"
               className="inline-flex h-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 shadow-sm hover:border-blue-200 hover:bg-blue-50"
             >
               <CalendarDays size={14} />
               Create event
-            </Link>
+            </DashboardActionPopup>
           )}
           {canRecordFees && (
-            <Link
-              href="/admin/fees/collection"
+            <DashboardActionPopup
+              href="/admin/fees/collection?action=add-payment"
+              label="Record payment"
+              title="Record a fee payment"
               className="inline-flex h-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 shadow-sm hover:border-blue-200 hover:bg-blue-50"
             >
               <CircleDollarSign size={14} />
               Record payment
-            </Link>
+            </DashboardActionPopup>
           )}
         </div>
       )}
@@ -398,43 +407,51 @@ export default async function DashboardPage() {
           <p className="mt-1 text-sm text-slate-500">Fast links to common tasks.</p>
           <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
             {canManageCommunications && (
-              <Link
+              <DashboardActionPopup
                 href="/admin/communications?action=create-notice"
+                label="Create a notice"
+                title="Create a school notice"
                 className="group flex min-h-11 items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50"
               >
                 <Megaphone size={17} className="shrink-0 text-blue-700" />
                 <span className="min-w-0 flex-1 truncate">Create a notice</span>
                 <ArrowUpRight size={15} className="shrink-0 text-blue-400 transition group-hover:text-blue-700" />
-              </Link>
+              </DashboardActionPopup>
             )}
             {canAddStudents && (
-              <Link
+              <DashboardActionPopup
                 href="/admin/students?action=add"
+                label="Add student"
+                title="Add a student"
                 className="group flex min-h-11 items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50"
               >
                 <GraduationCap size={18} className="shrink-0 text-blue-700" />
                 <span className="min-w-0 flex-1 truncate">Add student</span>
                 <ArrowUpRight size={15} className="shrink-0 text-blue-400 transition group-hover:text-blue-700" />
-              </Link>
+              </DashboardActionPopup>
             )}
             {canAddStaff && (
-              <Link
+              <DashboardActionPopup
                 href="/admin/staff?action=add"
+                label="Add staff"
+                title="Add a staff member"
                 className="group flex min-h-11 items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50"
               >
                 <BriefcaseBusiness size={17} className="shrink-0 text-blue-700" />
                 <span className="min-w-0 flex-1 truncate">Add staff</span>
                 <ArrowUpRight size={15} className="shrink-0 text-blue-400 transition group-hover:text-blue-700" />
-              </Link>
+              </DashboardActionPopup>
             )}
-            <Link
+            <DashboardActionPopup
               href="/admin/settings"
+              label="School settings"
+              title="School settings"
               className="group flex min-h-11 items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50"
             >
               <Settings2 size={17} className="shrink-0 text-blue-700" />
               <span className="min-w-0 flex-1 truncate">School settings</span>
               <ArrowUpRight size={15} className="shrink-0 text-blue-400 transition group-hover:text-blue-700" />
-            </Link>
+            </DashboardActionPopup>
           </div>
         </section>
       </div>
