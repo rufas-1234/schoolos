@@ -1250,29 +1250,26 @@ export default async function TeacherPortalPage({
       <main id="teacher-portal-print" className="mx-auto max-w-7xl space-y-5 px-3 py-5 sm:space-y-8 sm:px-6 sm:py-8 lg:px-8">
         {showOverview ? (
           <>
-            <header className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-violet-950 to-indigo-950 p-5 text-white shadow-lg sm:p-7 lg:p-8 print:border print:border-slate-200 print:bg-white print:text-slate-900 print:shadow-none">
-              <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-32 size-72 rounded-full bg-violet-400/20 blur-3xl print:hidden" />
-              <div className="relative grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.8fr)] lg:items-center">
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-violet-200 print:text-slate-500">Teacher workspace</p>
-                  <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-                    Welcome back, {teacherFirstName}
-                  </h1>
-                  <p className="mt-2 text-sm text-violet-100 print:text-slate-600">
-                    {context.schoolName}
-                    <span className="mx-2 text-violet-300 print:text-slate-400" aria-hidden="true">/</span>
-                    {new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date())}
-                  </p>
-                  <p className="mt-4 max-w-xl text-sm leading-6 text-white/75 print:text-slate-600">
-                    Your teaching day at a glance. Pick up a lesson, attendance register, or assessment from here.
-                  </p>
-                </div>
-                <div className="print:hidden">
-                  <WorkspaceQuickSearch scope="teaching" instanceId="teacher-dashboard-search" variant="hero" />
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-xs text-violet-100/80">Search classes, subjects, exams, and pages</p>
-                    <PrintButton targetId="teacher-portal-print" label="Print dashboard" />
-                  </div>
+            <header className="grid gap-5 border-b border-slate-200 pb-5 sm:gap-6 sm:pb-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(18rem,0.9fr)] lg:items-center">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-violet-700">Teacher workspace</p>
+                <h1 className="mt-2 break-words text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl lg:text-4xl">
+                  Welcome back, {teacherFirstName}
+                </h1>
+                <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-500">
+                  <span className="font-medium text-slate-700">{context.schoolName}</span>
+                  <span aria-hidden="true" className="text-slate-300">/</span>
+                  <span>{new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date())}</span>
+                </p>
+                <p className="mt-3 max-w-xl text-sm leading-6 text-slate-600">
+                  Your teaching day at a glance. Pick up a lesson, attendance register, or assessment from here.
+                </p>
+              </div>
+              <div className="min-w-0 print:hidden">
+                <WorkspaceQuickSearch scope="teaching" instanceId="teacher-dashboard-search" variant="hero" />
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-xs text-slate-500">Search classes, subjects, exams, and pages</p>
+                  <PrintButton targetId="teacher-portal-print" label="Print dashboard" />
                 </div>
               </div>
             </header>
