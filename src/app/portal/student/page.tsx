@@ -65,7 +65,6 @@ import {
 } from "@/lib/fees-policy";
 import { getExamTeacherSignatures } from "@/lib/exam-report-signatures";
 import {
-  examRemarkVariantIndex,
   resolveExamReportRemark,
 } from "@/lib/exam-report-remarks";
 import { schoolLogoSource } from "@/lib/school-logo";
@@ -552,12 +551,7 @@ export default async function StudentPortalPage({
     return {
       ...report,
       grade,
-      progressComment: resolveExamReportRemark(
-        null,
-        grade,
-        "classTeacher",
-        examRemarkVariantIndex(report.enrollmentId),
-      ),
+      progressComment: resolveExamReportRemark(null, grade),
       rows: report.rows.map((row) => {
         const percentage = Number(row.marks) / Number(row.maxMarks) * 100;
         return {

@@ -744,6 +744,14 @@ html {
   min-width: 0;
 }
 
+@media (pointer: coarse) {
+  .admin-shell-main a,
+  .admin-sidebar-nav a,
+  .admin-mobile-bottom-navigation a {
+    touch-action: manipulation;
+  }
+}
+
 .admin-shell-content .overflow-x-auto {
   max-width: 100%;
   overscroll-behavior-x: contain;

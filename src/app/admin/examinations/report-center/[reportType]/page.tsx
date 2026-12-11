@@ -56,7 +56,6 @@ import {
 } from "@/lib/fees-policy";
 import { formatCalendarDateLabel } from "@/lib/school-date";
 import {
-  examRemarkVariantIndex,
   resolveExamReportRemark,
   resolveSubjectPerformanceRemark,
 } from "@/lib/exam-report-remarks";
@@ -181,7 +180,6 @@ function ProgressCard({
   bands,
   position,
   positionCount,
-  remarkVariantIndex,
   principalRemark,
   showPercentages,
   teacherSignatures,
@@ -214,7 +212,6 @@ function ProgressCard({
   bands: GradeBand[];
   position: number | null;
   positionCount: number;
-  remarkVariantIndex: number;
   principalRemark: string | null;
   showPercentages: boolean;
   teacherSignatures: ExamTeacherSignature[];
@@ -229,8 +226,8 @@ function ProgressCard({
   last: boolean;
 }) {
   const overallGrade = row.overall ? gradeForPercentage(row.overall.percentage, bands) : null;
-  const progressComment = resolveExamReportRemark(null, overallGrade, "classTeacher", remarkVariantIndex);
-  const headteacherFeedback = resolveExamReportRemark(principalRemark, overallGrade, "headteacher", remarkVariantIndex);
+  const progressComment = resolveExamReportRemark(null, overallGrade);
+  const headteacherFeedback = resolveExamReportRemark(principalRemark, overallGrade);
   const schoolLogo = schoolLogoSource(schoolLogoUrl);
   return (
     <article data-print-qr-document className={`academic-progress-card a4-report-card${last ? " a4-report-card-last" : ""}`}>
@@ -1240,7 +1237,6 @@ export default async function ExaminationReportPage({
                       bands={bands}
                       position={ranking.get(activeResult.enrollmentId) ?? null}
                       positionCount={ranking.size}
-                      remarkVariantIndex={examRemarkVariantIndex(activeResult.enrollmentId)}
                       principalRemark={examClass.principalRemark}
                       showPercentages={reportType === "progress-card-100-percent"}
                       schoolName={examDetails.schoolName}
@@ -1263,7 +1259,6 @@ export default async function ExaminationReportPage({
                         bands={bands}
                         position={ranking.get(row.enrollmentId) ?? null}
                         positionCount={ranking.size}
-                        remarkVariantIndex={examRemarkVariantIndex(row.enrollmentId)}
                         principalRemark={examClass.principalRemark}
                         showPercentages={reportType === "progress-card-100-percent"}
                         schoolName={examDetails.schoolName}

@@ -39,7 +39,6 @@ import {
 import { ReportSignatureStrip } from "@/app/admin/examinations/signatures/report-signature-strip";
 import { getExamTeacherSignatures } from "@/lib/exam-report-signatures";
 import {
-  examRemarkVariantIndex,
   resolveExamReportRemark,
   resolveSubjectPerformanceRemark,
 } from "@/lib/exam-report-remarks";
@@ -423,8 +422,6 @@ export default async function ReportCardPage({
   const progressComment = resolveExamReportRemark(
     null,
     overallGrade,
-    "classTeacher",
-    examRemarkVariantIndex(record.enrollmentId),
   );
   const photo = record.profilePhoto?.profilePhoto;
   const photoAllowed = context.grantedPermissions.includes("students.view");

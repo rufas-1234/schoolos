@@ -45,7 +45,7 @@ import { SmartFilterForm } from "@/components/smart-filter-form";
 import { WorkspaceQuickSearch } from "@/components/workspace-quick-search";
 import { TeacherPortalShell } from "./teacher-portal-shell";
 import { TeacherMarksEntryPicker } from "./teacher-marks-entry-picker";
-import type { TeacherMarkAssessmentOption } from "./teacher-marks-entry-picker";
+import type { TeacherMarkAssessmentOption } from "@/lib/teacher-mark-assessment-picker";
 import { TeacherClassAttendance } from "./teacher-class-attendance";
 import { ReviewSubjectForm, SaveExamAttendanceForm } from "@/app/admin/examinations/examination-forms";
 
@@ -1348,8 +1348,17 @@ export default async function TeacherPortalPage({
                       examId: assessment.examId,
                       examName: assessment.examName,
                       examDate: assessment.examDate,
+                      classLevelId: assessment.classLevelId,
                       className: assessment.className,
-                      sectionNames: assessment.sectionNames,
+                      sections: assessment.sectionIds.flatMap((id, index) => {
+                        const scopeIds = markEntryScopeByAssessmentId.get(assessment.assessmentId);
+                        if (
+                          scopeIds === undefined ||
+                          (scopeIds !== null && !scopeIds.includes(id))
+                        ) return [];
+                        const name = assessment.sectionNames[index];
+                        return name ? [{ id, name }] : [];
+                      }),
                       subjectName: assessment.subjectName,
                       hasRoster: assessment.hasRoster,
                       attendanceComplete: assessment.attendanceComplete,

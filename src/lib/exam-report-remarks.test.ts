@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  examRemarkVariantIndex,
   resolveExamReportRemark,
   resolveSubjectPerformanceRemark,
 } from "./exam-report-remarks";
@@ -15,59 +14,33 @@ const veryGood: GradeBand = {
 };
 
 describe("exam report remarks", () => {
-  it("distributes five distinct role-specific comments across learners with the same grade", () => {
-    const indexes = [1, 2, 3, 4, 5].map(examRemarkVariantIndex);
+  it("uses the selected grade band's configured remark for automatic report comments", () => {
+    const selectedBand = {
+      ...veryGood,
+      grade: "EE1",
+      description: "Exceeding Expectation 1 · Level 4 · 8 points",
+      performanceRemark: "Keep extending your independent learning.",
+    };
 
-    expect(new Set(indexes.map((index) =>
-      resolveExamReportRemark(null, veryGood, "classTeacher", index),
-    )).size).toBe(5);
-    expect(new Set(indexes.map((index) =>
-      resolveExamReportRemark(null, veryGood, "headteacher", index),
-    )).size).toBe(5);
-  });
-
-  it("uses the grade's performance context and keeps each learner's wording stable", () => {
-    const good: GradeBand = { ...veryGood, minPercent: 60, maxPercent: 70, grade: "C", description: "Good", performanceRemark: "Good effort" };
-    const index = examRemarkVariantIndex(17);
-    const first = resolveExamReportRemark(null, veryGood, "classTeacher", index);
-
-    expect(index).toBe(2);
-    expect(first?.toLowerCase()).toContain("very good");
-    expect(resolveExamReportRemark(null, good, "classTeacher", 0)).toContain("Good");
-    expect(resolveExamReportRemark(null, { ...good, performanceRemark: "Needs support" }, "classTeacher", 0))
-      .toContain("practicing");
-    expect(resolveExamReportRemark(null, { ...good, performanceRemark: "Excellent work" }, "headteacher", 0))
-      .toContain("excellent");
-    expect(resolveExamReportRemark(null, veryGood, "classTeacher", index)).toBe(first);
+    expect(resolveExamReportRemark(null, selectedBand)).toBe(selectedBand.performanceRemark);
+    expect(resolveSubjectPerformanceRemark("", selectedBand)).toBe(selectedBand.performanceRemark);
   });
 
   it("preserves custom remarks and avoids generating comments without a grade", () => {
-    expect(resolveExamReportRemark("  Personal comment  ", veryGood, "headteacher", 0))
+    expect(resolveExamReportRemark("  Personal comment  ", veryGood))
       .toBe("Personal comment");
-    expect(resolveExamReportRemark("", null, "classTeacher", 0)).toBeNull();
+    expect(resolveExamReportRemark("", null)).toBeNull();
   });
 
-  it("uses the configured subject performance remark when the teacher leaves it blank", () => {
-    expect(resolveSubjectPerformanceRemark("", veryGood)).toBe("V.Good");
-    expect(resolveSubjectPerformanceRemark("", {
-      ...veryGood,
-      grade: "A",
-      description: "Excellent",
-      performanceRemark: "Excellent performance",
-    })).toBe("Excellent");
-    expect(resolveSubjectPerformanceRemark("", {
-      ...veryGood,
-      grade: "C",
-      description: "Satisfactory",
-      performanceRemark: "Good effort",
-    })).toBe("Good");
+  it("uses the configured subject remark when the teacher leaves it blank", () => {
+    expect(resolveSubjectPerformanceRemark("", veryGood)).toBe("Very good work");
     expect(resolveSubjectPerformanceRemark("  Personal comment  ", veryGood)).toBe("Personal comment");
     expect(resolveSubjectPerformanceRemark(null, null)).toBeNull();
     expect(resolveSubjectPerformanceRemark("", {
       ...veryGood,
       minPercent: 30,
       description: "Developing",
-      performanceRemark: "Needs additional support",
+      performanceRemark: "",
     })).toBe("Developing");
   });
 });
