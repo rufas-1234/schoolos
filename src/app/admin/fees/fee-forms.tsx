@@ -28,6 +28,7 @@ import {
 } from "./actions";
 
 export type FeeOption = { id: number; label: string };
+export type PaymentInvoiceOption = FeeOption & { currency: string };
 type InvoiceClassOption = FeeOption & { academicYearIds: number[] };
 type FeeTypeOption = FeeOption & { feeGroupId: number };
 type ValueOption = { value: string; label: string };
@@ -511,8 +512,9 @@ export function RecordFeePaymentForm({
   maxAmount?: string;
   currency: string;
   idempotencyKey: string;
-  invoices?: FeeOption[];
+  invoices?: PaymentInvoiceOption[];
 }) {
+  const [selectedInvoiceCurrency, setSelectedInvoiceCurrency] = useState(currency);
   return (
     <ActionForm
       action={recordFeePayment}
@@ -520,12 +522,26 @@ export function RecordFeePaymentForm({
       submitLabel={invoices ? "Add payment" : "Record payment"}
     >
       {invoices ? (
-        <SelectField label="Invoice" name="invoiceId" options={invoices} />
+        <SearchableSelect
+          label="Invoice"
+          name="invoiceId"
+          options={invoices.map((invoice) => ({
+            value: String(invoice.id),
+            label: invoice.label,
+          }))}
+          placeholder={invoices.length ? "Search or choose..." : "No invoices available"}
+          required
+          onValueChange={(invoiceId) => {
+            const invoice = invoices.find((option) => String(option.id) === invoiceId);
+            setSelectedInvoiceCurrency(invoice?.currency ?? currency);
+          }}
+        />
       ) : (
         <input type="hidden" name="invoiceId" value={invoiceId} />
       )}
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
-      <Field label={`Amount (${currency})`} name="amount" type="number" placeholder={maxAmount ?? "Enter payment amount"} />
+      <Field key={selectedInvoiceCurrency} label={`Amount (${selectedInvoiceCurrency})`} name="amount" type="number" placeholder={maxAmount ?? "Enter payment amount"} />
+      {invoices && <p className="text-xs text-slate-500">The payment is recorded in the selected invoice&apos;s currency.</p>}
       <ValueSelectField label="Payment method" name="paymentMethod" options={[
         { value: "cash", label: "Cash" },
         { value: "bank_transfer", label: "Bank transfer" },

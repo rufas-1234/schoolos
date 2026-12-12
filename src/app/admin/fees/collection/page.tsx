@@ -31,7 +31,7 @@ import {
 import type { SearchableSelectOption } from "@/components/searchable-select";
 import { FeeInvoiceFilters } from "./fee-invoice-filters";
 import { FeeInvoiceActions } from "./invoice-actions";
-import { BulkFeePaymentForm, EditFeeInvoiceForm, RecordFeePaymentForm, type FeeOption } from "../fee-forms";
+import { BulkFeePaymentForm, EditFeeInvoiceForm, RecordFeePaymentForm, type PaymentInvoiceOption } from "../fee-forms";
 import { PaginationPageSize } from "@/components/pagination-page-size";
 import { parsePageSize } from "@/components/pagination-utils";
 
@@ -445,11 +445,12 @@ export default async function FeeCollectionPage({
     })),
   ];
   const totalOutstanding = rows.reduce((total, invoice) => total + Math.max(0, invoice.balance), 0);
-  const payableInvoices: FeeOption[] = invoiceRows
+  const payableInvoices: PaymentInvoiceOption[] = invoiceRows
     .filter((invoice) => invoice.balance > 0)
     .map((invoice) => ({
       id: invoice.id,
       label: `${invoice.invoiceNumber} · ${invoice.studentName} ${invoice.studentLastName} · ${invoice.currency} ${money(invoice.balance)} due`,
+      currency: invoice.currency,
     }));
   const firstResult = pageItemCount === 0 ? 0 : (page - 1) * pageSize + 1;
   const lastResult = Math.min(page * pageSize, pageItemCount);

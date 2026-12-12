@@ -38,7 +38,7 @@ import { AttendanceWorkspace } from "@/app/admin/academics/attendance-workspace"
 import { TeacherClassAttendance } from "@/app/portal/teacher/teacher-class-attendance";
 import { CommunicationEditorForm } from "@/app/admin/communications/communication-forms";
 import { SchoolEventForm } from "@/app/admin/events/event-forms";
-import { RecordFeePaymentForm, type FeeOption } from "@/app/admin/fees/fee-forms";
+import { RecordFeePaymentForm, type PaymentInvoiceOption } from "@/app/admin/fees/fee-forms";
 import {
   canEnterExamMarks,
   type GradeBand,
@@ -271,9 +271,10 @@ export async function RecordPaymentActionForm() {
       .orderBy(desc(studentFeeInvoices.dueDate), desc(studentFeeInvoices.id))
       .limit(100),
   ]);
-  const payableInvoices: FeeOption[] = invoices.map((invoice) => ({
+  const payableInvoices: PaymentInvoiceOption[] = invoices.map((invoice) => ({
     id: invoice.id,
     label: `${invoice.invoiceNumber} · ${invoice.firstName} ${invoice.lastName} · ${invoice.currency}`,
+    currency: invoice.currency,
   }));
   if (!payableInvoices.length) {
     return <p className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">There are no unpaid invoices available for payment.</p>;
