@@ -4,6 +4,13 @@ export const feeDiscountTypes = ["fixed", "percentage"] as const;
 export const feeFineTypes = ["none", "fixed", "percentage"] as const;
 export const feePaymentMethods = ["cash", "bank_transfer", "card", "mobile_money", "cheque", "other"] as const;
 export const feeInvoiceStatuses = ["unpaid", "partial", "paid"] as const;
+export const scholarshipCategories = ["full", "partial"] as const;
+
+export function scholarshipCategoryLabel(category: string | null): string {
+  if (category === "full") return "Full scholarship";
+  if (category === "partial") return "Partial scholarship";
+  return "Discount only";
+}
 
 export function feeDisplayName(name: string): string {
   const displayName = name.replace(/^(?:demo(?:\s+test)?\s*[-:]\s*)+/i, "").trim();

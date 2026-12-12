@@ -1,0 +1,1 @@
+ALTER TABLE `fee_discounts` ADD `scholarshipCategory` varchar(20);

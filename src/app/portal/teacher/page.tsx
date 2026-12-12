@@ -30,6 +30,7 @@ import { requireSchoolPermission } from "@/lib/access-control";
 import { isCalendarDate } from "@/lib/academic-policy";
 import { isAttendanceStatus } from "@/lib/attendance-policy";
 import { getElectiveAttendanceDefault, isElectiveSelectionStatus } from "@/lib/elective-selection-policy";
+import { canManageAllAttendanceSections } from "@/lib/teacher-attendance-policy";
 import { canEditExamAttendance } from "@/lib/examination-policy";
 import { getExamSubjectMarkEntryScope } from "@/lib/exam-subject-teacher-scope";
 import {
@@ -133,6 +134,7 @@ export default async function TeacherPortalPage({
       eq(teachers.status, "active"),
     ));
   const teacherIds = [...new Set(teacherRecords.map((teacher) => teacher.id))];
+  const canManageAllAttendance = canManageAllAttendanceSections(context.grantedPermissions);
   const teacherName = teacherRecords.length
     ? [...new Set(teacherRecords.map((teacher) => `${teacher.firstName} ${teacher.lastName}`))].join(" · ")
     : context.user.name;
@@ -357,6 +359,51 @@ export default async function TeacherPortalPage({
         .orderBy(asc(academicYears.startDate), asc(classLevels.name), asc(classSections.name)) : Promise.resolve([]),
     ])
     : [[], [], [], []];
+
+  const attendanceSectionRows = activeSection === "register" && (canManageAllAttendance || teacherIds.length)
+    ? await db.selectDistinct({
+      id: classSections.id,
+      academicYearId: classSections.academicYearId,
+      classLevelId: classSections.classLevelId,
+      branchId: classLevels.branchId,
+      sectionName: classSections.name,
+      className: classLevels.name,
+      branchName: schoolBranches.name,
+      yearName: academicYears.name,
+    }).from(classSections)
+      .innerJoin(academicYears, and(
+        eq(academicYears.id, classSections.academicYearId),
+        eq(academicYears.schoolId, context.schoolId),
+        eq(academicYears.status, "active"),
+      ))
+      .innerJoin(classLevels, and(
+        eq(classLevels.id, classSections.classLevelId),
+        eq(classLevels.schoolId, context.schoolId),
+        eq(classLevels.status, "active"),
+      ))
+      .innerJoin(schoolBranches, and(
+        eq(schoolBranches.id, classLevels.branchId),
+        eq(schoolBranches.schoolId, context.schoolId),
+      ))
+      .leftJoin(classSubjects, and(
+        eq(classSubjects.classLevelId, classLevels.id),
+        eq(classSubjects.schoolId, context.schoolId),
+      ))
+      .leftJoin(classSectionSubjectTeachers, and(
+        eq(classSectionSubjectTeachers.classSectionId, classSections.id),
+        eq(classSectionSubjectTeachers.classSubjectId, classSubjects.id),
+        eq(classSectionSubjectTeachers.schoolId, context.schoolId),
+      ))
+      .where(and(
+        eq(classSections.schoolId, context.schoolId),
+        ...(!canManageAllAttendance ? [or(
+          inArray(classSections.classTeacherId, teacherIds),
+          inArray(classSubjects.teacherId, teacherIds),
+          inArray(classSectionSubjectTeachers.teacherId, teacherIds),
+        )] : []),
+      ))
+      .orderBy(asc(academicYears.startDate), asc(classLevels.name), asc(classSections.name))
+    : [];
 
   const timetableSectionRows = teacherIds.length && (showOverview || activeSection === "timetable")
     ? await db.selectDistinct({ classSectionId: classSections.id })
@@ -994,7 +1041,7 @@ export default async function TeacherPortalPage({
     : [];
   const hasTeacherProfile = teacherRecords.length > 0;
   const selectedClassSection = activeSection === "register"
-    ? classTeacherSections.find((section) => section.id === requestedSectionId)
+    ? attendanceSectionRows.find((section) => section.id === requestedSectionId)
     : undefined;
   const roster = selectedClassSection
     ? await db.select({
@@ -1123,7 +1170,7 @@ export default async function TeacherPortalPage({
     absencesInLast30Days: recentAbsences.get(student.id) ?? 0,
     publishedReports: publishedReportsByEnrollment.get(student.enrollmentId) ?? [],
   }));
-  const attendanceSections = classTeacherSections.map((section) => ({
+  const attendanceSections = attendanceSectionRows.map((section) => ({
     id: section.id,
     label: `${section.branchName} · ${section.yearName} · ${section.className} · ${section.sectionName}`,
   }));

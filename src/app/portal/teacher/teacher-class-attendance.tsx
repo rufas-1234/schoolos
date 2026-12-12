@@ -70,7 +70,7 @@ export function TeacherClassAttendance({
       {!dashboardMode && <SmartFilterForm method="get" className="print:hidden grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-[minmax(14rem,1fr)_auto_auto] sm:items-end">
         <input type="hidden" name="section" value="register" />
         <label className="block space-y-1.5 text-sm font-medium text-slate-700">
-          Appointed class
+          Class and section
           <select
             name="classSectionId"
             required
@@ -97,11 +97,11 @@ export function TeacherClassAttendance({
 
       {!sections.length ? (
         <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-500">
-          No active class-teacher appointments were found. Ask an administrator to assign your class.
+          No active classes or sections are available for your attendance permissions.
         </p>
       ) : !selectedSectionId ? (
         <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-500">
-          Select an appointed class and date to view its register and attendance.
+          Select an available class and section and date to view its register and attendance.
         </p>
       ) : students.length ? (
         <form action={formAction} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">

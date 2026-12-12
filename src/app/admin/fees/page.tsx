@@ -22,7 +22,7 @@ import {
   students,
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
-import { feeDisplayName } from "@/lib/fees-policy";
+import { feeDisplayName, scholarshipCategoryLabel } from "@/lib/fees-policy";
 import { getSchoolAcademicYearSelection } from "@/lib/academic-year-selection";
 import { resolveBranchFilterId } from "@/lib/branch-selection-policy";
 import { filterAndSortFeeStructures, type FeeStructureSortBy } from "@/lib/fee-structures-policy";
@@ -168,6 +168,7 @@ export default async function FeesSetupPage({
         description: feeDiscounts.description,
         name: feeDiscounts.name,
         code: feeDiscounts.code,
+        scholarshipCategory: feeDiscounts.scholarshipCategory,
         discountType: feeDiscounts.discountType,
         value: feeDiscounts.value,
         currency: feeDiscounts.currency,
@@ -186,6 +187,7 @@ export default async function FeesSetupPage({
         studentLastName: students.lastName,
         feeTypeName: feeTypes.name,
         discountName: feeDiscounts.name,
+        scholarshipCategory: feeDiscounts.scholarshipCategory,
       })
         .from(studentFeeDiscounts)
         .innerJoin(students, and(
@@ -463,12 +465,16 @@ export default async function FeesSetupPage({
               <li key={discount.id} className="flex items-center justify-between gap-2">
                 <span>
                   {feeDisplayName(discount.name)} · {discount.discountType === "percentage" ? `${discount.value}%` : `${discount.currency} ${discount.value}`}
+                  <span className="ml-2 rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700">
+                    {scholarshipCategoryLabel(discount.scholarshipCategory)}
+                  </span>
                 </span>
                 <div className="flex items-center gap-2">
                   <AdminRecordDialog title={feeDisplayName(discount.name)} mode="view">
                     <RecordDetails entries={[
                       ["Name", feeDisplayName(discount.name)],
                       ["Code", discount.code],
+                      ["Scholarship category", scholarshipCategoryLabel(discount.scholarshipCategory)],
                       ["Method / value", `${discount.discountType} / ${discount.value}`],
                       ["Currency", `${discount.currency} · ${currencyNames.get(discount.currency) ?? discount.currency}`],
                       ["Frequency", discount.frequency.replace("_", " ")],
@@ -482,13 +488,22 @@ export default async function FeesSetupPage({
             ))}
           </CatalogCard>
           <section className="rounded-2xl border border-slate-200 bg-white p-5">
-            <h2 className="font-semibold text-slate-900">Student assignments</h2>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="font-semibold text-slate-900">Student assignments</h2>
+                <p className="mt-1 text-sm text-slate-500">Scholarship lists include assignments whose discount is categorized as full or partial.</p>
+              </div>
+              <Link href="/admin/fees/scholarships/print" className="inline-flex min-h-10 items-center rounded-lg border border-violet-200 px-3 text-sm font-semibold text-violet-700 hover:bg-violet-50">
+                Print scholarship list
+              </Link>
+            </div>
             {studentDiscountAssignments.length ? (
               <ul className="mt-3 divide-y divide-slate-100">
                 {assignmentPage.rows.map((assignment) => (
                   <li key={assignment.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
                     <span>
                       {assignment.studentName} {assignment.studentLastName} · {feeDisplayName(assignment.feeTypeName)} · {feeDisplayName(assignment.discountName)}
+                      {assignment.scholarshipCategory ? <span className="ml-2 rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700">{scholarshipCategoryLabel(assignment.scholarshipCategory)}</span> : null}
                       {assignment.note ? <span className="block text-xs text-slate-500">{assignment.note}</span> : null}
                     </span>
                     <div className="flex items-center gap-2">
@@ -497,6 +512,7 @@ export default async function FeesSetupPage({
                           ["Student", `${assignment.studentName} ${assignment.studentLastName}`],
                           ["Fee type", feeDisplayName(assignment.feeTypeName)],
                           ["Discount / scholarship", feeDisplayName(assignment.discountName)],
+                          ["Scholarship category", scholarshipCategoryLabel(assignment.scholarshipCategory)],
                           ["Note", assignment.note || "None"],
                         ]} />
                       </AdminRecordDialog>

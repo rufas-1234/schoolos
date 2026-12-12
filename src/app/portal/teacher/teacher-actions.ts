@@ -8,6 +8,8 @@ import { db } from "@/db";
 import {
   academicYears,
   auditLogs,
+  classSectionSubjectTeachers,
+  classSubjects,
   classSections,
   staffMembers,
   studentAttendance,
@@ -16,6 +18,10 @@ import {
 } from "@/db/schema";
 import { isCalendarDate } from "@/lib/academic-policy";
 import { isAttendanceStatus } from "@/lib/attendance-policy";
+import {
+  canManageAllAttendanceSections,
+  canRecordAttendanceForSection,
+} from "@/lib/teacher-attendance-policy";
 import { requireSchoolPermission } from "@/lib/access-control";
 
 const idField = z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().positive().safe());
@@ -57,11 +63,12 @@ export async function saveTeacherClassAttendance(
   const sectionId = sectionResult.data;
   const attendanceDate = dateResult.data;
   const studentIds = markedStudents.map(([studentId]) => studentId);
-  const canManageAllSections = context.grantedPermissions.includes("students.update");
+  const canManageAllSections = canManageAllAttendanceSections(context.grantedPermissions);
   const outcome = await db.transaction(async (tx) => {
     const [section] = await tx.select({
       publicId: classSections.publicId,
       academicYearId: classSections.academicYearId,
+      classLevelId: classSections.classLevelId,
       classTeacherId: classSections.classTeacherId,
     }).from(classSections)
       .innerJoin(academicYears, eq(classSections.academicYearId, academicYears.id))
@@ -75,9 +82,10 @@ export async function saveTeacherClassAttendance(
       .limit(1);
     if (!section) return "section-not-found" as const;
 
+    let isClassTeacher = false;
+    let isSubjectTeacher = false;
     if (!canManageAllSections) {
-      if (section.classTeacherId === null) return "not-class-teacher" as const;
-      const [teacher] = await tx.select({ id: teachers.id }).from(teachers)
+      const linkedTeachers = await tx.select({ id: teachers.id }).from(teachers)
         .innerJoin(staffMembers, and(
           eq(staffMembers.id, teachers.staffMemberId!),
           eq(staffMembers.schoolId, context.schoolId),
@@ -85,12 +93,33 @@ export async function saveTeacherClassAttendance(
           eq(staffMembers.status, "active"),
         ))
         .where(and(
-          eq(teachers.id, section.classTeacherId),
           eq(teachers.schoolId, context.schoolId),
           eq(teachers.status, "active"),
-        ))
-        .limit(1);
-      if (!teacher) return "not-class-teacher" as const;
+        ));
+      const teacherIds = linkedTeachers.map((teacher) => teacher.id);
+      isClassTeacher = section.classTeacherId !== null && teacherIds.includes(section.classTeacherId);
+      if (teacherIds.length) {
+        const [sectionSubjectAssignment] = await tx.select({ id: classSectionSubjectTeachers.id })
+          .from(classSectionSubjectTeachers)
+          .where(and(
+            eq(classSectionSubjectTeachers.schoolId, context.schoolId),
+            eq(classSectionSubjectTeachers.classSectionId, sectionId),
+            inArray(classSectionSubjectTeachers.teacherId, teacherIds),
+          ))
+          .limit(1);
+        const [classSubjectAssignment] = await tx.select({ id: classSubjects.id })
+          .from(classSubjects)
+          .where(and(
+            eq(classSubjects.schoolId, context.schoolId),
+            eq(classSubjects.classLevelId, section.classLevelId),
+            inArray(classSubjects.teacherId, teacherIds),
+          ))
+          .limit(1);
+        isSubjectTeacher = Boolean(sectionSubjectAssignment || classSubjectAssignment);
+      }
+    }
+    if (!canRecordAttendanceForSection(context.grantedPermissions, { isClassTeacher, isSubjectTeacher })) {
+      return "not-assigned" as const;
     }
 
     const eligibleStudents = await tx.select({
@@ -145,7 +174,7 @@ export async function saveTeacherClassAttendance(
   });
 
   if (outcome === "section-not-found") return { error: "Choose a class section in an active academic year." };
-  if (outcome === "not-class-teacher") return { error: "Only the appointed class teacher can record this class attendance." };
+  if (outcome === "not-assigned") return { error: "You can record attendance only for sections assigned to you." };
   if (outcome === "roster-changed") return { error: "The class roster changed. Reload the attendance list before saving." };
 
   revalidatePath("/portal/teacher");

@@ -2732,6 +2732,7 @@ export const feeDiscounts = mysqlTable(
     name: varchar("name", { length: 120 }).notNull(),
     code: varchar("code", { length: 40 }).notNull(),
     description: varchar("description", { length: 1000 }),
+    scholarshipCategory: varchar("scholarshipCategory", { length: 20 }),
     discountType: varchar("discountType", { length: 20 }).notNull(),
     value: decimal("value", { precision: 10, scale: 2 }).notNull(),
     currency: varchar("currency", { length: 3 }).notNull().default("USD"),

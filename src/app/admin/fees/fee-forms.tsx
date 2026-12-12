@@ -181,13 +181,15 @@ function ValueSelectField({
   name,
   options,
   defaultValue,
+  required = true,
 }: {
   label: string;
   name: string;
   options: ValueOption[];
   defaultValue?: string;
+  required?: boolean;
 }) {
-  return <SearchableSelect label={label} name={name} options={options} defaultValue={defaultValue} placeholder="Search or choose..." required />;
+  return <SearchableSelect label={label} name={name} options={options} defaultValue={defaultValue} placeholder="Search or choose..." required={required} />;
 }
 
 export function DeleteFeeRecordForm({
@@ -273,6 +275,7 @@ export function FeeDiscountForm({
     name: string;
     code: string;
     description: string | null;
+    scholarshipCategory: string | null;
     discountType: string;
     value: string;
     currency: string;
@@ -292,6 +295,12 @@ export function FeeDiscountForm({
         <div className="sm:col-span-2">
           <Field label="Description" name="description" required={false} defaultValue={record?.description} />
         </div>
+        <ValueSelectField label="Scholarship category" name="scholarshipCategory" options={[
+          { value: "", label: "Discount only (not a scholarship)" },
+          { value: "full", label: "Full scholarship" },
+          { value: "partial", label: "Partial scholarship" },
+        ]} defaultValue={record?.scholarshipCategory ?? ""} required={false} />
+        <p className="text-xs text-slate-500 sm:col-span-2">This category is for reporting only; the fixed amount or percentage above still determines the discount.</p>
         <ValueSelectField label="Discount method" name="discountType" options={[
           { value: "fixed", label: "Fixed amount" },
           { value: "percentage", label: "Percentage" },

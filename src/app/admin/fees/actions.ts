@@ -54,6 +54,7 @@ import {
   feePaymentMethods,
   isPayDateOnOrAfterDueDate,
   parseMoneyToMinorUnits,
+  scholarshipCategories,
 } from "@/lib/fees-policy";
 import {
   postFeeAdvanceReceipt,
@@ -119,6 +120,8 @@ const discountSchema = z.object({
   name: nameField,
   code: z.string().trim().min(1).max(40).regex(/^[A-Za-z0-9._-]+$/).transform((value) => value.toUpperCase()),
   description: optionalDescription,
+  scholarshipCategory: z.union([z.literal(""), z.enum(scholarshipCategories)])
+    .transform((value) => value || null),
   discountType: z.enum(["fixed", "percentage"]),
   value: z.string().regex(/^\d{1,8}(\.\d{1,2})?$/),
   currency: currencyField,
@@ -994,6 +997,7 @@ export async function createFeeDiscount(
     name: value(formData, "name"),
     code: value(formData, "code"),
     description: value(formData, "description"),
+    scholarshipCategory: value(formData, "scholarshipCategory"),
     discountType: value(formData, "discountType"),
     value: value(formData, "value"),
     currency: value(formData, "currency"),
@@ -1017,6 +1021,7 @@ export async function createFeeDiscount(
         name: result.data.name,
         code: result.data.code,
         description: result.data.description,
+        scholarshipCategory: result.data.scholarshipCategory,
         discountType: result.data.discountType,
         value: result.data.value,
         currency: result.data.currency,
@@ -1030,11 +1035,11 @@ export async function createFeeDiscount(
         await tx.update(feeDiscounts).set(values)
           .where(and(eq(feeDiscounts.id, recordId), eq(feeDiscounts.schoolId, context.schoolId)));
         await writeAudit(tx, context.schoolId, context.user.id, "fee_discount.updated", "fee_discount", record.publicId,
-          ["name", "code", "description", "discountType", "value", "currency", "frequency"]);
+          ["name", "code", "description", "scholarshipCategory", "discountType", "value", "currency", "frequency"]);
       } else {
         await tx.insert(feeDiscounts).values({ publicId, schoolId: context.schoolId, ...values });
         await writeAudit(tx, context.schoolId, context.user.id, "fee_discount.created", "fee_discount", publicId,
-          ["name", "code", "description", "discountType", "value", "currency", "frequency"]);
+          ["name", "code", "description", "scholarshipCategory", "discountType", "value", "currency", "frequency"]);
       }
       return true;
     });
