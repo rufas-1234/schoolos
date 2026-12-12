@@ -11,7 +11,11 @@ import {
 import { groupConsolidatedFeeLines } from "../src/lib/consolidated-fee-invoicing";
 import type { ConsolidatableFeeLine } from "../src/lib/consolidated-fee-invoicing";
 
-const demoSchoolName = "SchoolOS Demo School";
+const defaultDemoSchoolName = "SchoolOS Demo School";
+const remoteDemoSchoolNames = [
+  defaultDemoSchoolName,
+  "Koya Nursey School, Juba — Practice 1",
+] as const;
 const feeGroupName = "DEMO TEST - Fee module";
 const feeGroupDescription = "Clearly labeled test-only fee data; no real charges or payments.";
 const tuitionTypeName = "DEMO TEST - Tuition";
@@ -27,7 +31,7 @@ const discountDescription = "Test-only 20% tuition discount assigned to one demo
 type Row = RowDataPacket & Record<string, unknown>;
 type SqlValue = string | number | bigint | boolean | Date | null | Buffer | Uint8Array;
 
-function assertSeedEnabled() {
+function assertSeedEnabled(demoSchoolName: string) {
   if (process.env.NODE_ENV === "production" || process.env.VERCEL === "1") {
     throw new Error("Fee demo data seeding is disabled in production and Vercel environments.");
   }
@@ -49,6 +53,9 @@ function assertSeedEnabled() {
       decodeURIComponent(parsedUrl.pathname.slice(1)) !== "schoolos_app"
     ) {
       throw new Error("Remote fee demo seeding is restricted to the verified SchoolOS demo database.");
+    }
+    if (!remoteDemoSchoolNames.some((name) => name === demoSchoolName)) {
+      throw new Error("Remote fee demo seeding is restricted to an explicitly approved demo workspace.");
     }
   }
 }
@@ -118,7 +125,8 @@ async function writeAudit(
 async function seedFeeDemoData() {
   config({ path: ".env.local" });
   config({ path: ".env" });
-  assertSeedEnabled();
+  const demoSchoolName = process.env.FEE_DEMO_SCHOOL_NAME?.trim() || defaultDemoSchoolName;
+  assertSeedEnabled(demoSchoolName);
 
   const databaseUrl = process.env.DATABASE_URL?.trim() || "mysql://localhost/school_management";
   const parsedUrl = new URL(databaseUrl);
@@ -138,9 +146,9 @@ async function seedFeeDemoData() {
   const connection = await pool.getConnection();
   try {
     await connection.beginTransaction();
-    const targetSchools = await selectRows<Row & { id: number; timezone: string }>(
+    const targetSchools = await selectRows<Row & { id: number; name: string; timezone: string; currency: string }>(
       connection,
-      "SELECT id, timezone FROM schools WHERE name = ? LIMIT 2",
+      "SELECT id, name, timezone, currency FROM schools WHERE name = ? LIMIT 2",
       [demoSchoolName],
     );
     if (targetSchools.length !== 1) {
@@ -148,13 +156,14 @@ async function seedFeeDemoData() {
     }
     const school = targetSchools[0];
     const schoolId = school.id;
+    const today = dateInTimezone(school.timezone);
 
-    const [year] = await selectRows<Row & { id: number; startDate: string; endDate: string }>(
+    const activeYearRows = await selectRows<Row & { id: number; startDate: string; endDate: string }>(
       connection,
       "SELECT id, startDate, endDate FROM academic_years WHERE schoolId = ? AND status = 'active' LIMIT 1",
       [schoolId],
     );
-    if (!year) throw new Error("The demo school must have an active academic year.");
+    let year: { id: number; startDate: string; endDate: string } | undefined = activeYearRows[0];
 
     const [actor] = await selectRows<Row & { userId: string }>(
       connection,
@@ -169,6 +178,143 @@ async function seedFeeDemoData() {
       [schoolId],
     );
     if (!actor) throw new Error("An active school user with fee-management permission is required for seed audit records.");
+
+    const isPracticeWorkspace = school.name === remoteDemoSchoolNames[1];
+    if (!year && isPracticeWorkspace) {
+      const currentYear = Number(today.slice(0, 4));
+      const startDate = `${currentYear}-01-01`;
+      const endDate = `${currentYear + 1}-12-31`;
+      const publicId = randomUUID();
+      const yearId = await insertId(
+        connection,
+        `INSERT INTO academic_years (publicId, schoolId, name, startDate, endDate, status)
+         VALUES (?, ?, ?, ?, ?, 'active')`,
+        [publicId, schoolId, `DEMO TEST - Fee Year ${currentYear}`, startDate, endDate],
+      );
+      year = { id: yearId, startDate, endDate };
+      await writeAudit(connection, schoolId, actor.userId, "academic_year.created", "academic_year", publicId,
+        ["name", "startDate", "endDate", "status"]);
+    }
+    if (!year) throw new Error("The demo school must have an active academic year.");
+
+    const existingTerms = await selectRows<Row & { id: number; startDate: string; endDate: string }>(
+      connection,
+      "SELECT id, startDate, endDate FROM academic_terms WHERE schoolId = ? AND academicYearId = ? ORDER BY startDate LIMIT 1",
+      [schoolId, year.id],
+    );
+    let term: { id: number; startDate: string; endDate: string } | undefined = existingTerms[0];
+    if (!term && isPracticeWorkspace) {
+      const publicId = randomUUID();
+      const termId = await insertId(
+        connection,
+        `INSERT INTO academic_terms (publicId, schoolId, academicYearId, name, startDate, endDate)
+         VALUES (?, ?, ?, 'DEMO TEST - Consolidated Term', ?, ?)`,
+        [publicId, schoolId, year.id, year.startDate, year.endDate],
+      );
+      term = { id: termId, startDate: year.startDate, endDate: year.endDate };
+      await writeAudit(connection, schoolId, actor.userId, "academic_term.created", "academic_term", publicId,
+        ["academicYearId", "name", "startDate", "endDate"]);
+    }
+    if (!term) throw new Error("The demo school must have at least one academic term for consolidated invoice examples.");
+
+    if (isPracticeWorkspace) {
+      const [branch] = await selectRows<Row & { id: number }>(
+        connection,
+        "SELECT id FROM school_branches WHERE schoolId = ? AND status = 'active' ORDER BY id LIMIT 1",
+        [schoolId],
+      );
+      if (!branch) throw new Error("The practice workspace must have an active branch for fee examples.");
+
+      const [existingClass] = await selectRows<Row & { id: number; publicId: string; name: string }>(
+        connection,
+        "SELECT id, publicId, name FROM class_levels WHERE schoolId = ? AND branchId = ? AND code = 'DEMO-FEE'",
+        [schoolId, branch.id],
+      );
+      let classLevelId: number;
+      if (existingClass) {
+        assertSame(existingClass.name, "DEMO TEST - Fee Class", "practice fee class");
+        classLevelId = existingClass.id;
+      } else {
+        const publicId = randomUUID();
+        classLevelId = await insertId(
+          connection,
+          "INSERT INTO class_levels (publicId, schoolId, branchId, name, code) VALUES (?, ?, ?, ?, 'DEMO-FEE')",
+          [publicId, schoolId, branch.id, "DEMO TEST - Fee Class"],
+        );
+        await writeAudit(connection, schoolId, actor.userId, "class_level.created", "class_level", publicId,
+          ["branchId", "name", "code"]);
+      }
+
+      const [existingSection] = await selectRows<Row & { id: number; publicId: string }>(
+        connection,
+        "SELECT id, publicId FROM class_sections WHERE schoolId = ? AND academicYearId = ? AND classLevelId = ? AND name = 'DEMO TEST - Fee Section'",
+        [schoolId, year.id, classLevelId],
+      );
+      let sectionId: number;
+      if (existingSection) {
+        sectionId = existingSection.id;
+      } else {
+        const publicId = randomUUID();
+        sectionId = await insertId(
+          connection,
+          "INSERT INTO class_sections (publicId, schoolId, academicYearId, classLevelId, name) VALUES (?, ?, ?, ?, ?)",
+          [publicId, schoolId, year.id, classLevelId, "DEMO TEST - Fee Section"],
+        );
+        await writeAudit(connection, schoolId, actor.userId, "class_section.created", "class_section", publicId,
+          ["academicYearId", "classLevelId", "name"]);
+      }
+
+      for (const [admissionNumber, firstName, lastName] of [
+        ["DEMO-FEE-001", "Demo", "Student One"],
+        ["DEMO-FEE-002", "Demo", "Student Two"],
+      ] as const) {
+        const [existingStudent] = await selectRows<Row & {
+          id: number;
+          publicId: string;
+          firstName: string;
+          lastName: string;
+          branchId: number | null;
+        }>(
+          connection,
+          "SELECT id, publicId, firstName, lastName, branchId FROM students WHERE schoolId = ? AND admissionNumber = ? LIMIT 1",
+          [schoolId, admissionNumber],
+        );
+        let studentId: number;
+        if (existingStudent) {
+          assertSame(existingStudent.firstName, firstName, "practice demo student's first name");
+          assertSame(existingStudent.lastName, lastName, "practice demo student's last name");
+          assertSame(existingStudent.branchId, branch.id, "practice demo student's branch");
+          studentId = existingStudent.id;
+        } else {
+          const publicId = randomUUID();
+          studentId = await insertId(
+            connection,
+            `INSERT INTO students (publicId, schoolId, branchId, admissionNumber, firstName, lastName, status)
+             VALUES (?, ?, ?, ?, ?, ?, 'active')`,
+            [publicId, schoolId, branch.id, admissionNumber, firstName, lastName],
+          );
+          await writeAudit(connection, schoolId, actor.userId, "student.created", "student", publicId,
+            ["branchId", "admissionNumber", "firstName", "lastName", "status"]);
+        }
+
+        const [existingEnrollment] = await selectRows<Row & { id: number }>(
+          connection,
+          "SELECT id FROM student_enrollments WHERE schoolId = ? AND studentId = ? AND academicYearId = ? AND classSectionId = ? LIMIT 1",
+          [schoolId, studentId, year.id, sectionId],
+        );
+        if (!existingEnrollment) {
+          const publicId = randomUUID();
+          await connection.execute(
+            `INSERT INTO student_enrollments
+              (publicId, schoolId, studentId, academicYearId, classSectionId, rollNumber, status, enrolledAt)
+             VALUES (?, ?, ?, ?, ?, ?, 'enrolled', ?)`,
+            [publicId, schoolId, studentId, year.id, sectionId, admissionNumber.slice(-3), today],
+          );
+          await writeAudit(connection, schoolId, actor.userId, "student.enrollment.created", "student_enrollment", publicId,
+            ["studentId", "academicYearId", "classSectionId", "rollNumber", "status", "enrolledAt"]);
+        }
+      }
+    }
 
     const allEnrollments = await selectRows<Row & {
       enrollmentId: number;
@@ -196,16 +342,9 @@ async function seedFeeDemoData() {
       throw new Error("At least two eligible students with assigned branches are required.");
     }
 
-    const today = dateInTimezone(school.timezone);
     const activityDueDate = inRange(shiftDate(today, -30), year.startDate, year.endDate);
     const tuitionDueDate = inRange(shiftDate(today, 30), year.startDate, year.endDate);
     if (activityDueDate >= today) throw new Error("The active academic year does not allow an overdue test invoice.");
-    const [term] = await selectRows<Row & { id: number; startDate: string; endDate: string }>(
-      connection,
-      "SELECT id, startDate, endDate FROM academic_terms WHERE schoolId = ? AND academicYearId = ? ORDER BY startDate LIMIT 1",
-      [schoolId, year.id],
-    );
-    if (!term) throw new Error("The demo school must have at least one academic term for consolidated invoice examples.");
     const consolidatedDueDate = inRange(shiftDate(today, 30), term.startDate, term.endDate);
     const consolidatedEarlierDueDate = inRange(
       shiftDate(consolidatedDueDate, -14),
@@ -345,23 +484,24 @@ async function seedFeeDemoData() {
     const structureIds = new Map<string, number>();
     for (const { branchId, classLevelId } of classGroups.values()) {
       const specs = [
-        { typeId: tuitionTypeId, amount: "1200.00", dueDate: tuitionDueDate, fineType: "none", fineValue: "0.00", academicTermId: null },
-        { typeId: activityTypeId, amount: "150.00", dueDate: activityDueDate, fineType: "fixed", fineValue: "25.00", academicTermId: null },
-        { typeId: consolidatedTuitionTypeId, amount: "1200.00", dueDate: consolidatedEarlierDueDate, fineType: "none", fineValue: "0.00", academicTermId: term.id },
-        { typeId: consolidatedActivityTypeId, amount: "150.00", dueDate: consolidatedDueDate, fineType: "fixed", fineValue: "25.00", academicTermId: term.id },
+        { typeId: tuitionTypeId, amount: "1200.00", dueDate: tuitionDueDate, fineType: "none", fineValue: "0.00", academicTermId: null, currency: school.currency },
+        { typeId: activityTypeId, amount: "150.00", dueDate: activityDueDate, fineType: "fixed", fineValue: "25.00", academicTermId: null, currency: school.currency },
+        { typeId: consolidatedTuitionTypeId, amount: "1200.00", dueDate: consolidatedEarlierDueDate, fineType: "none", fineValue: "0.00", academicTermId: term.id, currency: school.currency },
+        { typeId: consolidatedActivityTypeId, amount: "150.00", dueDate: consolidatedDueDate, fineType: "fixed", fineValue: "25.00", academicTermId: term.id, currency: school.currency },
       ] as const;
       for (const spec of specs) {
         const [existing] = await selectRows<Row & {
           id: number;
           branchId: number;
           academicTermId: number | null;
+          currency: string;
           amount: string;
           dueDate: string;
           fineType: string;
           fineValue: string;
         }>(
           connection,
-          `SELECT id, branchId, academicTermId, amount, dueDate, fineType, fineValue
+          `SELECT id, branchId, academicTermId, currency, amount, dueDate, fineType, fineValue
            FROM fee_structures
            WHERE schoolId = ? AND academicYearId = ? AND classLevelId = ? AND feeGroupId = ? AND feeTypeId = ?
              AND academicTermId <=> ?
@@ -372,6 +512,7 @@ async function seedFeeDemoData() {
         if (existing) {
           assertSame(existing.branchId, branchId, "demo fee structure branch");
           assertSame(existing.academicTermId, spec.academicTermId, "demo fee structure term");
+          assertSame(existing.currency, spec.currency, "demo fee structure currency");
           assertSame(existing.amount, spec.amount, "demo fee structure amount");
           assertSame(existing.fineType, spec.fineType, "demo fee structure fine type");
           assertSame(existing.fineValue, spec.fineValue, "demo fee structure fine value");
@@ -381,9 +522,9 @@ async function seedFeeDemoData() {
           structureId = await insertId(
             connection,
             `INSERT INTO fee_structures
-              (publicId, schoolId, branchId, academicYearId, academicTermId, classLevelId, feeGroupId, feeTypeId, amount, dueDate, fineType, fineValue)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [publicId, schoolId, branchId, year.id, spec.academicTermId, classLevelId, groupId, spec.typeId, spec.amount, spec.dueDate, spec.fineType, spec.fineValue],
+              (publicId, schoolId, branchId, academicYearId, academicTermId, classLevelId, feeGroupId, feeTypeId, currency, amount, dueDate, fineType, fineValue)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [publicId, schoolId, branchId, year.id, spec.academicTermId, classLevelId, groupId, spec.typeId, spec.currency, spec.amount, spec.dueDate, spec.fineType, spec.fineValue],
           );
           await writeAudit(connection, schoolId, actor.userId, "fee_structure.created", "fee_structure", publicId,
             ["branchId", "academicYearId", "classLevelId", "feeGroupId", "feeTypeId", "amount", "dueDate", "fineType", "fineValue"]);
@@ -396,6 +537,7 @@ async function seedFeeDemoData() {
       id: number;
       studentId: number;
       amount: string;
+      currency: string;
       discountAmount: string;
       fineType: string;
       fineValue: string;
@@ -410,12 +552,13 @@ async function seedFeeDemoData() {
         const [structure] = await selectRows<Row & {
           id: number;
           amount: string;
+          currency: string;
           dueDate: string;
           fineType: string;
           fineValue: string;
         }>(
           connection,
-          "SELECT id, amount, dueDate, fineType, fineValue FROM fee_structures WHERE id = ? AND schoolId = ? LIMIT 1",
+          "SELECT id, amount, currency, dueDate, fineType, fineValue FROM fee_structures WHERE id = ? AND schoolId = ? LIMIT 1",
           [structureId, schoolId],
         );
         if (!structure) throw new Error("A demo fee structure could not be loaded.");
@@ -423,13 +566,14 @@ async function seedFeeDemoData() {
           id: number;
           studentId: number;
           amount: string;
+          currency: string;
           discountAmount: string;
           fineType: string;
           fineValue: string;
           dueDate: string;
         }>(
           connection,
-          `SELECT id, studentId, amount, discountAmount, fineType, fineValue, dueDate
+          `SELECT id, studentId, amount, currency, discountAmount, fineType, fineValue, dueDate
            FROM student_fee_invoices
            WHERE schoolId = ? AND enrollmentId = ? AND feeStructureId = ?
            LIMIT 1`,
@@ -437,6 +581,7 @@ async function seedFeeDemoData() {
         );
         if (existing) {
           assertSame(existing.studentId, enrollment.studentId, "demo invoice student");
+          assertSame(existing.currency, school.currency, "demo invoice currency");
           invoices.set(`${enrollment.studentId}:${typeId}`, existing);
           continue;
         }
@@ -452,6 +597,7 @@ async function seedFeeDemoData() {
         const invoice = {
           studentId: enrollment.studentId,
           amount: structure.amount,
+          currency: structure.currency,
           discountAmount: (discountMinor / 100).toFixed(2),
           fineType: structure.fineType,
           fineValue: structure.fineValue,
@@ -460,10 +606,11 @@ async function seedFeeDemoData() {
         const invoiceId = await insertId(
           connection,
           `INSERT INTO student_fee_invoices
-            (publicId, schoolId, invoiceNumber, studentId, enrollmentId, feeStructureId, discountId, amount, discountAmount, fineType, fineValue, dueDate, status, generatedBy)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unpaid', ?)`,
+            (publicId, schoolId, invoiceNumber, studentId, enrollmentId, feeStructureId, discountId, amount, currency, discountAmount, fineType, fineValue, dueDate, status, generatedBy)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unpaid', ?)`,
           [publicId, schoolId, invoiceNumber, enrollment.studentId, enrollment.enrollmentId, structureId, hasDiscount ? discountId : null,
-            invoice.amount, invoice.discountAmount, invoice.fineType, invoice.fineValue, invoice.dueDate, actor.userId],
+            invoice.amount, invoice.currency,
+            invoice.discountAmount, invoice.fineType, invoice.fineValue, invoice.dueDate, actor.userId],
         );
         const feeTypeName = typeId === tuitionTypeId ? tuitionTypeName : activityTypeName;
         await connection.execute(
@@ -515,7 +662,7 @@ async function seedFeeDemoData() {
           feeStructureId: structureId,
           description: `${feeGroupName} · ${spec.typeName}`,
           academicTermId: term.id,
-          currency: "USD",
+          currency: school.currency,
           dueDate: structure.dueDate,
           amountMinor,
           discountMinor,
@@ -533,6 +680,7 @@ async function seedFeeDemoData() {
       const hasDiscount = enrollment.studentId === discountedStudentId;
       const invoiceValues = {
         amount: (group.amountMinor / 100).toFixed(2),
+        currency: school.currency,
         discountAmount: (group.discountMinor / 100).toFixed(2),
         fineType: group.fineMinor > 0 ? "fixed" : "none",
         fineValue: (group.fineMinor / 100).toFixed(2),
@@ -540,7 +688,7 @@ async function seedFeeDemoData() {
       };
       const [existing] = await selectRows<Row & Invoice>(
         connection,
-        `SELECT i.id, i.studentId, i.amount, i.discountAmount, i.fineType, i.fineValue, i.dueDate
+        `SELECT i.id, i.studentId, i.amount, i.currency, i.discountAmount, i.fineType, i.fineValue, i.dueDate
          FROM student_fee_invoices i
          JOIN student_fee_invoice_items item
            ON item.invoiceId = i.id AND item.schoolId = i.schoolId
@@ -552,6 +700,7 @@ async function seedFeeDemoData() {
       if (existing) {
         assertSame(existing.studentId, enrollment.studentId, "consolidated demo invoice student");
         assertSame(existing.amount, invoiceValues.amount, "consolidated demo invoice total");
+        assertSame(existing.currency, invoiceValues.currency, "consolidated demo invoice currency");
         assertSame(existing.discountAmount, invoiceValues.discountAmount, "consolidated demo invoice discount");
         assertSame(existing.fineType, invoiceValues.fineType, "consolidated demo invoice fine type");
         assertSame(existing.fineValue, invoiceValues.fineValue, "consolidated demo invoice fine");
@@ -578,10 +727,10 @@ async function seedFeeDemoData() {
           `INSERT INTO student_fee_invoices
             (publicId, schoolId, invoiceNumber, studentId, enrollmentId, feeStructureId, discountId,
              amount, currency, discountAmount, fineType, fineValue, dueDate, status, generatedBy)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'USD', ?, ?, ?, ?, 'unpaid', ?)`,
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unpaid', ?)`,
           [publicId, schoolId, invoiceNumber, enrollment.studentId, enrollment.enrollmentId,
-            primaryStructureId, hasDiscount ? discountId : null, invoiceValues.amount, invoiceValues.discountAmount,
-            invoiceValues.fineType, invoiceValues.fineValue, invoiceValues.dueDate, actor.userId],
+            primaryStructureId, hasDiscount ? discountId : null, invoiceValues.amount, invoiceValues.currency,
+            invoiceValues.discountAmount, invoiceValues.fineType, invoiceValues.fineValue, invoiceValues.dueDate, actor.userId],
         );
         for (const line of group.lines) {
           await connection.execute(

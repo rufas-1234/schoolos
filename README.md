@@ -99,17 +99,19 @@ Shared academic-year lists are cached per school for up to one hour, and academi
 
    Demo seeding is blocked in production and on Vercel, runs against a local database by default, adds visibly labeled sample records without changing existing records, and is safe to repeat. Only set `ALLOW_DEMO_SEED_REMOTE=true` when intentionally targeting a separate non-production remote database.
 
-8. To add fee-module test records to the existing `SchoolOS Demo School` enrollments:
+8. To add fee-module test records to the existing `SchoolOS Demo School` enrollments, or to the isolated practice workspace:
 
    ```powershell
+   $env:FEE_DEMO_SCHOOL_NAME = "Koya Nursey School, Juba — Practice 1"
    $env:ALLOW_FEE_DEMO_SEED = "true"
    $env:ALLOW_DEMO_SEED_REMOTE = "true"
    npm run db:seed-fees-demo
+   Remove-Item Env:\FEE_DEMO_SCHOOL_NAME
    Remove-Item Env:\ALLOW_FEE_DEMO_SEED
    Remove-Item Env:\ALLOW_DEMO_SEED_REMOTE
    ```
 
-   Fee demo seeding is blocked in production and on Vercel, requires explicit opt-in, and only permits remote writes to the verified SchoolOS demo database. It reuses existing eligible students, is safe to repeat, and creates visibly labeled individual and consolidated term invoices (with one discounted, one partially paid, and one fully paid example); seeded payments are not real money received.
+   Fee demo seeding is blocked in production and on Vercel, requires explicit opt-in, and only permits remote writes to the verified database and the exact `SchoolOS Demo School` or isolated `Koya Nursey School, Juba — Practice 1` workspace. For the practice workspace it creates a test year, term, class, section, and two synthetic students if they do not exist. Seeding is safe to repeat and creates visibly labeled individual and consolidated term invoices (with discounted, partially paid, and fully paid examples); seeded payments are not real money received.
 
 9. To add clearly labeled accounts and inventory examples to `SchoolOS Demo School`:
 
