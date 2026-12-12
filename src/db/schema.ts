@@ -2885,6 +2885,36 @@ export const studentFeeInvoices = mysqlTable(
   ],
 );
 
+export const studentFeeInvoiceItems = mysqlTable(
+  "student_fee_invoice_items",
+  {
+    id: id(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true })
+      .notNull()
+      .references(() => schools.id),
+    invoiceId: bigint("invoiceId", { mode: "number", unsigned: true })
+      .notNull()
+      .references(() => studentFeeInvoices.id, { onDelete: "cascade" }),
+    feeStructureId: bigint("feeStructureId", { mode: "number", unsigned: true })
+      .notNull()
+      .references(() => feeStructures.id),
+    discountId: bigint("discountId", { mode: "number", unsigned: true })
+      .references(() => feeDiscounts.id),
+    description: varchar("description", { length: 255 }).notNull(),
+    amount: decimal("amount", { precision: 12, scale: 2 }).notNull(),
+    discountAmount: decimal("discountAmount", { precision: 12, scale: 2 }).notNull().default("0"),
+    fineType: varchar("fineType", { length: 20 }).notNull().default("none"),
+    fineValue: decimal("fineValue", { precision: 10, scale: 2 }).notNull().default("0"),
+    dueDate: date("dueDate", { mode: "string" }).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    uniqueIndex("student_fee_invoice_items_invoice_structure_uq").on(table.invoiceId, table.feeStructureId),
+    index("student_fee_invoice_items_school_structure_idx").on(table.schoolId, table.feeStructureId),
+    index("student_fee_invoice_items_school_invoice_idx").on(table.schoolId, table.invoiceId),
+  ],
+);
+
 export const feePayments = mysqlTable(
   "fee_payments",
   {

@@ -13,6 +13,7 @@ import {
   classSections,
   feePayments,
   feePaymentReversals,
+  studentFeeInvoiceItems,
   feeStructures,
   feeTypes,
   schools,
@@ -34,6 +35,7 @@ import {
   parseMoneyToMinorUnits,
   resolveFeeReportDateRange,
 } from "@/lib/fees-policy";
+import { allocateConsolidatedPayment } from "@/lib/consolidated-fee-invoicing";
 
 type SearchParams = {
   from?: string | string[];
@@ -203,6 +205,18 @@ export default async function FeeReportsPage({
   ];
   const dateRange = feePaymentDateRangeInTimezone(from, to, school?.timezone ?? "UTC");
   if (!dateRange) throw new Error("The requested fee report date range is invalid.");
+  const invoiceIdsForFeeType = requestedFeeTypeId === null
+    ? null
+    : db.select({ invoiceId: studentFeeInvoiceItems.invoiceId })
+      .from(studentFeeInvoiceItems)
+      .innerJoin(feeStructures, and(
+        eq(feeStructures.id, studentFeeInvoiceItems.feeStructureId),
+        eq(feeStructures.schoolId, context.schoolId),
+      ))
+      .where(and(
+        eq(studentFeeInvoiceItems.schoolId, context.schoolId),
+        eq(feeStructures.feeTypeId, requestedFeeTypeId),
+      ));
   const [payments, dueInvoices, paymentTotals, reversals, reversalTotals] = await Promise.all([
     db.select({
       publicId: feePayments.publicId,
@@ -221,7 +235,13 @@ export default async function FeeReportsPage({
       className: classLevels.name,
       sectionName: classSections.name,
       yearName: academicYears.name,
-      feeTypeName: feeTypes.name,
+      feeTypeName: sql<string>`CASE
+        WHEN (SELECT COUNT(*) FROM student_fee_invoice_items AS invoice_item
+          WHERE invoice_item.invoiceId = ${studentFeeInvoices.id}
+            AND invoice_item.schoolId = ${context.schoolId}) > 1
+        THEN 'Consolidated fees'
+        ELSE ${feeTypes.name}
+      END`.as("feeTypeName"),
       currency: studentFeeInvoices.currency,
     })
       .from(feePayments)
@@ -269,7 +289,7 @@ export default async function FeeReportsPage({
         ...(requestedBranch ? [eq(schoolBranches.id, requestedBranch)] : []),
         ...(requestedClass ? [eq(classLevels.id, requestedClass)] : []),
         ...(requestedSection ? [eq(classSections.id, requestedSection)] : []),
-        ...(requestedFeeTypeId ? [eq(feeTypes.id, requestedFeeTypeId)] : []),
+        ...(invoiceIdsForFeeType ? [inArray(studentFeeInvoices.id, invoiceIdsForFeeType)] : []),
       ))
       .orderBy(desc(feePayments.paidAt)),
     db.select({
@@ -335,7 +355,7 @@ export default async function FeeReportsPage({
         ...(requestedBranch ? [eq(schoolBranches.id, requestedBranch)] : []),
         ...(requestedClass ? [eq(classLevels.id, requestedClass)] : []),
         ...(requestedSection ? [eq(classSections.id, requestedSection)] : []),
-        ...(requestedFeeTypeId ? [eq(feeTypes.id, requestedFeeTypeId)] : []),
+        ...(invoiceIdsForFeeType ? [inArray(studentFeeInvoices.id, invoiceIdsForFeeType)] : []),
       ))
       .orderBy(asc(studentFeeInvoices.dueDate)),
     db.select({
@@ -380,7 +400,7 @@ export default async function FeeReportsPage({
         ...(requestedBranch ? [eq(schoolBranches.id, requestedBranch)] : []),
         ...(requestedClass ? [eq(classLevels.id, requestedClass)] : []),
         ...(requestedSection ? [eq(classSections.id, requestedSection)] : []),
-        ...(requestedFeeTypeId ? [eq(feeTypes.id, requestedFeeTypeId)] : []),
+        ...(invoiceIdsForFeeType ? [inArray(studentFeeInvoices.id, invoiceIdsForFeeType)] : []),
       ))
       .then((rows) => rows[0]),
     db.select({
@@ -445,7 +465,7 @@ export default async function FeeReportsPage({
         ...(requestedBranch ? [eq(schoolBranches.id, requestedBranch)] : []),
         ...(requestedClass ? [eq(classLevels.id, requestedClass)] : []),
         ...(requestedSection ? [eq(classSections.id, requestedSection)] : []),
-        ...(requestedFeeTypeId ? [eq(feeTypes.id, requestedFeeTypeId)] : []),
+        ...(invoiceIdsForFeeType ? [inArray(studentFeeInvoices.id, invoiceIdsForFeeType)] : []),
       ))
       .orderBy(desc(feePaymentReversals.createdAt)),
     db.select({
@@ -494,7 +514,7 @@ export default async function FeeReportsPage({
         ...(requestedBranch ? [eq(schoolBranches.id, requestedBranch)] : []),
         ...(requestedClass ? [eq(classLevels.id, requestedClass)] : []),
         ...(requestedSection ? [eq(classSections.id, requestedSection)] : []),
-        ...(requestedFeeTypeId ? [eq(feeTypes.id, requestedFeeTypeId)] : []),
+        ...(invoiceIdsForFeeType ? [inArray(studentFeeInvoices.id, invoiceIdsForFeeType)] : []),
       ))
       .then((rows) => rows[0]),
   ]);
@@ -519,6 +539,37 @@ export default async function FeeReportsPage({
       fine: parseMoneyToMinorUnits(item.fineAmount ?? "0") ?? 0,
     },
   ]));
+  const dueInvoiceItems = dueInvoices.length ? await db.select({
+    invoiceId: studentFeeInvoiceItems.invoiceId,
+    feeTypeId: feeTypes.id,
+    feeTypeName: feeTypes.name,
+    description: studentFeeInvoiceItems.description,
+    amount: studentFeeInvoiceItems.amount,
+    discountAmount: studentFeeInvoiceItems.discountAmount,
+    fineType: studentFeeInvoiceItems.fineType,
+    fineValue: studentFeeInvoiceItems.fineValue,
+    dueDate: studentFeeInvoiceItems.dueDate,
+  }).from(studentFeeInvoiceItems)
+    .innerJoin(feeStructures, and(
+      eq(feeStructures.id, studentFeeInvoiceItems.feeStructureId),
+      eq(feeStructures.schoolId, context.schoolId),
+    ))
+    .innerJoin(feeTypes, and(
+      eq(feeTypes.id, feeStructures.feeTypeId),
+      eq(feeTypes.schoolId, context.schoolId),
+    ))
+    .where(and(
+      eq(studentFeeInvoiceItems.schoolId, context.schoolId),
+      inArray(studentFeeInvoiceItems.invoiceId, dueInvoices.map((invoice) => invoice.id)),
+    ))
+    .orderBy(asc(studentFeeInvoiceItems.dueDate), asc(studentFeeInvoiceItems.id))
+    : [];
+  const dueItemsByInvoice = new Map<number, typeof dueInvoiceItems>();
+  for (const item of dueInvoiceItems) {
+    const items = dueItemsByInvoice.get(item.invoiceId) ?? [];
+    items.push(item);
+    dueItemsByInvoice.set(item.invoiceId, items);
+  }
   const invoicesWithStatus = dueInvoices.map((invoice) => {
     const amount = parseMoneyToMinorUnits(invoice.amount) ?? 0;
     const discount = parseMoneyToMinorUnits(invoice.discountAmount) ?? 0;
@@ -528,8 +579,45 @@ export default async function FeeReportsPage({
     const payment = paidByInvoice.get(invoice.id) ?? { paid: 0, fine: 0 };
     const totalDue = amount - discount + dueFine;
     const balance = Math.max(0, totalDue - payment.paid);
+    const invoiceItems = dueItemsByInvoice.get(invoice.id)?.length
+      ? dueItemsByInvoice.get(invoice.id)!
+      : [{
+        invoiceId: invoice.id,
+        feeTypeId: invoice.feeTypeId,
+        feeTypeName: invoice.feeTypeName,
+        description: invoice.feeTypeName,
+        amount: invoice.amount,
+        discountAmount: invoice.discountAmount,
+        fineType: invoice.fineType,
+        fineValue: invoice.fineValue,
+        dueDate: invoice.dueDate,
+      }];
+    const itemDetails = invoiceItems.map((item) => {
+      const itemAmount = parseMoneyToMinorUnits(item.amount) ?? 0;
+      const itemDiscount = parseMoneyToMinorUnits(item.discountAmount) ?? 0;
+      const itemFine = today > item.dueDate
+        ? calculateFineMinorUnits(itemAmount - itemDiscount, item.fineType, item.fineValue) ?? 0
+        : 0;
+      return {
+        feeTypeId: item.feeTypeId,
+        feeTypeName: item.feeTypeName,
+        description: item.description,
+        amountDue: itemAmount - itemDiscount + itemFine,
+        fine: itemFine,
+      };
+    });
+    const itemAllocations = allocateConsolidatedPayment(itemDetails.map((item) => ({
+      amountMinor: item.amountDue,
+      discountMinor: 0,
+      fineMinor: 0,
+    })), payment.paid);
     return {
       ...invoice,
+      items: itemDetails.map((item, index) => ({
+        ...item,
+        paid: itemAllocations[index].paidMinor,
+        balance: itemAllocations[index].balanceMinor,
+      })),
       amountDue: totalDue,
       paid: payment.paid,
       balance,
@@ -556,21 +644,27 @@ export default async function FeeReportsPage({
         { name: feeType.name, count: 0, due: 0, paid: 0, balance: 0 },
       ]),
   );
-  filteredInvoices.reduce((groups, invoice) => {
-    const row = groups.get(invoice.feeTypeId) ?? {
-      name: invoice.feeTypeName,
-      count: 0,
-      due: 0,
-      paid: 0,
-      balance: 0,
-    };
-    row.count += 1;
-    row.due += invoice.amountDue;
-    row.paid += invoice.paid;
-    row.balance += invoice.balance;
-    groups.set(invoice.feeTypeId, row);
-    return groups;
-  }, feeTypeRows);
+  for (const invoice of filteredInvoices) {
+    const countedFeeTypes = new Set<number>();
+    for (const item of invoice.items) {
+      if (requestedFeeTypeId !== null && item.feeTypeId !== requestedFeeTypeId) continue;
+      const row = feeTypeRows.get(item.feeTypeId) ?? {
+        name: item.feeTypeName,
+        count: 0,
+        due: 0,
+        paid: 0,
+        balance: 0,
+      };
+      if (!countedFeeTypes.has(item.feeTypeId)) {
+        row.count += 1;
+        countedFeeTypes.add(item.feeTypeId);
+      }
+      row.due += item.amountDue;
+      row.paid += item.paid;
+      row.balance += item.balance;
+      feeTypeRows.set(item.feeTypeId, row);
+    }
+  }
   const feeTypeSummary = [...feeTypeRows.entries()].sort(([, first], [, second]) =>
     first.name.localeCompare(second.name)
   );
@@ -600,7 +694,13 @@ export default async function FeeReportsPage({
   const totalFines =
     (parseMoneyToMinorUnits(paymentTotals?.fineAmount ?? "0") ?? 0) -
     (parseMoneyToMinorUnits(reversalTotals?.fineAmount ?? "0") ?? 0);
-  const totalOutstanding = filteredInvoices.reduce((total, item) => total + item.balance, 0);
+  const totalOutstanding = filteredInvoices.reduce((total, invoice) => total + (
+    requestedFeeTypeId === null
+      ? invoice.balance
+      : invoice.items
+        .filter((item) => item.feeTypeId === requestedFeeTypeId)
+        .reduce((itemTotal, item) => itemTotal + item.balance, 0)
+  ), 0);
   const selectedStatusLabel = requestedStatus === "paid"
     ? "Fully paid"
     : requestedStatus === "partial"
@@ -750,7 +850,7 @@ export default async function FeeReportsPage({
             <tr key={invoice.id} className="border-t border-slate-100">
               <td className="px-4 py-3">{invoice.studentName} {invoice.studentLastName}<span className="block text-xs text-slate-500">{invoice.admissionNumber || "—"} · {invoice.rollNumber || "—"}</span></td>
               <td className="px-4 py-3">{invoice.branchName} / {invoice.className} / {invoice.sectionName}</td>
-              <td className="px-4 py-3">{invoice.feeTypeName}</td>
+              <td className="px-4 py-3">{invoice.items.map((item) => item.description).join(", ")}</td>
               <td className="px-4 py-3">{formatCalendarDateLabel(invoice.dueDate)}</td>
               <td className="px-4 py-3">{invoice.currency} {money(invoice.paid)}</td>
               <td className="px-4 py-3 font-semibold">{invoice.currency} {money(invoice.balance)}</td>
@@ -839,7 +939,7 @@ export default async function FeeReportsPage({
             <tr key={invoice.id} className="border-t border-slate-100">
               <td className="px-4 py-3">{invoice.studentName} {invoice.studentLastName}<span className="block text-xs text-slate-500">{invoice.admissionNumber || "—"} · {invoice.rollNumber || "—"}</span></td>
               <td className="px-4 py-3">{invoice.branchName} / {invoice.className} / {invoice.sectionName}</td>
-              <td className="px-4 py-3">{invoice.feeTypeName}</td>
+              <td className="px-4 py-3">{invoice.items.map((item) => item.description).join(", ")}</td>
               <td className="px-4 py-3">{formatCalendarDateLabel(invoice.dueDate)}</td>
               <td className="px-4 py-3">{currency} {money(invoice.amountDue)}</td>
               <td className="px-4 py-3">{currency} {money(invoice.paid)}</td>

@@ -501,6 +501,34 @@ export function GenerateInvoicesForm({
 
   return (
     <ActionForm action={generateStudentFeeInvoices} title="Generate student invoices" submitLabel="Generate invoices">
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium text-slate-700">Invoice format</legend>
+        <label className="flex items-start gap-2 rounded-xl border border-violet-200 bg-violet-50 p-3 text-sm text-slate-700">
+          <input
+            type="radio"
+            name="invoiceMode"
+            value="consolidated"
+            defaultChecked
+            className="mt-0.5 size-4 text-violet-700"
+          />
+          <span>
+            <strong className="block text-slate-900">Consolidated by student and term</strong>
+            Combine all fee items for a term and currency into one invoice. It uses the latest item due date, and item late fees apply after that date.
+          </span>
+        </label>
+        <label className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-700">
+          <input
+            type="radio"
+            name="invoiceMode"
+            value="individual"
+            className="mt-0.5 size-4 text-violet-700"
+          />
+          <span>
+            <strong className="block text-slate-900">One invoice per fee item</strong>
+            Keep the current invoice format.
+          </span>
+        </label>
+      </fieldset>
       <label className="block space-y-1.5 text-sm font-medium text-slate-700">
         Academic year
         <select

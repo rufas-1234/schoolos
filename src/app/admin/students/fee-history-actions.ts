@@ -1,6 +1,6 @@
 "use server";
 
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/db";
@@ -10,6 +10,7 @@ import {
   feePayments,
   feeStructures,
   feeTypes,
+  studentFeeInvoiceItems,
   studentFeeInvoices,
   students,
 } from "@/db/schema";
@@ -33,6 +34,7 @@ export async function getStudentProfileFeeHistory(rawStudentPublicId: string) {
 
   const [invoices, payments] = await Promise.all([
     db.select({
+      id: studentFeeInvoices.id,
       publicId: studentFeeInvoices.publicId,
       invoiceNumber: studentFeeInvoices.invoiceNumber,
       amount: studentFeeInvoices.amount,
@@ -87,10 +89,26 @@ export async function getStudentProfileFeeHistory(rawStudentPublicId: string) {
       .where(eq(feePayments.schoolId, context.schoolId))
       .orderBy(desc(feePayments.paidAt), desc(feePayments.id)),
   ]);
+  const invoiceItems = invoices.length ? await db.select({
+    invoiceId: studentFeeInvoiceItems.invoiceId,
+    description: studentFeeInvoiceItems.description,
+  }).from(studentFeeInvoiceItems).where(and(
+    eq(studentFeeInvoiceItems.schoolId, context.schoolId),
+    inArray(studentFeeInvoiceItems.invoiceId, invoices.map((invoice) => invoice.id)),
+  )) : [];
+  const feeNamesByInvoice = new Map<number, string[]>();
+  for (const item of invoiceItems) {
+    const descriptions = feeNamesByInvoice.get(item.invoiceId) ?? [];
+    descriptions.push(item.description);
+    feeNamesByInvoice.set(item.invoiceId, descriptions);
+  }
 
   return {
     studentId: student.id,
-    invoices,
+    invoices: invoices.map((invoice) => ({
+      ...invoice,
+      feeTypeName: feeNamesByInvoice.get(invoice.id)?.join(", ") || invoice.feeTypeName,
+    })),
     payments: payments.map((payment) => ({
       ...payment,
       paidAt: payment.paidAt.toISOString(),

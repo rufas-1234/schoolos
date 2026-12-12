@@ -41,6 +41,12 @@ export type FeeDocumentPrintLayout =
       academicYear: string;
       term: string;
       feeName: string;
+      items?: Array<{
+        description: string;
+        amount: string;
+        discountAmount?: string | null;
+        fineAmount?: string | null;
+      }>;
       feeAmount: string;
       discountAmount?: string | null;
       fineAmount?: string | null;
@@ -766,11 +772,17 @@ function drawFeeInvoicePrintLayout(
     color: printColors.violetDark,
   });
   cursor.y -= millimeters(6);
-  const invoiceRows = [
-    [layout.feeName, `${data.currency} ${layout.feeAmount}`],
-    ...(layout.discountAmount ? [["Discount", `- ${data.currency} ${layout.discountAmount}`]] : []),
-    ...(layout.fineAmount ? [["Late fine", `${data.currency} ${layout.fineAmount}`]] : []),
-  ];
+  const invoiceRows = layout.items?.length
+    ? layout.items.flatMap((item) => [
+      [item.description, `${data.currency} ${item.amount}`],
+      ...(item.discountAmount ? [["Discount", `- ${data.currency} ${item.discountAmount}`]] : []),
+      ...(item.fineAmount ? [["Late fine", `${data.currency} ${item.fineAmount}`]] : []),
+    ])
+    : [
+      [layout.feeName, `${data.currency} ${layout.feeAmount}`],
+      ...(layout.discountAmount ? [["Discount", `- ${data.currency} ${layout.discountAmount}`]] : []),
+      ...(layout.fineAmount ? [["Late fine", `${data.currency} ${layout.fineAmount}`]] : []),
+    ];
   for (const [description, amount] of invoiceRows) {
     const rowTop = cursor.y;
     const descriptionWidth = amountColumnX - x - printInnerPadding * 2;

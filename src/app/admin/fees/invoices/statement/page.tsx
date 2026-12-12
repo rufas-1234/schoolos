@@ -16,6 +16,7 @@ import {
   schoolBranches,
   schools,
   studentEnrollments,
+  studentFeeInvoiceItems,
   studentFeeInvoices,
   students,
 } from "@/db/schema";
@@ -141,6 +142,19 @@ export default async function StudentFeeStatementPage({
     .orderBy(asc(academicYears.startDate), asc(academicTerms.startDate), asc(studentFeeInvoices.dueDate), asc(studentFeeInvoices.invoiceNumber));
 
   const today = todayInTimezone(school.timezone);
+  const feeItemRows = invoices.length ? await db.select({
+    invoiceId: studentFeeInvoiceItems.invoiceId,
+    description: studentFeeInvoiceItems.description,
+  }).from(studentFeeInvoiceItems).where(and(
+    eq(studentFeeInvoiceItems.schoolId, context.schoolId),
+    inArray(studentFeeInvoiceItems.invoiceId, invoices.map((invoice) => invoice.id)),
+  )).orderBy(asc(studentFeeInvoiceItems.id)) : [];
+  const feeNamesByInvoice = new Map<number, string[]>();
+  for (const item of feeItemRows) {
+    const descriptions = feeNamesByInvoice.get(item.invoiceId) ?? [];
+    descriptions.push(item.description);
+    feeNamesByInvoice.set(item.invoiceId, descriptions);
+  }
   const paymentTotals = invoices.length ? await db.select({
     invoiceId: feePayments.invoiceId,
     paid: sum(sql`${feePayments.amount} - ${feePayments.reversedAmount}`),
@@ -169,7 +183,18 @@ export default async function StudentFeeStatementPage({
     currency.paid += paid;
     currency.balance += balance;
     currencyTotals.set(invoice.currency, currency);
-    return { ...invoice, amount, discount, fine, totalDue, paid, balance, status: feeInvoiceStatus(totalDue, paid) ?? "unpaid" };
+    const feeNames = feeNamesByInvoice.get(invoice.id);
+    return {
+      ...invoice,
+      feeNames: feeNames?.join(", ") || `${feeDisplayName(invoice.groupName)} · ${feeDisplayName(invoice.typeName)}`,
+      amount,
+      discount,
+      fine,
+      totalDue,
+      paid,
+      balance,
+      status: feeInvoiceStatus(totalDue, paid) ?? "unpaid",
+    };
   });
 
   return (
@@ -235,7 +260,7 @@ export default async function StudentFeeStatementPage({
                 <tr key={line.id}>
                   <td><span className="font-semibold">{line.invoiceNumber}</span><span className="block text-xs text-slate-500">Due {formatCalendarDateLabel(line.dueDate)}</span></td>
                   <td>{line.yearName}<span className="block text-xs text-slate-500">{line.termName ?? "Full year"} · {line.branchName} · {line.className} ({line.sectionName})</span></td>
-                  <td>{feeDisplayName(line.groupName)}<span className="block text-xs text-slate-500">{feeDisplayName(line.typeName)}{line.fine > 0 ? ` · late fine ${line.currency} ${money(line.fine)}` : ""}</span></td>
+                  <td>{line.feeNames}<span className="block text-xs text-slate-500">{line.fine > 0 ? `late fine ${line.currency} ${money(line.fine)}` : ""}</span></td>
                   <td className="text-right">{line.currency} {money(line.amount)}</td>
                   <td className="text-right">{line.currency} {money(line.discount)}</td>
                   <td className="text-right">{line.currency} {money(line.paid)}</td>

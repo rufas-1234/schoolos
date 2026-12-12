@@ -7,17 +7,22 @@ import {
   classLevels,
   classSections,
   feeDiscounts,
+  feeGroups,
   feeStructures,
+  feeTypes,
   studentEnrollments,
   studentFeeDiscounts,
+  studentFeeInvoiceItems,
   studentFeeInvoices,
   students,
 } from "@/db/schema";
 import {
   calculateDiscountMinorUnits,
+  feeDisplayName,
   parseMoneyToMinorUnits,
   resolveFeeDiscountTerms,
 } from "@/lib/fees-policy";
+import { groupConsolidatedFeeLines } from "@/lib/consolidated-fee-invoicing";
 
 type FeeInvoiceTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -62,7 +67,10 @@ export async function createEnrollmentFeeInvoices(
 
   const structures = await tx.select({
     id: feeStructures.id,
+    academicTermId: feeStructures.academicTermId,
     feeTypeId: feeStructures.feeTypeId,
+    groupName: feeGroups.name,
+    typeName: feeTypes.name,
     amount: feeStructures.amount,
     currency: feeStructures.currency,
     dueDate: feeStructures.dueDate,
@@ -75,6 +83,14 @@ export async function createEnrollmentFeeInvoices(
     discountCurrency: feeDiscounts.currency,
     discountFrequency: feeDiscounts.frequency,
   }).from(feeStructures)
+    .innerJoin(feeGroups, and(
+      eq(feeGroups.id, feeStructures.feeGroupId),
+      eq(feeGroups.schoolId, input.schoolId),
+    ))
+    .innerJoin(feeTypes, and(
+      eq(feeTypes.id, feeStructures.feeTypeId),
+      eq(feeTypes.schoolId, input.schoolId),
+    ))
     .leftJoin(studentFeeDiscounts, and(
       eq(studentFeeDiscounts.schoolId, input.schoolId),
       eq(studentFeeDiscounts.studentId, enrollment.studentId),
@@ -119,21 +135,30 @@ export async function createEnrollmentFeeInvoices(
     }
   }
 
-  let created = 0;
+  const candidates: Array<{
+    structure: typeof structures[number];
+    discountId: number | null;
+    amountMinor: number;
+    discountMinor: number;
+  }> = [];
   const usedDiscounts = new Set<number>();
   for (const structure of structures) {
     const [existing] = await tx.select({ id: studentFeeInvoices.id }).from(studentFeeInvoices)
+      .innerJoin(studentFeeInvoiceItems, and(
+        eq(studentFeeInvoiceItems.invoiceId, studentFeeInvoices.id),
+        eq(studentFeeInvoiceItems.schoolId, input.schoolId),
+      ))
       .where(and(
         eq(studentFeeInvoices.schoolId, input.schoolId),
         eq(studentFeeInvoices.enrollmentId, enrollment.id),
-        eq(studentFeeInvoices.feeStructureId, structure.id),
+        eq(studentFeeInvoiceItems.feeStructureId, structure.id),
       ))
       .limit(1);
     if (existing) continue;
 
     const amountMinor = parseMoneyToMinorUnits(structure.amount);
     if (amountMinor === null || amountMinor <= 0) {
-      return { created, skippedReason: "A fee structure has an invalid amount; review fee setup before billing." };
+      return { created: 0, skippedReason: "A fee structure has an invalid amount; review fee setup before billing." };
     }
     let discountId = structure.discountId;
     let discountMinor = 0;
@@ -144,10 +169,10 @@ export async function createEnrollmentFeeInvoices(
         value: structure.discountValue,
       });
       if (!discountTerms) {
-        return { created, skippedReason: "A student discount is invalid; review the discount before billing." };
+        return { created: 0, skippedReason: "A student discount is invalid; review the discount before billing." };
       }
       if (discountTerms.discountType === "fixed" && structure.discountCurrency !== structure.currency) {
-        return { created, skippedReason: "A student’s fixed discount uses a different currency from a fee; review the discount before billing." };
+        return { created: 0, skippedReason: "A student’s fixed discount uses a different currency from a fee; review the discount before billing." };
       }
       const oneTimeOrYearly = structure.discountFrequency === "one_time" || structure.discountFrequency === "yearly";
       if (oneTimeOrYearly && usedDiscounts.has(discountId)) {
@@ -155,7 +180,7 @@ export async function createEnrollmentFeeInvoices(
       } else {
         const calculated = calculateDiscountMinorUnits(amountMinor, discountTerms.discountType, discountTerms.value);
         if (calculated === null) {
-          return { created, skippedReason: "A student discount is invalid; review the discount before billing." };
+          return { created: 0, skippedReason: "A student discount is invalid; review the discount before billing." };
         }
         discountMinor = calculated;
         if (oneTimeOrYearly) usedDiscounts.add(discountId);
@@ -166,8 +191,12 @@ export async function createEnrollmentFeeInvoices(
     // an invoice for the same fee type from an earlier enrollment.
     if (discountId !== null && (structure.discountFrequency === "one_time" || structure.discountFrequency === "yearly")) {
       const [priorUse] = await tx.select({ id: studentFeeInvoices.id }).from(studentFeeInvoices)
+        .innerJoin(studentFeeInvoiceItems, and(
+          eq(studentFeeInvoiceItems.invoiceId, studentFeeInvoices.id),
+          eq(studentFeeInvoiceItems.schoolId, input.schoolId),
+        ))
         .innerJoin(feeStructures, and(
-          eq(feeStructures.id, studentFeeInvoices.feeStructureId),
+          eq(feeStructures.id, studentFeeInvoiceItems.feeStructureId),
           eq(feeStructures.schoolId, input.schoolId),
           eq(feeStructures.feeTypeId, structure.feeTypeId),
           ...(structure.discountFrequency === "yearly"
@@ -177,7 +206,7 @@ export async function createEnrollmentFeeInvoices(
         .where(and(
           eq(studentFeeInvoices.schoolId, input.schoolId),
           eq(studentFeeInvoices.studentId, enrollment.studentId),
-          eq(studentFeeInvoices.discountId, discountId),
+          eq(studentFeeInvoiceItems.discountId, discountId),
         ))
         .limit(1);
       if (priorUse) {
@@ -186,24 +215,68 @@ export async function createEnrollmentFeeInvoices(
       }
     }
 
+    candidates.push({ structure, discountId, amountMinor, discountMinor });
+  }
+
+  const groups = groupConsolidatedFeeLines(candidates.map(({ structure, discountId, amountMinor, discountMinor }) => ({
+    feeStructureId: structure.id,
+    description: `${feeDisplayName(structure.groupName)} · ${feeDisplayName(structure.typeName)}`,
+    academicTermId: structure.academicTermId,
+    currency: structure.currency,
+    dueDate: structure.dueDate,
+    amountMinor,
+    discountMinor,
+    discountId,
+    fineType: structure.fineType,
+    fineValue: structure.fineValue,
+  })));
+  const candidateByStructureId = new Map(candidates.map((candidate) => [
+    candidate.structure.id,
+    candidate,
+  ]));
+  for (const group of groups) {
     const publicId = randomUUID();
+    const discountIds = new Set(group.lines.map((line) => line.discountId));
     await tx.insert(studentFeeInvoices).values({
       publicId,
       schoolId: input.schoolId,
       invoiceNumber: `INV-${randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase()}`,
       studentId: enrollment.studentId,
       enrollmentId: enrollment.id,
-      feeStructureId: structure.id,
-      discountId,
-      amount: (amountMinor / 100).toFixed(2),
-      currency: structure.currency,
-      discountAmount: (discountMinor / 100).toFixed(2),
-      fineType: structure.fineType,
-      fineValue: structure.fineValue,
-      dueDate: structure.dueDate,
-      status: discountMinor === amountMinor && structure.fineType === "none" ? "paid" : "unpaid",
+      feeStructureId: group.lines[0].feeStructureId,
+      discountId: discountIds.size === 1 ? group.lines[0].discountId : null,
+      amount: (group.amountMinor / 100).toFixed(2),
+      currency: group.currency,
+      discountAmount: (group.discountMinor / 100).toFixed(2),
+      fineType: group.fineMinor > 0 ? "fixed" : "none",
+      fineValue: (group.fineMinor / 100).toFixed(2),
+      dueDate: group.dueDate,
+      status: group.amountMinor === group.discountMinor && group.fineMinor === 0 ? "paid" : "unpaid",
       generatedBy: input.actorUserId,
     });
+    const [invoice] = await tx.select({ id: studentFeeInvoices.id }).from(studentFeeInvoices)
+      .where(and(
+        eq(studentFeeInvoices.schoolId, input.schoolId),
+        eq(studentFeeInvoices.publicId, publicId),
+      ))
+      .limit(1);
+    if (!invoice) throw new Error("Automatically generated invoice could not be loaded.");
+    await tx.insert(studentFeeInvoiceItems).values(group.lines.map((line) => {
+      const candidate = candidateByStructureId.get(line.feeStructureId);
+      if (!candidate) throw new Error("Automatic invoice item could not be matched.");
+      return {
+        schoolId: input.schoolId,
+        invoiceId: invoice.id,
+        feeStructureId: line.feeStructureId,
+        discountId: line.discountId,
+        description: line.description,
+        amount: (line.amountMinor / 100).toFixed(2),
+        discountAmount: (line.discountMinor / 100).toFixed(2),
+        fineType: candidate.structure.fineType,
+        fineValue: candidate.structure.fineValue,
+        dueDate: group.dueDate,
+      };
+    }));
     await tx.insert(auditLogs).values({
       schoolId: input.schoolId,
       actorUserId: input.actorUserId,
@@ -212,8 +285,7 @@ export async function createEnrollmentFeeInvoices(
       resourcePublicId: publicId,
       changedFields: ["studentId", "feeStructureId", "amount", "discountAmount", "dueDate"],
     });
-    created += 1;
   }
 
-  return { created };
+  return { created: groups.length };
 }

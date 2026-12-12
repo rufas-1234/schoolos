@@ -35,6 +35,7 @@ import {
   studentAttendance,
   studentDormitoryAssignments,
   studentEnrollments,
+  studentFeeInvoiceItems,
   studentFeeInvoices,
   schoolBranches,
   schools,
@@ -63,6 +64,7 @@ import {
   formatFeeReportDateLabel,
   parseMoneyToMinorUnits,
 } from "@/lib/fees-policy";
+import { allocateConsolidatedPayment } from "@/lib/consolidated-fee-invoicing";
 import { getExamTeacherSignatures } from "@/lib/exam-report-signatures";
 import {
   resolveExamReportRemark,
@@ -717,6 +719,24 @@ export default async function StudentPortalPage({
     paidByInvoice.set(payment.invoiceId, netPaid);
   }
   const today = formatFeeReportDate(new Date(), context.schoolTimezone);
+  const invoiceItemRows = invoices.length ? await db.select({
+    invoiceId: studentFeeInvoiceItems.invoiceId,
+    description: studentFeeInvoiceItems.description,
+    amount: studentFeeInvoiceItems.amount,
+    discountAmount: studentFeeInvoiceItems.discountAmount,
+    fineType: studentFeeInvoiceItems.fineType,
+    fineValue: studentFeeInvoiceItems.fineValue,
+    dueDate: studentFeeInvoiceItems.dueDate,
+  }).from(studentFeeInvoiceItems).where(and(
+    eq(studentFeeInvoiceItems.schoolId, context.schoolId),
+    inArray(studentFeeInvoiceItems.invoiceId, invoices.map((invoice) => invoice.id)),
+  )).orderBy(asc(studentFeeInvoiceItems.dueDate), asc(studentFeeInvoiceItems.id)) : [];
+  const invoiceItemsById = new Map<number, typeof invoiceItemRows>();
+  for (const item of invoiceItemRows) {
+    const items = invoiceItemsById.get(item.invoiceId) ?? [];
+    items.push(item);
+    invoiceItemsById.set(item.invoiceId, items);
+  }
   const invoiceRows = invoices.map((invoice) => {
     const balanceMinor = calculateOutstandingInvoiceBalance({
       amount: invoice.amount,
@@ -735,8 +755,45 @@ export default async function StudentPortalPage({
       ? calculateFineMinorUnits(amountMinor - discountMinor, invoice.fineType, invoice.fineValue)
       : 0;
     if (fineMinor === null) throw new Error("Stored fee invoice fine is invalid.");
+    const feeItems = invoiceItemsById.get(invoice.id)?.length
+      ? invoiceItemsById.get(invoice.id)!
+      : [{
+        invoiceId: invoice.id,
+        description: `${feeDisplayName(invoice.groupName)} · ${feeDisplayName(invoice.typeName)}`,
+        amount: invoice.amount,
+        discountAmount: invoice.discountAmount,
+        fineType: invoice.fineType,
+        fineValue: invoice.fineValue,
+        dueDate: invoice.dueDate,
+      }];
+    const itemDetails = feeItems.map((item) => {
+      const itemAmount = parseMoneyToMinorUnits(item.amount) ?? 0;
+      const itemDiscount = parseMoneyToMinorUnits(item.discountAmount) ?? 0;
+      const itemFine = today > item.dueDate
+        ? calculateFineMinorUnits(itemAmount - itemDiscount, item.fineType, item.fineValue) ?? 0
+        : 0;
+      return {
+        description: item.description,
+        amount: itemAmount,
+        discount: itemDiscount,
+        fine: itemFine,
+      };
+    });
+    const itemAllocations = allocateConsolidatedPayment(itemDetails.map((item) => ({
+      amountMinor: item.amount,
+      discountMinor: item.discount,
+      fineMinor: item.fine,
+    })), paidByInvoice.get(invoice.id) ?? 0);
     return {
       ...invoice,
+      feeItems: itemDetails.map((item, index) => ({
+        ...item,
+        paidMinor: itemAllocations[index].paidMinor,
+        balanceMinor: itemAllocations[index].balanceMinor,
+      })),
+      feeItemSummary: itemDetails.length > 1
+        ? `${itemDetails.length} fee items`
+        : itemDetails[0]?.description ?? feeDisplayName(invoice.typeName),
       balanceMinor,
       paidMinor: paidByInvoice.get(invoice.id) ?? 0,
       amountMinor,
@@ -1229,7 +1286,7 @@ export default async function StudentPortalPage({
                           <tr key={invoice.id}>
                             <td><span className="font-semibold">{invoice.invoiceNumber}</span><span className="block text-xs text-slate-500">Due {invoice.dueDate}</span></td>
                             <td>{invoice.yearName}<span className="block text-xs text-slate-500">{invoice.termName ?? "Full year"} · {invoice.branchName} · {invoice.className} ({invoice.sectionName})</span></td>
-                            <td>{feeDisplayName(invoice.groupName)}<span className="block text-xs text-slate-500">{feeDisplayName(invoice.typeName)}{invoice.discountMinor > 0 ? ` · discount ${invoice.currency} ${(invoice.discountMinor / 100).toFixed(2)}` : ""}{invoice.fineMinor > 0 ? ` · late fine ${invoice.currency} ${(invoice.fineMinor / 100).toFixed(2)}` : ""}</span></td>
+                            <td>{invoice.feeItemSummary}<span className="block text-xs text-slate-500">{invoice.discountMinor > 0 ? `discount ${invoice.currency} ${(invoice.discountMinor / 100).toFixed(2)}` : ""}{invoice.fineMinor > 0 ? ` · late fine ${invoice.currency} ${(invoice.fineMinor / 100).toFixed(2)}` : ""}</span></td>
                             <td className="text-right">{invoice.currency} {((invoice.amountMinor - invoice.discountMinor + invoice.fineMinor) / 100).toFixed(2)}</td>
                             <td className="text-right">{invoice.currency} {(invoice.paidMinor / 100).toFixed(2)}</td>
                             <td className="text-right font-semibold">{invoice.currency} {(invoice.balanceMinor / 100).toFixed(2)}</td>
@@ -1301,12 +1358,17 @@ export default async function StudentPortalPage({
                         <div><dt>Due date</dt><dd>{invoice.dueDate}</dd></div>
                       </dl>
                       <table data-print-no-numbers className="fee-invoice-items w-full table-fixed border-collapse text-left text-xs">
-                        <thead><tr><th>Description</th><th className="w-[30%] text-right">Amount</th></tr></thead>
-                        <tbody>
-                          <tr><td>{feeDisplayName(invoice.typeName)}{invoice.groupName ? ` · ${invoice.groupName}` : ""}</td><td className="text-right">{invoice.currency} {(invoice.amountMinor / 100).toFixed(2)}</td></tr>
-                          {invoice.discountMinor > 0 && <tr><td>Discount</td><td className="text-right">− {invoice.currency} {(invoice.discountMinor / 100).toFixed(2)}</td></tr>}
-                          {invoice.fineMinor > 0 && <tr><td>Late fine</td><td className="text-right">{invoice.currency} {(invoice.fineMinor / 100).toFixed(2)}</td></tr>}
-                        </tbody>
+                        <thead><tr><th>Description</th><th className="text-right">Amount</th><th className="text-right">Discount</th><th className="text-right">Fine</th><th className="text-right">Paid</th><th className="text-right">Balance</th></tr></thead>
+                        <tbody>{invoice.feeItems.map((item, index) => (
+                          <tr key={`${invoice.id}-${index}`}>
+                            <td>{item.description}</td>
+                            <td className="text-right">{invoice.currency} {(item.amount / 100).toFixed(2)}</td>
+                            <td className="text-right">− {invoice.currency} {(item.discount / 100).toFixed(2)}</td>
+                            <td className="text-right">{invoice.currency} {(item.fine / 100).toFixed(2)}</td>
+                            <td className="text-right">{invoice.currency} {(item.paidMinor / 100).toFixed(2)}</td>
+                            <td className="text-right">{invoice.currency} {(item.balanceMinor / 100).toFixed(2)}</td>
+                          </tr>
+                        ))}</tbody>
                       </table>
                       <div className="fee-invoice-totals ml-auto grid max-w-xs grid-cols-2 gap-x-4 gap-y-1.5 text-right text-xs">
                         <span>Total</span><strong className="fee-invoice-total-amount">{invoice.currency} {((invoice.amountMinor - invoice.discountMinor + invoice.fineMinor) / 100).toFixed(2)}</strong>

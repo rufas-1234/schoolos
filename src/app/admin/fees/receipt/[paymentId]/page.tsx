@@ -13,6 +13,7 @@ import {
   schools,
   schoolBranches,
   studentEnrollments,
+  studentFeeInvoiceItems,
   studentFeeInvoices,
   students,
 } from "@/db/schema";
@@ -41,6 +42,7 @@ export default async function FeeReceiptPage({
     reference: feePayments.reference,
     notes: feePayments.notes,
     paidAt: feePayments.paidAt,
+    invoiceId: feePayments.invoiceId,
     invoiceNumber: studentFeeInvoices.invoiceNumber,
     dueDate: studentFeeInvoices.dueDate,
     studentName: students.firstName,
@@ -103,6 +105,15 @@ export default async function FeeReceiptPage({
     ))
     .limit(1);
   if (!receipt) notFound();
+  const invoiceItems = await db.select({
+    description: studentFeeInvoiceItems.description,
+  }).from(studentFeeInvoiceItems).where(and(
+    eq(studentFeeInvoiceItems.schoolId, context.schoolId),
+    eq(studentFeeInvoiceItems.invoiceId, receipt.invoiceId),
+  )).orderBy(studentFeeInvoiceItems.id);
+  const feeLabel = invoiceItems.length > 1
+    ? `Consolidated fees (${invoiceItems.length} items)`
+    : invoiceItems[0]?.description ?? feeDisplayName(receipt.feeTypeName);
   const reversals = await db.select({
     amount: feePaymentReversals.amount,
     reversalType: feePaymentReversals.reversalType,
@@ -150,7 +161,10 @@ export default async function FeeReceiptPage({
       </section>
       <section className="grid gap-4 sm:grid-cols-2">
         <ReceiptField label="Admission number" value={receipt.admissionNumber || "—"} />
-        <ReceiptField label="Fee" value={feeDisplayName(receipt.feeTypeName)} />
+        <ReceiptField label="Fee" value={feeLabel} />
+        {invoiceItems.length > 1 && (
+          <ReceiptField label="Items" value={invoiceItems.map((item) => item.description).join(", ")} />
+        )}
         <ReceiptField label="Invoice" value={receipt.invoiceNumber} />
         <ReceiptField label="Payment date" value={receipt.paidAt.toISOString().replace("T", " ").slice(0, 16)} />
         <ReceiptField label="Payment method" value={receipt.paymentMethod.replace("_", " ")} />

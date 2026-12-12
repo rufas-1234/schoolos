@@ -17,6 +17,7 @@ import {
   schoolCurrencies,
   schoolBranches,
   studentEnrollments,
+  studentFeeInvoiceItems,
   studentFeeInvoices,
   students,
 } from "@/db/schema";
@@ -24,6 +25,7 @@ import { requireSchoolPermission } from "@/lib/access-control";
 import { calculateFineMinorUnits, feeDisplayName, feeInvoiceStatus, parseMoneyToMinorUnits } from "@/lib/fees-policy";
 import { resolveBranchFilterId } from "@/lib/branch-selection-policy";
 import { formatCalendarDateLabel } from "@/lib/school-date";
+import { allocateConsolidatedPayment } from "@/lib/consolidated-fee-invoicing";
 
 type SearchParams = {
   invoiceId?: string | string[];
@@ -238,7 +240,17 @@ export default async function FeeInvoicePrintPage({
       ...(branchId ? [eq(schoolBranches.id, branchId)] : []),
       ...(classLevelId ? [eq(classLevels.id, classLevelId)] : []),
       ...(sectionId ? [eq(classSections.id, sectionId)] : []),
-      ...(feeTypeId ? [eq(feeTypes.id, feeTypeId)] : []),
+      ...(feeTypeId ? [inArray(studentFeeInvoices.id, db.select({
+        invoiceId: studentFeeInvoiceItems.invoiceId,
+      }).from(studentFeeInvoiceItems)
+        .innerJoin(feeStructures, and(
+          eq(feeStructures.id, studentFeeInvoiceItems.feeStructureId),
+          eq(feeStructures.schoolId, context.schoolId),
+        ))
+        .where(and(
+          eq(studentFeeInvoiceItems.schoolId, context.schoolId),
+          eq(feeStructures.feeTypeId, feeTypeId),
+        )))] : []),
       ...(search ? [or(
         like(sql`lower(${studentFeeInvoices.invoiceNumber})`, `%${search.toLocaleLowerCase()}%`),
         like(students.firstName, `%${search}%`),
@@ -282,6 +294,24 @@ export default async function FeeInvoicePrintPage({
     row.invoiceId,
     parseMoneyToMinorUnits(row.paid ?? "0") ?? 0,
   ]));
+  const feeItemRows = printableInvoices.length ? await db.select({
+    invoiceId: studentFeeInvoiceItems.invoiceId,
+    description: studentFeeInvoiceItems.description,
+    amount: studentFeeInvoiceItems.amount,
+    discountAmount: studentFeeInvoiceItems.discountAmount,
+    fineType: studentFeeInvoiceItems.fineType,
+    fineValue: studentFeeInvoiceItems.fineValue,
+    dueDate: studentFeeInvoiceItems.dueDate,
+  }).from(studentFeeInvoiceItems).where(and(
+    eq(studentFeeInvoiceItems.schoolId, context.schoolId),
+    inArray(studentFeeInvoiceItems.invoiceId, printableInvoices.map((invoice) => invoice.id)),
+  )).orderBy(asc(studentFeeInvoiceItems.dueDate), asc(studentFeeInvoiceItems.id)) : [];
+  const feeItemsByInvoice = new Map<number, typeof feeItemRows>();
+  for (const item of feeItemRows) {
+    const invoiceItems = feeItemsByInvoice.get(item.invoiceId) ?? [];
+    invoiceItems.push(item);
+    feeItemsByInvoice.set(item.invoiceId, invoiceItems);
+  }
   const outstandingByCurrency = new Map<string, number>();
   for (const invoice of printableInvoices) {
     const amount = parseMoneyToMinorUnits(invoice.amount) ?? 0;
@@ -324,9 +354,36 @@ export default async function FeeInvoicePrintPage({
         const amount = parseMoneyToMinorUnits(invoice.amount) ?? 0;
         const discount = parseMoneyToMinorUnits(invoice.discountAmount) ?? 0;
         const paid = paidByInvoice.get(invoice.id) ?? 0;
-        const fine = today > invoice.dueDate
-          ? calculateFineMinorUnits(amount - discount, invoice.fineType, invoice.fineValue) ?? 0
-          : 0;
+        const invoiceItems = feeItemsByInvoice.get(invoice.id)?.length
+          ? feeItemsByInvoice.get(invoice.id)!
+          : [{
+            invoiceId: invoice.id,
+            description: `${feeDisplayName(invoice.groupName)} · ${feeDisplayName(invoice.typeName)}`,
+            amount: invoice.amount,
+            discountAmount: invoice.discountAmount,
+            fineType: invoice.fineType,
+            fineValue: invoice.fineValue,
+            dueDate: invoice.dueDate,
+          }];
+        const lineItems = invoiceItems.map((item) => {
+          const itemAmount = parseMoneyToMinorUnits(item.amount) ?? 0;
+          const itemDiscount = parseMoneyToMinorUnits(item.discountAmount) ?? 0;
+          const itemFine = today > item.dueDate
+            ? calculateFineMinorUnits(itemAmount - itemDiscount, item.fineType, item.fineValue) ?? 0
+            : 0;
+          return {
+            description: item.description,
+            amount: itemAmount,
+            discount: itemDiscount,
+            fine: itemFine,
+          };
+        });
+        const allocations = allocateConsolidatedPayment(lineItems.map((item) => ({
+          amountMinor: item.amount,
+          discountMinor: item.discount,
+          fineMinor: item.fine,
+        })), paid);
+        const fine = lineItems.reduce((totalFine, item) => totalFine + item.fine, 0);
         const total = amount - discount + fine;
         const balance = Math.max(0, total - paid);
         const status = feeInvoiceStatus(total, paid) ?? "unpaid";
@@ -336,7 +393,7 @@ export default async function FeeInvoicePrintPage({
           <article
             key={invoice.id}
             data-print-qr-document
-            data-print-item-count={1 + Number(discount > 0) + Number(fine > 0)}
+            data-print-item-count={lineItems.length + Number(discount > 0) + Number(fine > 0)}
             data-print-type="fee-invoice"
             data-print-self-contained-letterhead="true"
             className="fee-invoice-card mx-auto w-full max-w-[148mm] space-y-4 rounded-2xl border border-violet-200 bg-white p-4 text-slate-900 shadow-sm"
@@ -371,11 +428,27 @@ export default async function FeeInvoicePrintPage({
               <div><dt>Due date</dt><dd>{formatCalendarDateLabel(invoice.dueDate)}</dd></div>
             </dl>
             <table data-print-no-numbers className="fee-invoice-items w-full table-fixed border-collapse text-left text-xs">
-              <thead><tr><th>Description</th><th className="w-[30%] text-right">Amount</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>Description</th>
+                  <th className="text-right">Amount</th>
+                  <th className="text-right">Discount</th>
+                  <th className="text-right">Fine</th>
+                  <th className="text-right">Paid</th>
+                  <th className="text-right">Balance</th>
+                </tr>
+              </thead>
               <tbody>
-                <tr><td>{feeDisplayName(invoice.typeName)}</td><td className="text-right">{invoice.currency} {money(amount)}</td></tr>
-                {discount > 0 && <tr><td>Discount</td><td className="text-right">− {invoice.currency} {money(discount)}</td></tr>}
-                {fine > 0 && <tr><td>Late fine</td><td className="text-right">{invoice.currency} {money(fine)}</td></tr>}
+                {lineItems.map((item, index) => (
+                  <tr key={`${invoice.id}-${index}`}>
+                    <td>{item.description}</td>
+                    <td className="text-right">{invoice.currency} {money(item.amount)}</td>
+                    <td className="text-right">− {invoice.currency} {money(item.discount)}</td>
+                    <td className="text-right">{invoice.currency} {money(item.fine)}</td>
+                    <td className="text-right">{invoice.currency} {money(allocations[index].paidMinor)}</td>
+                    <td className="text-right">{invoice.currency} {money(allocations[index].balanceMinor)}</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
             <div className="fee-invoice-totals ml-auto grid max-w-xs grid-cols-2 gap-x-4 gap-y-1.5 text-right text-xs">

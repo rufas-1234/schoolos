@@ -12,6 +12,7 @@ import {
   examinations,
   studentAttendance,
   studentEnrollments,
+  studentFeeInvoiceItems,
   studentFeeInvoices,
   students,
   subjects,
@@ -127,6 +128,7 @@ export default async function ParentPortalPage() {
         .orderBy(desc(examSubjects.examDate))
         .limit(80),
       db.select({
+        id: studentFeeInvoices.id,
         studentId: studentFeeInvoices.studentId,
         invoiceNumber: studentFeeInvoices.invoiceNumber,
         amount: studentFeeInvoices.amount,
@@ -142,6 +144,23 @@ export default async function ParentPortalPage() {
         .limit(80),
     ])
     : [[], [], [], []];
+  const invoiceItems = invoices.length ? await db.select({
+    invoiceId: studentFeeInvoiceItems.invoiceId,
+    description: studentFeeInvoiceItems.description,
+  }).from(studentFeeInvoiceItems).where(and(
+    eq(studentFeeInvoiceItems.schoolId, context.schoolId),
+    inArray(studentFeeInvoiceItems.invoiceId, invoices.map((invoice) => invoice.id)),
+  )).orderBy(studentFeeInvoiceItems.id) : [];
+  const itemsByInvoice = new Map<number, string[]>();
+  for (const item of invoiceItems) {
+    const items = itemsByInvoice.get(item.invoiceId) ?? [];
+    items.push(item.description);
+    itemsByInvoice.set(item.invoiceId, items);
+  }
+  const invoicesWithItems = invoices.map((invoice) => ({
+    ...invoice,
+    feeItems: itemsByInvoice.get(invoice.id) ?? [],
+  }));
   const newestEnrollmentByChild = new Map<number, (typeof enrollments)[number]>();
   for (const enrollment of enrollments) {
     if (!newestEnrollmentByChild.has(enrollment.studentId)) {
@@ -254,19 +273,21 @@ export default async function ParentPortalPage() {
                         <tr>
                           <th className="px-4 py-3 font-semibold">Student</th>
                           <th className="px-4 py-3 font-semibold">Invoice</th>
+                          <th className="px-4 py-3 font-semibold">Fee items</th>
                           <th className="px-4 py-3 font-semibold">Invoice total</th>
                           <th className="px-4 py-3 font-semibold">Due date</th>
                           <th className="px-4 py-3 font-semibold">Status</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
-                        {invoices.map((invoice, index) => {
+                        {invoicesWithItems.map((invoice, index) => {
                           const child = children.find((item) => item.id === invoice.studentId);
                           const invoiceTotal = Math.max(0, Number(invoice.amount) - Number(invoice.discountAmount));
                           return (
                             <tr key={`${invoice.invoiceNumber}-${index}`}>
                               <td className="px-4 py-3 font-medium text-slate-900">{child?.firstName} {child?.lastName}</td>
                               <td className="px-4 py-3 text-slate-700">{invoice.invoiceNumber}</td>
+                              <td className="px-4 py-3 text-slate-700">{invoice.feeItems.join(", ") || "Fee invoice"}</td>
                               <td className="px-4 py-3 text-slate-700">{invoiceTotal.toFixed(2)}</td>
                               <td className="px-4 py-3 text-slate-700">{invoice.dueDate}</td>
                               <td className="px-4 py-3 capitalize text-slate-700">{invoice.status.replaceAll("_", " ")}</td>

@@ -17,6 +17,7 @@ import {
   schoolCurrencies,
   schoolBranches,
   studentEnrollments,
+  studentFeeInvoiceItems,
   studentFeeInvoices,
   students,
 } from "@/db/schema";
@@ -28,6 +29,7 @@ import {
   feeInvoiceStatus,
   parseMoneyToMinorUnits,
 } from "@/lib/fees-policy";
+import { allocateConsolidatedPayment } from "@/lib/consolidated-fee-invoicing";
 import type { SearchableSelectOption } from "@/components/searchable-select";
 import { FeeInvoiceFilters } from "./fee-invoice-filters";
 import { FeeInvoiceActions } from "./invoice-actions";
@@ -157,7 +159,17 @@ export default async function FeeCollectionPage({
     ...(requestedBranch ? [eq(schoolBranches.id, requestedBranch)] : []),
     ...(requestedClass ? [eq(classLevels.id, requestedClass)] : []),
     ...(requestedSection ? [eq(classSections.id, requestedSection)] : []),
-    ...(selectedFeeTypeId !== null ? [eq(feeTypes.id, selectedFeeTypeId)] : []),
+    ...(selectedFeeTypeId !== null ? [inArray(studentFeeInvoices.id, db.select({
+      invoiceId: studentFeeInvoiceItems.invoiceId,
+    }).from(studentFeeInvoiceItems)
+      .innerJoin(feeStructures, and(
+        eq(feeStructures.id, studentFeeInvoiceItems.feeStructureId),
+        eq(feeStructures.schoolId, context.schoolId),
+      ))
+      .where(and(
+        eq(studentFeeInvoiceItems.schoolId, context.schoolId),
+        eq(feeStructures.feeTypeId, selectedFeeTypeId),
+      )))] : []),
     ...(search ? [or(
       like(sql`lower(${studentFeeInvoices.invoiceNumber})`, `%${search.toLocaleLowerCase()}%`),
       like(students.firstName, `%${search}%`),
@@ -353,16 +365,67 @@ export default async function FeeCollectionPage({
       .orderBy(...invoiceOrdering)
       .limit(pageSize)
       .offset((page - 1) * pageSize);
+  const invoiceItemRows = invoices.length ? await db.select({
+    invoiceId: studentFeeInvoiceItems.invoiceId,
+    description: studentFeeInvoiceItems.description,
+    amount: studentFeeInvoiceItems.amount,
+    discountAmount: studentFeeInvoiceItems.discountAmount,
+    fineType: studentFeeInvoiceItems.fineType,
+    fineValue: studentFeeInvoiceItems.fineValue,
+    dueDate: studentFeeInvoiceItems.dueDate,
+  }).from(studentFeeInvoiceItems).where(and(
+    eq(studentFeeInvoiceItems.schoolId, context.schoolId),
+    inArray(studentFeeInvoiceItems.invoiceId, invoices.map((invoice) => invoice.id)),
+  )).orderBy(asc(studentFeeInvoiceItems.dueDate), asc(studentFeeInvoiceItems.id)) : [];
+  const invoiceItemsById = new Map<number, typeof invoiceItemRows>();
+  for (const item of invoiceItemRows) {
+    const items = invoiceItemsById.get(item.invoiceId) ?? [];
+    items.push(item);
+    invoiceItemsById.set(item.invoiceId, items);
+  }
   const invoiceRows = invoices.map((invoice) => {
     const amount = parseMoneyToMinorUnits(invoice.amount) ?? 0;
     const discount = parseMoneyToMinorUnits(invoice.discountAmount) ?? 0;
-    const fine = today > invoice.dueDate
-      ? calculateFineMinorUnits(amount - discount, invoice.fineType, invoice.fineValue) ?? 0
-      : 0;
     const paid = parseMoneyToMinorUnits(invoice.paidAmount) ?? 0;
+    const feeItems = invoiceItemsById.get(invoice.id)?.length
+      ? invoiceItemsById.get(invoice.id)!
+      : [{
+        invoiceId: invoice.id,
+        description: `${feeDisplayName(invoice.groupName)} · ${feeDisplayName(invoice.typeName)}`,
+        amount: invoice.amount,
+        discountAmount: invoice.discountAmount,
+        fineType: invoice.fineType,
+        fineValue: invoice.fineValue,
+        dueDate: invoice.dueDate,
+      }];
+    const items = feeItems.map((item) => {
+      const itemAmount = parseMoneyToMinorUnits(item.amount) ?? 0;
+      const itemDiscount = parseMoneyToMinorUnits(item.discountAmount) ?? 0;
+      const itemFine = today > item.dueDate
+        ? calculateFineMinorUnits(itemAmount - itemDiscount, item.fineType, item.fineValue) ?? 0
+        : 0;
+      return {
+        description: item.description,
+        amount: itemAmount,
+        discount: itemDiscount,
+        fine: itemFine,
+      };
+    });
+    const itemAllocations = allocateConsolidatedPayment(items.map((item) => ({
+      amountMinor: item.amount,
+      discountMinor: item.discount,
+      fineMinor: item.fine,
+    })), paid);
+    const allocatedItems = items.map((item, index) => ({
+      ...item,
+      paid: itemAllocations[index].paidMinor,
+      balance: itemAllocations[index].balanceMinor,
+    }));
+    const fine = items.reduce((total, item) => total + item.fine, 0);
     const totalDue = amount - discount + fine;
     return {
       ...invoice,
+      items: allocatedItems,
       paid,
       totalDue,
       balance: totalDue - paid,
@@ -488,7 +551,10 @@ export default async function FeeCollectionPage({
             <p className="mt-1 text-sm text-slate-500">
               Admission {invoice.admissionNumber || "—"} · Roll {invoice.rollNumber || "—"} · {invoice.branchName} / {invoice.className} / {invoice.sectionName}
             </p>
-            <p className="mt-1 text-sm text-slate-500">{feeDisplayName(invoice.typeName)}{invoice.termName ? ` · ${invoice.termName}` : ""} · due {invoice.dueDate}</p>
+            <p className="mt-1 text-sm text-slate-500">
+              {invoice.items.length > 1 ? `${invoice.items.length} fee items` : feeDisplayName(invoice.typeName)}
+              {invoice.termName ? ` · ${invoice.termName}` : ""} · due {invoice.dueDate}
+            </p>
             <p className="mt-2 text-xs text-slate-400">Invoice {invoice.invoiceNumber} · {invoice.createdAt.toISOString().slice(0, 10)}</p>
             <div className="mt-2">
               <FeeInvoiceActions
@@ -497,16 +563,20 @@ export default async function FeeCollectionPage({
                 studentId={invoice.studentId}
                 receipts={invoiceReceipts.map(({ publicId, receiptNumber }) => ({ publicId, receiptNumber }))}
               >
-                <AdminRecordDialog title={`Edit invoice ${invoice.invoiceNumber}`}>
-                  <EditFeeInvoiceForm invoice={{
-                    id: invoice.id,
-                    amount: invoice.amount,
-                    discountAmount: invoice.discountAmount,
-                    dueDate: invoice.dueDate,
-                    fineType: invoice.fineType,
-                    fineValue: invoice.fineValue,
-                  }} />
-                </AdminRecordDialog>
+                {invoice.items.length > 1 ? (
+                  <p className="text-xs text-slate-500">Itemized invoice totals are locked to preserve each fee line.</p>
+                ) : (
+                  <AdminRecordDialog title={`Edit invoice ${invoice.invoiceNumber}`}>
+                    <EditFeeInvoiceForm invoice={{
+                      id: invoice.id,
+                      amount: invoice.amount,
+                      discountAmount: invoice.discountAmount,
+                      dueDate: invoice.dueDate,
+                      fineType: invoice.fineType,
+                      fineValue: invoice.fineValue,
+                    }} />
+                  </AdminRecordDialog>
+                )}
               </FeeInvoiceActions>
             </div>
           </div>
@@ -518,6 +588,27 @@ export default async function FeeCollectionPage({
             <span>Status</span><span className="capitalize">{invoice.status}</span>
           </div>
         </div>
+        {invoice.items.length > 1 && (
+          <details className="mt-3 rounded-xl bg-slate-50 p-3">
+            <summary className="cursor-pointer text-sm font-semibold text-slate-700">
+              View itemized fees and payment allocation
+            </summary>
+            <ul className="mt-3 divide-y divide-slate-200 text-sm">
+              {invoice.items.map((item, index) => (
+                <li key={`${invoice.id}-${index}`} className="grid gap-1 py-2 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center">
+                  <span>{item.description}</span>
+                  <span className="text-slate-600">
+                    Billed {invoice.currency} {money(item.amount - item.discount + item.fine)}
+                    {item.discount > 0 ? ` · discount ${invoice.currency} ${money(item.discount)}` : ""}
+                  </span>
+                  <span className="font-medium text-slate-700">
+                    Applied {invoice.currency} {money(item.paid)} · balance {invoice.currency} {money(item.balance)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
         {invoice.balance > 0 && (
           <details className="mt-4">
             <summary className="cursor-pointer text-sm font-semibold text-violet-700">Add payment</summary>
