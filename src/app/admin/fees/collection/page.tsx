@@ -451,6 +451,7 @@ export default async function FeeCollectionPage({
       id: invoice.id,
       label: `${invoice.invoiceNumber} · ${invoice.studentName} ${invoice.studentLastName} · ${invoice.currency} ${money(invoice.balance)} due`,
       currency: invoice.currency,
+      suggestedAmount: money(invoice.balance),
     }));
   const firstResult = pageItemCount === 0 ? 0 : (page - 1) * pageSize + 1;
   const lastResult = Math.min(page * pageSize, pageItemCount);

@@ -28,7 +28,7 @@ import {
 } from "./actions";
 
 export type FeeOption = { id: number; label: string };
-export type PaymentInvoiceOption = FeeOption & { currency: string };
+export type PaymentInvoiceOption = FeeOption & { currency: string; suggestedAmount: string };
 type InvoiceClassOption = FeeOption & { academicYearIds: number[] };
 type FeeTypeOption = FeeOption & { feeGroupId: number };
 type ValueOption = { value: string; label: string };
@@ -113,6 +113,43 @@ function Field({
           className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-violet-400 focus:bg-white"
         />}
     </label>
+  );
+}
+
+function SuggestedAmountField({
+  currency,
+  suggestion,
+}: {
+  currency: string;
+  suggestion: string | null;
+}) {
+  const [amount, setAmount] = useState("");
+  return (
+    <div className="space-y-1.5">
+      <label className="block space-y-1.5 text-sm font-medium text-slate-700">
+        Amount ({currency}) <RequiredMark />
+        <input
+          name="amount"
+          type="number"
+          required
+          min="0"
+          step="0.01"
+          value={amount}
+          onChange={(event) => setAmount(event.target.value)}
+          placeholder="Enter payment amount"
+          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none focus:border-violet-400 focus:bg-white"
+        />
+      </label>
+      {suggestion && Number(suggestion) > 0 && (
+        <button
+          type="button"
+          onClick={() => setAmount(suggestion)}
+          className="text-left text-xs font-medium text-violet-700 hover:text-violet-900"
+        >
+          Use full outstanding balance: {currency} {suggestion}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -515,6 +552,8 @@ export function RecordFeePaymentForm({
   invoices?: PaymentInvoiceOption[];
 }) {
   const [selectedInvoiceCurrency, setSelectedInvoiceCurrency] = useState(currency);
+  const [selectedInvoiceId, setSelectedInvoiceId] = useState<number | null>(null);
+  const [selectedInvoiceSuggestion, setSelectedInvoiceSuggestion] = useState<string | null>(null);
   return (
     <ActionForm
       action={recordFeePayment}
@@ -533,14 +572,20 @@ export function RecordFeePaymentForm({
           required
           onValueChange={(invoiceId) => {
             const invoice = invoices.find((option) => String(option.id) === invoiceId);
+            setSelectedInvoiceId(invoice?.id ?? null);
             setSelectedInvoiceCurrency(invoice?.currency ?? currency);
+            setSelectedInvoiceSuggestion(invoice?.suggestedAmount ?? null);
           }}
         />
       ) : (
         <input type="hidden" name="invoiceId" value={invoiceId} />
       )}
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
-      <Field key={selectedInvoiceCurrency} label={`Amount (${selectedInvoiceCurrency})`} name="amount" type="number" placeholder={maxAmount ?? "Enter payment amount"} />
+      <SuggestedAmountField
+        key={selectedInvoiceId ?? "unselected"}
+        currency={selectedInvoiceCurrency}
+        suggestion={selectedInvoiceSuggestion ?? maxAmount ?? null}
+      />
       {invoices && <p className="text-xs text-slate-500">The payment is recorded in the selected invoice&apos;s currency.</p>}
       <ValueSelectField label="Payment method" name="paymentMethod" options={[
         { value: "cash", label: "Cash" },
@@ -552,7 +597,6 @@ export function RecordFeePaymentForm({
       ]} />
       <Field label="Reference" name="reference" required={false} placeholder="Receipt or transaction reference" />
       <Field label="Notes" name="notes" required={false} />
-      {maxAmount && <p className="text-xs text-slate-500">Outstanding balance: {currency} {maxAmount}</p>}
     </ActionForm>
   );
 }

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, inArray, ne } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import {
   academicYears,
   classLevels,
@@ -14,6 +14,7 @@ import {
   examMarks,
   examSubjects,
   examinations,
+  feePayments,
   schoolBranches,
   schoolCurrencies,
   schoolMemberships,
@@ -54,6 +55,7 @@ import {
   normalizeVisibleStaffFields,
 } from "@/lib/staff-settings";
 import { todayInTimezone } from "@/lib/school-date";
+import { calculateOutstandingInvoiceBalance, parseMoneyToMinorUnits } from "@/lib/fees-policy";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { SaveMarksForm } from "../examinations/examination-forms";
 import { SchoolSettingsForm } from "../settings/school-settings-form";
@@ -259,6 +261,11 @@ export async function RecordPaymentActionForm() {
       firstName: students.firstName,
       lastName: students.lastName,
       currency: studentFeeInvoices.currency,
+      amount: studentFeeInvoices.amount,
+      discountAmount: studentFeeInvoices.discountAmount,
+      dueDate: studentFeeInvoices.dueDate,
+      fineType: studentFeeInvoices.fineType,
+      fineValue: studentFeeInvoices.fineValue,
     }).from(studentFeeInvoices)
       .innerJoin(students, and(
         eq(students.id, studentFeeInvoices.studentId),
@@ -271,11 +278,44 @@ export async function RecordPaymentActionForm() {
       .orderBy(desc(studentFeeInvoices.dueDate), desc(studentFeeInvoices.id))
       .limit(100),
   ]);
-  const payableInvoices: PaymentInvoiceOption[] = invoices.map((invoice) => ({
-    id: invoice.id,
-    label: `${invoice.invoiceNumber} · ${invoice.firstName} ${invoice.lastName} · ${invoice.currency}`,
-    currency: invoice.currency,
-  }));
+  const paymentTotals = invoices.length
+    ? await db.select({
+      invoiceId: feePayments.invoiceId,
+      paid: sql<string>`COALESCE(SUM(${feePayments.amount} - ${feePayments.reversedAmount}), 0)`,
+    }).from(feePayments)
+      .where(and(
+        eq(feePayments.schoolId, context.schoolId),
+        inArray(feePayments.invoiceId, invoices.map((invoice) => invoice.id)),
+      ))
+      .groupBy(feePayments.invoiceId)
+    : [];
+  const paidMinorByInvoice = new Map(paymentTotals.map((payment) => [
+    payment.invoiceId,
+    parseMoneyToMinorUnits(payment.paid),
+  ]));
+  const today = todayInTimezone(context.schoolTimezone);
+  const payableInvoices: PaymentInvoiceOption[] = invoices.flatMap((invoice) => {
+    const storedPaidMinor = paidMinorByInvoice.get(invoice.id);
+    const paidMinor = storedPaidMinor === undefined ? 0 : storedPaidMinor;
+    if (paidMinor === null) throw new Error(`Payment total for invoice ${invoice.invoiceNumber} is invalid.`);
+    const balanceMinor = calculateOutstandingInvoiceBalance({
+      amount: invoice.amount,
+      discountAmount: invoice.discountAmount,
+      fineType: invoice.fineType,
+      fineValue: invoice.fineValue,
+      dueDate: invoice.dueDate,
+      paidMinor,
+      today,
+    });
+    if (balanceMinor === null) throw new Error(`Outstanding balance for invoice ${invoice.invoiceNumber} is invalid.`);
+    if (balanceMinor <= 0) return [];
+    return [{
+      id: invoice.id,
+      label: `${invoice.invoiceNumber} · ${invoice.firstName} ${invoice.lastName} · ${invoice.currency}`,
+      currency: invoice.currency,
+      suggestedAmount: (balanceMinor / 100).toFixed(2),
+    }];
+  });
   if (!payableInvoices.length) {
     return <p className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">There are no unpaid invoices available for payment.</p>;
   }
