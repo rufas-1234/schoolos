@@ -10,6 +10,7 @@ import {
   formatFeeReportDateLabel,
   isPayDateOnOrAfterDueDate,
   parseMoneyToMinorUnits,
+  resolveFeeDiscountTerms,
   resolveFeeReportDateRange,
 } from "./fees-policy";
 
@@ -38,6 +39,26 @@ describe("fees policies", () => {
     expect(calculateDiscountMinorUnits(10000, "percentage", 120)).toBeNull();
     expect(calculateDiscountMinorUnits(10000, "fixed", 110)).toBe(10000);
     expect(calculateDiscountMinorUnits(10000, "unknown", 1)).toBeNull();
+  });
+
+  it("treats a full scholarship as an automatic 100% discount and preserves partial methods", () => {
+    const fullTerms = resolveFeeDiscountTerms({
+      scholarshipCategory: "full",
+      discountType: "fixed",
+      value: "25",
+    });
+    expect(fullTerms).toEqual({ discountType: "percentage", value: "100" });
+    expect(calculateDiscountMinorUnits(12500, fullTerms!.discountType, fullTerms!.value)).toBe(12500);
+    expect(resolveFeeDiscountTerms({
+      scholarshipCategory: "partial",
+      discountType: "fixed",
+      value: "25",
+    })).toEqual({ discountType: "fixed", value: "25" });
+    expect(resolveFeeDiscountTerms({
+      scholarshipCategory: null,
+      discountType: "percentage",
+      value: "40",
+    })).toEqual({ discountType: "percentage", value: "40" });
   });
 
   it("calculates configured fixed and percentage late fines", () => {

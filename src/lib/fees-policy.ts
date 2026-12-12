@@ -6,6 +6,22 @@ export const feePaymentMethods = ["cash", "bank_transfer", "card", "mobile_money
 export const feeInvoiceStatuses = ["unpaid", "partial", "paid"] as const;
 export const scholarshipCategories = ["full", "partial"] as const;
 
+export function resolveFeeDiscountTerms({
+  scholarshipCategory,
+  discountType,
+  value,
+}: {
+  scholarshipCategory: string | null;
+  discountType?: string;
+  value?: string;
+}): { discountType: typeof feeDiscountTypes[number]; value: string } | null {
+  if (scholarshipCategory === "full") return { discountType: "percentage", value: "100" };
+  if ((discountType === "fixed" || discountType === "percentage") && value !== undefined) {
+    return { discountType, value };
+  }
+  return null;
+}
+
 export function scholarshipCategoryLabel(category: string | null): string {
   if (category === "full") return "Full scholarship";
   if (category === "partial") return "Partial scholarship";

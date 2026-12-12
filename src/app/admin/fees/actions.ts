@@ -54,6 +54,7 @@ import {
   feePaymentMethods,
   isPayDateOnOrAfterDueDate,
   parseMoneyToMinorUnits,
+  resolveFeeDiscountTerms,
   scholarshipCategories,
 } from "@/lib/fees-policy";
 import {
@@ -122,8 +123,8 @@ const discountSchema = z.object({
   description: optionalDescription,
   scholarshipCategory: z.union([z.literal(""), z.enum(scholarshipCategories)])
     .transform((value) => value || null),
-  discountType: z.enum(["fixed", "percentage"]),
-  value: z.string().regex(/^\d{1,8}(\.\d{1,2})?$/),
+  discountType: z.string().optional(),
+  value: z.string().optional(),
   currency: currencyField,
   frequency: z.enum(["one_time", "yearly"]),
 });
@@ -696,6 +697,7 @@ async function hasFixedDiscountCurrencyMismatch(
 ): Promise<boolean> {
   const eligible = await db.select({
     discountId: studentFeeDiscounts.discountId,
+    scholarshipCategory: feeDiscounts.scholarshipCategory,
     discountType: feeDiscounts.discountType,
     discountCurrency: feeDiscounts.currency,
   })
@@ -732,6 +734,7 @@ async function hasFixedDiscountCurrencyMismatch(
       ...(values.studentId !== null ? [eq(students.id, values.studentId)] : []),
     ));
   if (eligible.some((row) =>
+    row.scholarshipCategory !== "full" &&
     row.discountType === "fixed" &&
     row.discountId !== null &&
     row.discountCurrency !== values.currency
@@ -1003,9 +1006,10 @@ export async function createFeeDiscount(
     currency: value(formData, "currency"),
     frequency: value(formData, "frequency"),
   });
-  const discountMinor = result.success ? parseMoneyToMinorUnits(result.data.value) : null;
-  if (recordId === undefined || !result.success || discountMinor === null || discountMinor <= 0 ||
-    (result.data.discountType === "percentage" && discountMinor > 10000)) {
+  const discountTerms = result.success ? resolveFeeDiscountTerms(result.data) : null;
+  const discountMinor = discountTerms ? parseMoneyToMinorUnits(discountTerms.value) : null;
+  if (recordId === undefined || !result.success || !discountTerms || discountMinor === null || discountMinor <= 0 ||
+    (discountTerms.discountType === "percentage" && discountMinor > 10000)) {
     return { error: "Enter a valid discount; percentage discounts cannot exceed 100%." };
   }
   const [configuredCurrency] = await db.select({ code: schoolCurrencies.code }).from(schoolCurrencies)
@@ -1022,8 +1026,8 @@ export async function createFeeDiscount(
         code: result.data.code,
         description: result.data.description,
         scholarshipCategory: result.data.scholarshipCategory,
-        discountType: result.data.discountType,
-        value: result.data.value,
+        discountType: discountTerms.discountType,
+        value: discountTerms.value,
         currency: result.data.currency,
         frequency: result.data.frequency,
       };
@@ -1396,6 +1400,7 @@ export async function generateStudentFeeInvoices(
         lastName: students.lastName,
         admissionNumber: students.admissionNumber,
         discountId: studentFeeDiscounts.discountId,
+        scholarshipCategory: feeDiscounts.scholarshipCategory,
         discountType: feeDiscounts.discountType,
         discountValue: feeDiscounts.value,
         discountCurrency: feeDiscounts.currency,
@@ -1434,6 +1439,7 @@ export async function generateStudentFeeInvoices(
       if (!eligible.length) continue;
       eligibleStudentCount += eligible.length;
       if (eligible.some((row) =>
+        row.scholarshipCategory !== "full" &&
         row.discountType === "fixed" &&
         row.discountId !== null &&
         row.discountCurrency !== structure.currency
@@ -1498,11 +1504,14 @@ export async function generateStudentFeeInvoices(
         if (appliesDiscount && discountKey) {
           appliedDiscountKeys.add(discountKey);
         }
-        const discountAmount = !appliesDiscount ? 0 : calculateDiscountMinorUnits(
-          amountMinor,
-          row.discountType ?? "",
-          discountValue ?? "",
-        );
+        const discountTerms = resolveFeeDiscountTerms({
+          scholarshipCategory: row.scholarshipCategory,
+          discountType: row.discountType ?? undefined,
+          value: discountValue ?? undefined,
+        });
+        const discountAmount = !appliesDiscount ? 0 : discountTerms
+          ? calculateDiscountMinorUnits(amountMinor, discountTerms.discountType, discountTerms.value)
+          : null;
         if (discountAmount === null) throw new Error("Stored student discount is invalid.");
         return {
           invoice: {

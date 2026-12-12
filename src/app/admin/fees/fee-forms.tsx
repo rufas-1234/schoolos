@@ -182,14 +182,16 @@ function ValueSelectField({
   options,
   defaultValue,
   required = true,
+  onValueChange,
 }: {
   label: string;
   name: string;
   options: ValueOption[];
   defaultValue?: string;
   required?: boolean;
+  onValueChange?: (value: string) => void;
 }) {
-  return <SearchableSelect label={label} name={name} options={options} defaultValue={defaultValue} placeholder="Search or choose..." required={required} />;
+  return <SearchableSelect label={label} name={name} options={options} defaultValue={defaultValue} placeholder="Search or choose..." required={required} onValueChange={onValueChange} />;
 }
 
 export function DeleteFeeRecordForm({
@@ -282,6 +284,7 @@ export function FeeDiscountForm({
     frequency: string;
   };
 }) {
+  const [scholarshipCategory, setScholarshipCategory] = useState(record?.scholarshipCategory ?? "");
   return (
     <ActionForm
       action={createFeeDiscount}
@@ -299,15 +302,25 @@ export function FeeDiscountForm({
           { value: "", label: "Discount only (not a scholarship)" },
           { value: "full", label: "Full scholarship" },
           { value: "partial", label: "Partial scholarship" },
-        ]} defaultValue={record?.scholarshipCategory ?? ""} required={false} />
-        <p className="text-xs text-slate-500 sm:col-span-2">This category is for reporting only; the fixed amount or percentage above still determines the discount.</p>
-        <ValueSelectField label="Discount method" name="discountType" options={[
-          { value: "fixed", label: "Fixed amount" },
-          { value: "percentage", label: "Percentage" },
-        ]} defaultValue={record?.discountType} />
-        <Field label="Value (amount or percent)" name="value" type="number" defaultValue={record?.value} />
-        <ValueSelectField label="Currency for fixed discounts" name="currency" options={currencies}
-          defaultValue={record?.currency ?? defaultCurrency} />
+        ]} defaultValue={record?.scholarshipCategory ?? ""} required={false} onValueChange={setScholarshipCategory} />
+        {scholarshipCategory === "full" ? (
+          <div className="rounded-xl border border-violet-100 bg-violet-50 p-3 text-sm text-violet-900 sm:col-span-2">
+            <input type="hidden" name="discountType" value="percentage" />
+            <input type="hidden" name="value" value="100" />
+            <input type="hidden" name="currency" value={record?.currency ?? defaultCurrency} />
+            Full scholarship automatically covers 100% of each applicable fee. The discount method and amount are set for you.
+          </div>
+        ) : (
+          <>
+            <ValueSelectField label="Discount method" name="discountType" options={[
+              { value: "fixed", label: "Fixed amount" },
+              { value: "percentage", label: "Percentage" },
+            ]} defaultValue={record?.discountType} />
+            <Field label="Value (amount or percent)" name="value" type="number" defaultValue={record?.value} />
+            <ValueSelectField label="Currency for fixed discounts" name="currency" options={currencies}
+              defaultValue={record?.currency ?? defaultCurrency} />
+          </>
+        )}
         <ValueSelectField label="Frequency" name="frequency" options={[
           { value: "one_time", label: "One time" },
           { value: "yearly", label: "Yearly" },

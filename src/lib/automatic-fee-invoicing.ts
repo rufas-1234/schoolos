@@ -13,7 +13,11 @@ import {
   studentFeeInvoices,
   students,
 } from "@/db/schema";
-import { calculateDiscountMinorUnits, parseMoneyToMinorUnits } from "@/lib/fees-policy";
+import {
+  calculateDiscountMinorUnits,
+  parseMoneyToMinorUnits,
+  resolveFeeDiscountTerms,
+} from "@/lib/fees-policy";
 
 type FeeInvoiceTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -65,6 +69,7 @@ export async function createEnrollmentFeeInvoices(
     fineType: feeStructures.fineType,
     fineValue: feeStructures.fineValue,
     discountId: studentFeeDiscounts.discountId,
+    scholarshipCategory: feeDiscounts.scholarshipCategory,
     discountType: feeDiscounts.discountType,
     discountValue: feeDiscounts.value,
     discountCurrency: feeDiscounts.currency,
@@ -97,10 +102,18 @@ export async function createEnrollmentFeeInvoices(
       return { created: 0, skippedReason: "A fee structure has an invalid amount; review fee setup before billing." };
     }
     if (structure.discountId !== null && structure.discountType && structure.discountValue !== null) {
-      if (structure.discountType === "fixed" && structure.discountCurrency !== structure.currency) {
+      const discountTerms = resolveFeeDiscountTerms({
+        scholarshipCategory: structure.scholarshipCategory,
+        discountType: structure.discountType,
+        value: structure.discountValue,
+      });
+      if (!discountTerms) {
+        return { created: 0, skippedReason: "A student discount is invalid; review the discount before billing." };
+      }
+      if (discountTerms.discountType === "fixed" && structure.discountCurrency !== structure.currency) {
         return { created: 0, skippedReason: "A student’s fixed discount uses a different currency from a fee; review the discount before billing." };
       }
-      if (calculateDiscountMinorUnits(amount, structure.discountType, structure.discountValue) === null) {
+      if (calculateDiscountMinorUnits(amount, discountTerms.discountType, discountTerms.value) === null) {
         return { created: 0, skippedReason: "A student discount is invalid; review the discount before billing." };
       }
     }
@@ -125,14 +138,22 @@ export async function createEnrollmentFeeInvoices(
     let discountId = structure.discountId;
     let discountMinor = 0;
     if (discountId !== null && structure.discountType && structure.discountValue !== null && structure.discountFrequency) {
-      if (structure.discountType === "fixed" && structure.discountCurrency !== structure.currency) {
+      const discountTerms = resolveFeeDiscountTerms({
+        scholarshipCategory: structure.scholarshipCategory,
+        discountType: structure.discountType,
+        value: structure.discountValue,
+      });
+      if (!discountTerms) {
+        return { created, skippedReason: "A student discount is invalid; review the discount before billing." };
+      }
+      if (discountTerms.discountType === "fixed" && structure.discountCurrency !== structure.currency) {
         return { created, skippedReason: "A student’s fixed discount uses a different currency from a fee; review the discount before billing." };
       }
       const oneTimeOrYearly = structure.discountFrequency === "one_time" || structure.discountFrequency === "yearly";
       if (oneTimeOrYearly && usedDiscounts.has(discountId)) {
         discountId = null;
       } else {
-        const calculated = calculateDiscountMinorUnits(amountMinor, structure.discountType, structure.discountValue);
+        const calculated = calculateDiscountMinorUnits(amountMinor, discountTerms.discountType, discountTerms.value);
         if (calculated === null) {
           return { created, skippedReason: "A student discount is invalid; review the discount before billing." };
         }
