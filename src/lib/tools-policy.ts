@@ -12,6 +12,7 @@ export const printDocumentTypeSchema = z.enum([
   "fee-receipt",
   "fee-structure",
   "fee-invoice",
+  "fee-support-register",
   "student-id",
   "class-roster",
 ]);

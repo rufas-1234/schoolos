@@ -72,6 +72,32 @@ describe("tools policy", () => {
     expect(resolvePrintPreferences(config, "fee-structure").showFooterLogo).toBe(true);
   });
 
+  it("supports a document-specific scholarship register print format", () => {
+    const config = printRuntimeConfigSchema.parse({
+      defaults: {
+        pageSize: "A4",
+        orientation: "portrait",
+        marginMm: 12,
+        showSchoolLogo: true,
+        heading: null,
+      },
+      formats: [{
+        documentType: "fee-support-register",
+        pageSize: "Letter",
+        orientation: "landscape",
+        marginMm: 10,
+        showSchoolLogo: true,
+        heading: null,
+      }],
+    });
+
+    expect(resolvePrintPreferences(config, "fee-support-register")).toMatchObject({
+      pageSize: "Letter",
+      orientation: "landscape",
+      marginMm: 10,
+    });
+  });
+
   it("quotes CSV values and neutralizes spreadsheet formulas", () => {
     expect(escapeCsvCell('Hall, "A"')).toBe('"Hall, ""A"""');
     expect(escapeCsvCell("=HYPERLINK(\"https://example.com\")")).toBe(

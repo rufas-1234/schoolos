@@ -109,7 +109,7 @@ Shared academic-year lists are cached per school for up to one hour, and academi
    Remove-Item Env:\ALLOW_DEMO_SEED_REMOTE
    ```
 
-   Fee demo seeding is blocked in production and on Vercel, requires explicit opt-in, and only permits remote writes to the verified SchoolOS demo database. It reuses existing eligible students, is safe to repeat, and creates visibly labeled test invoices and payments; the seeded payments are not real money received.
+   Fee demo seeding is blocked in production and on Vercel, requires explicit opt-in, and only permits remote writes to the verified SchoolOS demo database. It reuses existing eligible students, is safe to repeat, and creates visibly labeled individual and consolidated term invoices (with one discounted, one partially paid, and one fully paid example); seeded payments are not real money received.
 
 9. To add clearly labeled accounts and inventory examples to `SchoolOS Demo School`:
 

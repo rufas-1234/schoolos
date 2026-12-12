@@ -21,6 +21,7 @@ const documentTypes: Array<{ value: PrintDocumentType; label: string }> = [
   { value: "fee-receipt", label: "Fee receipts" },
   { value: "fee-structure", label: "Fee structures" },
   { value: "fee-invoice", label: "Fee invoices" },
+  { value: "fee-support-register", label: "Scholarship and discount registers" },
   { value: "student-id", label: "Student ID cards" },
   { value: "class-roster", label: "Class rosters" },
 ];

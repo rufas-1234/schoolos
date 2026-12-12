@@ -14,6 +14,7 @@ const documentTypeLabels: Record<PrintDocumentType, string> = {
   "fee-receipt": "Fee receipts",
   "fee-structure": "Fee structures",
   "fee-invoice": "Fee invoices",
+  "fee-support-register": "Scholarship and discount registers",
   "student-id": "Student ID cards",
   "class-roster": "Class rosters",
 };
