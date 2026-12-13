@@ -61,6 +61,7 @@ import {
 import { allocateConsolidatedPayments, groupConsolidatedFeeLines } from "@/lib/consolidated-fee-invoicing";
 import {
   feeStructureBillingCategories,
+  resolveFeeStructureCategoryConflict,
   selectApplicableFeeStructures,
 } from "@/lib/fee-structure-targeting";
 import { getCurrentFeeInvoiceBalance } from "@/lib/current-fee-invoice-balance";
@@ -1319,6 +1320,12 @@ export async function createFeeStructure(
         .where(and(eq(classLevels.id, classLevel.id), eq(classLevels.schoolId, context.schoolId)))
         .for("update").limit(1);
       if (!classLock) return "not-found";
+      const [record] = recordId !== null
+        ? await tx.select().from(feeStructures)
+          .where(and(eq(feeStructures.id, recordId), eq(feeStructures.schoolId, context.schoolId)))
+          .for("update").limit(1)
+        : [undefined];
+      if (recordId !== null && !record) return "not-found";
       const duplicateConditions = [
         eq(feeStructures.schoolId, context.schoolId),
         eq(feeStructures.academicYearId, year.id),
@@ -1332,13 +1339,74 @@ export async function createFeeStructure(
         eq(feeStructures.billingCategory, result.data.billingCategory),
         ...(recordId !== null ? [ne(feeStructures.id, recordId)] : []),
       ];
-      const [duplicate] = await tx.select({ id: feeStructures.id }).from(feeStructures)
-        .where(and(...duplicateConditions)).limit(1);
-      if (duplicate) return "duplicate";
+      const [duplicate] = await tx.select().from(feeStructures)
+        .where(and(...duplicateConditions)).for("update").limit(1);
+      if (duplicate) {
+        const resolution = resolveFeeStructureCategoryConflict(
+          record?.billingCategory ?? null,
+          values.billingCategory,
+        );
+        if (resolution === "duplicate" || !record) return "duplicate";
+
+        const [sourceInvoice] = await tx.select({ id: studentFeeInvoices.id })
+          .from(studentFeeInvoices)
+          .innerJoin(studentFeeInvoiceItems, and(
+            eq(studentFeeInvoiceItems.invoiceId, studentFeeInvoices.id),
+            eq(studentFeeInvoiceItems.schoolId, context.schoolId),
+          ))
+          .where(and(
+            eq(studentFeeInvoices.schoolId, context.schoolId),
+            eq(studentFeeInvoiceItems.feeStructureId, record.id),
+          )).limit(1);
+        if (sourceInvoice) return "linked-invoices";
+
+        const [targetInvoice] = await tx.select({ id: studentFeeInvoices.id })
+          .from(studentFeeInvoices)
+          .innerJoin(studentFeeInvoiceItems, and(
+            eq(studentFeeInvoiceItems.invoiceId, studentFeeInvoices.id),
+            eq(studentFeeInvoiceItems.schoolId, context.schoolId),
+          ))
+          .where(and(
+            eq(studentFeeInvoices.schoolId, context.schoolId),
+            eq(studentFeeInvoiceItems.feeStructureId, duplicate.id),
+          )).limit(1);
+        if (targetInvoice && duplicate.currency !== values.currency) return "linked-invoices";
+
+        await tx.update(feeStructures).set(values)
+          .where(and(eq(feeStructures.id, duplicate.id), eq(feeStructures.schoolId, context.schoolId)));
+        await writeAudit(tx, context.schoolId, context.user.id, "fee_structure.updated", "fee_structure", duplicate.publicId,
+          ["branchId", "academicYearId", "academicTermId", "classLevelId", "studentId", "billingCategory", "feeGroupId", "feeTypeId", "amount", "currency", "dueDate", "fineType", "fineValue"],
+          {
+            before: JSON.stringify({
+              branchId: duplicate.branchId,
+              academicYearId: duplicate.academicYearId,
+              academicTermId: duplicate.academicTermId,
+              classLevelId: duplicate.classLevelId,
+              studentId: duplicate.studentId,
+              billingCategory: duplicate.billingCategory,
+              feeGroupId: duplicate.feeGroupId,
+              feeTypeId: duplicate.feeTypeId,
+              amount: duplicate.amount,
+              currency: duplicate.currency,
+              dueDate: duplicate.dueDate,
+              fineType: duplicate.fineType,
+              fineValue: duplicate.fineValue,
+            }),
+            after: JSON.stringify(values),
+          });
+        await tx.delete(feeStructures).where(and(
+          eq(feeStructures.id, record.id),
+          eq(feeStructures.schoolId, context.schoolId),
+        ));
+        await writeAudit(tx, context.schoolId, context.user.id, "fee_structure.merged", "fee_structure", record.publicId,
+          ["billingCategory", "mergedInto"],
+          {
+            before: JSON.stringify({ billingCategory: record.billingCategory }),
+            after: JSON.stringify({ billingCategory: values.billingCategory, mergedInto: duplicate.publicId }),
+          });
+        return "merged";
+      }
       if (recordId !== null) {
-        const [record] = await tx.select().from(feeStructures)
-          .where(and(eq(feeStructures.id, recordId), eq(feeStructures.schoolId, context.schoolId)))
-          .for("update").limit(1);
         if (!record) return "not-found";
         const [invoice] = await tx.select({ id: studentFeeInvoices.id }).from(studentFeeInvoices)
           .innerJoin(studentFeeInvoiceItems, and(
@@ -1391,8 +1459,12 @@ export async function createFeeStructure(
       return "created";
     });
     if (outcome === "not-found") return { error: "Fee structure not found for this school." };
-    if (outcome === "linked-invoices") return { error: "Class, year, term, and fee item cannot be changed after invoices have been generated. Amount and due-date edits are safe because invoices retain their original values." };
+    if (outcome === "linked-invoices") return { error: "The class, year, term, student, category, fee item, and currency cannot be changed after invoices have been generated. Amount and due-date edits are safe because invoices retain their original values." };
     if (outcome === "duplicate") return duplicateError("fee structure");
+    if (outcome === "merged") {
+      revalidateFees(context.schoolId);
+      return { success: true, message: "Merged into the matching fee structure. The edited values will apply to the selected billing category." };
+    }
   } catch (error) {
     if (isDuplicateEntryError(error)) return duplicateError("fee structure");
     throw error;

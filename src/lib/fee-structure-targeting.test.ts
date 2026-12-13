@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  resolveFeeStructureCategoryConflict,
   selectApplicableFeeStructures,
   type TargetableFeeStructure,
 } from "./fee-structure-targeting";
@@ -57,5 +58,16 @@ describe("selectApplicableFeeStructures", () => {
 
     expect(selectApplicableFeeStructures(structures, 20, "boarder").map(({ id }) => id).sort())
       .toEqual([1, 2]);
+  });
+});
+
+describe("resolveFeeStructureCategoryConflict", () => {
+  it("merges an edited structure into the matching requested category", () => {
+    expect(resolveFeeStructureCategoryConflict("boarder", "all")).toBe("merge");
+  });
+
+  it("keeps duplicate creation and same-category conflicts blocked", () => {
+    expect(resolveFeeStructureCategoryConflict(null, "all")).toBe("duplicate");
+    expect(resolveFeeStructureCategoryConflict("all", "all")).toBe("duplicate");
   });
 });

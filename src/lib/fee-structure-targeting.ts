@@ -6,6 +6,15 @@ export const feeStructureBillingCategories = [
   ...studentBillingCategories,
 ] as const;
 
+export function resolveFeeStructureCategoryConflict(
+  existingCategory: FeeStructureBillingCategory | null,
+  requestedCategory: FeeStructureBillingCategory,
+): "merge" | "duplicate" {
+  return existingCategory !== null && existingCategory !== requestedCategory
+    ? "merge"
+    : "duplicate";
+}
+
 export type TargetableFeeStructure = {
   id: number;
   studentId: number | null;
