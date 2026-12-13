@@ -2636,26 +2636,20 @@ h6 {
   }
 
   body.print-target-active::before {
-    display: block;
     position: fixed;
     top: 50%;
     left: 50%;
     z-index: 20;
     color: #111;
-    content: attr(data-print-workspace) " • Kamlytics SchoolOS";
+    content: "SYSTEM GENERATED  •  KAMLYTICS SCHOOLOS";
     font-family: var(--font-body), Arial, sans-serif;
-    font-size: 28pt;
+    font-size: 18pt;
     font-weight: 800;
-    letter-spacing: 0.12em;
-    line-height: 1.15;
-    max-width: 165mm;
+    letter-spacing: 0.08em;
     opacity: 0.075;
-    overflow-wrap: anywhere;
     pointer-events: none;
-    text-align: center;
     text-transform: uppercase;
-    white-space: normal;
-    width: 85vw;
+    white-space: nowrap;
     transform: translate(-50%, -50%) rotate(-32deg);
   }
 
