@@ -30,6 +30,10 @@ export async function GET(request: NextRequest) {
       await supabase.auth.signOut();
       return loginRedirect(request, "oauth-failed");
     }
+    if (!providerUser.email_confirmed_at) {
+      await supabase.auth.signOut();
+      return loginRedirect(request, "oauth-failed");
+    }
 
     const mappedUserId = typeof providerUser.app_metadata?.schoolos_user_id === "string"
       ? providerUser.app_metadata.schoolos_user_id
