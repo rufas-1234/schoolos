@@ -649,6 +649,10 @@ export default async function FeeCollectionPage({
               <span>Total billed</span>
               <span>{invoice.currency} {money(invoice.totalDue)}</span>
             </div>
+            <div className="mt-1 flex items-center justify-between text-sm font-semibold text-slate-700">
+              <span>Balance remaining</span>
+              <span>{invoice.currency} {money(Math.max(0, invoice.balance))}</span>
+            </div>
           </details>
         )}
         {invoice.balance > 0 && (
