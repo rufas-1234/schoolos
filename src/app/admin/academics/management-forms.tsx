@@ -1313,6 +1313,20 @@ export function StudentPlacementForm({
         name="reason"
         placeholder={eventType === "in_school_transfer" ? "Reason for class change" : "Admission placement"}
       />
+      {eventType !== "in_school_transfer" ? (
+        <label className="block space-y-1.5 text-sm font-medium text-slate-700">
+          Billing category
+          <select
+            name="billingCategory"
+            required
+            defaultValue="day_scholar"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none transition focus:border-violet-400 focus:bg-white"
+          >
+            <option value="day_scholar">Day scholar</option>
+            <option value="boarder">Boarder</option>
+          </select>
+        </label>
+      ) : <input type="hidden" name="billingCategory" value="day_scholar" />}
     </ActionForm>
   );
 }

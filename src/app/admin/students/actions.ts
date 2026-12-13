@@ -145,6 +145,7 @@ const admissionSchema = personalDetailsSchema.extend({
   academicYearId: idField,
   classLevelId: idField,
   classSectionId: idField,
+  billingCategory: z.enum(["day_scholar", "boarder"]),
   admissionDate: optionalDateField,
 });
 
@@ -505,6 +506,7 @@ export async function createStudent(
     academicYearId: readFormValue(formData, "academicYearId"),
     classLevelId: readFormValue(formData, "classLevelId"),
     classSectionId: readFormValue(formData, "classSectionId"),
+    billingCategory: readFormValue(formData, "billingCategory"),
     admissionDate: readFormValue(formData, "admissionDate"),
   });
   if (!result.success) {
@@ -618,6 +620,7 @@ export async function createStudent(
         studentId: createdStudent.id,
         academicYearId: admission.academicYearId,
         classSectionId: admission.classSectionId,
+        billingCategory: admission.billingCategory,
         rollNumber: null,
         status: "pending",
         enrolledAt: admissionDate,
@@ -633,6 +636,7 @@ export async function createStudent(
           "categoryId",
           "academicYearId",
           "classSectionId",
+          "billingCategory",
           "dateOfBirth",
           "firstName",
           "lastName",
@@ -719,6 +723,7 @@ export async function createPublicStudentAdmissionApplication(
     academicYearId: readFormValue(formData, "academicYearId"),
     classLevelId: readFormValue(formData, "classLevelId"),
     classSectionId: readFormValue(formData, "classSectionId"),
+    billingCategory: readFormValue(formData, "billingCategory"),
     admissionDate: readFormValue(formData, "admissionDate"),
   });
   if (!result.success) {
@@ -835,6 +840,7 @@ export async function createPublicStudentAdmissionApplication(
         studentId: createdStudent.id,
         academicYearId: admission.academicYearId,
         classSectionId: admission.classSectionId,
+        billingCategory: admission.billingCategory,
         rollNumber: null,
         status: "pending",
         enrolledAt: admissionDate,

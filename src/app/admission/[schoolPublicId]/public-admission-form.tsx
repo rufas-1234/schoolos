@@ -297,6 +297,13 @@ export function PublicAdmissionForm({
               </div>
             </fieldset>
           ))}
+          <label className="block max-w-lg space-y-1.5 text-sm font-medium text-slate-700">
+            Billing category <span className="text-slate-900">*</span>
+            <select name="billingCategory" required defaultValue="day_scholar" className={inputClass}>
+              <option value="day_scholar">Day scholar</option>
+              <option value="boarder">Boarder</option>
+            </select>
+          </label>
         </div>
       </section>
       <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">

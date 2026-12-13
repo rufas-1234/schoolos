@@ -59,6 +59,10 @@ import {
   scholarshipCategories,
 } from "@/lib/fees-policy";
 import { allocateConsolidatedPayments, groupConsolidatedFeeLines } from "@/lib/consolidated-fee-invoicing";
+import {
+  feeStructureBillingCategories,
+  selectApplicableFeeStructures,
+} from "@/lib/fee-structure-targeting";
 import { getCurrentFeeInvoiceBalance } from "@/lib/current-fee-invoice-balance";
 import {
   postFeeAdvanceReceipt,
@@ -142,6 +146,7 @@ const structureSchema = z.object({
   academicYearId: idField,
   academicTermId: z.union([z.literal(""), idField]).transform((value) => value === "" ? null : value),
   studentId: z.union([z.literal(""), idField]).transform((value) => value === "" ? null : value),
+  billingCategory: z.enum(feeStructureBillingCategories),
   classLevelId: idField,
   feeGroupId: idField,
   feeTypeId: idField,
@@ -1191,6 +1196,7 @@ export async function createFeeStructure(
     academicYearId: value(formData, "academicYearId"),
     academicTermId: value(formData, "academicTermId"),
     studentId: value(formData, "studentId"),
+    billingCategory: value(formData, "billingCategory"),
     classLevelId: value(formData, "classLevelId"),
     feeGroupId: value(formData, "feeGroupId"),
     feeTypeId: value(formData, "feeTypeId"),
@@ -1302,6 +1308,7 @@ export async function createFeeStructure(
         academicTermId: term?.id ?? null,
         classLevelId: classLevel.id,
         studentId: result.data.studentId,
+        billingCategory: result.data.billingCategory,
         feeGroupId: group.id,
         feeTypeId: type.id,
         amount: result.data.amount, dueDate: result.data.dueDate,
@@ -1322,6 +1329,7 @@ export async function createFeeStructure(
         result.data.studentId === null
           ? isNull(feeStructures.studentId)
           : eq(feeStructures.studentId, result.data.studentId),
+        eq(feeStructures.billingCategory, result.data.billingCategory),
         ...(recordId !== null ? [ne(feeStructures.id, recordId)] : []),
       ];
       const [duplicate] = await tx.select({ id: feeStructures.id }).from(feeStructures)
@@ -1347,6 +1355,7 @@ export async function createFeeStructure(
           record.academicTermId !== values.academicTermId ||
           record.classLevelId !== values.classLevelId ||
           record.studentId !== values.studentId ||
+          record.billingCategory !== values.billingCategory ||
           record.feeGroupId !== values.feeGroupId ||
           record.feeTypeId !== values.feeTypeId ||
           record.currency !== values.currency
@@ -1354,7 +1363,7 @@ export async function createFeeStructure(
         await tx.update(feeStructures).set(values)
           .where(and(eq(feeStructures.id, record.id), eq(feeStructures.schoolId, context.schoolId)));
         await writeAudit(tx, context.schoolId, context.user.id, "fee_structure.updated", "fee_structure", record.publicId,
-          ["branchId", "academicYearId", "academicTermId", "classLevelId", "studentId", "feeGroupId", "feeTypeId", "amount", "currency", "dueDate", "fineType", "fineValue"],
+          ["branchId", "academicYearId", "academicTermId", "classLevelId", "studentId", "billingCategory", "feeGroupId", "feeTypeId", "amount", "currency", "dueDate", "fineType", "fineValue"],
           {
             before: JSON.stringify({
               branchId: record.branchId,
@@ -1362,6 +1371,7 @@ export async function createFeeStructure(
               academicTermId: record.academicTermId,
               classLevelId: record.classLevelId,
               studentId: record.studentId,
+              billingCategory: record.billingCategory,
               feeGroupId: record.feeGroupId,
               feeTypeId: record.feeTypeId,
               amount: record.amount,
@@ -1376,7 +1386,7 @@ export async function createFeeStructure(
       }
       await tx.insert(feeStructures).values({ publicId, schoolId: context.schoolId, ...values });
       await writeAudit(tx, context.schoolId, context.user.id, "fee_structure.created", "fee_structure", publicId,
-        ["branchId", "academicYearId", "academicTermId", "classLevelId", "studentId", "feeGroupId", "feeTypeId", "amount", "currency", "dueDate", "fineType", "fineValue"],
+        ["branchId", "academicYearId", "academicTermId", "classLevelId", "studentId", "billingCategory", "feeGroupId", "feeTypeId", "amount", "currency", "dueDate", "fineType", "fineValue"],
         { after: JSON.stringify(values) });
       return "created";
     });
@@ -1447,6 +1457,7 @@ export async function generateStudentFeeInvoices(
       academicYearId: feeStructures.academicYearId,
       academicTermId: feeStructures.academicTermId,
       studentId: feeStructures.studentId,
+      billingCategory: feeStructures.billingCategory,
       classLevelId: feeStructures.classLevelId,
       feeGroupId: feeStructures.feeGroupId,
       feeTypeId: feeStructures.feeTypeId,
@@ -1484,6 +1495,7 @@ export async function generateStudentFeeInvoices(
       invoice: typeof studentFeeInvoices.$inferInsert;
       item: Omit<typeof studentFeeInvoiceItems.$inferInsert, "invoiceId">;
       studentId: number;
+      billingCategory: "day_scholar" | "boarder";
       enrollmentId: number;
       feeStructureId: number;
       currency: string;
@@ -1496,10 +1508,27 @@ export async function generateStudentFeeInvoices(
       classLevelId: number;
       studentSpecific: boolean;
     }> = [];
+    const applicableStructureIdsByStudent = new Map<string, Set<number>>();
+    const applicableIdsForStudent = (
+      enrollment: { studentId: number; billingCategory: "day_scholar" | "boarder" },
+    ) => {
+      const key = `${enrollment.studentId}:${enrollment.billingCategory}`;
+      let ids = applicableStructureIdsByStudent.get(key);
+      if (!ids) {
+        ids = new Set(selectApplicableFeeStructures(
+          structures,
+          enrollment.studentId,
+          enrollment.billingCategory,
+        ).map((structure) => structure.id));
+        applicableStructureIdsByStudent.set(key, ids);
+      }
+      return ids;
+    };
     for (const structure of structures) {
-      const eligible = await tx.select({
+      const matchingEnrollments = await tx.select({
         enrollmentId: studentEnrollments.id,
         studentId: students.id,
+        billingCategory: studentEnrollments.billingCategory,
         firstName: students.firstName,
         lastName: students.lastName,
         admissionNumber: students.admissionNumber,
@@ -1540,6 +1569,9 @@ export async function generateStudentFeeInvoices(
           ...(structure.studentId !== null ? [eq(students.id, structure.studentId)] : []),
           ...(studentId?.success ? [eq(students.id, studentId.data)] : []),
         ));
+      const eligible = matchingEnrollments.filter((row) =>
+        applicableIdsForStudent(row).has(structure.id),
+      );
       if (!eligible.length) continue;
       eligibleStudentCount += eligible.length;
       if (eligible.some((row) =>
@@ -1556,9 +1588,18 @@ export async function generateStudentFeeInvoices(
           eq(studentFeeInvoiceItems.invoiceId, studentFeeInvoices.id),
           eq(studentFeeInvoiceItems.schoolId, context.schoolId),
         ))
+        .innerJoin(feeStructures, and(
+          eq(feeStructures.id, studentFeeInvoiceItems.feeStructureId),
+          eq(feeStructures.schoolId, context.schoolId),
+        ))
         .where(and(
           eq(studentFeeInvoices.schoolId, context.schoolId),
-          eq(studentFeeInvoiceItems.feeStructureId, structure.id),
+          eq(feeStructures.academicYearId, structure.academicYearId),
+          eq(feeStructures.classLevelId, structure.classLevelId),
+          eq(feeStructures.feeTypeId, structure.feeTypeId),
+          structure.academicTermId === null
+            ? isNull(feeStructures.academicTermId)
+            : eq(feeStructures.academicTermId, structure.academicTermId),
           inArray(studentFeeInvoices.enrollmentId, eligible.map((row) => row.enrollmentId)),
         ));
       const existing = new Set(alreadyInvoiced.map((row) => row.enrollmentId));
@@ -1655,6 +1696,7 @@ export async function generateStudentFeeInvoices(
             dueDate: structure.dueDate,
           },
           studentId: row.studentId,
+          billingCategory: row.billingCategory,
           enrollmentId: row.enrollmentId,
           feeStructureId: structure.id,
           currency: structure.currency,
@@ -1677,6 +1719,7 @@ export async function generateStudentFeeInvoices(
       invoice: typeof studentFeeInvoices.$inferInsert;
       items: Array<Omit<typeof studentFeeInvoiceItems.$inferInsert, "invoiceId">>;
       studentId: number;
+      billingCategory: "day_scholar" | "boarder";
       enrollmentId: number;
       currency: string;
       studentName: string;
@@ -1695,6 +1738,7 @@ export async function generateStudentFeeInvoices(
         invoice: candidate.invoice,
         items: [candidate.item],
         studentId: candidate.studentId,
+        billingCategory: candidate.billingCategory,
         enrollmentId: candidate.enrollmentId,
         currency: candidate.currency,
         studentName: candidate.studentName,
@@ -1756,6 +1800,7 @@ export async function generateStudentFeeInvoices(
               return { ...candidate.item, dueDate: group.dueDate };
             }),
             studentId: first.studentId,
+            billingCategory: first.billingCategory,
             enrollmentId: first.enrollmentId,
             currency: group.currency,
             studentName: first.studentName,
@@ -1774,34 +1819,46 @@ export async function generateStudentFeeInvoices(
     }
     const affectedStudents = new Map<number, { name: string; admissionNumber: string | null; reason: string }>();
     for (const planned of plannedInvoices) {
-      const overlappingStructure = planned.sourceLines.some((line) => structures.some((structure) =>
-        structure.classLevelId === line.classLevelId &&
-        structure.academicYearId === academicYear.id &&
-        structure.academicTermId === line.academicTermId &&
-        structure.feeTypeId === line.feeTypeId &&
-        structure.studentId === (line.studentSpecific ? null : planned.studentId),
-      ));
-      if (overlappingStructure) {
+      const hasAmbiguousStructure = planned.sourceLines.some((line) => {
+        const applicable = selectApplicableFeeStructures(
+          structures.filter((structure) =>
+            structure.classLevelId === line.classLevelId &&
+            structure.academicYearId === academicYear.id &&
+            structure.academicTermId === line.academicTermId &&
+            structure.feeTypeId === line.feeTypeId,
+          ),
+          planned.studentId,
+          planned.billingCategory,
+        );
+        return applicable.length > 1;
+      });
+      if (hasAmbiguousStructure) {
         affectedStudents.set(planned.studentId, {
           name: planned.studentName,
           admissionNumber: planned.admissionNumber,
-          reason: "A class-wide and student-specific fee structure both apply to this fee type and term.",
+          reason: "Multiple fee structures with the same billing precedence apply to this fee type and term.",
         });
       }
     }
 
     const totalByCurrencyMap = new Map<string, bigint>();
+    const invoiceCountsByCategory = new Map<string, number>();
     for (const planned of plannedInvoices) {
       totalByCurrencyMap.set(
         planned.currency,
         (totalByCurrencyMap.get(planned.currency) ?? BigInt(0)) +
           BigInt(planned.amountMinor - planned.discountMinor),
       );
+      invoiceCountsByCategory.set(
+        planned.billingCategory,
+        (invoiceCountsByCategory.get(planned.billingCategory) ?? 0) + 1,
+      );
     }
     const billingSummary = {
       invoiceCount: plannedInvoices.length,
       studentCount: new Set(plannedInvoices.map((planned) => planned.studentId)).size,
       skippedCount,
+      invoiceCountsByCategory: Object.fromEntries(invoiceCountsByCategory),
       totalByCurrency: [...totalByCurrencyMap.entries()]
         .sort(([currencyA], [currencyB]) => currencyA.localeCompare(currencyB))
         .map(([currency, amountMinor]) => ({ currency, amountMinor: amountMinor.toString() })),
@@ -1846,25 +1903,29 @@ export async function generateStudentFeeInvoices(
       "fee_billing_run.completed",
       "fee_billing_run",
       billingRunId,
-      ["invoiceCount", "studentCount", "totalByCurrency", "skippedCount", "affectedStudentCount"],
+      ["invoiceCount", "studentCount", "totalByCurrency", "invoiceCountsByCategory", "skippedCount", "affectedStudentCount"],
       {
         invoiceCount: String(billingSummary.invoiceCount),
         studentCount: String(billingSummary.studentCount),
         totalByCurrency: JSON.stringify(billingSummary.totalByCurrency),
         skippedCount: String(billingSummary.skippedCount),
+        invoiceCountsByCategory: JSON.stringify(billingSummary.invoiceCountsByCategory),
         affectedStudentCount: String(billingSummary.affectedStudentCount),
         affectedStudents: JSON.stringify(billingSummary.affectedStudents),
         omittedAffectedStudentCount: String(billingSummary.omittedAffectedStudentCount),
       },
     );
-    return { created: plannedInvoices.length };
+    return {
+      created: plannedInvoices.length,
+      invoiceCountsByCategory: billingSummary.invoiceCountsByCategory,
+    };
   });
   if ("error" in result) return { error: result.error };
   revalidateFees(context.schoolId);
   return {
     success: true,
     message: result.created
-      ? `Generated ${result.created} invoice${result.created === 1 ? "" : "s"} for ${classIds.length} class${classIds.length === 1 ? "" : "es"}.`
+      ? `Generated ${result.created} invoice${result.created === 1 ? "" : "s"} for ${classIds.length} class${classIds.length === 1 ? "" : "es"} (${result.invoiceCountsByCategory.day_scholar ?? 0} day scholar, ${result.invoiceCountsByCategory.boarder ?? 0} boarder).`
       : "No new invoices were created; existing invoices were left unchanged.",
   };
 }

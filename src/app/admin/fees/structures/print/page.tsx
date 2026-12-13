@@ -47,6 +47,7 @@ type StructurePrintRow = {
   termId: number | null;
   termName: string | null;
   studentId: number | null;
+  billingCategory: "all" | "day_scholar" | "boarder";
   studentName: string | null;
   studentLastName: string | null;
   admissionNumber: string | null;
@@ -129,6 +130,7 @@ export default async function FeeStructurePrintPage({
     termId: academicTerms.id,
     termName: academicTerms.name,
     studentId: students.id,
+    billingCategory: feeStructures.billingCategory,
     studentName: students.firstName,
     studentLastName: students.lastName,
     admissionNumber: students.admissionNumber,
@@ -283,7 +285,12 @@ export default async function FeeStructurePrintPage({
                     <tr key={row.id}>
                       <td>{feeDisplayName(row.groupName)}</td>
                       <td className="font-medium">{feeDisplayName(row.typeName)}</td>
-                      <td>{row.studentId ? `${row.studentName} ${row.studentLastName}${row.admissionNumber ? ` · ${row.admissionNumber}` : ""}` : "All students in class"}</td>
+                      <td>{[
+                        row.studentId
+                          ? `${row.studentName} ${row.studentLastName}${row.admissionNumber ? ` · ${row.admissionNumber}` : ""}`
+                          : "All students in class",
+                        row.billingCategory === "all" ? "All categories" : row.billingCategory === "boarder" ? "Boarders" : "Day scholars",
+                      ].join(" · ")}</td>
                       <td className="text-right font-semibold">{row.currency} {row.amount}</td>
                       <td>{formatCalendarDateLabel(row.dueDate)}</td>
                       <td className="capitalize">{row.fineType === "none" ? "None" : `${row.fineType} · ${row.fineValue}${row.fineType === "percentage" ? "%" : ` ${row.currency}`}`}</td>

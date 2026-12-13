@@ -14,6 +14,7 @@ type AssignmentRecord = {
   publicId: string;
   classSectionId: number;
   rollNumber: string | null;
+  billingCategory: "day_scholar" | "boarder";
 };
 
 const inputClass =
@@ -74,6 +75,23 @@ export function StudentClassForm({
           className={inputClass}
         />
       </label>
+      {record && (
+        <label className="block space-y-1.5 text-sm font-medium text-slate-700">
+          Billing category for this academic year
+          <select
+            name="billingCategory"
+            required
+            defaultValue={record.billingCategory}
+            className={inputClass}
+          >
+            <option value="day_scholar">Day scholar</option>
+            <option value="boarder">Boarder</option>
+          </select>
+          <span className="block text-xs font-normal text-slate-500">
+            This updates all of the student&apos;s class assignments for the year. Existing invoices are not changed.
+          </span>
+        </label>
+      )}
       {state.error && <p role="alert" className="text-sm text-rose-700">{state.error}</p>}
       {state.success && <p role="status" className="text-sm text-emerald-700">{state.message ?? "Class assignment saved."}</p>}
       <div className="flex justify-end">

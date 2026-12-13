@@ -14,6 +14,10 @@ import {
   varchar,
 } from "drizzle-orm/mysql-core";
 import { schoolWorkspaceStatuses } from "../lib/school-lifecycle-policy";
+import type {
+  FeeStructureBillingCategory,
+  StudentBillingCategory,
+} from "../lib/fee-structure-targeting";
 
 const id = () => bigint("id", { mode: "number", unsigned: true }).autoincrement().primaryKey();
 const createdAt = () => timestamp("createdAt").notNull().defaultNow();
@@ -1914,6 +1918,10 @@ export const studentEnrollments = mysqlTable(
     classSectionId: bigint("classSectionId", { mode: "number", unsigned: true })
       .notNull()
       .references(() => classSections.id),
+    billingCategory: varchar("billingCategory", { length: 20 })
+      .$type<StudentBillingCategory>()
+      .notNull()
+      .default("day_scholar"),
     rollNumber: varchar("rollNumber", { length: 40 }),
     status: varchar("status", { length: 20 }).notNull().default("enrolled"),
     enrolledAt: date("enrolledAt", { mode: "string" }).notNull(),
@@ -2803,6 +2811,10 @@ export const feeStructures = mysqlTable(
       .references(() => classLevels.id),
     studentId: bigint("studentId", { mode: "number", unsigned: true })
       .references(() => students.id),
+    billingCategory: varchar("billingCategory", { length: 20 })
+      .$type<FeeStructureBillingCategory>()
+      .notNull()
+      .default("all"),
     feeGroupId: bigint("feeGroupId", { mode: "number", unsigned: true })
       .notNull()
       .references(() => feeGroups.id),
@@ -2826,6 +2838,7 @@ export const feeStructures = mysqlTable(
       table.feeTypeId,
       table.academicTermId,
       table.studentId,
+      table.billingCategory,
     ),
     index("fee_structures_school_branch_year_idx").on(
       table.schoolId,

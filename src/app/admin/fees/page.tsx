@@ -220,6 +220,7 @@ export default async function FeesSetupPage({
         academicYearId: feeStructures.academicYearId,
         academicTermId: feeStructures.academicTermId,
         studentId: feeStructures.studentId,
+        billingCategory: feeStructures.billingCategory,
         classLevelId: feeStructures.classLevelId,
         feeGroupId: feeStructures.feeGroupId,
         feeTypeId: feeStructures.feeTypeId,
@@ -681,6 +682,9 @@ export default async function FeesSetupPage({
                   <div>
                     <p className="font-medium text-slate-900">{structure.branchName} · {structure.className} · {structure.yearName}{structure.termName ? ` · ${structure.termName}` : ""}{structure.studentName ? ` · ${structure.studentName} ${structure.studentLastName}` : ""}</p>
                     <p className="mt-1 text-slate-500">{feeDisplayName(structure.typeName)} · due {structure.dueDate}</p>
+                    <p className="mt-1 text-xs font-medium text-violet-700">
+                      Applies to {structure.billingCategory === "all" ? "all students" : structure.billingCategory === "boarder" ? "boarders" : "day scholars"}
+                    </p>
                   </div>
                   <p className="font-semibold text-slate-800">{structure.currency} {structure.amount}</p>
                   <div className="flex items-center gap-2">
@@ -689,6 +693,7 @@ export default async function FeesSetupPage({
                         ["Branch / class", `${structure.branchName} / ${structure.className}`],
                         ["Academic year / term", `${structure.yearName}${structure.termName ? ` / ${structure.termName}` : ""}`],
                         ["Student", structure.studentName ? `${structure.studentName} ${structure.studentLastName}` : "Whole class"],
+                        ["Billing category", structure.billingCategory === "all" ? "All students" : structure.billingCategory === "boarder" ? "Boarders" : "Day scholars"],
                         ["Fee type", feeDisplayName(structure.typeName)],
                         ["Fee group", feeDisplayName(structure.groupName)],
                         ["Amount", `${structure.currency} ${structure.amount}`],

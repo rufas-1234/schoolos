@@ -182,6 +182,7 @@ export default async function MultiClassStudentsPage({
           rollNumber: studentEnrollments.rollNumber,
           status: studentEnrollments.status,
           enrolledAt: studentEnrollments.enrolledAt,
+          billingCategory: studentEnrollments.billingCategory,
         })
         .from(studentEnrollments)
         .innerJoin(students, eq(studentEnrollments.studentId, students.id))
@@ -324,6 +325,7 @@ export default async function MultiClassStudentsPage({
           columns={[
             { key: "className", label: "Class" },
             { key: "sectionName", label: "Section" },
+            { key: "billingCategory", label: "Billing category" },
             { key: "rollNumber", label: "Roll number" },
             { key: "status", label: "Enrollment status" },
             { key: "enrolledAt", label: "Enrolled date" },
@@ -333,6 +335,7 @@ export default async function MultiClassStudentsPage({
             values: {
               className: assignment.className,
               sectionName: assignment.sectionName,
+              billingCategory: assignment.billingCategory === "boarder" ? "Boarder" : "Day scholar",
               rollNumber: assignment.rollNumber ?? "",
               status: assignment.status === "enrolled" ? "Enrolled" : "Pending",
               enrolledAt: assignment.enrolledAt,
@@ -347,6 +350,7 @@ export default async function MultiClassStudentsPage({
                       publicId: assignment.publicId,
                       classSectionId: assignment.classSectionId,
                       rollNumber: assignment.rollNumber,
+                      billingCategory: assignment.billingCategory,
                     }}
                   />
                 </AdminRecordDialog>

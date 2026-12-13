@@ -22,6 +22,7 @@ import {
   parseMoneyToMinorUnits,
   resolveFeeDiscountTerms,
 } from "@/lib/fees-policy";
+import { selectApplicableFeeStructures } from "@/lib/fee-structure-targeting";
 import { groupConsolidatedFeeLines } from "@/lib/consolidated-fee-invoicing";
 
 type FeeInvoiceTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -36,6 +37,7 @@ export async function createEnrollmentFeeInvoices(
     studentId: students.id,
     studentStatus: students.status,
     academicYearId: studentEnrollments.academicYearId,
+    billingCategory: studentEnrollments.billingCategory,
     classLevelId: classSections.classLevelId,
     branchId: classLevels.branchId,
   }).from(studentEnrollments)
@@ -65,8 +67,11 @@ export async function createEnrollmentFeeInvoices(
     .limit(1);
   if (!enrollment) return { created: 0 };
 
-  const structures = await tx.select({
+  const matchingStructures = await tx.select({
     id: feeStructures.id,
+    studentId: feeStructures.studentId,
+    classLevelId: feeStructures.classLevelId,
+    billingCategory: feeStructures.billingCategory,
     academicTermId: feeStructures.academicTermId,
     feeTypeId: feeStructures.feeTypeId,
     groupName: feeGroups.name,
@@ -108,8 +113,13 @@ export async function createEnrollmentFeeInvoices(
       or(isNull(feeStructures.studentId), eq(feeStructures.studentId, enrollment.studentId)),
     ))
     .orderBy(feeStructures.dueDate, feeStructures.id);
+  const structures = selectApplicableFeeStructures(
+    matchingStructures,
+    enrollment.studentId,
+    enrollment.billingCategory,
+  );
   if (structures.length === 0) {
-    return { created: 0, skippedReason: "No fee structures match this student’s class and academic year, so no invoice was generated." };
+    return { created: 0, skippedReason: "No fee structures match this student’s billing category, class, and academic year, so no invoice was generated." };
   }
 
   for (const structure of structures) {
@@ -148,10 +158,19 @@ export async function createEnrollmentFeeInvoices(
         eq(studentFeeInvoiceItems.invoiceId, studentFeeInvoices.id),
         eq(studentFeeInvoiceItems.schoolId, input.schoolId),
       ))
+      .innerJoin(feeStructures, and(
+        eq(feeStructures.id, studentFeeInvoiceItems.feeStructureId),
+        eq(feeStructures.schoolId, input.schoolId),
+      ))
       .where(and(
         eq(studentFeeInvoices.schoolId, input.schoolId),
         eq(studentFeeInvoices.enrollmentId, enrollment.id),
-        eq(studentFeeInvoiceItems.feeStructureId, structure.id),
+        eq(feeStructures.academicYearId, enrollment.academicYearId),
+        eq(feeStructures.classLevelId, enrollment.classLevelId),
+        eq(feeStructures.feeTypeId, structure.feeTypeId),
+        structure.academicTermId === null
+          ? isNull(feeStructures.academicTermId)
+          : eq(feeStructures.academicTermId, structure.academicTermId),
       ))
       .limit(1);
     if (existing) continue;

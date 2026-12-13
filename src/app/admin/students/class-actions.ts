@@ -102,7 +102,10 @@ export async function addStudentClass(
     if (!source) return "source-section-not-found";
 
     const [sourceEnrollment] = await tx
-      .select({ id: studentEnrollments.id })
+      .select({
+        id: studentEnrollments.id,
+        billingCategory: studentEnrollments.billingCategory,
+      })
       .from(studentEnrollments)
       .where(
         and(
@@ -176,6 +179,7 @@ export async function addStudentClass(
         .set({
           status: enrollmentStatus,
           rollNumber: values.rollNumber || null,
+          billingCategory: sourceEnrollment.billingCategory,
           enrolledAt,
         })
         .where(and(eq(studentEnrollments.id, existing.id), eq(studentEnrollments.schoolId, context.schoolId)));
@@ -186,6 +190,7 @@ export async function addStudentClass(
         studentId: student.id,
         academicYearId: values.academicYearId,
         classSectionId: target.id,
+        billingCategory: sourceEnrollment.billingCategory,
         rollNumber: values.rollNumber || null,
         status: enrollmentStatus,
         enrolledAt,
@@ -218,7 +223,7 @@ export async function addStudentClass(
       action: "student.enrollment.multi_class_added",
       resourceType: "student_enrollment",
       resourcePublicId: enrollmentPublicId,
-      changedFields: ["academicYearId", "classSectionId", "rollNumber", "status"],
+      changedFields: ["academicYearId", "classSectionId", "billingCategory", "rollNumber", "status"],
     });
     return "created";
   }).catch((error: unknown) => {
@@ -262,10 +267,12 @@ export async function updateStudentClass(
     enrollmentPublicId: publicIdField,
     targetSectionId: idField,
     rollNumber: rollNumberField,
+    billingCategory: z.enum(["day_scholar", "boarder"]),
   }).safeParse({
     enrollmentPublicId: readFormValue(formData, "enrollmentPublicId"),
     targetSectionId: readFormValue(formData, "targetSectionId"),
     rollNumber: readFormValue(formData, "rollNumber"),
+    billingCategory: readFormValue(formData, "billingCategory"),
   });
   if (!parsed.success) return { error: "Select a valid class section." };
 
@@ -276,6 +283,7 @@ export async function updateStudentClass(
     const [enrollment] = await tx
       .select({
         id: studentEnrollments.id,
+        billingCategory: studentEnrollments.billingCategory,
         studentId: studentEnrollments.studentId,
         academicYearId: studentEnrollments.academicYearId,
         classSectionId: studentEnrollments.classSectionId,
@@ -366,16 +374,41 @@ export async function updateStudentClass(
 
     await tx
       .update(studentEnrollments)
-      .set({ classSectionId: targetSection.id, rollNumber: values.rollNumber || null })
+      .set({
+        classSectionId: targetSection.id,
+        rollNumber: values.rollNumber || null,
+        billingCategory: values.billingCategory,
+      })
       .where(and(eq(studentEnrollments.id, enrollment.id), eq(studentEnrollments.schoolId, context.schoolId)));
+    if (values.billingCategory !== enrollment.billingCategory) {
+      await tx.update(studentEnrollments)
+        .set({ billingCategory: values.billingCategory })
+        .where(and(
+          eq(studentEnrollments.schoolId, context.schoolId),
+          eq(studentEnrollments.studentId, enrollment.studentId),
+          eq(studentEnrollments.academicYearId, enrollment.academicYearId),
+          inArray(studentEnrollments.status, ["pending", "enrolled"]),
+          ne(studentEnrollments.id, enrollment.id),
+        ));
+    }
     if (enrollment.status === "enrolled") {
-      const billing = await createEnrollmentFeeInvoices(tx, {
-        schoolId: context.schoolId,
-        actorUserId: context.user.id,
-        enrollmentId: enrollment.id,
-      });
-      automaticInvoiceCount += billing.created;
-      billingWarning = billing.skippedReason;
+      const enrollmentIds = values.billingCategory === enrollment.billingCategory
+        ? [{ id: enrollment.id }]
+        : await tx.select({ id: studentEnrollments.id }).from(studentEnrollments).where(and(
+          eq(studentEnrollments.schoolId, context.schoolId),
+          eq(studentEnrollments.studentId, enrollment.studentId),
+          eq(studentEnrollments.academicYearId, enrollment.academicYearId),
+          eq(studentEnrollments.status, "enrolled"),
+        ));
+      for (const activeEnrollment of enrollmentIds) {
+        const billing = await createEnrollmentFeeInvoices(tx, {
+          schoolId: context.schoolId,
+          actorUserId: context.user.id,
+          enrollmentId: activeEnrollment.id,
+        });
+        automaticInvoiceCount += billing.created;
+        billingWarning ??= billing.skippedReason;
+      }
     }
     await tx.insert(auditLogs).values({
       schoolId: context.schoolId,
@@ -383,7 +416,7 @@ export async function updateStudentClass(
       action: "student.enrollment.multi_class_updated",
       resourceType: "student_enrollment",
       resourcePublicId: values.enrollmentPublicId,
-      changedFields: ["classSectionId", "rollNumber"],
+      changedFields: ["classSectionId", "rollNumber", "billingCategory"],
     });
     return "updated";
   }).catch((error: unknown) => {

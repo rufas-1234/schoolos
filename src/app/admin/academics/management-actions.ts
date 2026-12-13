@@ -1844,6 +1844,7 @@ const placementSchema = z.object({
   eventDate: dateField,
   reason: requiredText(1000),
   externalInstitution: z.string().trim().max(255),
+  billingCategory: z.enum(["day_scholar", "boarder"]),
 });
 
 export async function placeStudent(
@@ -1858,6 +1859,7 @@ export async function placeStudent(
     eventDate: readFormValue(formData, "eventDate"),
     reason: readFormValue(formData, "reason"),
     externalInstitution: readFormValue(formData, "externalInstitution"),
+    billingCategory: readFormValue(formData, "billingCategory"),
   });
   if (!result.success) return { error: "Enter valid placement details and an explanation." };
   if (result.data.eventType === "transfer_in" && !result.data.externalInstitution) {
@@ -2035,6 +2037,7 @@ export async function placeStudent(
       studentId: student.id,
       academicYearId: section.academicYearId,
       classSectionId: section.id,
+      billingCategory: result.data.billingCategory,
       enrolledAt: result.data.eventDate,
     });
     const [enrollment] = await tx
@@ -2071,7 +2074,7 @@ export async function placeStudent(
       `student.enrollment.${result.data.eventType}`,
       "student",
       student.publicId,
-      ["academicYearId", "classSectionId", "branchId", "status"],
+      ["academicYearId", "classSectionId", "billingCategory", "branchId", "status"],
     );
     return "created";
   }).catch((error: unknown) => {
@@ -2206,6 +2209,7 @@ async function processEnrollmentOperation(
         studentId: studentEnrollments.studentId,
         academicYearId: studentEnrollments.academicYearId,
         classSectionId: studentEnrollments.classSectionId,
+        billingCategory: studentEnrollments.billingCategory,
         status: studentEnrollments.status,
       })
       .from(studentEnrollments)
@@ -2443,6 +2447,7 @@ async function processEnrollmentOperation(
           studentId: source.studentId,
           academicYearId: targetYear.id,
           classSectionId: targetSection.id,
+          billingCategory: source.billingCategory,
           enrolledAt: targetYear.startDate,
         });
         const [nextEnrollment] = await tx

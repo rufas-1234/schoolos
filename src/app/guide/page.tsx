@@ -213,12 +213,13 @@ export function GuideContent({ platform = false }: { platform?: boolean }) {
               <ol className="space-y-3">
                 <Step n={1}>Confirm branches, classes, academic years, terms, and currencies.</Step>
                 <Step n={2}>Create fee groups and fee types. Add discounts or scholarships and assign them to eligible students.</Step>
-                <Step n={3}>Create fee structures for the relevant branch/class/year/term and set amounts and due dates.</Step>
-                <Step n={4}>Choose an academic year and one or more active classes to generate invoices. The system uses every fee structure for that year assigned to those classes; optionally choose one student, or leave the student field blank to invoice all eligible enrolled students. Existing invoices are not duplicated.</Step>
+                <Step n={3}>Create fee structures for the relevant branch/class/year/term and set amounts and due dates. Target a structure to all students, day scholars, or boarders; a category-specific structure replaces the all-student structure for the same fee type and term, while different fee types still add together.</Step>
+                <Step n={4}>Choose an academic year and one or more active classes to generate invoices. The system applies each enrollment&apos;s Day scholar or Boarder category, uses every matching fee structure, and reports invoice counts by category. Optionally choose one student, or leave the student field blank to invoice all eligible enrolled students. Existing invoices are not duplicated.</Step>
                 <Step n={5}>Open <strong>Fee Collection</strong>, search for the student or invoice, verify the outstanding balance, record the amount, date, method, and reference, then save and issue the receipt.</Step>
                 <Step n={6}>Open the receipt to print it or use the receipt link to verify the payment. If a payment was entered incorrectly, use the authorized reversal workflow and record the reason; do not enter a second payment as a workaround.</Step>
                 <Step n={7}>Use fee reports to review collections, balances, discounts, reversals, or overdue amounts. Use <strong>Carry-forward fees</strong> only after checking the source balance and destination period/student.</Step>
               </ol>
+              <p>New admissions default to Day scholar unless Boarder is selected. Existing enrollments are initialized as Day scholar during this rollout, so review boarders under <strong>Student Info → Multi-class</strong> before generating category-specific invoices. Changing a category does not recalculate already-issued invoices.</p>
               <p>Receipts can be printed and invoice lists can be filtered. Payment reversals and carry-forwards affect financial history, so follow your school’s approval and reconciliation procedures. Parents and students see invoices and recorded receipts where the account is linked. Payment gateway integrations are not included; payments are recorded by staff.</p>
             </GuideSection>
 

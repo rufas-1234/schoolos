@@ -394,6 +394,7 @@ export function FeeStructureForm({
     academicYearId: number;
     academicTermId: number | null;
     studentId: number | null;
+    billingCategory: "all" | "day_scholar" | "boarder";
     classLevelId: number;
     feeGroupId: number;
     feeTypeId: number;
@@ -441,6 +442,14 @@ export function FeeStructureForm({
           defaultValue={record?.studentId ? String(record.studentId) : ""}
           required={false}
         />
+        <ValueSelectField label="Applies to" name="billingCategory" options={[
+          { value: "all", label: "All students" },
+          { value: "day_scholar", label: "Day scholars" },
+          { value: "boarder", label: "Boarders" },
+        ]} defaultValue={record?.billingCategory ?? "all"} />
+        <p className="text-xs text-slate-500 sm:col-span-2 xl:col-span-3">
+          A category-specific charge replaces an all-student charge for the same fee type and term. Different fee types still add together.
+        </p>
         <SelectField label="Class" name="classLevelId" options={classes} defaultValue={record?.classLevelId} />
         <SearchableSelect
           label="Fee group"
@@ -575,7 +584,7 @@ export function GenerateInvoicesForm({
           {!availableClasses.length && <p className="text-sm text-slate-500">No active classes have fee structures for this academic year.</p>}
         </div>
         <p className="text-xs leading-5 text-slate-500">
-          Every fee structure in this academic year assigned to the selected classes will be invoiced for eligible enrolled students. Existing invoices stay unchanged.
+          Billing uses each enrollment&apos;s Day scholar or Boarder category. A category-specific structure replaces the general structure for that same fee type and term. Existing invoices stay unchanged; the generated result reports invoice counts by category.
         </p>
       </fieldset>
       <div>

@@ -311,6 +311,18 @@ export function StudentForm({
                 disabled={!yearId || !classLevelId || !yearSections.length}
                 onValueChange={setSectionId}
               />
+              <label className="block space-y-1.5 text-sm font-medium text-slate-700">
+                Billing category
+                <select
+                  name="billingCategory"
+                  required
+                  defaultValue="day_scholar"
+                  className={inputClass}
+                >
+                  <option value="day_scholar">Day scholar</option>
+                  <option value="boarder">Boarder</option>
+                </select>
+              </label>
               <p className="text-sm text-slate-500 sm:col-span-2">Admission and roll numbers will be generated automatically when this student is registered.</p>
             </>
           )}
