@@ -50,14 +50,14 @@ export function SchoolOSAttribution({
 }) {
   return (
     <div className={cn("flex min-w-0 items-center gap-2 text-[11px] text-slate-500", className)}>
-      <span title={compact ? "Kamlytics SchoolOS" : undefined}>
+      <span title={compact ? "Powered by Kamlytics SchoolOS" : undefined}>
         <SchoolOSLogo className="h-6 w-6 rounded-md" />
       </span>
       {compact ? (
-        <span className="sr-only">Kamlytics SchoolOS</span>
+        <span className="sr-only">Powered by Kamlytics SchoolOS</span>
       ) : (
         <span className="truncate">
-          <strong className="font-semibold text-slate-700">Kamlytics SchoolOS</strong>
+          Powered by <strong className="font-semibold text-slate-700">Kamlytics SchoolOS</strong>
         </span>
       )}
     </div>
