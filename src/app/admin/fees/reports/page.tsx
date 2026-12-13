@@ -35,7 +35,10 @@ import {
   parseMoneyToMinorUnits,
   resolveFeeReportDateRange,
 } from "@/lib/fees-policy";
-import { allocateConsolidatedPayments } from "@/lib/consolidated-fee-invoicing";
+import {
+  allocateConsolidatedPayments,
+  formatFeeGroupSummary,
+} from "@/lib/consolidated-fee-invoicing";
 
 type SearchParams = {
   from?: string | string[];
@@ -874,7 +877,7 @@ export default async function FeeReportsPage({
             <tr key={invoice.id} className="border-t border-slate-100">
               <td className="px-4 py-3">{invoice.studentName} {invoice.studentLastName}<span className="block text-xs text-slate-500">{invoice.admissionNumber || "—"} · {invoice.rollNumber || "—"}</span></td>
               <td className="px-4 py-3">{invoice.branchName} / {invoice.className} / {invoice.sectionName}</td>
-              <td className="px-4 py-3">{invoice.items.map((item) => item.description).join(", ")}</td>
+              <td className="px-4 py-3">{formatFeeGroupSummary(invoice.items.map((item) => item.description))}</td>
               <td className="px-4 py-3">{formatCalendarDateLabel(invoice.dueDate)}</td>
               <td className="px-4 py-3">{invoice.currency} {money(invoice.paid)}</td>
               <td className="px-4 py-3 font-semibold">{invoice.currency} {money(invoice.balance)}</td>
@@ -963,7 +966,7 @@ export default async function FeeReportsPage({
             <tr key={invoice.id} className="border-t border-slate-100">
               <td className="px-4 py-3">{invoice.studentName} {invoice.studentLastName}<span className="block text-xs text-slate-500">{invoice.admissionNumber || "—"} · {invoice.rollNumber || "—"}</span></td>
               <td className="px-4 py-3">{invoice.branchName} / {invoice.className} / {invoice.sectionName}</td>
-              <td className="px-4 py-3">{invoice.items.map((item) => item.description).join(", ")}</td>
+              <td className="px-4 py-3">{formatFeeGroupSummary(invoice.items.map((item) => item.description))}</td>
               <td className="px-4 py-3">{formatCalendarDateLabel(invoice.dueDate)}</td>
               <td className="px-4 py-3">{currency} {money(invoice.amountDue)}</td>
               <td className="px-4 py-3">{currency} {money(invoice.paid)}</td>
