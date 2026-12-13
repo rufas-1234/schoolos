@@ -270,7 +270,7 @@ export async function printCurrentPage(options: PrintOptions = {}) {
     schoolOsLogo.addEventListener("error", () => {
       schoolOsLogo.src = "/schoolos-favicon.svg";
     }, { once: true });
-    poweredBy.append(schoolOsLogo, document.createTextNode("Powered by Kamlytics SchoolOS"));
+    poweredBy.append(schoolOsLogo, document.createTextNode("Kamlytics SchoolOS"));
     printFooter.append(poweredBy);
     target.append(printFooter);
   }
