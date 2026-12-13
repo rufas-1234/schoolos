@@ -108,6 +108,9 @@ export async function printCurrentPage(options: PrintOptions = {}) {
   const pageMargin = options.pageMargin ?? `${preferences.marginMm}mm`;
 
   const printHeader = document.querySelector<HTMLElement>(".admin-print-header");
+  const schoolWorkspaceName = printHeader?.querySelector(".admin-print-identity h1")?.textContent?.trim()
+    || target.querySelector<HTMLElement>(".school-print-letterhead h1, .exam-report-school-name, .academic-progress-school p")?.textContent?.trim()
+    || "School workspace";
   const isExamReport = Boolean(target.closest(".exam-report-document"));
   const targetHasLetterhead = Boolean(target.closest("[data-print-self-contained-letterhead]"));
   const injectedHeader = !isExamReport && !targetHasLetterhead && printHeader
@@ -253,7 +256,7 @@ export async function printCurrentPage(options: PrintOptions = {}) {
       const printIdentity = document.createElement("span");
       const schoolName = printHeader?.querySelector(".admin-print-identity h1")?.textContent?.trim()
         ?? target.querySelector<HTMLElement>(".school-print-letterhead h1, .exam-report-school-name, .academic-progress-school p")?.textContent?.trim();
-      printIdentity.textContent = `${schoolName || "School workspace"} · Kamlytics SchoolOS`;
+      printIdentity.textContent = schoolName || "Kamlytics SchoolOS";
       const generatedAt = document.createElement("span");
       generatedAt.textContent = `Official school record - ${new Intl.DateTimeFormat("en-GB", {
         dateStyle: "medium",
@@ -302,6 +305,7 @@ export async function printCurrentPage(options: PrintOptions = {}) {
   const previousPrintPageSize = document.body.getAttribute("data-print-page-size");
   const previousPrintOrientation = document.body.getAttribute("data-print-orientation");
   const previousPrintColorMode = document.body.getAttribute("data-print-color-mode");
+  const previousPrintWorkspace = document.body.getAttribute("data-print-workspace");
   const pageStyle = document.createElement("style");
   pageStyle.dataset.adminPrintPage = "true";
   const pageSizeRule = pageSize === "ID-1" ? "85.6mm 53.98mm" : `${pageSize} ${pageOrientation}`;
@@ -315,6 +319,7 @@ export async function printCurrentPage(options: PrintOptions = {}) {
   document.body.setAttribute("data-print-page-size", pageSize);
   document.body.setAttribute("data-print-orientation", pageOrientation);
   document.body.setAttribute("data-print-color-mode", printColorMode);
+  document.body.setAttribute("data-print-workspace", schoolWorkspaceName);
 
   if (target) {
     const heading = target.querySelector(".exam-report-heading h2, .print-report-heading h2, .payroll-record-print-kicker, h1, h2");
@@ -400,6 +405,8 @@ export async function printCurrentPage(options: PrintOptions = {}) {
     else document.body.setAttribute("data-print-orientation", previousPrintOrientation);
     if (previousPrintColorMode === null) document.body.removeAttribute("data-print-color-mode");
     else document.body.setAttribute("data-print-color-mode", previousPrintColorMode);
+    if (previousPrintWorkspace === null) document.body.removeAttribute("data-print-workspace");
+    else document.body.setAttribute("data-print-workspace", previousPrintWorkspace);
     document.title = previousTitle;
     pageStyle.remove();
   };
