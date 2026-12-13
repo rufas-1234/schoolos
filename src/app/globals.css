@@ -2636,6 +2636,7 @@ h6 {
   }
 
   body.print-target-active::before {
+    display: block;
     position: fixed;
     top: 50%;
     left: 50%;
@@ -2646,10 +2647,15 @@ h6 {
     font-size: 28pt;
     font-weight: 800;
     letter-spacing: 0.12em;
+    line-height: 1.15;
+    max-width: 165mm;
     opacity: 0.075;
+    overflow-wrap: anywhere;
     pointer-events: none;
+    text-align: center;
     text-transform: uppercase;
-    white-space: nowrap;
+    white-space: normal;
+    width: 85vw;
     transform: translate(-50%, -50%) rotate(-32deg);
   }
 
