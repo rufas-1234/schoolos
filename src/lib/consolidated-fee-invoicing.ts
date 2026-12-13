@@ -1,5 +1,37 @@
 import { calculateFineMinorUnits } from "./fees-policy";
 
+const feeGroupDescriptionSeparator = " · ";
+
+export function feeTypeNameFromDescription(description: string): string {
+  const separatorIndex = description.lastIndexOf(feeGroupDescriptionSeparator);
+  return separatorIndex < 0
+    ? description.trim()
+    : description.slice(separatorIndex + feeGroupDescriptionSeparator.length).trim();
+}
+
+export function formatFeeGroupSummary(descriptions: readonly string[]): string {
+  const groups = new Map<string, Set<string>>();
+
+  for (const description of descriptions) {
+    const value = description.trim();
+    if (!value) continue;
+    const separatorIndex = value.lastIndexOf(feeGroupDescriptionSeparator);
+    const groupName = separatorIndex < 0 ? "" : value.slice(0, separatorIndex).trim();
+    const feeTypeName = feeTypeNameFromDescription(value);
+    if (!feeTypeName) continue;
+    const feeTypes = groups.get(groupName) ?? new Set<string>();
+    feeTypes.add(feeTypeName);
+    groups.set(groupName, feeTypes);
+  }
+
+  return [...groups]
+    .map(([groupName, feeTypes]) => {
+      const feeTypeList = [...feeTypes].join(", ");
+      return groupName ? `${groupName} (${feeTypeList})` : feeTypeList;
+    })
+    .join("; ");
+}
+
 export type ConsolidatableFeeLine = {
   feeStructureId: number;
   description: string;

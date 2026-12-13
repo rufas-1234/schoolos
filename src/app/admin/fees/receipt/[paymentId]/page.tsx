@@ -24,6 +24,10 @@ import { FeePaymentReversalForm } from "../../fee-forms";
 import { SchoolPrintLetterhead } from "@/components/school-print-letterhead";
 import { feeDisplayName, parseMoneyToMinorUnits } from "@/lib/fees-policy";
 import { getCurrentFeeInvoiceBalance } from "@/lib/current-fee-invoice-balance";
+import {
+  feeTypeNameFromDescription,
+  formatFeeGroupSummary,
+} from "@/lib/consolidated-fee-invoicing";
 
 export default async function FeeReceiptPage({
   params,
@@ -116,11 +120,8 @@ export default async function FeeReceiptPage({
     eq(studentFeeInvoiceItems.invoiceId, receipt.invoiceId),
   )).orderBy(studentFeeInvoiceItems.id);
   const selectedItem = invoiceItems.find((item) => item.id === receipt.invoiceItemId);
-  const feeLabel = selectedItem
-    ? selectedItem.description
-    : invoiceItems.length > 1
-    ? `Consolidated fees (${invoiceItems.length} items)`
-    : invoiceItems[0]?.description ?? feeDisplayName(receipt.feeTypeName);
+  const feeLabel = formatFeeGroupSummary(invoiceItems.map((item) => item.description)) ||
+    feeDisplayName(receipt.feeTypeName);
   const currentBalanceMinor = await getCurrentFeeInvoiceBalance(
     context.schoolId,
     receipt.invoiceId,
@@ -174,8 +175,8 @@ export default async function FeeReceiptPage({
       <section className="grid gap-4 sm:grid-cols-2">
         <ReceiptField label="Admission number" value={receipt.admissionNumber || "—"} />
         <ReceiptField label="Fee" value={feeLabel} />
-        {invoiceItems.length > 1 && (
-          <ReceiptField label="Items" value={invoiceItems.map((item) => item.description).join(", ")} />
+        {selectedItem && invoiceItems.length > 1 && (
+          <ReceiptField label="Paid toward" value={feeTypeNameFromDescription(selectedItem.description)} />
         )}
         <ReceiptField label="Invoice" value={receipt.invoiceNumber} />
         <ReceiptField label="Payment date" value={receipt.paidAt.toISOString().replace("T", " ").slice(0, 16)} />

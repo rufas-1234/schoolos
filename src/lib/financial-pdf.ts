@@ -64,6 +64,7 @@ export type FeeDocumentPrintLayout =
       paymentDate: string;
       paymentMethod: string;
       reference: string;
+      paidToward?: string | null;
       amountReceived: string;
       reversedAmount: string;
       netAmount: string;
@@ -740,6 +741,14 @@ function drawFeeInvoicePrintLayout(
     metaWidth,
   ));
   cursor.y -= Math.max(...metaHeights) + millimeters(1.5);
+  cursor.y -= drawPrintField(
+    cursor,
+    "Fee group and types",
+    layout.feeName,
+    x,
+    width,
+    printColors.violet,
+  ) + millimeters(1.5);
   page.drawLine({
     start: { x, y: cursor.y },
     end: { x: x + width, y: cursor.y },
@@ -939,6 +948,7 @@ function drawFeeReceiptPrintLayout(
   const fields = [
     ["Admission number", layout.admissionNumber || "—"],
     ["Fee", layout.feeName],
+    ...(layout.paidToward ? [["Paid toward", layout.paidToward]] : []),
     ["Invoice", layout.invoiceNumber],
     ["Payment date", layout.paymentDate],
     ["Payment method", layout.paymentMethod],
@@ -948,7 +958,10 @@ function drawFeeReceiptPrintLayout(
   const colWidth = (width - colGap) / 2;
   for (let index = 0; index < fields.length; index += 2) {
     const leftHeight = drawPrintField(cursor, fields[index][0], fields[index][1], x, colWidth);
-    const rightHeight = drawPrintField(cursor, fields[index + 1][0], fields[index + 1][1], x + colWidth + colGap, colWidth);
+    const rightField = fields[index + 1];
+    const rightHeight = rightField
+      ? drawPrintField(cursor, rightField[0], rightField[1], x + colWidth + colGap, colWidth)
+      : 0;
     cursor.y -= Math.max(leftHeight, rightHeight) - millimeters(2);
   }
   cursor.y -= millimeters(1);

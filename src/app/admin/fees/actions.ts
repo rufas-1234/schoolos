@@ -58,7 +58,12 @@ import {
   resolveFeeDiscountTerms,
   scholarshipCategories,
 } from "@/lib/fees-policy";
-import { allocateConsolidatedPayments, groupConsolidatedFeeLines } from "@/lib/consolidated-fee-invoicing";
+import {
+  allocateConsolidatedPayments,
+  feeTypeNameFromDescription,
+  formatFeeGroupSummary,
+  groupConsolidatedFeeLines,
+} from "@/lib/consolidated-fee-invoicing";
 import {
   feeStructureBillingCategories,
   resolveFeeStructureCategoryConflict,
@@ -393,7 +398,7 @@ async function getInvoiceEmail(schoolId: number, publicId: string) {
       ? calculateFineMinorUnits(itemAmount - itemDiscount, item.fineType, item.fineValue) ?? 0
       : 0;
     return {
-      description: item.description,
+      description: feeTypeNameFromDescription(item.description),
       amount: (itemAmount / 100).toFixed(2),
       discountAmount: itemDiscount > 0 ? (itemDiscount / 100).toFixed(2) : null,
       fineAmount: itemFine > 0 ? (itemFine / 100).toFixed(2) : null,
@@ -412,9 +417,8 @@ async function getInvoiceEmail(schoolId: number, publicId: string) {
   const status = feeInvoiceStatus(totalMinor, paidMinor) ?? "unpaid";
   const billedTo = invoice.guardianName || invoice.fatherName ||
     `Admission No. ${invoice.admissionNumber || "Not recorded"}`;
-  const feeLabel = invoiceItems.length > 1
-    ? `Consolidated fees (${invoiceItems.length} items)`
-    : feeDisplayName(invoiceItems[0]?.description ?? invoice.feeName);
+  const feeLabel = formatFeeGroupSummary(invoiceLineItems.map((item) => item.description)) ||
+    feeDisplayName(invoice.feeName);
   const document = {
     schoolName: invoice.schoolName,
     studentName,
@@ -544,11 +548,8 @@ async function getReceiptEmail(schoolId: number, publicId: string) {
     eq(studentFeeInvoiceItems.invoiceId, receipt.invoiceId),
   )).orderBy(asc(studentFeeInvoiceItems.id));
   const selectedItem = invoiceItems.find((item) => item.id === receipt.invoiceItemId);
-  const feeLabel = selectedItem
-    ? selectedItem.description
-    : invoiceItems.length > 1
-    ? `Consolidated fees (${invoiceItems.length} items)`
-    : invoiceItems[0]?.description ?? feeDisplayName(receipt.feeName);
+  const feeLabel = formatFeeGroupSummary(invoiceItems.map((item) => item.description)) ||
+    feeDisplayName(receipt.feeName);
   const currentBalanceMinor = await getCurrentFeeInvoiceBalance(schoolId, receipt.invoiceId, receipt.timezone);
 
   const reversals = await db.select({
@@ -607,6 +608,9 @@ async function getReceiptEmail(schoolId: number, publicId: string) {
       paymentDate: document.paidAt,
       paymentMethod: receipt.paymentMethod.replace("_", " "),
       reference: receipt.reference || "—",
+      paidToward: selectedItem && invoiceItems.length > 1
+        ? feeTypeNameFromDescription(selectedItem.description)
+        : null,
       amountReceived: receipt.amount,
       reversedAmount: (reversedMinor / 100).toFixed(2),
       netAmount: ((amountMinor - reversedMinor) / 100).toFixed(2),

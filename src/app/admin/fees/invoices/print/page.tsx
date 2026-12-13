@@ -25,7 +25,11 @@ import { requireSchoolPermission } from "@/lib/access-control";
 import { calculateFineMinorUnits, feeDisplayName, feeInvoiceStatus, parseMoneyToMinorUnits } from "@/lib/fees-policy";
 import { resolveBranchFilterId } from "@/lib/branch-selection-policy";
 import { formatCalendarDateLabel } from "@/lib/school-date";
-import { allocateConsolidatedPayments } from "@/lib/consolidated-fee-invoicing";
+import {
+  allocateConsolidatedPayments,
+  feeTypeNameFromDescription,
+  formatFeeGroupSummary,
+} from "@/lib/consolidated-fee-invoicing";
 
 type SearchParams = {
   invoiceId?: string | string[];
@@ -376,6 +380,9 @@ export default async function FeeInvoicePrintPage({
             fineValue: invoice.fineValue,
             dueDate: invoice.dueDate,
           }];
+        const feeGroupSummary = formatFeeGroupSummary(
+          invoiceItems.map((item) => item.description),
+        );
         const lineItems = invoiceItems.map((item) => {
           const itemAmount = parseMoneyToMinorUnits(item.amount) ?? 0;
           const itemDiscount = parseMoneyToMinorUnits(item.discountAmount) ?? 0;
@@ -384,7 +391,7 @@ export default async function FeeInvoicePrintPage({
             : 0;
           return {
             id: item.id,
-            description: item.description,
+            description: feeTypeNameFromDescription(item.description),
             amount: itemAmount,
             discount: itemDiscount,
             fine: itemFine,
@@ -413,7 +420,7 @@ export default async function FeeInvoicePrintPage({
           <article
             key={invoice.id}
             data-print-qr-document
-            data-print-item-count={lineItems.length + Number(discount > 0) + Number(fine > 0)}
+            data-print-item-count={lineItems.length + 1 + Number(discount > 0) + Number(fine > 0)}
             data-print-type="fee-invoice"
             data-print-self-contained-letterhead="true"
             className="fee-invoice-card mx-auto w-full max-w-[148mm] space-y-4 rounded-2xl border border-violet-200 bg-white p-4 text-slate-900 shadow-sm"
@@ -459,6 +466,11 @@ export default async function FeeInvoicePrintPage({
                 </tr>
               </thead>
               <tbody>
+                <tr className="fee-invoice-group-summary">
+                  <td colSpan={6} className="font-semibold">
+                    {feeGroupSummary}
+                  </td>
+                </tr>
                 {lineItems.map((item, index) => (
                   <tr key={`${invoice.id}-${index}`}>
                     <td>{item.description}</td>

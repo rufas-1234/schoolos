@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   allocateConsolidatedPayments,
   allocateConsolidatedPayment,
+  formatFeeGroupSummary,
+  feeTypeNameFromDescription,
   groupConsolidatedFeeLines,
   type ConsolidatableFeeLine,
 } from "./consolidated-fee-invoicing";
@@ -21,6 +23,20 @@ const line = (overrides: Partial<ConsolidatableFeeLine> = {}): ConsolidatableFee
 });
 
 describe("consolidated fee invoicing", () => {
+  it("shows each fee group once with its fee types in parentheses", () => {
+    expect(formatFeeGroupSummary([
+      "Junior School (Grades 7-9) · Tuition",
+      "Junior School (Grades 7-9) · Feeding",
+      "Boarding · Food",
+    ])).toBe("Junior School (Grades 7-9) (Tuition, Feeding); Boarding (Food)");
+    expect(feeTypeNameFromDescription("Junior School (Grades 7-9) · Tuition"))
+      .toBe("Tuition");
+  });
+
+  it("handles legacy ungrouped fee descriptions", () => {
+    expect(formatFeeGroupSummary(["Tuition", "Feeding"])).toBe("Tuition, Feeding");
+  });
+
   it("groups fees by term and currency using the latest due date", () => {
     const groups = groupConsolidatedFeeLines([
       line({ feeStructureId: 1, fineType: "fixed", fineValue: "5.00" }),
