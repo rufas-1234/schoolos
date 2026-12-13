@@ -4012,6 +4012,17 @@ h6 {
     border-collapse: collapse;
   }
 
+  .admin-data-table-print-landscape table {
+    width: 100%;
+    table-layout: fixed;
+  }
+
+  .admin-data-table-print-landscape th,
+  .admin-data-table-print-landscape td {
+    overflow-wrap: anywhere;
+    white-space: normal !important;
+  }
+
   .admin-data-table th,
   .admin-data-table td {
     border: 1px solid #d1d5db;

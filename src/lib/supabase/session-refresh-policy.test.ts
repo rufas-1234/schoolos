@@ -7,6 +7,7 @@ describe("shouldRefreshSupabaseSession", () => {
     expect(shouldRefreshSupabaseSession("/login", "POST")).toBe(false);
     expect(shouldRefreshSupabaseSession("/api/auth/identifier/sign-in", "POST")).toBe(false);
     expect(shouldRefreshSupabaseSession("/api/auth/google/start", "POST")).toBe(false);
+    expect(shouldRefreshSupabaseSession("/api/auth/google/signup/start", "POST")).toBe(false);
   });
 
   it("continues refreshing sessions on protected pages and other requests", () => {

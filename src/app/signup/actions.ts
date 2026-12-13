@@ -4,18 +4,29 @@ import { randomUUID } from "node:crypto";
 import { hashPassword, verifyPassword } from "better-auth/crypto";
 import { verifySupabasePassword } from "@/lib/supabase/password";
 import { and, eq } from "drizzle-orm";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { account, subscriptionPlans, user } from "@/db/schema";
 import { db } from "@/db";
 import { isDuplicateEntryError } from "@/lib/db-errors";
 import { consumePublicSchoolSignupRateLimit } from "@/lib/public-admission-rate-limit";
 import { isMultiSchoolEnabled } from "@/lib/school-context-policy";
-import { getNewSchoolAdminPasswordError, schoolSignupInputSchema } from "@/lib/school-signup-policy";
+import {
+  getNewSchoolAdminPasswordError,
+  googleSchoolSignupInputSchema,
+  schoolSignupInputSchema,
+  type SchoolSignupInput,
+} from "@/lib/school-signup-policy";
 import { provisionSchoolWorkspace, SchoolNameConflictError } from "@/lib/school-provisioning";
 import { getAuthRedirectUrl } from "@/lib/supabase/auth-redirect";
 import { schoolWorkspaceStatuses } from "@/lib/school-lifecycle-policy";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { ensureSupabaseIdentityForLocalUser } from "@/lib/supabase/local-account";
+import {
+  googleSchoolSignupCookieName,
+  isGoogleProvider,
+  parseGoogleSchoolSignupCookie,
+} from "@/lib/google-school-signup-policy";
 import { sendSchoolApprovalRequestEmail } from "@/lib/school-signup-email";
 import { sendPlatformSchoolSignupNotification } from "@/lib/platform-school-signup-notification";
 
@@ -32,6 +43,26 @@ export async function signupSchool(
   }
 
   const requestHeaders = await headers();
+  const cookieStore = await cookies();
+  const googleSignupFlow = parseGoogleSchoolSignupCookie(
+    cookieStore.get(googleSchoolSignupCookieName)?.value,
+  );
+  let googleAdministrator: { id: string; name: string; email: string } | null = null;
+  if (googleSignupFlow) {
+    const supabase = await createSupabaseServerClient();
+    const { data: { user: providerUser }, error } = await supabase.auth.getUser();
+    if (error || !providerUser?.email || !providerUser.email_confirmed_at
+      || !isGoogleProvider(providerUser.app_metadata)) {
+      return { error: "Verify your Google account to continue creating the school workspace." };
+    }
+    const email = providerUser.email.trim().toLowerCase();
+    const metadataName = providerUser.user_metadata?.full_name ?? providerUser.user_metadata?.name;
+    const name = (typeof metadataName === "string" && metadataName.trim()
+      ? metadataName.trim().slice(0, 255)
+      : email.slice(0, 255));
+    googleAdministrator = { id: providerUser.id, name, email };
+  }
+
   const clientAddress = requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim()
     || requestHeaders.get("x-real-ip")?.trim()
     || (process.env.NODE_ENV === "development" ? "local-development" : "");
@@ -44,17 +75,32 @@ export async function signupSchool(
     return { error: "Too many signup attempts. Please wait and try again." };
   }
 
-  const parsed = schoolSignupInputSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) {
-    return { error: "Check the form fields and make sure both password entries match." };
+  const rawValues = Object.fromEntries(formData);
+  let values: SchoolSignupInput;
+  if (googleAdministrator) {
+    const parsed = googleSchoolSignupInputSchema.safeParse(rawValues);
+    if (!parsed.success) return { error: "Check the school details and try again." };
+    values = {
+      ...parsed.data,
+      adminName: googleAdministrator.name,
+      adminEmail: googleAdministrator.email,
+      password: "",
+      passwordConfirmation: "",
+    };
+  } else {
+    const parsed = schoolSignupInputSchema.safeParse(rawValues);
+    if (!parsed.success) {
+      return { error: "Check the form fields and make sure both password entries match." };
+    }
+    values = parsed.data;
   }
 
-  const values = parsed.data;
   const email = values.adminEmail;
   let newAdministratorUserId: string | null = null;
   let requestedPlanName: string | null = null;
   let requestedPlanId: number | undefined;
   let requestedTrialDays = 0;
+  let googleAdministratorUserId: string | null = null;
   try {
     await db.transaction(async (tx) => {
       if (values.planPublicId) {
@@ -96,45 +142,51 @@ export async function signupSchool(
         if (!existingUser.isActive) {
           throw new SchoolSignupError("We couldn't create the school with those details. Please check the account and try again.");
         }
-        const [credentialAccount] = await tx.select({ password: account.password })
-          .from(account)
-          .where(and(
-            eq(account.userId, existingUser.id),
-            eq(account.providerId, "credential"),
-          ))
-          .for("update")
-          .limit(1);
-        const verifiedAgainstLegacyHash = Boolean(credentialAccount?.password) && await verifyPassword({
-          hash: credentialAccount!.password!,
-          password: values.password,
-        });
-        if (!verifiedAgainstLegacyHash && !(await verifySupabasePassword(email, values.password))) {
-          throw new SchoolSignupError("We couldn't verify the administrator account. Check the email and password, or contact support.");
+        if (!googleAdministrator) {
+          const [credentialAccount] = await tx.select({ password: account.password })
+            .from(account)
+            .where(and(
+              eq(account.userId, existingUser.id),
+              eq(account.providerId, "credential"),
+            ))
+            .for("update")
+            .limit(1);
+          const verifiedAgainstLegacyHash = Boolean(credentialAccount?.password) && await verifyPassword({
+            hash: credentialAccount!.password!,
+            password: values.password,
+          });
+          if (!verifiedAgainstLegacyHash && !(await verifySupabasePassword(email, values.password))) {
+            throw new SchoolSignupError("We couldn't verify the administrator account. Check the email and password, or contact support.");
+          }
         }
       } else {
-        const passwordError = getNewSchoolAdminPasswordError(values.password);
-        if (passwordError) throw new SchoolSignupError(passwordError);
-
         administratorUserId = randomUUID();
         newAdministratorUserId = administratorUserId;
-        const passwordHash = await hashPassword(values.password);
+        if (!googleAdministrator) {
+          const passwordError = getNewSchoolAdminPasswordError(values.password);
+          if (passwordError) throw new SchoolSignupError(passwordError);
+        }
+        const passwordHash = googleAdministrator ? null : await hashPassword(values.password);
         await tx.insert(user).values({
           id: administratorUserId,
           name: values.adminName,
           email,
-          emailVerified: false,
+          emailVerified: Boolean(googleAdministrator),
           isActive: true,
         });
-        await tx.insert(account).values({
-          id: randomUUID(),
-          accountId: administratorUserId,
-          providerId: "credential",
-          userId: administratorUserId,
-          password: passwordHash,
-        });
+        if (passwordHash) {
+          await tx.insert(account).values({
+            id: randomUUID(),
+            accountId: administratorUserId,
+            providerId: "credential",
+            userId: administratorUserId,
+            password: passwordHash,
+          });
+        }
       }
 
       if (!administratorUserId) throw new Error("The new administrator account could not be established.");
+      googleAdministratorUserId = administratorUserId;
       await provisionSchoolWorkspace(tx, {
         name: values.schoolName,
         email: values.schoolEmail ?? null,
@@ -157,7 +209,37 @@ export async function signupSchool(
   }
 
   let verificationNotice: string | null = null;
-  if (newAdministratorUserId) {
+  if (googleAdministrator) {
+    let identityLinked = false;
+    let signupSessionEnded = false;
+    try {
+      if (!googleAdministratorUserId) throw new Error("The Google school administrator account could not be resolved.");
+      await ensureSupabaseIdentityForLocalUser({
+        id: googleAdministratorUserId,
+        name: googleAdministrator.name,
+        email,
+      });
+      identityLinked = true;
+    } catch (error) {
+      console.error("Could not link the Google identity after school signup.", error);
+    }
+
+    try {
+      const supabase = await createSupabaseServerClient();
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        console.error("Could not end the Google signup session after school signup.", error);
+      } else {
+        signupSessionEnded = true;
+      }
+    } catch (error) {
+      console.error("Could not end the Google signup session after school signup.", error);
+    }
+    cookieStore.delete(googleSchoolSignupCookieName);
+    if (!identityLinked || !signupSessionEnded) {
+      verificationNotice = "The school application was saved, but Google account setup did not finish cleanly. Please contact support before signing in.";
+    }
+  } else if (newAdministratorUserId) {
     const emailRedirectTo = getAuthRedirectUrl(
       "/auth/callback?type=email-confirmation",
       requestHeaders.get("origin") || "http://localhost:3000",

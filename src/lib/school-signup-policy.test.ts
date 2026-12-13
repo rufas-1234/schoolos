@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { getNewSchoolAdminPasswordError, schoolSignupInputSchema } from "./school-signup-policy";
+import {
+  getNewSchoolAdminPasswordError,
+  googleSchoolSignupInputSchema,
+  schoolSignupInputSchema,
+} from "./school-signup-policy";
 
 const validInput = {
   schoolName: " North School ",
@@ -37,6 +41,23 @@ describe("school signup policy", () => {
       ...validInput,
       planPublicId,
     })).toMatchObject({ success: true, data: { planPublicId } });
+  });
+
+  it("validates school details separately from Google-verified administrator credentials", () => {
+    const result = googleSchoolSignupInputSchema.safeParse({
+      schoolName: "North School",
+      schoolEmail: "",
+      schoolPhone: "",
+      schoolAddress: "",
+    });
+
+    expect(result.success).toBe(true);
+    expect(googleSchoolSignupInputSchema.safeParse({
+      schoolName: "N",
+      schoolEmail: "",
+      schoolPhone: "",
+      schoolAddress: "",
+    }).success).toBe(false);
   });
 
   it("rejects malformed selected plan IDs", () => {

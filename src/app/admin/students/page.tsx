@@ -527,6 +527,7 @@ export default async function StudentsPage({
           key={tableInitialSearch}
           title="Student directory"
           printButtonLabel={exportMode ? "Print / Save PDF" : "Print"}
+          printPageOrientation="landscape"
           columns={[
             { key: "admissionNumber", label: "Admission No" },
             { key: "name", label: "Name" },

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { and, eq } from "drizzle-orm";
 import {
   ArrowLeft,
@@ -15,6 +16,12 @@ import { isMultiSchoolEnabled } from "@/lib/school-context-policy";
 import { subscriptionModules } from "@/lib/subscription-policy";
 import { SchoolSignupForm } from "./school-signup-form";
 import { MarketingFooter } from "@/components/marketing-footer";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import {
+  googleSchoolSignupCookieName,
+  isGoogleProvider,
+  parseGoogleSchoolSignupCookie,
+} from "@/lib/google-school-signup-policy";
 
 export const metadata: Metadata = {
   title: "Create your school | Kamlytics SchoolOS",
@@ -28,7 +35,7 @@ const signupSteps = [
   { icon: ShieldCheck, label: "Review and approval", tone: "bg-emerald-50 text-emerald-700" },
 ];
 
-type SignupSearchParams = { plan?: string | string[] };
+type SignupSearchParams = { plan?: string | string[]; google?: string | string[] };
 
 function first(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
@@ -48,7 +55,25 @@ export default async function SignupPage({
   searchParams: Promise<SignupSearchParams>;
 }) {
   const params = await searchParams;
-  const requestedPlanPublicId = first(params.plan);
+  const cookieStore = await cookies();
+  const googleSignupFlow = parseGoogleSchoolSignupCookie(
+    cookieStore.get(googleSchoolSignupCookieName)?.value,
+  );
+  const requestedPlanPublicId = first(params.plan) ?? googleSignupFlow?.planPublicId;
+  let googleAdmin: { name: string; email: string } | null = null;
+  if (googleSignupFlow) {
+    const supabase = await createSupabaseServerClient();
+    const { data: { user: providerUser } } = await supabase.auth.getUser();
+    if (providerUser?.email && providerUser.email_confirmed_at && isGoogleProvider(providerUser.app_metadata)) {
+      const metadataName = providerUser.user_metadata?.full_name ?? providerUser.user_metadata?.name;
+      googleAdmin = {
+        name: typeof metadataName === "string" && metadataName.trim()
+          ? metadataName.trim().slice(0, 255)
+          : providerUser.email.slice(0, 255),
+        email: providerUser.email,
+      };
+    }
+  }
   const [selectedPlans, trialPlans] = await Promise.all([
     requestedPlanPublicId
       ? db.select({
@@ -221,7 +246,7 @@ export default async function SignupPage({
                   Kamlytics SchoolOS support.
                 </div>
               ) : (
-                <SchoolSignupForm selectedPlan={selectedPlan} />
+                <SchoolSignupForm selectedPlan={selectedPlan} googleAdmin={googleAdmin} />
               )}
 
               <div className="mt-6 border-t border-slate-100 pt-5">

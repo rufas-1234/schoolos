@@ -538,6 +538,7 @@ export function AdminDataTable({
   showRowNumber = true,
   showActionLabels = false,
   printButtonLabel = "Print",
+  printPageOrientation,
   mobileCardView = false,
   compactMobileCards = false,
   fitTableToContainer = false,
@@ -562,6 +563,7 @@ export function AdminDataTable({
   showRowNumber?: boolean;
   showActionLabels?: boolean;
   printButtonLabel?: string;
+  printPageOrientation?: "portrait" | "landscape";
   mobileCardView?: boolean;
   compactMobileCards?: boolean;
   fitTableToContainer?: boolean;
@@ -601,12 +603,16 @@ export function AdminDataTable({
     if (!printAll) return;
     const resetPrint = () => setPrintAll(false);
     window.addEventListener("afterprint", resetPrint);
-    const timer = window.setTimeout(() => printCurrentPage({ targetId: printTargetId, title }), 0);
+    const timer = window.setTimeout(() => printCurrentPage({
+      targetId: printTargetId,
+      title,
+      pageOrientation: printPageOrientation,
+    }), 0);
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener("afterprint", resetPrint);
     };
-  }, [printAll, printTargetId, title]);
+  }, [printAll, printTargetId, title, printPageOrientation]);
 
   const filteredRows = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase();
@@ -717,7 +723,10 @@ export function AdminDataTable({
   );
 
   return (
-    <section id={printTargetId} className="admin-data-table min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <section
+      id={printTargetId}
+      className={`admin-data-table min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm${printPageOrientation === "landscape" ? " admin-data-table-print-landscape" : ""}`}
+    >
       <h2 className="admin-table-print-title">{title}</h2>
       <div className={`print:hidden flex flex-col gap-4 border-b border-slate-100 p-5 ${toolbarLayout === "grid" ? "items-stretch" : "lg:flex-row lg:items-center lg:justify-between"}`}>
         <div>

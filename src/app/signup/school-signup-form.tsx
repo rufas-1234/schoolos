@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { signupSchool, type SchoolSignupState } from "./actions";
 import { PhoneNumberInput } from "@/components/phone-number-input";
 import { ResendConfirmationEmailForm } from "@/components/resend-confirmation-email-form";
@@ -21,10 +21,42 @@ export type SelectedSignupPlan = {
 
 export function SchoolSignupForm({
   selectedPlan,
+  googleAdmin,
 }: {
   selectedPlan: SelectedSignupPlan | null;
+  googleAdmin: { name: string; email: string } | null;
 }) {
   const [state, action, pending] = useActionState<SchoolSignupState, FormData>(signupSchool, {});
+  const [googlePending, setGooglePending] = useState(false);
+  const [googleError, setGoogleError] = useState("");
+
+  async function handleGoogleSignup() {
+    setGooglePending(true);
+    setGoogleError("");
+    try {
+      const response = await fetch("/api/auth/google/signup/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ planPublicId: selectedPlan?.publicId }),
+      });
+      const payload: unknown = await response.json().catch(() => null);
+      const result = payload && typeof payload === "object" && !Array.isArray(payload)
+        ? payload as { url?: unknown; error?: unknown }
+        : {};
+      if (!response.ok || typeof result.url !== "string") {
+        setGoogleError(typeof result.error === "string"
+          ? result.error
+          : "Google signup could not be started. Please try again.");
+        return;
+      }
+
+      window.location.assign(result.url);
+    } catch {
+      setGoogleError("Google signup could not be started. Check your connection and try again.");
+    } finally {
+      setGooglePending(false);
+    }
+  }
 
   if (state.success) {
     return (
@@ -47,6 +79,27 @@ export function SchoolSignupForm({
 
   return (
     <form action={action} className="mt-7 space-y-6">
+      {!googleAdmin && (
+        <div className="space-y-3">
+          <button
+            type="button"
+            disabled={pending || googlePending}
+            onClick={handleGoogleSignup}
+            className="h-12 w-full rounded-xl border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {googlePending ? "Connecting to Google…" : "Continue with Google"}
+          </button>
+          {googleError && <p role="alert" className="rounded-xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm text-rose-700">{googleError}</p>}
+          <p className="text-center text-xs text-slate-500">
+            Google is used to verify the school administrator. New workspaces stay pending until approved.
+          </p>
+          <div className="flex items-center gap-3 text-xs text-slate-400" aria-hidden="true">
+            <span className="h-px flex-1 bg-slate-200" />
+            <span>or use email and password</span>
+            <span className="h-px flex-1 bg-slate-200" />
+          </div>
+        </div>
+      )}
       {selectedPlan && (
         <>
           <input type="hidden" name="planPublicId" value={selectedPlan.publicId} />
@@ -103,15 +156,27 @@ export function SchoolSignupForm({
           </span>
           Administrator details
         </h2>
-        <label className="block space-y-1.5 text-sm font-medium text-slate-700">
-          Administrator name
-          <input name="adminName" required minLength={2} maxLength={255} autoComplete="name" className={fieldClass} />
-        </label>
-        <label className="block space-y-1.5 text-sm font-medium text-slate-700">
-          Administrator email
-          <input name="adminEmail" type="email" required maxLength={320} autoComplete="email" className={fieldClass} />
-        </label>
-        <div className="grid gap-4 sm:grid-cols-2">
+        {googleAdmin ? (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-950">
+            <p className="font-semibold">Google account verified</p>
+            <p className="mt-1">{googleAdmin.name} · {googleAdmin.email}</p>
+            <p className="mt-2 text-xs leading-5 text-emerald-900">
+              This account will be the first administrator. Workspace access begins only after platform approval.
+            </p>
+          </div>
+        ) : (
+          <>
+            <label className="block space-y-1.5 text-sm font-medium text-slate-700">
+              Administrator name
+              <input name="adminName" required minLength={2} maxLength={255} autoComplete="name" className={fieldClass} />
+            </label>
+            <label className="block space-y-1.5 text-sm font-medium text-slate-700">
+              Administrator email
+              <input name="adminEmail" type="email" required maxLength={320} autoComplete="email" className={fieldClass} />
+            </label>
+          </>
+        )}
+        {!googleAdmin && <div className="grid gap-4 sm:grid-cols-2">
           <label className="block space-y-1.5 text-sm font-medium text-slate-700">
             Password
             <input name="password" type="password" required maxLength={128} autoComplete="new-password" className={fieldClass} />
@@ -120,14 +185,14 @@ export function SchoolSignupForm({
             Confirm password
             <input name="passwordConfirmation" type="password" required maxLength={128} autoComplete="new-password" className={fieldClass} />
           </label>
-        </div>
+        </div>}
       </section>
 
       {state.error && <p role="alert" className="rounded-xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm text-rose-700">{state.error}</p>}
       {state.verificationEmail && <ResendConfirmationEmailForm defaultEmail={state.verificationEmail} />}
       <button
         type="submit"
-        disabled={pending}
+        disabled={pending || googlePending}
         className="h-12 w-full rounded-xl bg-violet-700 px-5 text-sm font-semibold text-white shadow-[0_8px_20px_-8px_rgba(80,51,129,0.55)] transition hover:bg-violet-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {pending ? "Creating your school…" : "Create school workspace"}

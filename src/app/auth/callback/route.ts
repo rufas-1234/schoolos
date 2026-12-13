@@ -6,9 +6,16 @@ import { notifyOnNewDeviceSignIn } from "@/lib/auth-device-notifications";
 import { getDisabledFamilyPortalForUser } from "@/lib/family-portal-access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isRecoveryCallbackWithoutCode } from "@/lib/supabase/recovery-session";
+import {
+  googleSchoolSignupCookieName,
+  isGoogleProvider,
+  parseGoogleSchoolSignupCookie,
+} from "@/lib/google-school-signup-policy";
 
 function loginRedirect(request: NextRequest, reason: string) {
-  return NextResponse.redirect(new URL(`/login?reason=${reason}`, request.url));
+  const response = NextResponse.redirect(new URL(`/login?reason=${reason}`, request.url));
+  response.cookies.set(googleSchoolSignupCookieName, "", { path: "/", maxAge: 0 });
+  return response;
 }
 
 export async function GET(request: NextRequest) {
@@ -33,6 +40,36 @@ export async function GET(request: NextRequest) {
     if (!providerUser.email_confirmed_at) {
       await supabase.auth.signOut();
       return loginRedirect(request, "oauth-failed");
+    }
+
+    const googleSignupFlow = parseGoogleSchoolSignupCookie(
+      request.cookies.get(googleSchoolSignupCookieName)?.value,
+    );
+    if (googleSignupFlow) {
+      if (!isGoogleProvider(providerUser.app_metadata)) {
+        await supabase.auth.signOut();
+        return loginRedirect(request, "oauth-failed");
+      }
+
+      const email = providerUser.email.trim().toLowerCase();
+      const [emailUser] = await db.select({
+        id: user.id,
+        isActive: user.isActive,
+      }).from(user).where(eq(user.email, email)).limit(1);
+      const mappedUserId = typeof providerUser.app_metadata?.schoolos_user_id === "string"
+        ? providerUser.app_metadata.schoolos_user_id
+        : null;
+      if ((mappedUserId && (!emailUser || mappedUserId !== emailUser.id)) || (emailUser && !emailUser.isActive)) {
+        await supabase.auth.signOut();
+        return loginRedirect(request, emailUser ? "account-disabled" : "account-not-found");
+      }
+
+      const signupUrl = new URL("/signup", request.url);
+      signupUrl.searchParams.set("google", "1");
+      if (googleSignupFlow.planPublicId) {
+        signupUrl.searchParams.set("plan", googleSignupFlow.planPublicId);
+      }
+      return NextResponse.redirect(signupUrl);
     }
 
     const mappedUserId = typeof providerUser.app_metadata?.schoolos_user_id === "string"
