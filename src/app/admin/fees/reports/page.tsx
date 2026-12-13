@@ -35,7 +35,7 @@ import {
   parseMoneyToMinorUnits,
   resolveFeeReportDateRange,
 } from "@/lib/fees-policy";
-import { allocateConsolidatedPayment } from "@/lib/consolidated-fee-invoicing";
+import { allocateConsolidatedPayments } from "@/lib/consolidated-fee-invoicing";
 
 type SearchParams = {
   from?: string | string[];
@@ -523,24 +523,38 @@ export default async function FeeReportsPage({
   for (let offset = 0; offset < invoiceIds.length; offset += 500) {
     const batch = invoiceIds.slice(offset, offset + 500);
     const batchPayments = await db.select({
+      id: feePayments.id,
       invoiceId: feePayments.invoiceId,
-      amount: sum(sql`${feePayments.amount} - ${feePayments.reversedAmount}`),
-      fineAmount: sum(sql`greatest(0, ${feePayments.fineAmount} - least(${feePayments.reversedAmount}, ${feePayments.fineAmount}))`),
+      invoiceItemId: feePayments.invoiceItemId,
+      amount: feePayments.amount,
+      reversedAmount: feePayments.reversedAmount,
+      fineAmount: feePayments.fineAmount,
     })
       .from(feePayments)
       .where(and(eq(feePayments.schoolId, context.schoolId), inArray(feePayments.invoiceId, batch)))
-      .groupBy(feePayments.invoiceId)
+      .orderBy(asc(feePayments.paidAt), asc(feePayments.id))
     invoicePayments.push(...batchPayments);
   }
-  const paidByInvoice = new Map(invoicePayments.map((item) => [
-    item.invoiceId,
-    {
-      paid: parseMoneyToMinorUnits(item.amount ?? "0") ?? 0,
-      fine: parseMoneyToMinorUnits(item.fineAmount ?? "0") ?? 0,
-    },
-  ]));
+  const paidByInvoice = new Map<number, { paid: number; fine: number }>();
+  const invoicePaymentsById = new Map<number, typeof invoicePayments>();
+  for (const payment of invoicePayments) {
+    const amount = parseMoneyToMinorUnits(payment.amount);
+    const reversed = parseMoneyToMinorUnits(payment.reversedAmount);
+    const fine = parseMoneyToMinorUnits(payment.fineAmount);
+    if (amount === null || reversed === null || fine === null) {
+      throw new Error("Stored invoice payment amount is invalid.");
+    }
+    const totals = paidByInvoice.get(payment.invoiceId) ?? { paid: 0, fine: 0 };
+    totals.paid += amount - reversed;
+    totals.fine += Math.max(0, fine - Math.min(reversed, fine));
+    paidByInvoice.set(payment.invoiceId, totals);
+    const rows = invoicePaymentsById.get(payment.invoiceId) ?? [];
+    rows.push(payment);
+    invoicePaymentsById.set(payment.invoiceId, rows);
+  }
   const dueInvoiceItems = dueInvoices.length ? await db.select({
     invoiceId: studentFeeInvoiceItems.invoiceId,
+    id: studentFeeInvoiceItems.id,
     feeTypeId: feeTypes.id,
     feeTypeName: feeTypes.name,
     description: studentFeeInvoiceItems.description,
@@ -583,6 +597,7 @@ export default async function FeeReportsPage({
       ? dueItemsByInvoice.get(invoice.id)!
       : [{
         invoiceId: invoice.id,
+        id: 0,
         feeTypeId: invoice.feeTypeId,
         feeTypeName: invoice.feeTypeName,
         description: invoice.feeTypeName,
@@ -599,6 +614,7 @@ export default async function FeeReportsPage({
         ? calculateFineMinorUnits(itemAmount - itemDiscount, item.fineType, item.fineValue) ?? 0
         : 0;
       return {
+        id: item.id,
         feeTypeId: item.feeTypeId,
         feeTypeName: item.feeTypeName,
         description: item.description,
@@ -606,11 +622,19 @@ export default async function FeeReportsPage({
         fine: itemFine,
       };
     });
-    const itemAllocations = allocateConsolidatedPayment(itemDetails.map((item) => ({
+    const itemAllocations = allocateConsolidatedPayments(itemDetails.map((item) => ({
+      id: item.id,
       amountMinor: item.amountDue,
       discountMinor: 0,
       fineMinor: 0,
-    })), payment.paid);
+    })), (invoicePaymentsById.get(invoice.id) ?? []).map((item) => {
+      const amountMinor = parseMoneyToMinorUnits(item.amount);
+      const reversedMinor = parseMoneyToMinorUnits(item.reversedAmount);
+      if (amountMinor === null || reversedMinor === null) {
+        throw new Error("Stored invoice payment amount is invalid.");
+      }
+      return { amountMinor, reversedMinor, invoiceItemId: item.invoiceItemId };
+    }));
     return {
       ...invoice,
       items: itemDetails.map((item, index) => ({

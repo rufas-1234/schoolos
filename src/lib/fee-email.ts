@@ -20,6 +20,7 @@ export type FeeReceiptEmail = {
   feeName: string;
   currency: string;
   amount: string;
+  currentBalance: string;
   paidAt: string;
   paymentMethod: string;
   reference: string | null;
@@ -132,6 +133,7 @@ export function buildFeeReceiptEmail(receipt: FeeReceiptEmail) {
       ["Student", receipt.studentName],
       ["Fee", receipt.feeName],
       ["Amount received", `${receipt.currency} ${receipt.amount}`],
+      ["Current invoice balance", `${receipt.currency} ${receipt.currentBalance}`],
       ["Payment date", receipt.paidAt],
       ["Payment method", receipt.paymentMethod.replaceAll("_", " ")],
       ...(receipt.reference ? [["Reference", receipt.reference] as [string, string]] : []),

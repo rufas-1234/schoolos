@@ -53,6 +53,7 @@ describe("fee email content", () => {
       feeName: "Tuition",
       currency: "KES",
       amount: "500.00",
+      currentBalance: "250.00",
       paidAt: "2026-12-08 10:00",
       paymentMethod: "mobile_money",
       reference: "PAY-123",
@@ -60,5 +61,6 @@ describe("fee email content", () => {
 
     expect(email.text).toContain("Reference: PAY-123");
     expect(email.text).toContain("Payment method: mobile money");
+    expect(email.text).toContain("Current invoice balance: KES 250.00");
   });
 });

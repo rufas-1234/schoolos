@@ -110,6 +110,7 @@ describe("buildFinancialDocumentPdf", () => {
         reversedAmount: "0.00",
         netAmount: "500.00",
         lateFine: "10.00",
+        currentBalance: "250.00",
         reversals: [],
         dueDate: "2026-12-22",
       },

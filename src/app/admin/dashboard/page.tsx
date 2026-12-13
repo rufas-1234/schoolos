@@ -240,8 +240,8 @@ export default async function DashboardPage() {
           {new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(new Date())}
         </p>
         <div className="mt-1 min-w-0">
-          <h1 className="text-2xl font-bold leading-tight tracking-tight text-slate-900">
-            Hello, {context.user.name.split(" ")[0]}
+          <h1 className="text-2xl font-bold uppercase leading-tight tracking-tight text-slate-900">
+            HELLO, {context.user.name.split(" ")[0]}
           </h1>
           <p className="mt-0.5 truncate text-sm text-slate-500">{context.schoolName}</p>
         </div>
@@ -252,10 +252,10 @@ export default async function DashboardPage() {
           {new Intl.DateTimeFormat("en-GB", { dateStyle: "full" }).format(new Date())}
         </p>
         <h1 className="mt-1 text-2xl font-bold uppercase tracking-tight text-slate-900 sm:text-3xl">
-          Welcome to your workspace
+          WELCOME TO YOUR WORKSPACE
         </h1>
-        <p className="mt-2 text-sm text-slate-500">
-          Welcome back, {context.user.name.split(" ")[0]}. Here&apos;s your school at a glance.
+        <p className="mt-2 text-sm uppercase text-slate-500">
+          WELCOME BACK, {context.user.name.split(" ")[0]}. HERE&apos;S YOUR SCHOOL AT A GLANCE.
         </p>
       </section>
 

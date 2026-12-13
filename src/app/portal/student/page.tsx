@@ -64,7 +64,7 @@ import {
   formatFeeReportDateLabel,
   parseMoneyToMinorUnits,
 } from "@/lib/fees-policy";
-import { allocateConsolidatedPayment } from "@/lib/consolidated-fee-invoicing";
+import { allocateConsolidatedPayments } from "@/lib/consolidated-fee-invoicing";
 import { getExamTeacherSignatures } from "@/lib/exam-report-signatures";
 import {
   resolveExamReportRemark,
@@ -664,6 +664,7 @@ export default async function StudentPortalPage({
     ? await db.select({
       id: feePayments.id,
       invoiceId: feePayments.invoiceId,
+      invoiceItemId: feePayments.invoiceItemId,
       studentId: studentFeeInvoices.studentId,
       invoiceNumber: studentFeeInvoices.invoiceNumber,
       receiptNumber: feePayments.receiptNumber,
@@ -708,6 +709,7 @@ export default async function StudentPortalPage({
     reversalsByPayment.set(reversal.paymentId, current);
   }
   const paidByInvoice = new Map<number, number>();
+  const paymentRowsByInvoice = new Map<number, typeof paymentRows>();
   for (const payment of paymentRows) {
     const amount = parseMoneyToMinorUnits(payment.amount);
     const reversed = parseMoneyToMinorUnits(payment.reversedAmount);
@@ -717,10 +719,14 @@ export default async function StudentPortalPage({
     const netPaid = (paidByInvoice.get(payment.invoiceId) ?? 0) + amount - reversed;
     if (!Number.isSafeInteger(netPaid)) throw new Error("Stored fee payment total exceeds the supported range.");
     paidByInvoice.set(payment.invoiceId, netPaid);
+    const invoicePayments = paymentRowsByInvoice.get(payment.invoiceId) ?? [];
+    invoicePayments.push(payment);
+    paymentRowsByInvoice.set(payment.invoiceId, invoicePayments);
   }
   const today = formatFeeReportDate(new Date(), context.schoolTimezone);
   const invoiceItemRows = invoices.length ? await db.select({
     invoiceId: studentFeeInvoiceItems.invoiceId,
+    id: studentFeeInvoiceItems.id,
     description: studentFeeInvoiceItems.description,
     amount: studentFeeInvoiceItems.amount,
     discountAmount: studentFeeInvoiceItems.discountAmount,
@@ -759,6 +765,7 @@ export default async function StudentPortalPage({
       ? invoiceItemsById.get(invoice.id)!
       : [{
         invoiceId: invoice.id,
+        id: 0,
         description: `${feeDisplayName(invoice.groupName)} · ${feeDisplayName(invoice.typeName)}`,
         amount: invoice.amount,
         discountAmount: invoice.discountAmount,
@@ -773,17 +780,26 @@ export default async function StudentPortalPage({
         ? calculateFineMinorUnits(itemAmount - itemDiscount, item.fineType, item.fineValue) ?? 0
         : 0;
       return {
+        id: item.id,
         description: item.description,
         amount: itemAmount,
         discount: itemDiscount,
         fine: itemFine,
       };
     });
-    const itemAllocations = allocateConsolidatedPayment(itemDetails.map((item) => ({
+    const itemAllocations = allocateConsolidatedPayments(itemDetails.map((item) => ({
+      id: item.id,
       amountMinor: item.amount,
       discountMinor: item.discount,
       fineMinor: item.fine,
-    })), paidByInvoice.get(invoice.id) ?? 0);
+    })), (paymentRowsByInvoice.get(invoice.id) ?? []).slice().reverse().map((payment) => {
+      const amountMinor = parseMoneyToMinorUnits(payment.amount);
+      const reversedMinor = parseMoneyToMinorUnits(payment.reversedAmount);
+      if (amountMinor === null || reversedMinor === null) {
+        throw new Error("Stored fee payment or reversal amount is invalid.");
+      }
+      return { amountMinor, reversedMinor, invoiceItemId: payment.invoiceItemId };
+    }));
     return {
       ...invoice,
       feeItems: itemDetails.map((item, index) => ({

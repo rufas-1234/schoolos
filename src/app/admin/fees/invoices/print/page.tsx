@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { and, asc, desc, eq, inArray, like, lt, or, sql, sum } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, like, lt, or, sql } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { PrintButton } from "@/components/print-button";
 import { SchoolPrintLetterhead } from "@/components/school-print-letterhead";
@@ -25,7 +25,7 @@ import { requireSchoolPermission } from "@/lib/access-control";
 import { calculateFineMinorUnits, feeDisplayName, feeInvoiceStatus, parseMoneyToMinorUnits } from "@/lib/fees-policy";
 import { resolveBranchFilterId } from "@/lib/branch-selection-policy";
 import { formatCalendarDateLabel } from "@/lib/school-date";
-import { allocateConsolidatedPayment } from "@/lib/consolidated-fee-invoicing";
+import { allocateConsolidatedPayments } from "@/lib/consolidated-fee-invoicing";
 
 type SearchParams = {
   invoiceId?: string | string[];
@@ -281,21 +281,31 @@ export default async function FeeInvoicePrintPage({
   const tooManyInvoices = invoices.length > 500;
   const printableInvoices = tooManyInvoices ? [] : invoices;
 
-  const paymentTotals = printableInvoices.length ? await db.select({
+  const paymentRows = printableInvoices.length ? await db.select({
     invoiceId: feePayments.invoiceId,
-    paid: sum(sql`${feePayments.amount} - ${feePayments.reversedAmount}`),
+    invoiceItemId: feePayments.invoiceItemId,
+    amount: feePayments.amount,
+    reversedAmount: feePayments.reversedAmount,
   }).from(feePayments)
     .where(and(
       eq(feePayments.schoolId, context.schoolId),
       inArray(feePayments.invoiceId, printableInvoices.map((invoice) => invoice.id)),
     ))
-    .groupBy(feePayments.invoiceId) : [];
-  const paidByInvoice = new Map(paymentTotals.map((row) => [
-    row.invoiceId,
-    parseMoneyToMinorUnits(row.paid ?? "0") ?? 0,
-  ]));
+    .orderBy(asc(feePayments.paidAt), asc(feePayments.id)) : [];
+  const paymentsByInvoice = new Map<number, typeof paymentRows>();
+  const paidByInvoice = new Map<number, number>();
+  for (const payment of paymentRows) {
+    const amount = parseMoneyToMinorUnits(payment.amount);
+    const reversed = parseMoneyToMinorUnits(payment.reversedAmount);
+    if (amount === null || reversed === null) throw new Error("Stored invoice payment amount is invalid.");
+    paidByInvoice.set(payment.invoiceId, (paidByInvoice.get(payment.invoiceId) ?? 0) + amount - reversed);
+    const invoicePayments = paymentsByInvoice.get(payment.invoiceId) ?? [];
+    invoicePayments.push(payment);
+    paymentsByInvoice.set(payment.invoiceId, invoicePayments);
+  }
   const feeItemRows = printableInvoices.length ? await db.select({
     invoiceId: studentFeeInvoiceItems.invoiceId,
+    id: studentFeeInvoiceItems.id,
     description: studentFeeInvoiceItems.description,
     amount: studentFeeInvoiceItems.amount,
     discountAmount: studentFeeInvoiceItems.discountAmount,
@@ -358,6 +368,7 @@ export default async function FeeInvoicePrintPage({
           ? feeItemsByInvoice.get(invoice.id)!
           : [{
             invoiceId: invoice.id,
+            id: 0,
             description: `${feeDisplayName(invoice.groupName)} · ${feeDisplayName(invoice.typeName)}`,
             amount: invoice.amount,
             discountAmount: invoice.discountAmount,
@@ -372,17 +383,26 @@ export default async function FeeInvoicePrintPage({
             ? calculateFineMinorUnits(itemAmount - itemDiscount, item.fineType, item.fineValue) ?? 0
             : 0;
           return {
+            id: item.id,
             description: item.description,
             amount: itemAmount,
             discount: itemDiscount,
             fine: itemFine,
           };
         });
-        const allocations = allocateConsolidatedPayment(lineItems.map((item) => ({
+        const allocations = allocateConsolidatedPayments(lineItems.map((item) => ({
+          id: item.id,
           amountMinor: item.amount,
           discountMinor: item.discount,
           fineMinor: item.fine,
-        })), paid);
+        })), (paymentsByInvoice.get(invoice.id) ?? []).map((payment) => {
+          const amountMinor = parseMoneyToMinorUnits(payment.amount);
+          const reversedMinor = parseMoneyToMinorUnits(payment.reversedAmount);
+          if (amountMinor === null || reversedMinor === null) {
+            throw new Error("Stored invoice payment amount is invalid.");
+          }
+          return { amountMinor, reversedMinor, invoiceItemId: payment.invoiceItemId };
+        }));
         const fine = lineItems.reduce((totalFine, item) => totalFine + item.fine, 0);
         const total = amount - discount + fine;
         const balance = Math.max(0, total - paid);

@@ -23,6 +23,7 @@ import { FeeEmailAction } from "../../fee-email-action";
 import { FeePaymentReversalForm } from "../../fee-forms";
 import { SchoolPrintLetterhead } from "@/components/school-print-letterhead";
 import { feeDisplayName, parseMoneyToMinorUnits } from "@/lib/fees-policy";
+import { getCurrentFeeInvoiceBalance } from "@/lib/current-fee-invoice-balance";
 
 export default async function FeeReceiptPage({
   params,
@@ -38,6 +39,7 @@ export default async function FeeReceiptPage({
     amount: feePayments.amount,
     reversedAmount: feePayments.reversedAmount,
     fineAmount: feePayments.fineAmount,
+    invoiceItemId: feePayments.invoiceItemId,
     paymentMethod: feePayments.paymentMethod,
     reference: feePayments.reference,
     notes: feePayments.notes,
@@ -60,6 +62,7 @@ export default async function FeeReceiptPage({
     schoolAddress: schools.address,
     schoolPhone: schools.phone,
     schoolEmail: schools.email,
+    timezone: schools.timezone,
   })
     .from(feePayments)
     .innerJoin(studentFeeInvoices, and(
@@ -106,14 +109,23 @@ export default async function FeeReceiptPage({
     .limit(1);
   if (!receipt) notFound();
   const invoiceItems = await db.select({
+    id: studentFeeInvoiceItems.id,
     description: studentFeeInvoiceItems.description,
   }).from(studentFeeInvoiceItems).where(and(
     eq(studentFeeInvoiceItems.schoolId, context.schoolId),
     eq(studentFeeInvoiceItems.invoiceId, receipt.invoiceId),
   )).orderBy(studentFeeInvoiceItems.id);
-  const feeLabel = invoiceItems.length > 1
+  const selectedItem = invoiceItems.find((item) => item.id === receipt.invoiceItemId);
+  const feeLabel = selectedItem
+    ? selectedItem.description
+    : invoiceItems.length > 1
     ? `Consolidated fees (${invoiceItems.length} items)`
     : invoiceItems[0]?.description ?? feeDisplayName(receipt.feeTypeName);
+  const currentBalanceMinor = await getCurrentFeeInvoiceBalance(
+    context.schoolId,
+    receipt.invoiceId,
+    receipt.timezone,
+  );
   const reversals = await db.select({
     amount: feePaymentReversals.amount,
     reversalType: feePaymentReversals.reversalType,
@@ -183,6 +195,11 @@ export default async function FeeReceiptPage({
         <div className="flex justify-between gap-4 text-sm">
           <span>Late fine included</span><strong>{receipt.currency} {receipt.fineAmount}</strong>
         </div>
+        <div className="flex justify-between gap-4 border-t border-slate-200 pt-3 text-sm font-semibold">
+          <span>Current invoice balance</span>
+          <strong>{receipt.currency} {(currentBalanceMinor / 100).toFixed(2)}</strong>
+        </div>
+        <p className="text-xs text-slate-500">Reflects all payments and reversals recorded on this invoice to date.</p>
       </section>
       {receipt.notes && (
         <div>

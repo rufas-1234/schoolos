@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  allocateConsolidatedPayments,
   allocateConsolidatedPayment,
   groupConsolidatedFeeLines,
   type ConsolidatableFeeLine,
@@ -54,5 +55,27 @@ describe("consolidated fee invoicing", () => {
     expect(() => allocateConsolidatedPayment([
       { amountMinor: 100, discountMinor: 0, fineMinor: 0 },
     ], 101)).toThrow("Consolidated invoice payments exceed its item totals.");
+  });
+
+  it("allocates targeted payments to their chosen item while keeping older payments FIFO", () => {
+    expect(allocateConsolidatedPayments([
+      { id: 11, amountMinor: 1000, discountMinor: 0, fineMinor: 0 },
+      { id: 12, amountMinor: 1500, discountMinor: 0, fineMinor: 0 },
+    ], [
+      { amountMinor: 400, reversedMinor: 0, invoiceItemId: null },
+      { amountMinor: 700, reversedMinor: 0, invoiceItemId: 12 },
+      { amountMinor: 100, reversedMinor: 20, invoiceItemId: 11 },
+    ])).toEqual([
+      { paidMinor: 480, balanceMinor: 520 },
+      { paidMinor: 700, balanceMinor: 800 },
+    ]);
+  });
+
+  it("rejects a targeted payment that exceeds the selected item's balance", () => {
+    expect(() => allocateConsolidatedPayments([
+      { id: 11, amountMinor: 1000, discountMinor: 0, fineMinor: 0 },
+    ], [
+      { amountMinor: 1001, reversedMinor: 0, invoiceItemId: 11 },
+    ])).toThrow("Consolidated invoice payments exceed its item totals.");
   });
 });

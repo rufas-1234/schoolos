@@ -68,6 +68,7 @@ export type FeeDocumentPrintLayout =
       reversedAmount: string;
       netAmount: string;
       lateFine: string;
+      currentBalance: string;
       notes?: string | null;
       reversals: Array<{
         type: string;
@@ -957,6 +958,7 @@ function drawFeeReceiptPrintLayout(
     ["Reversed / refunded", `${data.currency} ${layout.reversedAmount}`],
     ["Net payment retained", `${data.currency} ${layout.netAmount}`],
     ["Late fine included", `${data.currency} ${layout.lateFine}`],
+    ["Current invoice balance", `${data.currency} ${layout.currentBalance}`],
   ];
   const summaryHeight = millimeters(6) * summaryRows.length + millimeters(4);
   page.drawRectangle({

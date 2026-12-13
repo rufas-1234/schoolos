@@ -114,3 +114,51 @@ export function allocateConsolidatedPayment(
     return { paidMinor: paid, balanceMinor: balanceMinor - paid };
   });
 }
+
+export function allocateConsolidatedPayments(
+  lines: Array<{ id: number; amountMinor: number; discountMinor: number; fineMinor: number }>,
+  payments: Array<{ amountMinor: number; reversedMinor: number; invoiceItemId: number | null }>,
+): Array<{ paidMinor: number; balanceMinor: number }> {
+  const balances = lines.map((line) => {
+    const balanceMinor = line.amountMinor - line.discountMinor + line.fineMinor;
+    if (!Number.isSafeInteger(balanceMinor) || balanceMinor < 0) {
+      throw new Error("Consolidated invoice item balance is invalid.");
+    }
+    return balanceMinor;
+  });
+  const paid = lines.map(() => 0);
+  const lineIndexes = new Map(lines.map((line, index) => [line.id, index]));
+
+  for (const payment of payments) {
+    if (
+      !Number.isSafeInteger(payment.amountMinor) ||
+      payment.amountMinor < 0 ||
+      !Number.isSafeInteger(payment.reversedMinor) ||
+      payment.reversedMinor < 0 ||
+      payment.reversedMinor > payment.amountMinor
+    ) {
+      throw new Error("Consolidated invoice payment total is invalid.");
+    }
+    let remaining = payment.amountMinor - payment.reversedMinor;
+    if (payment.invoiceItemId !== null) {
+      const index = lineIndexes.get(payment.invoiceItemId);
+      if (index === undefined) throw new Error("Consolidated invoice payment item is invalid.");
+      if (remaining > balances[index]) {
+        throw new Error("Consolidated invoice payments exceed its item totals.");
+      }
+      balances[index] -= remaining;
+      paid[index] += remaining;
+      continue;
+    }
+
+    for (let index = 0; index < balances.length && remaining > 0; index += 1) {
+      const allocated = Math.min(balances[index], remaining);
+      balances[index] -= allocated;
+      paid[index] += allocated;
+      remaining -= allocated;
+    }
+    if (remaining > 0) throw new Error("Consolidated invoice payments exceed its item totals.");
+  }
+
+  return paid.map((paidMinor, index) => ({ paidMinor, balanceMinor: balances[index] }));
+}

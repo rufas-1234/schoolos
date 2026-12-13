@@ -2926,6 +2926,8 @@ export const feePayments = mysqlTable(
     invoiceId: bigint("invoiceId", { mode: "number", unsigned: true })
       .notNull()
       .references(() => studentFeeInvoices.id),
+    invoiceItemId: bigint("invoiceItemId", { mode: "number", unsigned: true })
+      .references(() => studentFeeInvoiceItems.id),
     receiptNumber: varchar("receiptNumber", { length: 40 }).notNull(),
     idempotencyKey: varchar("idempotencyKey", { length: 64 }).notNull(),
     amount: decimal("amount", { precision: 12, scale: 2 }).notNull(),
@@ -2945,6 +2947,7 @@ export const feePayments = mysqlTable(
     uniqueIndex("fee_payments_school_idempotency_uq").on(table.schoolId, table.idempotencyKey),
     index("fee_payments_school_paid_at_idx").on(table.schoolId, table.paidAt),
     index("fee_payments_school_invoice_idx").on(table.schoolId, table.invoiceId),
+    index("fee_payments_school_invoice_item_idx").on(table.schoolId, table.invoiceId, table.invoiceItemId),
   ],
 );
 

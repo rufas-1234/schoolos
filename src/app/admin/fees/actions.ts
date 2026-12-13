@@ -58,7 +58,8 @@ import {
   resolveFeeDiscountTerms,
   scholarshipCategories,
 } from "@/lib/fees-policy";
-import { groupConsolidatedFeeLines } from "@/lib/consolidated-fee-invoicing";
+import { allocateConsolidatedPayments, groupConsolidatedFeeLines } from "@/lib/consolidated-fee-invoicing";
+import { getCurrentFeeInvoiceBalance } from "@/lib/current-fee-invoice-balance";
 import {
   postFeeAdvanceReceipt,
   postFeePaymentReversal,
@@ -153,6 +154,7 @@ const structureSchema = z.object({
 const paymentSchema = z.object({
   idempotencyKey: z.string().uuid(),
   invoiceId: idField,
+  invoiceItemId: z.union([z.literal(""), idField]).transform((value) => value === "" ? null : value),
   amount: amountField,
   paymentMethod: z.enum(feePaymentMethods),
   reference: z.string().trim().max(120).transform((value) => value || null),
@@ -484,6 +486,7 @@ async function getReceiptEmail(schoolId: number, publicId: string) {
     reference: feePayments.reference,
     notes: feePayments.notes,
     fineAmount: feePayments.fineAmount,
+    invoiceItemId: feePayments.invoiceItemId,
     paidAt: feePayments.paidAt,
     invoiceId: feePayments.invoiceId,
     invoiceNumber: studentFeeInvoices.invoiceNumber,
@@ -502,6 +505,7 @@ async function getReceiptEmail(schoolId: number, publicId: string) {
     schoolEmail: schools.email,
     schoolAddress: schools.address,
     schoolPhone: schools.phone,
+    timezone: schools.timezone,
   }).from(feePayments)
     .innerJoin(studentFeeInvoices, and(
       eq(studentFeeInvoices.id, feePayments.invoiceId),
@@ -527,14 +531,19 @@ async function getReceiptEmail(schoolId: number, publicId: string) {
     .limit(1);
   if (!receipt) return null;
   const invoiceItems = await db.select({
+    id: studentFeeInvoiceItems.id,
     description: studentFeeInvoiceItems.description,
   }).from(studentFeeInvoiceItems).where(and(
     eq(studentFeeInvoiceItems.schoolId, schoolId),
     eq(studentFeeInvoiceItems.invoiceId, receipt.invoiceId),
   )).orderBy(asc(studentFeeInvoiceItems.id));
-  const feeLabel = invoiceItems.length > 1
+  const selectedItem = invoiceItems.find((item) => item.id === receipt.invoiceItemId);
+  const feeLabel = selectedItem
+    ? selectedItem.description
+    : invoiceItems.length > 1
     ? `Consolidated fees (${invoiceItems.length} items)`
     : invoiceItems[0]?.description ?? feeDisplayName(receipt.feeName);
+  const currentBalanceMinor = await getCurrentFeeInvoiceBalance(schoolId, receipt.invoiceId, receipt.timezone);
 
   const reversals = await db.select({
     amount: feePaymentReversals.amount,
@@ -562,6 +571,7 @@ async function getReceiptEmail(schoolId: number, publicId: string) {
     feeName: feeLabel,
     currency: receipt.currency,
     amount: receipt.amount,
+    currentBalance: (currentBalanceMinor / 100).toFixed(2),
     paidAt: receipt.paidAt.toISOString().replace("T", " ").slice(0, 16),
     paymentMethod: receipt.paymentMethod,
     reference: receipt.reference,
@@ -595,6 +605,7 @@ async function getReceiptEmail(schoolId: number, publicId: string) {
       reversedAmount: (reversedMinor / 100).toFixed(2),
       netAmount: ((amountMinor - reversedMinor) / 100).toFixed(2),
       lateFine: receipt.fineAmount,
+      currentBalance: (currentBalanceMinor / 100).toFixed(2),
       notes: receipt.notes,
       reversals: reversals.map((reversal) => ({
         type: reversal.reversalType,
@@ -2295,6 +2306,7 @@ export async function recordFeePayment(
   const result = paymentSchema.safeParse({
     idempotencyKey: value(formData, "idempotencyKey"),
     invoiceId: value(formData, "invoiceId"),
+    invoiceItemId: value(formData, "invoiceItemId"),
     amount: value(formData, "amount"),
     paymentMethod: value(formData, "paymentMethod"),
     reference: value(formData, "reference"),
@@ -2309,6 +2321,7 @@ export async function recordFeePayment(
       publicId: feePayments.publicId,
       receiptNumber: feePayments.receiptNumber,
       invoiceId: feePayments.invoiceId,
+      invoiceItemId: feePayments.invoiceItemId,
       amount: feePayments.amount,
       paymentMethod: feePayments.paymentMethod,
       reference: feePayments.reference,
@@ -2320,6 +2333,7 @@ export async function recordFeePayment(
       )).limit(1);
     if (existingPayment) {
       if (existingPayment.invoiceId !== result.data.invoiceId ||
+        existingPayment.invoiceItemId !== result.data.invoiceItemId ||
         parseMoneyToMinorUnits(existingPayment.amount) !== paymentMinor ||
         existingPayment.paymentMethod !== result.data.paymentMethod ||
         existingPayment.reference !== result.data.reference ||
@@ -2334,16 +2348,37 @@ export async function recordFeePayment(
       .where(eq(schools.id, context.schoolId)).limit(1);
     if (!school) return "school-not-found";
 
-    const [paidTotal] = await tx.select({
-      amount: sum(sql`${feePayments.amount} - ${feePayments.reversedAmount}`),
-      fineAmount: sum(sql`greatest(0, ${feePayments.fineAmount} - least(${feePayments.reversedAmount}, ${feePayments.fineAmount}))`),
+    const invoicePayments = await tx.select({
+      id: feePayments.id,
+      invoiceItemId: feePayments.invoiceItemId,
+      amount: feePayments.amount,
+      reversedAmount: feePayments.reversedAmount,
+      fineAmount: feePayments.fineAmount,
     }).from(feePayments)
-      .where(and(eq(feePayments.schoolId, context.schoolId), eq(feePayments.invoiceId, invoice.id)));
-    const totalPaid = parseMoneyToMinorUnits(paidTotal?.amount ?? "0");
-    const totalFinePaid = parseMoneyToMinorUnits(paidTotal?.fineAmount ?? "0");
+      .where(and(eq(feePayments.schoolId, context.schoolId), eq(feePayments.invoiceId, invoice.id)))
+      .orderBy(asc(feePayments.paidAt), asc(feePayments.id))
+      .for("update");
+    const paymentTotals = invoicePayments.map((payment) => {
+      const amount = parseMoneyToMinorUnits(payment.amount);
+      const reversed = parseMoneyToMinorUnits(payment.reversedAmount);
+      const fine = parseMoneyToMinorUnits(payment.fineAmount);
+      if (amount === null || reversed === null || fine === null) {
+        throw new Error("Stored invoice payment total is invalid.");
+      }
+      return { amount, reversed, fine };
+    });
+    let totalPaid = 0;
+    let totalFinePaid = 0;
+    for (const payment of paymentTotals) {
+      totalPaid += payment.amount - payment.reversed;
+      totalFinePaid += Math.max(0, payment.fine - Math.min(payment.reversed, payment.fine));
+      if (!Number.isSafeInteger(totalPaid) || !Number.isSafeInteger(totalFinePaid)) {
+        throw new Error("Stored invoice payment total exceeds the supported range.");
+      }
+    }
     const amountMinor = parseMoneyToMinorUnits(invoice.amount);
     const discountMinor = parseMoneyToMinorUnits(invoice.discountAmount);
-    if (totalPaid === null || totalFinePaid === null || amountMinor === null || discountMinor === null) {
+    if (amountMinor === null || discountMinor === null) {
       throw new Error("Stored invoice amount is invalid.");
     }
     const paidDate = todayInTimezone(school.timezone);
@@ -2357,20 +2392,68 @@ export async function recordFeePayment(
     if (remaining <= 0) return "already-paid";
     if (paymentMinor > remaining) return "overpayment";
 
+    const invoiceItemRows = await tx.select({
+      id: studentFeeInvoiceItems.id,
+      amount: studentFeeInvoiceItems.amount,
+      discountAmount: studentFeeInvoiceItems.discountAmount,
+      fineType: studentFeeInvoiceItems.fineType,
+      fineValue: studentFeeInvoiceItems.fineValue,
+      dueDate: studentFeeInvoiceItems.dueDate,
+    }).from(studentFeeInvoiceItems).where(and(
+      eq(studentFeeInvoiceItems.schoolId, context.schoolId),
+      eq(studentFeeInvoiceItems.invoiceId, invoice.id),
+    )).orderBy(asc(studentFeeInvoiceItems.dueDate), asc(studentFeeInvoiceItems.id));
+    const itemLines = invoiceItemRows.length
+      ? invoiceItemRows.map((item) => {
+        const itemAmount = parseMoneyToMinorUnits(item.amount);
+        const itemDiscount = parseMoneyToMinorUnits(item.discountAmount);
+        if (itemAmount === null || itemDiscount === null) throw new Error("Stored invoice item amount is invalid.");
+        const itemFine = paidDate > item.dueDate
+          ? calculateFineMinorUnits(itemAmount - itemDiscount, item.fineType, item.fineValue)
+          : 0;
+        if (itemFine === null) throw new Error("Stored invoice item fine is invalid.");
+        return { id: item.id, amountMinor: itemAmount, discountMinor: itemDiscount, fineMinor: itemFine };
+      })
+      : [{
+        id: 0,
+        amountMinor,
+        discountMinor,
+        fineMinor,
+      }];
+    const priorItemAllocations = allocateConsolidatedPayments(itemLines, invoicePayments.map((payment, index) => ({
+      amountMinor: paymentTotals[index].amount,
+      reversedMinor: paymentTotals[index].reversed,
+      invoiceItemId: payment.invoiceItemId,
+    })));
+    let fineAmountMinor = Math.min(
+      Math.max(0, fineMinor - totalFinePaid),
+      Math.max(0, paymentMinor - Math.max(0, baseDue - totalPaid)),
+    );
+    if (result.data.invoiceItemId !== null) {
+      const itemIndex = itemLines.findIndex((item) => item.id === result.data.invoiceItemId);
+      if (itemIndex < 0) return "item-not-found";
+      const itemBalance = priorItemAllocations[itemIndex].balanceMinor;
+      if (itemBalance <= 0) return "item-paid";
+      if (paymentMinor > itemBalance) return "item-overpayment";
+      const itemBaseDue = itemLines[itemIndex].amountMinor - itemLines[itemIndex].discountMinor;
+      const paidBefore = priorItemAllocations[itemIndex].paidMinor;
+      const itemFineRemaining = Math.max(0, itemLines[itemIndex].fineMinor - Math.max(0, paidBefore - itemBaseDue));
+      fineAmountMinor = Math.min(
+        itemFineRemaining,
+        Math.max(0, paymentMinor - Math.max(0, itemBaseDue - paidBefore)),
+      );
+    }
+
     const receiptNumber = `RCT-${randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase()}`;
     await tx.insert(feePayments).values({
       publicId: paymentId,
       schoolId: context.schoolId,
       invoiceId: invoice.id,
+      invoiceItemId: result.data.invoiceItemId,
       receiptNumber,
       idempotencyKey: result.data.idempotencyKey,
       amount: result.data.amount,
-      fineAmount: (
-        Math.min(
-          Math.max(0, fineMinor - totalFinePaid),
-          Math.max(0, paymentMinor - Math.max(0, baseDue - totalPaid)),
-        ) / 100
-      ).toFixed(2),
+      fineAmount: (fineAmountMinor / 100).toFixed(2),
       paymentMethod: result.data.paymentMethod,
       reference: result.data.reference,
       notes: result.data.notes,
@@ -2401,6 +2484,9 @@ export async function recordFeePayment(
   if (outcome === "school-not-found") return { error: "School settings were not found." };
   if (outcome === "already-paid") return { error: "This invoice has no remaining balance." };
   if (outcome === "overpayment") return { error: "Payment exceeds the invoice's remaining balance." };
+  if (outcome === "item-not-found") return { error: "Choose an item that belongs to this invoice." };
+  if (outcome === "item-paid") return { error: "This invoice item has no remaining balance." };
+  if (outcome === "item-overpayment") return { error: "Payment exceeds the selected item's remaining balance." };
   if (outcome === "idempotency-conflict") return { error: "This payment request key was already used with different payment details. Refresh and try again." };
   revalidateFees(context.schoolId);
   return {

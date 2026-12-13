@@ -1,0 +1,3 @@
+ALTER TABLE `fee_payments` ADD `invoiceItemId` bigint unsigned;--> statement-breakpoint
+ALTER TABLE `fee_payments` ADD CONSTRAINT `fee_payments_invoiceItemId_student_fee_invoice_items_id_fk` FOREIGN KEY (`invoiceItemId`) REFERENCES `student_fee_invoice_items`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX `fee_payments_school_invoice_item_idx` ON `fee_payments` (`schoolId`,`invoiceId`,`invoiceItemId`);

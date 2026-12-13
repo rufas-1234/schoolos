@@ -28,7 +28,12 @@ import {
 } from "./actions";
 
 export type FeeOption = { id: number; label: string };
-export type PaymentInvoiceOption = FeeOption & { currency: string; suggestedAmount: string };
+export type PaymentInvoiceItemOption = { id: number; label: string; balance: string };
+export type PaymentInvoiceOption = FeeOption & {
+  currency: string;
+  suggestedAmount: string;
+  items: PaymentInvoiceItemOption[];
+};
 type InvoiceClassOption = FeeOption & { academicYearIds: number[] };
 type FeeTypeOption = FeeOption & { feeGroupId: number };
 type ValueOption = { value: string; label: string };
@@ -594,16 +599,20 @@ export function RecordFeePaymentForm({
   currency,
   idempotencyKey,
   invoices,
+  invoiceItems = [],
 }: {
   invoiceId?: number;
   maxAmount?: string;
   currency: string;
   idempotencyKey: string;
   invoices?: PaymentInvoiceOption[];
+  invoiceItems?: PaymentInvoiceItemOption[];
 }) {
   const [selectedInvoiceCurrency, setSelectedInvoiceCurrency] = useState(currency);
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<number | null>(null);
   const [selectedInvoiceSuggestion, setSelectedInvoiceSuggestion] = useState<string | null>(null);
+  const [selectedInvoiceItems, setSelectedInvoiceItems] = useState(invoiceItems);
+  const [selectedInvoiceItemSuggestion, setSelectedInvoiceItemSuggestion] = useState<string | null>(null);
   return (
     <ActionForm
       action={recordFeePayment}
@@ -625,16 +634,38 @@ export function RecordFeePaymentForm({
             setSelectedInvoiceId(invoice?.id ?? null);
             setSelectedInvoiceCurrency(invoice?.currency ?? currency);
             setSelectedInvoiceSuggestion(invoice?.suggestedAmount ?? null);
+            setSelectedInvoiceItems(invoice?.items ?? []);
+            setSelectedInvoiceItemSuggestion(null);
           }}
         />
       ) : (
         <input type="hidden" name="invoiceId" value={invoiceId} />
       )}
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
+      {selectedInvoiceItems.length > 1 ? (
+        <SearchableSelect
+          label="Fee item"
+          name="invoiceItemId"
+          options={[
+            { value: "", label: "Automatically allocate across invoice items" },
+            ...selectedInvoiceItems.map((item) => ({
+              value: String(item.id),
+              label: `${item.label} · ${selectedInvoiceCurrency} ${item.balance} due`,
+            })),
+          ]}
+          placeholder="Choose an item or allocate automatically..."
+          onValueChange={(itemId) => {
+            const item = selectedInvoiceItems.find((option) => String(option.id) === itemId);
+            setSelectedInvoiceItemSuggestion(item?.balance ?? null);
+          }}
+        />
+      ) : (
+        <input type="hidden" name="invoiceItemId" value="" />
+      )}
       <SuggestedAmountField
-        key={selectedInvoiceId ?? "unselected"}
+        key={`${selectedInvoiceId ?? "unselected"}-${selectedInvoiceItemSuggestion ?? "invoice"}`}
         currency={selectedInvoiceCurrency}
-        suggestion={selectedInvoiceSuggestion ?? maxAmount ?? null}
+        suggestion={selectedInvoiceItemSuggestion ?? selectedInvoiceSuggestion ?? maxAmount ?? null}
       />
       {invoices && <p className="text-xs text-slate-500">The payment is recorded in the selected invoice&apos;s currency.</p>}
       <ValueSelectField label="Payment method" name="paymentMethod" options={[

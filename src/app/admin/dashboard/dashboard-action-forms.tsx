@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne } from "drizzle-orm";
 import {
   academicYears,
   classLevels,
@@ -29,6 +29,7 @@ import {
   studentElectiveSelections,
   studentEnrollments,
   studentFeeInvoices,
+  studentFeeInvoiceItems,
   studentSettings,
   students,
   teachers,
@@ -55,7 +56,8 @@ import {
   normalizeVisibleStaffFields,
 } from "@/lib/staff-settings";
 import { todayInTimezone } from "@/lib/school-date";
-import { calculateOutstandingInvoiceBalance, parseMoneyToMinorUnits } from "@/lib/fees-policy";
+import { calculateFineMinorUnits, parseMoneyToMinorUnits } from "@/lib/fees-policy";
+import { allocateConsolidatedPayments } from "@/lib/consolidated-fee-invoicing";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { SaveMarksForm } from "../examinations/examination-forms";
 import { SchoolSettingsForm } from "../settings/school-settings-form";
@@ -278,42 +280,91 @@ export async function RecordPaymentActionForm() {
       .orderBy(desc(studentFeeInvoices.dueDate), desc(studentFeeInvoices.id))
       .limit(100),
   ]);
-  const paymentTotals = invoices.length
-    ? await db.select({
+  const [invoiceItemRows, invoicePaymentRows] = await Promise.all([
+    invoices.length ? db.select({
+      invoiceId: studentFeeInvoiceItems.invoiceId,
+      id: studentFeeInvoiceItems.id,
+      description: studentFeeInvoiceItems.description,
+      amount: studentFeeInvoiceItems.amount,
+      discountAmount: studentFeeInvoiceItems.discountAmount,
+      fineType: studentFeeInvoiceItems.fineType,
+      fineValue: studentFeeInvoiceItems.fineValue,
+      dueDate: studentFeeInvoiceItems.dueDate,
+    }).from(studentFeeInvoiceItems).where(and(
+      eq(studentFeeInvoiceItems.schoolId, context.schoolId),
+      inArray(studentFeeInvoiceItems.invoiceId, invoices.map((invoice) => invoice.id)),
+    )).orderBy(asc(studentFeeInvoiceItems.dueDate), asc(studentFeeInvoiceItems.id)) : Promise.resolve([]),
+    invoices.length ? db.select({
+      id: feePayments.id,
       invoiceId: feePayments.invoiceId,
-      paid: sql<string>`COALESCE(SUM(${feePayments.amount} - ${feePayments.reversedAmount}), 0)`,
-    }).from(feePayments)
-      .where(and(
-        eq(feePayments.schoolId, context.schoolId),
-        inArray(feePayments.invoiceId, invoices.map((invoice) => invoice.id)),
-      ))
-      .groupBy(feePayments.invoiceId)
-    : [];
-  const paidMinorByInvoice = new Map(paymentTotals.map((payment) => [
-    payment.invoiceId,
-    parseMoneyToMinorUnits(payment.paid),
-  ]));
+      invoiceItemId: feePayments.invoiceItemId,
+      amount: feePayments.amount,
+      reversedAmount: feePayments.reversedAmount,
+    }).from(feePayments).where(and(
+      eq(feePayments.schoolId, context.schoolId),
+      inArray(feePayments.invoiceId, invoices.map((invoice) => invoice.id)),
+    )).orderBy(asc(feePayments.paidAt), asc(feePayments.id)) : Promise.resolve([]),
+  ]);
+  const itemsByInvoice = new Map<number, typeof invoiceItemRows>();
+  for (const item of invoiceItemRows) {
+    const items = itemsByInvoice.get(item.invoiceId) ?? [];
+    items.push(item);
+    itemsByInvoice.set(item.invoiceId, items);
+  }
+  const paymentsByInvoice = new Map<number, typeof invoicePaymentRows>();
+  for (const payment of invoicePaymentRows) {
+    const payments = paymentsByInvoice.get(payment.invoiceId) ?? [];
+    payments.push(payment);
+    paymentsByInvoice.set(payment.invoiceId, payments);
+  }
   const today = todayInTimezone(context.schoolTimezone);
   const payableInvoices: PaymentInvoiceOption[] = invoices.flatMap((invoice) => {
-    const storedPaidMinor = paidMinorByInvoice.get(invoice.id);
-    const paidMinor = storedPaidMinor === undefined ? 0 : storedPaidMinor;
-    if (paidMinor === null) throw new Error(`Payment total for invoice ${invoice.invoiceNumber} is invalid.`);
-    const balanceMinor = calculateOutstandingInvoiceBalance({
-      amount: invoice.amount,
-      discountAmount: invoice.discountAmount,
-      fineType: invoice.fineType,
-      fineValue: invoice.fineValue,
-      dueDate: invoice.dueDate,
-      paidMinor,
-      today,
+    const storedItems = itemsByInvoice.get(invoice.id)?.length
+      ? itemsByInvoice.get(invoice.id)!
+      : [{
+        invoiceId: invoice.id,
+        id: 0,
+        description: "Fee",
+        amount: invoice.amount,
+        discountAmount: invoice.discountAmount,
+        fineType: invoice.fineType,
+        fineValue: invoice.fineValue,
+        dueDate: invoice.dueDate,
+      }];
+    const itemLines = storedItems.map((item) => {
+      const amountMinor = parseMoneyToMinorUnits(item.amount);
+      const discountMinor = parseMoneyToMinorUnits(item.discountAmount);
+      if (amountMinor === null || discountMinor === null) {
+        throw new Error(`Invoice item amount for ${invoice.invoiceNumber} is invalid.`);
+      }
+      const fineMinor = today > item.dueDate
+        ? calculateFineMinorUnits(amountMinor - discountMinor, item.fineType, item.fineValue)
+        : 0;
+      if (fineMinor === null) throw new Error(`Invoice item fine for ${invoice.invoiceNumber} is invalid.`);
+      return { id: item.id, amountMinor, discountMinor, fineMinor };
     });
-    if (balanceMinor === null) throw new Error(`Outstanding balance for invoice ${invoice.invoiceNumber} is invalid.`);
+    const allocations = allocateConsolidatedPayments(itemLines, (paymentsByInvoice.get(invoice.id) ?? []).map((payment) => {
+      const amountMinor = parseMoneyToMinorUnits(payment.amount);
+      const reversedMinor = parseMoneyToMinorUnits(payment.reversedAmount);
+      if (amountMinor === null || reversedMinor === null) {
+        throw new Error(`Payment total for invoice ${invoice.invoiceNumber} is invalid.`);
+      }
+      return { amountMinor, reversedMinor, invoiceItemId: payment.invoiceItemId };
+    }));
+    const balanceMinor = allocations.reduce((total, item) => total + item.balanceMinor, 0);
     if (balanceMinor <= 0) return [];
     return [{
       id: invoice.id,
       label: `${invoice.invoiceNumber} · ${invoice.firstName} ${invoice.lastName} · ${invoice.currency}`,
       currency: invoice.currency,
       suggestedAmount: (balanceMinor / 100).toFixed(2),
+      items: storedItems.flatMap((item, index) => allocations[index].balanceMinor > 0
+        ? [{
+          id: item.id,
+          label: item.description,
+          balance: (allocations[index].balanceMinor / 100).toFixed(2),
+        }]
+        : []),
     }];
   });
   if (!payableInvoices.length) {
