@@ -13,20 +13,13 @@ import {
 import { requireSchoolPermission } from "@/lib/access-control";
 import { resolveBranchFilterId } from "@/lib/branch-selection-policy";
 import { getSchoolAcademicYearSelection } from "@/lib/academic-year-selection";
-import { isCalendarDate } from "@/lib/academic-policy";
 import { formatCalendarDateLabel } from "@/lib/school-date";
-import { attendanceStatuses } from "@/lib/attendance-policy";
+import { attendanceStatuses, isValidAttendanceDateRange } from "@/lib/attendance-policy";
 import { SearchableSelect } from "@/components/searchable-select";
 import { SmartFilterForm } from "@/components/smart-filter-form";
 import { PrintReportButton } from "@/app/admin/hr/reports/print-report-button";
 
 type AttendanceTotals = Record<(typeof attendanceStatuses)[number], number>;
-
-function isValidRange(start: string, end: string) {
-  if (!isCalendarDate(start) || !isCalendarDate(end) || start > end) return false;
-  const days = (Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86_400_000;
-  return days <= 366;
-}
 
 export default async function StudentAttendanceReportsPage({
   searchParams,
@@ -98,7 +91,7 @@ export default async function StudentAttendanceReportsPage({
     : today;
   const candidateStart = typeof params.start === "string" ? params.start : "";
   const candidateEnd = typeof params.end === "string" ? params.end : "";
-  const rangeValid = isValidRange(candidateStart, candidateEnd);
+  const rangeValid = isValidAttendanceDateRange(candidateStart, candidateEnd);
   const startDate = rangeValid ? candidateStart : defaultStart;
   const endDate = rangeValid ? candidateEnd : defaultEnd;
   const selectedBranchId = resolveBranchFilterId(

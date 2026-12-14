@@ -28,7 +28,8 @@ import {
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { isCalendarDate } from "@/lib/academic-policy";
-import { isAttendanceStatus } from "@/lib/attendance-policy";
+import { attendanceStatuses, isAttendanceStatus, isValidAttendanceDateRange } from "@/lib/attendance-policy";
+import { formatCalendarDateLabel, todayInTimezone } from "@/lib/school-date";
 import { getElectiveAttendanceDefault, isElectiveSelectionStatus } from "@/lib/elective-selection-policy";
 import { canManageAllAttendanceSections } from "@/lib/teacher-attendance-policy";
 import { canEditExamAttendance } from "@/lib/examination-policy";
@@ -41,6 +42,7 @@ import {
 import { AdminDataTable, DashboardActionPopup } from "@/components/admin-data-table";
 import { AttendanceTrendChart, type AttendanceTrendPoint } from "@/app/admin/dashboard/attendance-trend-chart";
 import { PrintButton } from "@/components/print-button";
+import { DateInput } from "@/components/ui/date-input";
 import { SearchableSelect } from "@/components/searchable-select";
 import { SmartFilterForm } from "@/components/smart-filter-form";
 import { WorkspaceQuickSearch } from "@/components/workspace-quick-search";
@@ -65,6 +67,7 @@ const weekdays = new Map([
 const sectionTitles: Record<string, string> = {
   classes: "My Classes",
   register: "Class register & attendance",
+  "attendance-reports": "Attendance reports",
   assessments: "Examination work",
   "exam-attendance": "Exam attendance",
   timetable: "My timetable",
@@ -82,13 +85,17 @@ export default async function TeacherPortalPage({
     classLevelId?: string | string[];
     classSectionId?: string | string[];
     attendanceDate?: string | string[];
+    attendanceStart?: string | string[];
+    attendanceEnd?: string | string[];
+    attendanceSectionId?: string | string[];
+    attendanceStatus?: string | string[];
     examSubjectId?: string | string[];
   }>;
 }) {
   const context = await requireSchoolPermission("results.enter");
   const params = await searchParams;
   const sectionParam = typeof params.section === "string" ? params.section : "overview";
-  const activeSection = ["overview", "classes", "register", "assessments", "exam-attendance", "timetable"].includes(sectionParam)
+  const activeSection = ["overview", "classes", "register", "attendance-reports", "assessments", "exam-attendance", "timetable"].includes(sectionParam)
     ? sectionParam
     : "overview";
   const showOverview = activeSection === "overview";
@@ -112,7 +119,28 @@ export default async function TeacherPortalPage({
     : null;
   const requestedDate = typeof params.attendanceDate === "string" && isCalendarDate(params.attendanceDate)
     ? params.attendanceDate
-    : new Date().toISOString().slice(0, 10);
+    : todayInTimezone(context.schoolTimezone);
+  const today = todayInTimezone(context.schoolTimezone);
+  const defaultAttendanceReportStartDate = new Date(`${today}T00:00:00.000Z`);
+  defaultAttendanceReportStartDate.setUTCDate(defaultAttendanceReportStartDate.getUTCDate() - 29);
+  const defaultAttendanceReportStart = defaultAttendanceReportStartDate.toISOString().slice(0, 10);
+  const candidateAttendanceReportStart = typeof params.attendanceStart === "string" ? params.attendanceStart : "";
+  const candidateAttendanceReportEnd = typeof params.attendanceEnd === "string" ? params.attendanceEnd : "";
+  const attendanceReportRangeValid = isValidAttendanceDateRange(
+    candidateAttendanceReportStart,
+    candidateAttendanceReportEnd,
+  );
+  const attendanceReportStart = attendanceReportRangeValid
+    ? candidateAttendanceReportStart
+    : defaultAttendanceReportStart;
+  const attendanceReportEnd = attendanceReportRangeValid ? candidateAttendanceReportEnd : today;
+  const hasInvalidAttendanceReportRange = Boolean(candidateAttendanceReportStart || candidateAttendanceReportEnd) &&
+    !attendanceReportRangeValid;
+  const requestedAttendanceReportStatus = typeof params.attendanceStatus === "string"
+    ? params.attendanceStatus
+    : "";
+  const selectedAttendanceReportStatus = attendanceStatuses.find((status) =>
+    status === requestedAttendanceReportStatus);
   const requestedExamSubjectId = typeof params.examSubjectId === "string" &&
     /^\d+$/.test(params.examSubjectId) &&
     Number.isSafeInteger(Number(params.examSubjectId))
@@ -360,7 +388,8 @@ export default async function TeacherPortalPage({
     ])
     : [[], [], [], []];
 
-  const attendanceSectionRows = activeSection === "register" && (canManageAllAttendance || teacherIds.length)
+  const attendanceSectionRows = ["register", "attendance-reports"].includes(activeSection) &&
+    (canManageAllAttendance || teacherIds.length)
     ? await db.selectDistinct({
       id: classSections.id,
       academicYearId: classSections.academicYearId,
@@ -404,6 +433,83 @@ export default async function TeacherPortalPage({
       ))
       .orderBy(asc(academicYears.startDate), asc(classLevels.name), asc(classSections.name))
     : [];
+
+  const requestedAttendanceReportSectionId = typeof params.attendanceSectionId === "string" &&
+    /^\d+$/.test(params.attendanceSectionId) &&
+    Number.isSafeInteger(Number(params.attendanceSectionId))
+    ? Number(params.attendanceSectionId)
+    : null;
+  const selectedAttendanceReportSection = attendanceSectionRows.find((section) =>
+    section.id === requestedAttendanceReportSectionId);
+  const attendanceReportSectionIds = selectedAttendanceReportSection
+    ? [selectedAttendanceReportSection.id]
+    : attendanceSectionRows.map((section) => section.id);
+  const attendanceReportRecords = activeSection === "attendance-reports" && attendanceReportSectionIds.length
+    ? await db.select({
+      attendanceDate: studentAttendance.attendanceDate,
+      studentId: studentAttendance.studentId,
+      classSectionId: studentAttendance.classSectionId,
+      status: studentAttendance.status,
+      note: studentAttendance.note,
+      firstName: students.firstName,
+      lastName: students.lastName,
+      admissionNumber: students.admissionNumber,
+      className: classLevels.name,
+      sectionName: classSections.name,
+      yearName: academicYears.name,
+    }).from(studentAttendance)
+      .innerJoin(students, and(
+        eq(students.id, studentAttendance.studentId),
+        eq(students.schoolId, context.schoolId),
+      ))
+      .innerJoin(classSections, and(
+        eq(classSections.id, studentAttendance.classSectionId),
+        eq(classSections.schoolId, context.schoolId),
+      ))
+      .innerJoin(classLevels, and(
+        eq(classLevels.id, classSections.classLevelId),
+        eq(classLevels.schoolId, context.schoolId),
+      ))
+      .innerJoin(academicYears, and(
+        eq(academicYears.id, classSections.academicYearId),
+        eq(academicYears.schoolId, context.schoolId),
+      ))
+      .where(and(
+        eq(studentAttendance.schoolId, context.schoolId),
+        inArray(studentAttendance.classSectionId, attendanceReportSectionIds),
+        gte(studentAttendance.attendanceDate, attendanceReportStart),
+        lte(studentAttendance.attendanceDate, attendanceReportEnd),
+        ...(selectedAttendanceReportStatus
+          ? [eq(studentAttendance.status, selectedAttendanceReportStatus)]
+          : []),
+      ))
+      .orderBy(
+        asc(studentAttendance.attendanceDate),
+        asc(classLevels.name),
+        asc(classSections.name),
+        asc(students.lastName),
+        asc(students.firstName),
+      )
+    : [];
+  const attendanceReportDailyTotals = new Map<string, Record<(typeof attendanceStatuses)[number], number>>();
+  const attendanceReportTotals: Record<(typeof attendanceStatuses)[number], number> = {
+    present: 0,
+    absent: 0,
+    late: 0,
+    excused: 0,
+  };
+  for (const record of attendanceReportRecords) {
+    if (!isAttendanceStatus(record.status)) continue;
+    const day = attendanceReportDailyTotals.get(record.attendanceDate) ?? {
+      present: 0,
+      absent: 0,
+      late: 0,
+      excused: 0,
+    };
+    day[record.status]++;
+    attendanceReportTotals[record.status]++;
+    attendanceReportDailyTotals.set(record.attendanceDate, day);
+  }
 
   const timetableSectionRows = teacherIds.length && (showOverview || activeSection === "timetable")
     ? await db.selectDistinct({ classSectionId: classSections.id })
@@ -521,7 +627,6 @@ export default async function TeacherPortalPage({
     ...sectionAssignments.map((assignment) => assignment.classSectionId),
     ...classTeacherSections.map((section) => section.id),
   ])];
-  const today = new Date().toISOString().slice(0, 10);
   const attendanceWeekStart = new Date(
     Date.parse(`${today}T00:00:00Z`) - 6 * 86_400_000,
   ).toISOString().slice(0, 10);
@@ -1509,6 +1614,7 @@ export default async function TeacherPortalPage({
                   <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
                     <QuickLink href="/portal/teacher?section=classes" label="My Classes" detail={`${uniqueAssignments.length} subject assignments / ${classTeacherSections.length} appointed classes`} icon={UsersRound} />
                     <QuickLink href="/portal/teacher?section=register" label="Class register" detail={`${classTeacherSections.length} appointed classes`} icon={ClipboardCheck} />
+                    <QuickLink href="/portal/teacher?section=attendance-reports" label="Attendance reports" detail="Print a daily or date-range report" icon={CalendarDays} />
                     <QuickLink href="/portal/teacher?section=assessments" label="Examination work" detail={`${assessments.length} subject assessments · ${classTeacherExamRows.length} class exams`} icon={BookOpenCheck} />
                     <QuickLink href="/portal/teacher?section=timetable" label="My timetable" detail={`${routines.length} scheduled lessons`} icon={CalendarDays} />
                   </div>
@@ -1741,6 +1847,171 @@ export default async function TeacherPortalPage({
                 attendanceDate={requestedDate}
                 students={attendanceRoster}
               />
+            </section>}
+
+            {activeSection === "attendance-reports" && <section id="attendance-reports" className="space-y-4">
+              <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+                <SectionHeading
+                  title="Attendance reports"
+                  description="Review saved attendance marks for your assigned classes by date or date range."
+                />
+                <PrintButton targetId="teacher-attendance-print-report" label="Print report" />
+              </header>
+              <SmartFilterForm method="get" className="print:hidden flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <input type="hidden" name="section" value="attendance-reports" />
+                <SearchableSelect
+                  label="Class section"
+                  name="attendanceSectionId"
+                  options={[
+                    { value: "", label: "All assigned classes" },
+                    ...attendanceSections.map((section) => ({ value: String(section.id), label: section.label })),
+                  ]}
+                  defaultValue={selectedAttendanceReportSection ? String(selectedAttendanceReportSection.id) : ""}
+                  placeholder="Search assigned classes..."
+                  disabled={!attendanceSections.length}
+                />
+                <label className="block space-y-1.5 text-sm font-medium text-slate-700">
+                  From <DateInput
+                    name="attendanceStart"
+                    defaultValue={attendanceReportStart}
+                    max={today}
+                    required
+                    className="block rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5"
+                  />
+                </label>
+                <label className="block space-y-1.5 text-sm font-medium text-slate-700">
+                  To <DateInput
+                    name="attendanceEnd"
+                    defaultValue={attendanceReportEnd}
+                    max={today}
+                    required
+                    className="block rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5"
+                  />
+                </label>
+                <label className="block space-y-1.5 text-sm font-medium text-slate-700">
+                  Status
+                  <select
+                    name="attendanceStatus"
+                    defaultValue={selectedAttendanceReportStatus ?? ""}
+                    className="block rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5"
+                  >
+                    <option value="">All statuses</option>
+                    {attendanceStatuses.map((status) => (
+                      <option key={status} value={status}>{status}</option>
+                    ))}
+                  </select>
+                </label>
+                <button className="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-violet-800">
+                  View report
+                </button>
+                {hasInvalidAttendanceReportRange && (
+                  <p role="status" className="basis-full text-sm text-amber-700">
+                    Choose a valid date range of up to 366 days. Showing the most recent 30 days instead.
+                  </p>
+                )}
+              </SmartFilterForm>
+              {!attendanceSections.length ? (
+                <EmptyState>No active class sections are assigned to your teacher profile.</EmptyState>
+              ) : (
+                <section id="teacher-attendance-print-report" className="print-report-content space-y-5">
+                  <header className="print-report-heading">
+                    <p className="print-report-kicker">Teacher workspace · Attendance</p>
+                    <h2>Student attendance by day</h2>
+                    <p>
+                      {formatCalendarDateLabel(attendanceReportStart)} through {formatCalendarDateLabel(attendanceReportEnd)}
+                      {" · "}{selectedAttendanceReportSection
+                        ? `${selectedAttendanceReportSection.branchName} · ${selectedAttendanceReportSection.yearName} · ${selectedAttendanceReportSection.className} · ${selectedAttendanceReportSection.sectionName}`
+                        : "All assigned classes"}
+                      {selectedAttendanceReportStatus ? ` · ${selectedAttendanceReportStatus}` : ""}
+                    </p>
+                  </header>
+
+                  <section aria-label="Attendance totals" className="print:hidden grid grid-cols-2 gap-3 sm:grid-cols-5">
+                    {attendanceStatuses.map((status) => (
+                      <SummaryCard key={status} icon={ClipboardCheck} label={status} value={attendanceReportTotals[status]} />
+                    ))}
+                    <SummaryCard icon={CalendarDays} label="Recorded marks" value={attendanceReportRecords.length} />
+                  </section>
+
+                  <section className="print-report-panel overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                    <div className="border-b border-slate-100 px-5 py-4">
+                      <h2 className="font-semibold text-slate-900">Daily attendance summary</h2>
+                    </div>
+                    <div className="overflow-x-auto">
+                      <table className="print-report-table w-full min-w-[38rem] text-left text-sm">
+                        <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                          <tr>
+                            <th className="px-5 py-3 font-semibold">Attendance date</th>
+                            {attendanceStatuses.map((status) => (
+                              <th key={status} className="px-4 py-3 font-semibold capitalize">{status}</th>
+                            ))}
+                            <th className="px-4 py-3 font-semibold">Total marks</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {[...attendanceReportDailyTotals.entries()].map(([date, totals]) => (
+                            <tr key={date}>
+                              <td className="px-5 py-3 font-medium text-slate-800">{formatCalendarDateLabel(date)}</td>
+                              {attendanceStatuses.map((status) => (
+                                <td key={status} className="px-4 py-3 text-slate-600">{totals[status]}</td>
+                              ))}
+                              <td className="px-4 py-3 font-medium text-slate-800">
+                                {Object.values(totals).reduce((sum, total) => sum + total, 0)}
+                              </td>
+                            </tr>
+                          ))}
+                          {!attendanceReportDailyTotals.size && (
+                            <tr>
+                              <td colSpan={6} className="px-5 py-8 text-center text-slate-500">
+                                No attendance marks were recorded for these filters.
+                              </td>
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </section>
+
+                  <section className="print-report-panel overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                    <div className="border-b border-slate-100 px-5 py-4">
+                      <h2 className="font-semibold text-slate-900">Attendance details</h2>
+                    </div>
+                    <div className="overflow-x-auto">
+                      <table className="print-report-table w-full min-w-[52rem] text-left text-sm">
+                        <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                          <tr>
+                            <th className="px-4 py-3 font-semibold">Date</th>
+                            <th className="px-4 py-3 font-semibold">Student</th>
+                            <th className="px-4 py-3 font-semibold">Admission number</th>
+                            <th className="px-4 py-3 font-semibold">Class section</th>
+                            <th className="px-4 py-3 font-semibold">Status</th>
+                            <th className="px-4 py-3 font-semibold">Note</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {attendanceReportRecords.map((record) => (
+                            <tr key={`${record.attendanceDate}:${record.studentId}:${record.classSectionId}`}>
+                              <td className="px-4 py-3 text-slate-700">{formatCalendarDateLabel(record.attendanceDate)}</td>
+                              <td className="px-4 py-3 font-medium text-slate-900">{record.firstName} {record.lastName}</td>
+                              <td className="px-4 py-3 text-slate-700">{record.admissionNumber}</td>
+                              <td className="px-4 py-3 text-slate-700">{record.yearName} · {record.className} · {record.sectionName}</td>
+                              <td className="px-4 py-3 capitalize text-slate-700">{record.status}</td>
+                              <td className="px-4 py-3 text-slate-700">{record.note || "—"}</td>
+                            </tr>
+                          ))}
+                          {!attendanceReportRecords.length && (
+                            <tr>
+                              <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
+                                No attendance details are available for this date range.
+                              </td>
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </section>
+                </section>
+              )}
             </section>}
 
             {activeSection === "assessments" && <section id="assessments" className="space-y-4">

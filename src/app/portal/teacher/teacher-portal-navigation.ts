@@ -73,6 +73,7 @@ export function buildTeacherPortalNavigation(
       ? [
         { href: "/portal/teacher?section=classes", label: "My Classes", icon: UsersRound },
         { href: "/portal/teacher?section=register", label: "Class register & attendance", icon: ClipboardList },
+        { href: "/portal/teacher?section=attendance-reports", label: "Attendance reports", icon: ClipboardCheck },
         { href: "/portal/teacher?section=timetable", label: "My timetable", icon: CalendarDays },
       ]
       : []),
