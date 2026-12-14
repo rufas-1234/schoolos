@@ -93,7 +93,7 @@ export function SchoolSettingsForm({
         </label>
       </div>
       <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs text-slate-400">Changes are saved to your school&apos;s TiDB database.</p>
+        <p className="text-xs text-slate-400">Save updates to your school profile.</p>
         <Button disabled={pending} type="submit">
           {pending ? "Saving..." : "Save changes"}
         </Button>
