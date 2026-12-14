@@ -66,38 +66,38 @@
 }
 
 .dark {
-  --background: #0b1120;
-  --foreground: #e2e8f0;
+  --background: #202124;
+  --foreground: #e8eaed;
   color-scheme: dark;
-  --card: #111827;
-  --card-foreground: #e2e8f0;
-  --popover: #111827;
-  --popover-foreground: #e2e8f0;
-  --primary: #8b5cf6;
-  --primary-foreground: #ffffff;
-  --secondary: #1e293b;
-  --secondary-foreground: #e2e8f0;
-  --muted: #1e293b;
-  --muted-foreground: #94a3b8;
-  --accent: #2a1e36;
-  --accent-foreground: #e9d5ff;
+  --card: #292a2d;
+  --card-foreground: #e8eaed;
+  --popover: #292a2d;
+  --popover-foreground: #e8eaed;
+  --primary: #8ab4f8;
+  --primary-foreground: #202124;
+  --secondary: #303134;
+  --secondary-foreground: #e8eaed;
+  --muted: #303134;
+  --muted-foreground: #bdc1c6;
+  --accent: #35363a;
+  --accent-foreground: #d2e3fc;
   --destructive: #f87171;
-  --border: rgb(148 163 184 / 20%);
-  --input: rgb(148 163 184 / 25%);
-  --ring: #a78bfa;
+  --border: #3c4043;
+  --input: #5f6368;
+  --ring: #8ab4f8;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --sidebar: #1d1a29;
-  --sidebar-foreground: #e2e8f0;
-  --sidebar-primary: #8b5cf6;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #2a1e36;
-  --sidebar-accent-foreground: #e9d5ff;
-  --sidebar-border: #3b3150;
-  --sidebar-ring: #a78bfa;
+  --sidebar: #292a2d;
+  --sidebar-foreground: #e8eaed;
+  --sidebar-primary: #8ab4f8;
+  --sidebar-primary-foreground: #202124;
+  --sidebar-accent: #35363a;
+  --sidebar-accent-foreground: #d2e3fc;
+  --sidebar-border: #3c4043;
+  --sidebar-ring: #8ab4f8;
 }
 
 .dark body {
@@ -116,103 +116,103 @@
 }
 
 .dark .admin-shell-sidebar {
-  border-color: #3b3150;
-  background-color: #1d1a29;
+  border-color: #3c4043;
+  background-color: #292a2d;
 }
 
 .dark .admin-shell-right-sidebar {
-  border-color: #3b3150;
-  background-color: #1d1a29;
-  color: #e2e8f0;
+  border-color: #3c4043;
+  background-color: #292a2d;
+  color: #e8eaed;
   color-scheme: dark;
 }
 
 .dark .admin-shell-right-sidebar [class*="text-slate-"] {
-  color: #cbd5e1;
+  color: #bdc1c6;
 }
 
 .dark .admin-shell-right-sidebar [class~="text-slate-950"],
 .dark .admin-shell-right-sidebar [class~="text-slate-900"],
 .dark .admin-shell-right-sidebar [class~="text-slate-800"] {
-  color: #f1f5f9;
+  color: #e8eaed;
 }
 
 .dark .admin-shell-right-sidebar [class*="border-slate-"] {
-  border-color: #475569;
+  border-color: #3c4043;
 }
 
 .dark .admin-shell-right-sidebar [class~="bg-white"],
 .dark .admin-shell-right-sidebar [class~="bg-slate-50"],
 .dark .admin-shell-right-sidebar [class~="bg-slate-100"] {
-  background-color: #1e293b;
+  background-color: #292a2d;
 }
 
 .dark .admin-shell-right-sidebar a:hover {
-  background-color: #334155;
-  color: #f8fafc;
+  background-color: #3c4043;
+  color: #ffffff;
 }
 
 .dark .admin-shell-right-sidebar input {
-  border-color: #475569;
-  background-color: #0f172a;
-  color: #f1f5f9;
+  border-color: #5f6368;
+  background-color: #202124;
+  color: #e8eaed;
 }
 
 .dark .admin-shell-right-sidebar input::placeholder {
-  color: #94a3b8;
+  color: #9aa0a6;
 }
 
 .dark .cloudflare-search-input {
-  border-color: #475569;
-  background-color: #0f172a;
-  color: #f1f5f9;
+  border-color: #5f6368;
+  background-color: #202124;
+  color: #e8eaed;
   color-scheme: dark;
 }
 
 .dark .cloudflare-search-input::placeholder {
-  color: #94a3b8;
+  color: #9aa0a6;
 }
 
 .dark .admin-shell-topbar {
-  border-color: #3b3150;
-  background-color: #211d2e;
-  color: #e9d5ff;
+  border-color: #3c4043;
+  background-color: #292a2d;
+  color: #e8eaed;
 }
 
 .dark .admin-shell-sidebar [class*="text-violet-"],
 .dark .admin-shell-topbar [class*="text-violet-"] {
-  color: #e9d5ff;
+  color: #a8c7fa;
 }
 
 .dark .admin-shell-sidebar [class*="border-violet-"],
 .dark .admin-shell-topbar [class*="border-violet-"] {
-  border-color: #514466;
+  border-color: #3c4043;
 }
 
-/* Platform administration uses a neutral, Twitter-like black dark theme. */
+/* Platform administration uses the same softer charcoal palette as the main workspace. */
 .dark .platform-shell-root {
-  background-color: #000;
-  color: #e7e9ea;
+  background-color: #202124;
+  color: #e8eaed;
 }
 
-.dark .platform-shell-root [class*="text-slate-"] { color: #a1a1aa; }
+.dark .platform-shell-root [class*="text-slate-"] { color: #bdc1c6; }
 .dark .platform-shell-root [class~="text-slate-950"],
 .dark .platform-shell-root [class~="text-slate-900"],
-.dark .platform-shell-root [class~="text-slate-800"] { color: #e7e9ea; }
-.dark .platform-shell-root [class~="text-slate-700"] { color: #d1d5db; }
-.dark .platform-shell-root [class*="text-violet-"] { color: #c9b8ff; }
+.dark .platform-shell-root [class~="text-slate-800"] { color: #e8eaed; }
+.dark .platform-shell-root [class~="text-slate-700"] { color: #dadce0; }
+.dark .platform-shell-root [class*="text-violet-"] { color: #a8c7fa; }
 .dark .platform-shell-root [class*="text-emerald-"] { color: #86efac; }
 .dark .platform-shell-root [class*="text-amber-"] { color: #fcd34d; }
 .dark .platform-shell-root [class*="text-rose-"] { color: #fda4af; }
-.dark .platform-shell-root [class*="border-slate-"] { border-color: #2f3336; }
-.dark .platform-shell-root [class~="border-violet-200"] { border-color: #514466; }
+.dark .platform-shell-root [class*="border-slate-"] { border-color: #3c4043; }
+.dark .platform-shell-root [class~="border-violet-200"] { border-color: #3c4043; }
 .dark .platform-shell-root [class~="border-amber-200"] { border-color: #594820; }
-.dark .platform-shell-root [class~="bg-white"] { background-color: #16181c; }
-.dark .platform-shell-root [class~="bg-slate-50"] { background-color: #000; }
-.dark .platform-shell-root [class~="bg-slate-100"] { background-color: #202327; }
-.dark .platform-shell-root [class~="bg-slate-200"] { background-color: #2f3336; }
+.dark .platform-shell-root [class~="bg-white"] { background-color: #292a2d; }
+.dark .platform-shell-root [class~="bg-slate-50"] { background-color: #202124; }
+.dark .platform-shell-root [class~="bg-slate-100"] { background-color: #303134; }
+.dark .platform-shell-root [class~="bg-slate-200"] { background-color: #3c4043; }
 .dark .platform-shell-root [class~="bg-violet-50"],
-.dark .platform-shell-root [class~="bg-violet-100"] { background-color: #211b2b; }
+.dark .platform-shell-root [class~="bg-violet-100"] { background-color: #263345; }
 .dark .platform-shell-root [class~="bg-emerald-50"],
 .dark .platform-shell-root [class~="bg-emerald-100"] { background-color: #10241a; }
 .dark .platform-shell-root [class~="bg-amber-50"],
@@ -224,29 +224,25 @@
 .dark .platform-shell-root input,
 .dark .platform-shell-root select,
 .dark .platform-shell-root textarea {
-  border-color: #2f3336;
-  background-color: #000;
-  color: #e7e9ea;
+  border-color: #5f6368;
+  background-color: #303134;
+  color: #e8eaed;
   color-scheme: dark;
 }
 .dark .platform-shell-root input::placeholder,
-.dark .platform-shell-root textarea::placeholder { color: #71767b; }
+.dark .platform-shell-root textarea::placeholder { color: #9aa0a6; }
 .dark .platform-shell-root a:hover,
 .dark .platform-shell-root button:hover { filter: brightness(1.15); }
 
-/* Keep every platform label readable in black mode; use X blue for primary actions. */
-.dark .platform-shell-root,
-.dark .platform-shell-root * {
-  color: #e7e9ea !important;
-}
+/* Keep platform actions and labels legible against the charcoal surface. */
 .dark .platform-shell-root [class~="bg-violet-700"],
 .dark .platform-shell-root [class~="bg-violet-800"],
 .dark .platform-shell-root [class~="bg-slate-900"] {
-  background-color: #1d9bf0 !important;
+  background-color: #1a73e8 !important;
 }
 .dark .platform-shell-root [class~="bg-violet-50"],
 .dark .platform-shell-root [class~="bg-violet-100"] {
-  background-color: #17202a !important;
+  background-color: #263345 !important;
 }
 .dark .platform-shell-root [class~="bg-emerald-50"],
 .dark .platform-shell-root [class~="bg-emerald-100"],
@@ -256,51 +252,51 @@
 .dark .platform-shell-root [class~="bg-rose-100"],
 .dark .platform-shell-root [class~="bg-sky-50"],
 .dark .platform-shell-root [class~="bg-blue-50"] {
-  color: #e7e9ea !important;
+  color: #e8eaed !important;
 }
 .dark .platform-shell-root input:focus,
 .dark .platform-shell-root select:focus,
 .dark .platform-shell-root textarea:focus {
-  border-color: #1d9bf0 !important;
-  outline-color: #1d9bf0 !important;
+  border-color: #8ab4f8 !important;
+  outline-color: #8ab4f8 !important;
 }
 
 .dark .portal-shell-content > header {
-  border-color: #334155;
-  background-color: #111827;
-  color: #f8fafc;
+  border-color: #3c4043;
+  background-color: #292a2d;
+  color: #e8eaed;
 }
 
 .dark .portal-shell-content > header [class*="text-slate-"] {
-  color: #cbd5e1;
+  color: #bdc1c6;
 }
 
 .dark .portal-shell-root > aside {
-  border-color: #334155;
-  background-color: #1f2937;
+  border-color: #3c4043;
+  background-color: #292a2d;
 }
 
 .dark .portal-shell-root > aside [class*="text-slate-"] {
-  color: #e2e8f0;
+  color: #e8eaed;
 }
 
 .dark .portal-shell-root > aside [class*="text-violet-"],
 .dark .portal-shell-content > header [class*="text-violet-"] {
-  color: #ddd6fe;
+  color: #a8c7fa;
 }
 
 .dark .portal-shell-root > aside [class*="border-slate-"] {
-  border-color: #334155;
+  border-color: #3c4043;
 }
 
 .dark .portal-shell-root > aside [class~="bg-white"] {
-  background-color: #334155;
+  background-color: #303134;
 }
 
 .dark .portal-shell-root > aside [class~="bg-white/80"],
 .dark .portal-shell-root > aside [class~="bg-white/50"],
 .dark .portal-shell-root > aside [class~="bg-slate-50"] {
-  background-color: #334155;
+  background-color: #303134;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
@@ -310,7 +306,7 @@
 
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
   :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="bg-white"] {
-  background-color: #1e293b;
+  background-color: #292a2d;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
@@ -319,29 +315,29 @@
   :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="bg-white/80"],
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
   :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="bg-white/85"] {
-  background-color: rgb(30 41 59 / 85%);
+  background-color: rgb(41 42 45 / 92%);
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
   :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="bg-white/50"] {
-  background-color: rgb(51 65 85 / 50%);
+  background-color: rgb(60 64 67 / 55%);
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
   :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="bg-slate-50"],
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
   :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="bg-slate-50/70"] {
-  background-color: #111827;
+  background-color: #202124;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
   :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="bg-slate-100"] {
-  background-color: #1f2937;
+  background-color: #303134;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
   :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="bg-violet-50"] {
-  background-color: #312e4e;
+  background-color: #263345;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
@@ -389,12 +385,12 @@
   :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="border-slate-200"],
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
   :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="border-slate-300"] {
-  border-color: #334155;
+  border-color: #3c4043;
 }
 
 .dark :is(.admin-shell-main, .portal-shell-content, .admin-shell-topbar, .admin-shell-sidebar)
   :not(.exam-report-document):not(.exam-report-document *):not([data-print-document]):not([data-print-document] *)[class~="divide-slate-100"] > :not(:last-child) {
-  border-color: #334155;
+  border-color: #3c4043;
 }
 
 /* Keep tinted callouts legible as their backgrounds move to dark surfaces. */
@@ -4664,105 +4660,170 @@ h6 {
   }
 }
 
-/* Vercel-style monochrome palette is active only while dark mode is enabled. */
+/* Use Google Cloud-inspired charcoal surfaces while keeping print documents light. */
 @media screen {
   html.dark {
-    --background: #050505;
-    --foreground: #f5f5f5;
-    --primary: #0070f3;
-    --primary-foreground: #ffffff;
-    --muted: #111111;
-    --muted-foreground: #a3a3a3;
-    --card: #090909;
-    --card-foreground: #f5f5f5;
-    --popover: #090909;
-    --popover-foreground: #f5f5f5;
-    --secondary: #111111;
-    --secondary-foreground: #f5f5f5;
-    --accent: #111111;
-    --accent-foreground: #f5f5f5;
-    --destructive: #f5f5f5;
-    --border: #282828;
-    --input: #333333;
-    --ring: #0070f3;
-    --report-brand: #f5f5f5;
-    --report-accent: #d4d4d4;
-    --report-ink: #f5f5f5;
-    --report-muted: #a3a3a3;
-    --report-border: #333333;
-    --report-soft: #0b0b0b;
+    --background: #202124;
+    --foreground: #e8eaed;
+    --primary: #8ab4f8;
+    --primary-foreground: #202124;
+    --muted: #303134;
+    --muted-foreground: #bdc1c6;
+    --card: #292a2d;
+    --card-foreground: #e8eaed;
+    --popover: #292a2d;
+    --popover-foreground: #e8eaed;
+    --secondary: #303134;
+    --secondary-foreground: #e8eaed;
+    --accent: #35363a;
+    --accent-foreground: #d2e3fc;
+    --destructive: #f28b82;
+    --border: #3c4043;
+    --input: #5f6368;
+    --ring: #8ab4f8;
+    --report-brand: #8ab4f8;
+    --report-accent: #81c995;
+    --report-ink: #e8eaed;
+    --report-muted: #bdc1c6;
+    --report-border: #5f6368;
+    --report-soft: #292a2d;
     --chart-1: oklch(0.95 0 0);
     --chart-2: oklch(0.75 0 0);
     --chart-3: oklch(0.55 0 0);
     --chart-4: oklch(0.38 0 0);
     --chart-5: oklch(0.25 0 0);
-    --sidebar: #080808;
-    --sidebar-foreground: #f5f5f5;
-    --sidebar-primary: #0070f3;
-    --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #111111;
-    --sidebar-border: #282828;
-    --sidebar-ring: #0070f3;
+    --sidebar: #292a2d;
+    --sidebar-foreground: #e8eaed;
+    --sidebar-primary: #8ab4f8;
+    --sidebar-primary-foreground: #202124;
+    --sidebar-accent: #35363a;
+    --sidebar-border: #3c4043;
+    --sidebar-ring: #8ab4f8;
     color-scheme: dark;
-    background: #050505;
-    color: #f5f5f5;
+    background: #202124;
+    color: #e8eaed;
   }
 
   html.dark body {
-    background: #050505 !important;
-    color: #f5f5f5 !important;
+    background: #202124 !important;
+    color: #e8eaed !important;
   }
 
-  html.dark :is([class^="bg-"], [class*=" bg-"]):not([data-print-document]):not([data-print-document] *) {
-    background-color: #090909 !important;
+  html.dark :is([class~="bg-white"], [class~="bg-slate-50"], [class~="bg-gray-50"], [class~="bg-slate-100"], [class~="dark:bg-slate-950"], [class~="dark:bg-slate-900"]):not([data-print-document]):not([data-print-document] *),
+  html.dark [class*="bg-white/"]:not([data-print-document]):not([data-print-document] *),
+  html.dark [class*="bg-slate-50/"]:not([data-print-document]):not([data-print-document] *) {
+    background-color: #292a2d !important;
+    background-image: none !important;
+  }
+
+  html.dark :is([class~="bg-slate-200"], [class~="bg-gray-100"], [class~="bg-gray-200"]):not([data-print-document]):not([data-print-document] *) {
+    background-color: #303134 !important;
     background-image: none !important;
   }
 
   html.dark main[class]:not([data-print-document]):not([data-print-document] *),
   html.dark [class*="shell-root"]:not([data-print-document]):not([data-print-document] *) {
-    background-color: #050505 !important;
+    background-color: #202124 !important;
     background-image: none !important;
   }
 
   html.dark :not(.student-certificate-document):not(.student-certificate-document *)[class]:not([data-print-document]):not([data-print-document] *) {
-    border-color: #282828 !important;
+    border-color: #3c4043 !important;
   }
 
   html.dark [data-slot="card"]:not([data-print-document]):not([data-print-document] *),
   html.dark [class*="rounded-"][class*="border"]:is([class^="bg-"], [class*=" bg-"]):not(:is(input, select, textarea, button, a, [role="button"])):not([data-print-document]):not([data-print-document] *) {
-    border-color: #252525 !important;
-    background-color: #0b0b0b !important;
+    border-color: #3c4043 !important;
+    background-color: #292a2d !important;
     background-image: none !important;
-    box-shadow: none !important;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 16%) !important;
   }
 
   html.dark .admin-mobile-bottom-navigation:not([data-print-document]):not([data-print-document] *),
   html.dark .teacher-mobile-bottom-navigation:not([data-print-document]):not([data-print-document] *),
   html.dark .admin-mobile-more-panel:not([data-print-document]):not([data-print-document] *) {
-    border-color: #282828 !important;
-    background-color: #090909 !important;
+    border-color: #3c4043 !important;
+    background-color: #292a2d !important;
     background-image: none !important;
-    box-shadow: 0 12px 32px rgb(0 0 0 / 45%) !important;
+    box-shadow: 0 12px 32px rgb(0 0 0 / 28%) !important;
   }
 
-  html.dark body :not(.student-certificate-document):not(.student-certificate-document *):not([data-print-document]):not([data-print-document] *) {
-    color: #f5f5f5 !important;
+  html.dark [class~="bg-violet-50"]:not([data-print-document]):not([data-print-document] *),
+  html.dark [class~="bg-violet-100"]:not([data-print-document]):not([data-print-document] *) {
+    background-color: #263345 !important;
+  }
+
+  html.dark [class~="bg-rose-50"]:not([data-print-document]):not([data-print-document] *),
+  html.dark [class~="bg-rose-100"]:not([data-print-document]):not([data-print-document] *) {
+    background-color: #3b2628 !important;
+  }
+
+  html.dark [class~="bg-emerald-50"]:not([data-print-document]):not([data-print-document] *),
+  html.dark [class~="bg-emerald-100"]:not([data-print-document]):not([data-print-document] *) {
+    background-color: #203329 !important;
+  }
+
+  html.dark [class~="bg-amber-50"]:not([data-print-document]):not([data-print-document] *),
+  html.dark [class~="bg-amber-100"]:not([data-print-document]):not([data-print-document] *) {
+    background-color: #3d3524 !important;
+  }
+
+  html.dark [class~="bg-sky-50"]:not([data-print-document]):not([data-print-document] *),
+  html.dark [class~="bg-blue-50"]:not([data-print-document]):not([data-print-document] *) {
+    background-color: #1e2c3d !important;
+  }
+
+  html.dark :is([class~="text-black"], [class~="text-slate-950"], [class~="text-slate-900"], [class~="text-slate-800"], [class~="text-gray-900"], [class~="text-gray-800"]):not([data-print-document]):not([data-print-document] *) {
+    color: #e8eaed !important;
+  }
+
+  html.dark :is([class~="text-slate-700"], [class~="text-gray-700"]):not([data-print-document]):not([data-print-document] *) {
+    color: #dadce0 !important;
+  }
+
+  html.dark :is([class~="text-slate-600"], [class~="text-slate-500"], [class~="text-slate-400"], [class~="text-gray-600"], [class~="text-gray-500"], [class~="text-gray-400"]):not([data-print-document]):not([data-print-document] *) {
+    color: #bdc1c6 !important;
+  }
+
+  html.dark [class*="text-rose-"]:not([data-print-document]):not([data-print-document] *) {
+    color: #f28b82 !important;
+  }
+
+  html.dark [class*="text-emerald-"]:not([data-print-document]):not([data-print-document] *) {
+    color: #81c995 !important;
+  }
+
+  html.dark [class*="text-amber-"]:not([data-print-document]):not([data-print-document] *) {
+    color: #fdd663 !important;
+  }
+
+  html.dark [class*="text-violet-"]:not([data-print-document]):not([data-print-document] *) {
+    color: #a8c7fa !important;
+  }
+
+  html.dark [class*="text-blue-"]:not([data-print-document]):not([data-print-document] *),
+  html.dark [class*="text-sky-"]:not([data-print-document]):not([data-print-document] *) {
+    color: #8ab4f8 !important;
+  }
+
+  html.dark [class*="text-orange-"]:not([data-print-document]):not([data-print-document] *) {
+    color: #fbbc04 !important;
   }
 
   html.dark :is(input, select, textarea, option):not([data-print-document]):not([data-print-document] *) {
-    border-color: #333333 !important;
-    background-color: #050505 !important;
-    color: #f5f5f5 !important;
+    border-color: #5f6368 !important;
+    background-color: #303134 !important;
+    color: #e8eaed !important;
     color-scheme: dark;
   }
 
   html.dark :is(input, textarea):not([data-print-document]):not([data-print-document] *)::placeholder {
-    color: #8a8a8a !important;
+    color: #9aa0a6 !important;
     opacity: 1;
   }
 
   html.dark :is(input[type="checkbox"], input[type="radio"]):not([data-print-document]):not([data-print-document] *) {
-    accent-color: #0070f3;
+    accent-color: #8ab4f8;
   }
 
   html.dark :is(button, a, [role="button"])[class~="bg-violet-500"]:not([data-print-document]):not([data-print-document] *),
@@ -4788,20 +4849,20 @@ h6 {
   html.dark :is(button, a, [role="button"])[class~="bg-slate-950"]:not([data-print-document]):not([data-print-document] *),
   html.dark :is(button, a, [role="button"])[class~="bg-[#f38020]"]:not([data-print-document]):not([data-print-document] *),
   html.dark .landing-action:not([data-print-document]):not([data-print-document] *) {
-    border-color: #0070f3 !important;
-    background-color: #0070f3 !important;
+    border-color: #1a73e8 !important;
+    background-color: #1a73e8 !important;
     color: #ffffff !important;
     box-shadow: none !important;
   }
 
   html.dark :is(a, button, [role="button"]):focus-visible:not([data-print-document]):not([data-print-document] *) {
-    outline: 2px solid #0070f3 !important;
+    outline: 2px solid #8ab4f8 !important;
     outline-offset: 3px;
   }
 
   html.dark :is(a, button, [role="button"]):hover:not([data-print-document]):not([data-print-document] *) {
-    border-color: #383838 !important;
-    background-color: #141414 !important;
+    border-color: #5f6368 !important;
+    background-color: #3c4043 !important;
     background-image: none !important;
     color: #ffffff !important;
     filter: none !important;
@@ -4829,27 +4890,18 @@ h6 {
   html.dark :is(button, a, [role="button"])[class~="bg-primary"]:hover:not([data-print-document]):not([data-print-document] *),
   html.dark :is(button, a, [role="button"])[class~="bg-slate-900"]:hover:not([data-print-document]):not([data-print-document] *),
   html.dark :is(button, a, [role="button"])[class~="bg-slate-950"]:hover:not([data-print-document]):not([data-print-document] *) {
-    border-color: #1685ff !important;
-    background-color: #0070f3 !important;
+    border-color: #8ab4f8 !important;
+    background-color: #1a73e8 !important;
     color: #ffffff !important;
   }
 
   html.dark [aria-current="page"]:not([data-print-document]):not([data-print-document] *) {
-    background-color: #111111 !important;
-    box-shadow: inset 2px 0 #0070f3;
-  }
-
-  html.dark .schoolos-brand-logo img:not([data-print-document]):not([data-print-document] *) {
-    filter: grayscale(1);
+    background-color: #303134 !important;
+    box-shadow: inset 2px 0 #8ab4f8;
   }
 
   html.dark .schoolos-brand-logo:not([data-print-document]):not([data-print-document] *) {
-    background-color: #050505 !important;
-    box-shadow: none !important;
-  }
-
-  html.dark .recharts-wrapper:not([data-print-document]):not([data-print-document] *) {
-    filter: grayscale(1);
+    background-color: #292a2d !important;
   }
 
   html.dark [data-print-document] {
