@@ -105,17 +105,19 @@ export async function consumePublicContactReceiptRateLimit({
 
 export async function consumeAuthEmailRateLimit({
   clientAddress,
+  operation,
   maxRequests,
   windowMs,
 }: {
   clientAddress: string;
+  operation: "google-sign-in" | "confirmation-email";
   maxRequests: number;
   windowMs: number;
 }) {
   if (!clientAddress) return false;
   const addressHash = createHash("sha256").update(clientAddress).digest("hex");
   return consumeRateLimit({
-    key: `auth-email:${addressHash}`,
+    key: `auth-email:${operation}:${addressHash}`,
     maxRequests,
     windowMs,
   });

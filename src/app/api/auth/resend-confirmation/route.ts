@@ -22,7 +22,12 @@ export async function POST(request: NextRequest) {
   const clientAddress = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
     || request.headers.get("x-real-ip")?.trim()
     || (process.env.NODE_ENV === "development" ? "local-development" : "");
-  if (!await consumeAuthEmailRateLimit({ clientAddress, maxRequests: 5, windowMs: 60 * 60 * 1000 })) {
+  if (!await consumeAuthEmailRateLimit({
+    clientAddress,
+    operation: "confirmation-email",
+    maxRequests: 5,
+    windowMs: 60 * 60 * 1000,
+  })) {
     return NextResponse.json(genericResponse, { status: 200 });
   }
 

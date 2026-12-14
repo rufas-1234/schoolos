@@ -28,6 +28,7 @@ export async function POST(request: Request) {
     || (process.env.NODE_ENV === "development" ? "local-development" : "");
   if (!await consumeAuthEmailRateLimit({
     clientAddress,
+    operation: "google-sign-in",
     maxRequests: 5,
     windowMs: 60 * 60 * 1000,
   })) {
