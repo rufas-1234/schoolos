@@ -393,6 +393,7 @@ export default async function TeacherPortalPage({
     ? await db.selectDistinct({
       id: classSections.id,
       academicYearId: classSections.academicYearId,
+      academicYearStartDate: academicYears.startDate,
       classLevelId: classSections.classLevelId,
       branchId: classLevels.branchId,
       sectionName: classSections.name,
