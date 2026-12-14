@@ -35,6 +35,7 @@ import {
 import { requireSchoolPermission } from "@/lib/access-control";
 import { academicSections, isAcademicSectionId } from "@/lib/academic-sections";
 import { isCalendarDate } from "@/lib/academic-policy";
+import { todayInTimezone } from "@/lib/school-date";
 import { AcademicQuickSearch } from "./academic-quick-search";
 import {
   AcademicTermForm,
@@ -114,7 +115,7 @@ export default async function AcademicStructurePage({
   const attendanceDate =
     typeof requestedAttendanceDate === "string" && isCalendarDate(requestedAttendanceDate)
       ? requestedAttendanceDate
-      : new Date().toISOString().slice(0, 10);
+      : todayInTimezone(context.schoolTimezone);
   const requestedAttendanceSection =
     typeof requestedAttendanceSectionId === "string" && /^\d+$/.test(requestedAttendanceSectionId)
       ? Number(requestedAttendanceSectionId)
@@ -1421,6 +1422,7 @@ export default async function AcademicStructurePage({
             )}
             {sectionId === "attendance" && (
               <AttendanceWorkspace
+                key={`${activeAttendanceSection?.id ?? ""}:${attendanceDate}`}
                 sections={activeSectionOptions}
                 schoolName={context.schoolName}
                 schoolLogoUrl={context.schoolLogoUrl}

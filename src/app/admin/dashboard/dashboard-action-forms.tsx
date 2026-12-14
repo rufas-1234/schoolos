@@ -449,6 +449,7 @@ export async function TakeAttendanceActionForm() {
       .orderBy(asc(students.lastName), asc(students.firstName));
     return (
       <AttendanceWorkspace
+        key={`${selected.id}:${today}`}
         sections={[{ id: selected.id, label: `${selected.className} ${selected.name} · ${selected.yearName}` }]}
         schoolName={context.schoolName}
         schoolLogoUrl={context.schoolLogoUrl}

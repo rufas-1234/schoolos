@@ -151,9 +151,9 @@ export async function saveAttendance(
     else notes.set(studentResult.data, value.trim());
   }
 
-  const markedStudents = [...statuses.entries()].filter(([, status]) => status !== "");
-  if (markedStudents.length === 0 || markedStudents.some(([, status]) => !isAttendanceStatus(status))) {
-    return { error: "Mark at least one student with a valid attendance status." };
+  const attendanceEntries = [...statuses.entries()];
+  if (!attendanceEntries.length || attendanceEntries.some(([, status]) => status !== "" && !isAttendanceStatus(status))) {
+    return { error: "Submit at least one student with a valid status." };
   }
   if ([...notes.values()].some((note) => note.length > 500)) {
     return { error: "Attendance notes must be 500 characters or fewer." };
@@ -161,7 +161,7 @@ export async function saveAttendance(
 
   const sectionId = sectionResult.data;
   const attendanceDate = dateResult.data;
-  const studentIds = markedStudents.map(([studentId]) => studentId);
+  const studentIds = attendanceEntries.map(([studentId]) => studentId);
   const outcome = await db.transaction(async (tx) => {
     const [section] = await tx
       .select({
@@ -198,9 +198,19 @@ export async function saveAttendance(
     );
     if (enrollmentByStudentId.size !== studentIds.length) return "roster-changed";
 
-    for (const [studentId, status] of markedStudents) {
+    for (const [studentId, status] of attendanceEntries) {
       const enrollmentId = enrollmentByStudentId.get(studentId);
       if (!enrollmentId) return "roster-changed";
+      if (status === "") {
+        await tx.delete(studentAttendance).where(and(
+          eq(studentAttendance.schoolId, context.schoolId),
+          eq(studentAttendance.studentId, studentId),
+          eq(studentAttendance.enrollmentId, enrollmentId),
+          eq(studentAttendance.classSectionId, sectionId),
+          eq(studentAttendance.attendanceDate, attendanceDate),
+        ));
+        continue;
+      }
       await tx
         .insert(studentAttendance)
         .values({

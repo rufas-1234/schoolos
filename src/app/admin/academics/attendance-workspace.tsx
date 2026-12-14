@@ -47,10 +47,27 @@ export function AttendanceWorkspace({
   canManageAttendance: boolean;
   dashboardMode?: boolean;
 }) {
-  const initialStatuses = Object.fromEntries(
-    roster.map((student) => [student.studentId, student.status ?? ""]),
-  ) as Record<number, AttendanceStatus | "">;
-  const [statuses, setStatuses] = useState(initialStatuses);
+  const createInitialStatuses = () =>
+    Object.fromEntries(
+      roster.map((student) => [student.studentId, student.status ?? ""]),
+    ) as Record<number, AttendanceStatus | "">;
+  const createInitialNotes = () =>
+    Object.fromEntries(
+      roster.map((student) => [student.studentId, student.note ?? ""]),
+    ) as Record<number, string>;
+  const [attendanceInput, setAttendanceInput] = useState(() => ({
+    roster,
+    statuses: createInitialStatuses(),
+    notes: createInitialNotes(),
+  }));
+  if (attendanceInput.roster !== roster) {
+    setAttendanceInput({
+      roster,
+      statuses: createInitialStatuses(),
+      notes: createInitialNotes(),
+    });
+  }
+  const { statuses, notes } = attendanceInput;
   const [state, formAction, pending] = useActionState<AcademicActionState, FormData>(
     saveAttendance,
     {},
@@ -60,9 +77,12 @@ export function AttendanceWorkspace({
     {},
   );
   const setAllStatuses = (status: AttendanceStatus) => {
-    setStatuses(Object.fromEntries(
-      roster.map((student) => [student.studentId, status]),
-    ) as Record<number, AttendanceStatus | "">);
+    setAttendanceInput((current) => ({
+      ...current,
+      statuses: Object.fromEntries(
+        roster.map((student) => [student.studentId, status]),
+      ) as Record<number, AttendanceStatus | "">,
+    }));
   };
   const totals = useMemo(
     () =>
@@ -209,14 +229,17 @@ export function AttendanceWorkspace({
                               name={`status_${student.studentId}`}
                               value={statuses[student.studentId] ?? ""}
                               onChange={(event) =>
-                                setStatuses((current) => ({
+                                setAttendanceInput((current) => ({
                                   ...current,
-                                  [student.studentId]: event.target.value as AttendanceStatus | "",
+                                  statuses: {
+                                    ...current.statuses,
+                                    [student.studentId]: event.target.value as AttendanceStatus | "",
+                                  },
                                 }))
                               }
                               className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-violet-400 md:w-auto"
                             >
-                              <option value="">Not marked</option>
+                              <option value="">Not marked / clear saved mark</option>
                               {attendanceStatuses.map((status) => (
                                 <option key={status} value={status}>{statusLabels[status]}</option>
                               ))}
@@ -228,7 +251,16 @@ export function AttendanceWorkspace({
                             <span className="text-xs text-slate-500 md:hidden">Note</span>
                             <input
                               name={`note_${student.studentId}`}
-                              defaultValue={student.note ?? ""}
+                              value={notes[student.studentId] ?? ""}
+                              onChange={(event) =>
+                                setAttendanceInput((current) => ({
+                                  ...current,
+                                  notes: {
+                                    ...current.notes,
+                                    [student.studentId]: event.target.value,
+                                  },
+                                }))
+                              }
                               maxLength={500}
                               aria-label={`Attendance note for ${student.firstName} ${student.lastName}`}
                               placeholder="Optional note"
