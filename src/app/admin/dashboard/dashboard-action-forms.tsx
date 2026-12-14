@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, inArray, ne } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import {
   academicYears,
   classLevels,
@@ -21,10 +21,8 @@ import {
   schools,
   staffDepartments,
   staffDesignations,
-  staffMembers,
   staffSettings,
   subjects,
-  studentAttendance,
   studentCategories,
   studentElectiveSelections,
   studentEnrollments,
@@ -32,12 +30,15 @@ import {
   studentFeeInvoiceItems,
   studentSettings,
   students,
-  teachers,
   user,
 } from "@/db/schema";
 import { db } from "@/db";
-import { AttendanceWorkspace } from "@/app/admin/academics/attendance-workspace";
-import { TeacherClassAttendance } from "@/app/portal/teacher/teacher-class-attendance";
+import { DashboardAttendancePicker } from "./dashboard-attendance-picker";
+import {
+  getDashboardAttendanceRoster,
+  getDashboardAttendanceSections,
+  getDashboardAttendanceTeacherIds,
+} from "./dashboard-attendance-data";
 import { CommunicationEditorForm } from "@/app/admin/communications/communication-forms";
 import { SchoolEventForm } from "@/app/admin/events/event-forms";
 import { RecordFeePaymentForm, type PaymentInvoiceOption } from "@/app/admin/fees/fee-forms";
@@ -47,7 +48,6 @@ import {
 } from "@/lib/examination-policy";
 import { getExamSubjectMarkEntryScope } from "@/lib/exam-subject-teacher-scope";
 import { getSchoolAcademicYearSelection } from "@/lib/academic-year-selection";
-import { isAttendanceStatus } from "@/lib/attendance-policy";
 import { normalizeStudentFieldSettings } from "@/lib/student-settings";
 import {
   defaultRequiredStaffFields,
@@ -390,171 +390,42 @@ export async function TakeAttendanceActionForm() {
   );
   const today = todayInTimezone(context.schoolTimezone);
   const yearSelection = await getSchoolAcademicYearSelection(context.schoolId);
-
-  if (canManageAttendance) {
-    if (!yearSelection.selectedYear) {
-      return <p className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">Select an active academic year before taking attendance.</p>;
-    }
-    const sections = await db.select({
-      id: classSections.id,
-      classLevelId: classSections.classLevelId,
-      name: classSections.name,
-      className: classLevels.name,
-      yearName: academicYears.name,
-    }).from(classSections)
-      .innerJoin(classLevels, and(
-        eq(classLevels.id, classSections.classLevelId),
-        eq(classLevels.schoolId, context.schoolId),
-        eq(classLevels.status, "active"),
-      ))
-      .innerJoin(academicYears, and(
-        eq(academicYears.id, classSections.academicYearId),
-        eq(academicYears.schoolId, context.schoolId),
-        eq(academicYears.status, "active"),
-      ))
-      .where(and(
-        eq(classSections.schoolId, context.schoolId),
-        eq(classSections.academicYearId, yearSelection.selectedYear.id),
-      ))
-      .orderBy(asc(classLevels.name), asc(classSections.name));
-    const selected = sections[0];
-    if (!selected) {
-      return <p className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">No active class sections are available for this academic year.</p>;
-    }
-    const roster = await db.select({
-      studentId: students.id,
-      firstName: students.firstName,
-      lastName: students.lastName,
-      admissionNumber: students.admissionNumber,
-      status: studentAttendance.status,
-      note: studentAttendance.note,
-    }).from(studentEnrollments)
-      .innerJoin(students, and(
-        eq(students.id, studentEnrollments.studentId),
-        eq(students.schoolId, context.schoolId),
-      ))
-      .leftJoin(studentAttendance, and(
-        eq(studentAttendance.schoolId, context.schoolId),
-        eq(studentAttendance.studentId, students.id),
-        eq(studentAttendance.classSectionId, selected.id),
-        eq(studentAttendance.attendanceDate, today),
-      ))
-      .where(and(
-        eq(studentEnrollments.schoolId, context.schoolId),
-        eq(studentEnrollments.classSectionId, selected.id),
-        eq(studentEnrollments.academicYearId, yearSelection.selectedYear.id),
-        eq(studentEnrollments.status, "enrolled"),
-        ne(students.status, "disabled"),
-      ))
-      .orderBy(asc(students.lastName), asc(students.firstName));
-    return (
-      <AttendanceWorkspace
-        key={`${selected.id}:${today}`}
-        sections={[{ id: selected.id, label: `${selected.className} ${selected.name} · ${selected.yearName}` }]}
-        schoolName={context.schoolName}
-        schoolLogoUrl={context.schoolLogoUrl}
-        selectedSectionId={String(selected.id)}
-        attendanceDate={today}
-        roster={roster.map((student) => ({
-          ...student,
-          status: typeof student.status === "string" && isAttendanceStatus(student.status)
-            ? student.status
-            : null,
-        }))}
-        canManageAttendance
-        dashboardMode
-      />
-    );
+  if (!yearSelection.selectedYear) {
+    return <p className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">Select an active academic year before taking attendance.</p>;
   }
-
-  const teacherRecords = await db.select({ id: teachers.id })
-    .from(teachers)
-    .innerJoin(staffMembers, and(
-      eq(staffMembers.id, teachers.staffMemberId!),
-      eq(staffMembers.schoolId, context.schoolId),
-      eq(staffMembers.linkedUserId, context.user.id),
-      eq(staffMembers.status, "active"),
-    ))
-    .where(and(
-      eq(teachers.schoolId, context.schoolId),
-      eq(teachers.status, "active"),
-    ));
-  const teacherIds = teacherRecords.map((teacher) => teacher.id);
-  if (!teacherIds.length || !yearSelection.selectedYear) {
-    return <p className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">No assigned class register is available for your account.</p>;
+  const teacherIds = canManageAttendance
+    ? []
+    : await getDashboardAttendanceTeacherIds(context.schoolId, context.user.id);
+  const sections = await getDashboardAttendanceSections({
+    schoolId: context.schoolId,
+    academicYearId: yearSelection.selectedYear.id,
+    canManageAll: canManageAttendance,
+    teacherIds,
+  });
+  if (!sections.length) {
+    return <p className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+      {canManageAttendance
+        ? "No active class sections are available for this academic year."
+        : "No assigned class register is available for your account."}
+    </p>;
   }
-  const sections = await db.select({
-    id: classSections.id,
-    classLevelId: classSections.classLevelId,
-    name: classSections.name,
-    className: classLevels.name,
-    yearName: academicYears.name,
-  }).from(classSections)
-    .innerJoin(classLevels, and(
-      eq(classLevels.id, classSections.classLevelId),
-      eq(classLevels.schoolId, context.schoolId),
-    ))
-    .innerJoin(academicYears, and(
-      eq(academicYears.id, classSections.academicYearId),
-      eq(academicYears.schoolId, context.schoolId),
-      eq(academicYears.status, "active"),
-    ))
-    .where(and(
-      eq(classSections.schoolId, context.schoolId),
-      eq(classSections.academicYearId, yearSelection.selectedYear.id),
-      inArray(classSections.classTeacherId, teacherIds),
-    ))
-    .orderBy(asc(classLevels.name), asc(classSections.name));
-  const selected = sections[0];
-  if (!selected) {
-    return <p className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">No class-teacher attendance register is assigned to your account.</p>;
-  }
-  const roster = await db.select({
-    id: students.id,
-    enrollmentId: studentEnrollments.id,
-    firstName: students.firstName,
-    lastName: students.lastName,
-    admissionNumber: students.admissionNumber,
-    rollNumber: studentEnrollments.rollNumber,
-    status: studentAttendance.status,
-    note: studentAttendance.note,
-  }).from(studentEnrollments)
-    .innerJoin(students, and(
-      eq(students.id, studentEnrollments.studentId),
-      eq(students.schoolId, context.schoolId),
-    ))
-    .leftJoin(studentAttendance, and(
-      eq(studentAttendance.enrollmentId, studentEnrollments.id),
-      eq(studentAttendance.classSectionId, selected.id),
-      eq(studentAttendance.attendanceDate, today),
-      eq(studentAttendance.schoolId, context.schoolId),
-    ))
-    .where(and(
-      eq(studentEnrollments.schoolId, context.schoolId),
-      eq(studentEnrollments.classSectionId, selected.id),
-      eq(studentEnrollments.academicYearId, yearSelection.selectedYear.id),
-      eq(studentEnrollments.status, "enrolled"),
-      ne(students.status, "disabled"),
-    ))
-    .orderBy(asc(students.lastName), asc(students.firstName));
+  const selectedSectionId = String(sections[0].id);
+  const initialRoster = await getDashboardAttendanceRoster(
+    context.schoolId,
+    yearSelection.selectedYear.id,
+    sections[0].id,
+    today,
+  );
   return (
-    <div>
-      <p className="mb-3 text-sm font-medium text-slate-700">{selected.className} {selected.name} · {selected.yearName}</p>
-      <TeacherClassAttendance
-        sections={[{ id: selected.id, label: `${selected.className} ${selected.name} · ${selected.yearName}` }]}
-        selectedSectionId={String(selected.id)}
-        attendanceDate={today}
-        students={roster.map((student) => ({
-          ...student,
-          status: typeof student.status === "string" && isAttendanceStatus(student.status)
-            ? student.status
-            : null,
-          absencesInLast30Days: 0,
-          publishedReports: [],
-        }))}
-        dashboardMode
-      />
-    </div>
+    <DashboardAttendancePicker
+      mode={canManageAttendance ? "manager" : "teacher"}
+      sections={sections}
+      selectedSectionId={selectedSectionId}
+      attendanceDate={today}
+      schoolName={context.schoolName}
+      schoolLogoUrl={context.schoolLogoUrl}
+      initialRoster={initialRoster}
+    />
   );
 }
 

@@ -17,11 +17,81 @@ import { isAttendanceStatus } from "@/lib/attendance-policy";
 import { parseCsvRows } from "@/lib/csv-import";
 import { requireSchoolPermission } from "@/lib/access-control";
 import type { AcademicActionState } from "./actions";
+import { getSchoolAcademicYearSelection } from "@/lib/academic-year-selection";
+import {
+  getDashboardAttendanceRoster,
+  getDashboardAttendanceSections,
+  getDashboardAttendanceTeacherIds,
+  type DashboardAttendanceStudent,
+} from "@/app/admin/dashboard/dashboard-attendance-data";
 
 const idField = z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().positive().safe());
 const dateField = z.string().refine(isCalendarDate);
 
 export type AttendanceCsvImportState = { error?: string; success?: boolean; imported?: number };
+export type DashboardAttendanceLoadState = {
+  selectedSectionId: string;
+  roster: DashboardAttendanceStudent[];
+  error?: string;
+};
+
+export async function loadDashboardAttendanceRoster(
+  _previousState: DashboardAttendanceLoadState,
+  formData: FormData,
+): Promise<DashboardAttendanceLoadState> {
+  const context = await requireSchoolPermission([
+    "academics.manage",
+    "school.settings.manage",
+    "results.enter",
+  ]);
+  const sectionResult = idField.safeParse(formData.get("classSectionId"));
+  const dateResult = dateField.safeParse(formData.get("attendanceDate"));
+  if (!sectionResult.success || !dateResult.success) {
+    return {
+      selectedSectionId: sectionResult.success ? String(sectionResult.data) : "",
+      roster: [],
+      error: "Choose an assigned class section and a valid date.",
+    };
+  }
+
+  const yearSelection = await getSchoolAcademicYearSelection(context.schoolId);
+  if (!yearSelection.selectedYear) {
+    return {
+      selectedSectionId: String(sectionResult.data),
+      roster: [],
+      error: "Select an active academic year before taking attendance.",
+    };
+  }
+  const canManageAll = context.grantedPermissions.some((permission) =>
+    permission === "academics.manage" || permission === "school.settings.manage",
+  );
+  const teacherIds = canManageAll
+    ? []
+    : await getDashboardAttendanceTeacherIds(context.schoolId, context.user.id);
+  const sections = await getDashboardAttendanceSections({
+    schoolId: context.schoolId,
+    academicYearId: yearSelection.selectedYear.id,
+    canManageAll,
+    teacherIds,
+  });
+  if (!sections.some((section) => section.id === sectionResult.data)) {
+    return {
+      selectedSectionId: String(sectionResult.data),
+      roster: [],
+      error: "You can load attendance only for a class section assigned to your account.",
+    };
+  }
+
+  return {
+    selectedSectionId: String(sectionResult.data),
+    roster: await getDashboardAttendanceRoster(
+      context.schoolId,
+      yearSelection.selectedYear.id,
+      sectionResult.data,
+      dateResult.data,
+    ),
+  };
+}
 
 export async function importAttendanceFromCsv(
   _previousState: AttendanceCsvImportState,

@@ -252,8 +252,8 @@ export default async function DashboardPage() {
             <p className="text-sm font-medium text-blue-700">
               {new Intl.DateTimeFormat("en-GB", { dateStyle: "full" }).format(new Date())}
             </p>
-            <h1 className="mt-1 text-2xl font-bold uppercase tracking-tight text-slate-900 sm:text-3xl">
-              WELCOME TO YOUR WORKSPACE
+            <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+              Welcome to your workspace
             </h1>
             <p className="mt-2 text-sm text-slate-500">
               Welcome back, {context.user.name.split(" ")[0]}. Here&apos;s your school at a glance.

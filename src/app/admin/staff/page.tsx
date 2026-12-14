@@ -230,31 +230,53 @@ export default async function StaffDirectoryPage({
   ];
 
   return (
-    <div className="space-y-8">
-      <div className="print:hidden">
-        <p className="text-sm font-medium text-violet-700">People</p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-          Staff directory
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm text-slate-500">
-          Manage teaching and non-teaching staff for {context.schoolName}. Staff records are private to this school.
-        </p>
-      </div>
+    <div className="space-y-6">
+      <header className="print:hidden flex flex-col gap-5 rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-violet-50/60 p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div className="flex min-w-0 items-start gap-4">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-violet-100 text-violet-700">
+            <BriefcaseBusiness size={22} aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-violet-700">People</p>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+              Staff directory
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
+              Manage teaching and non-teaching staff for {context.schoolName}. Staff records are private to this school.
+            </p>
+          </div>
+        </div>
+        <AdminActionDialog
+          label="Add staff member"
+          title="Add staff member"
+          openWhenSearchParam={{ name: "action", value: "add" }}
+        >
+          <StaffForm
+            accounts={accounts}
+            branches={branches}
+            departments={departments}
+            designations={designations}
+            requiredFields={requiredFields}
+            visibleFields={visibleFields}
+          />
+        </AdminActionDialog>
+      </header>
 
-      <section className="print:hidden flex flex-col gap-4 border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <section className="print:hidden flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div className="min-w-0">
-          <h2 className="text-sm font-semibold text-slate-900">Online staff registration</h2>
-          <p className="mt-1 break-all font-mono text-xs text-slate-600">
+          <p className="text-xs font-bold uppercase tracking-wide text-violet-700">Recruitment</p>
+          <h2 className="mt-1 text-base font-semibold text-slate-900">Online staff registration</h2>
+          <p className="mt-1 break-all font-mono text-xs text-slate-500">
             /staff-registration/{context.schoolPublicId}
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
           <Link href={`/staff-registration/${context.schoolPublicId}`}
-            className="inline-flex items-center justify-center border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+            className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500">
             Preview form
           </Link>
           <Link href="/admin/staff/applications"
-            className="inline-flex items-center justify-center border border-slate-900 bg-slate-900 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-800">
+            className="inline-flex items-center justify-center rounded-xl bg-slate-900 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-2">
             Review applications
           </Link>
         </div>
@@ -289,29 +311,13 @@ export default async function StaffDirectoryPage({
           initialFilters={initialFilters}
           showActionLabels
           toolbarActions={
-            <div className="flex flex-wrap items-center gap-2">
-              <a
-                href="/templates/staff-import-template.csv"
-                download
-                className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-              >
-                Staff CSV template
-              </a>
-              <AdminActionDialog
-                label="Add staff member"
-                title="Add staff member"
-                openWhenSearchParam={{ name: "action", value: "add" }}
-              >
-                <StaffForm
-                  accounts={accounts}
-                  branches={branches}
-                  departments={departments}
-                  designations={designations}
-                  requiredFields={requiredFields}
-                  visibleFields={visibleFields}
-                />
-              </AdminActionDialog>
-            </div>
+            <a
+              href="/templates/staff-import-template.csv"
+              download
+              className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+            >
+              Staff CSV template
+            </a>
           }
           rows={records.map((record) => ({
             id: record.id,
@@ -416,8 +422,8 @@ export default async function StaffDirectoryPage({
           emptyMessage="No staff records yet."
         />
         <div className="print:hidden flex gap-3 rounded-2xl border border-violet-100 bg-violet-50/70 p-4">
-          <BriefcaseBusiness size={18} className="mt-0.5 shrink-0 text-violet-700" />
-          <p className="text-sm leading-6 text-slate-600">
+          <BriefcaseBusiness size={18} className="mt-0.5 shrink-0 text-violet-700" aria-hidden="true" />
+          <p className="text-sm leading-6 text-slate-700">
             Enable login by profile email or create a password account. Assign teachers the Teacher role and teaching assignments.
           </p>
         </div>
