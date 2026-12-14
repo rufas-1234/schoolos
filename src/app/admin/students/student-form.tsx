@@ -382,14 +382,19 @@ export function StudentForm({
               <option value="prefer_not_to_say">Prefer not to say</option>
             </select>
           </label>
-          <Field
-            label="Date of birth"
-            name="dateOfBirth"
-            type="date"
-          required={fieldConfig("dateOfBirth").required}
-          visible={fieldConfig("dateOfBirth").enabled}
-            defaultValue={record?.dateOfBirth ?? ""}
-          />
+          <label
+            hidden={!fieldConfig("dateOfBirth").enabled}
+            className="space-y-1.5 text-sm font-medium text-slate-700"
+          >
+            Date of birth {fieldConfig("dateOfBirth").required && <RequiredMark />}
+            <DateInput
+              name="dateOfBirth"
+              required={fieldConfig("dateOfBirth").required}
+              defaultValue={record?.dateOfBirth ?? ""}
+              yearNavigation
+              className={inputClass}
+            />
+          </label>
           <label hidden={!fieldConfig("religion").enabled} className="space-y-1.5 text-sm font-medium text-slate-700">
             Religion {fieldConfig("religion").required && <RequiredMark />}
             <select

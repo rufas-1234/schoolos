@@ -21,6 +21,7 @@ type DateInputProps = Omit<
   value?: string;
   defaultValue?: string;
   onValueChange?: (value: string) => void;
+  yearNavigation?: boolean;
 };
 
 function toLocalDate(value: string | null): Date | undefined {
@@ -47,12 +48,14 @@ export function DateInput({
   disabled,
   className,
   placeholder = "DD/MM/YYYY",
+  yearNavigation = false,
   ...inputProps
 }: DateInputProps) {
   const [internalValue, setInternalValue] = useState(defaultValue ?? "");
   const [previousValue, setPreviousValue] = useState(value);
   const [draft, setDraft] = useState(formatDateInputValue(value ?? defaultValue));
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [focusCalendarOnOpen, setFocusCalendarOnOpen] = useState(true);
   const inputRef = useRef<HTMLInputElement>(null);
   const minDateValue = typeof min === "string" ? min : undefined;
   const maxDateValue = typeof max === "string" ? max : undefined;
@@ -120,6 +123,13 @@ export function DateInput({
         disabled={disabled}
         value={draft}
         onChange={handleTextChange}
+        onClick={(event) => {
+          inputProps.onClick?.(event);
+          if (!event.defaultPrevented) {
+            setFocusCalendarOnOpen(false);
+            setCalendarOpen(true);
+          }
+        }}
         onBlur={(event) => {
           if (draft && !isValid) {
             event.currentTarget.setCustomValidity("Enter a valid date as DD/MM/YYYY within the allowed range.");
@@ -143,17 +153,25 @@ export function DateInput({
             variant="ghost"
             disabled={disabled}
             aria-label="Choose date"
+            onClick={() => setFocusCalendarOnOpen(true)}
             className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 p-0 text-slate-500 hover:text-slate-900"
           >
             <CalendarIcon size={16} aria-hidden="true" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-auto p-0" align="start">
+        <PopoverContent
+          className="w-auto p-0"
+          align="start"
+          onOpenAutoFocus={(event) => {
+            if (!focusCalendarOnOpen) event.preventDefault();
+          }}
+        >
           <Calendar
             mode="single"
             locale={enGB}
             selected={selectedDate}
             defaultMonth={selectedDate}
+            captionLayout={yearNavigation ? "dropdown-years" : undefined}
             disabled={(date) =>
               Boolean(
                 (minDateValue && toIsoDate(date) < minDateValue) ||
@@ -161,7 +179,7 @@ export function DateInput({
               )
             }
             onSelect={handleSelect}
-            autoFocus
+            autoFocus={focusCalendarOnOpen}
           />
         </PopoverContent>
       </Popover>
