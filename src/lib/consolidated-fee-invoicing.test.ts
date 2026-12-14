@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   allocateConsolidatedPayments,
   allocateConsolidatedPayment,
@@ -20,6 +20,10 @@ const line = (overrides: Partial<ConsolidatableFeeLine> = {}): ConsolidatableFee
   fineType: "none",
   fineValue: "0",
   ...overrides,
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe("consolidated fee invoicing", () => {
@@ -87,11 +91,33 @@ describe("consolidated fee invoicing", () => {
     ]);
   });
 
-  it("rejects a targeted payment that exceeds the selected item's balance", () => {
-    expect(() => allocateConsolidatedPayments([
+  it("applies a targeted payment's excess to other outstanding invoice items", () => {
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(allocateConsolidatedPayments([
+      { id: 11, amountMinor: 1000, discountMinor: 0, fineMinor: 0 },
+      { id: 12, amountMinor: 1500, discountMinor: 0, fineMinor: 0 },
+    ], [
+      { amountMinor: 1200, reversedMinor: 0, invoiceItemId: 11 },
+    ])).toEqual([
+      { paidMinor: 1000, balanceMinor: 0 },
+      { paidMinor: 200, balanceMinor: 1300 },
+    ]);
+    expect(warning).toHaveBeenCalledWith(
+      "A fee payment exceeded its item's current balance; the remainder is being applied to other invoice items.",
+    );
+  });
+
+  it("caps payments at the current invoice total and warns about the unapplied excess", () => {
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(allocateConsolidatedPayments([
       { id: 11, amountMinor: 1000, discountMinor: 0, fineMinor: 0 },
     ], [
-      { amountMinor: 1001, reversedMinor: 0, invoiceItemId: 11 },
-    ])).toThrow("Consolidated invoice payments exceed its item totals.");
+      { amountMinor: 1100, reversedMinor: 0, invoiceItemId: null },
+    ])).toEqual([
+      { paidMinor: 1000, balanceMinor: 0 },
+    ]);
+    expect(warning).toHaveBeenCalledWith(
+      "Fee payments exceeded the current invoice item totals; the excess was not allocated.",
+    );
   });
 });

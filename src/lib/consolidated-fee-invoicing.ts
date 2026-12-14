@@ -175,21 +175,28 @@ export function allocateConsolidatedPayments(
     if (payment.invoiceItemId !== null) {
       const index = lineIndexes.get(payment.invoiceItemId);
       if (index === undefined) throw new Error("Consolidated invoice payment item is invalid.");
-      if (remaining > balances[index]) {
-        throw new Error("Consolidated invoice payments exceed its item totals.");
+      const allocated = Math.min(balances[index], remaining);
+      balances[index] -= allocated;
+      paid[index] += allocated;
+      remaining -= allocated;
+      if (remaining > 0) {
+        console.warn(
+          "A fee payment exceeded its item's current balance; the remainder is being applied to other invoice items.",
+        );
       }
-      balances[index] -= remaining;
-      paid[index] += remaining;
-      continue;
     }
 
     for (let index = 0; index < balances.length && remaining > 0; index += 1) {
+      if (payment.invoiceItemId !== null && lineIndexes.get(payment.invoiceItemId) === index) continue;
       const allocated = Math.min(balances[index], remaining);
       balances[index] -= allocated;
       paid[index] += allocated;
       remaining -= allocated;
     }
-    if (remaining > 0) throw new Error("Consolidated invoice payments exceed its item totals.");
+
+    if (remaining > 0) {
+      console.warn("Fee payments exceeded the current invoice item totals; the excess was not allocated.");
+    }
   }
 
   return paid.map((paidMinor, index) => ({ paidMinor, balanceMinor: balances[index] }));
