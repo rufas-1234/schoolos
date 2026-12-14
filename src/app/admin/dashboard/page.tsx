@@ -235,28 +235,76 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-5 md:space-y-8">
-      <section className="md:hidden">
-        <p className="text-xs font-medium text-slate-500">
-          {new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(new Date())}
-        </p>
-        <div className="mt-1 min-w-0">
-          <h1 className="text-2xl font-bold leading-tight tracking-tight text-slate-900">
-            Hello, {context.user.name.split(" ")[0]}
-          </h1>
-          <p className="mt-0.5 truncate text-sm text-slate-500">{context.schoolName}</p>
+      <section className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(21rem,0.9fr)] lg:items-end xl:grid-cols-[minmax(0,1fr)_minmax(32rem,1fr)]">
+        <div className="min-w-0">
+          <div className="md:hidden">
+            <p className="text-xs font-medium text-slate-500">
+              {new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(new Date())}
+            </p>
+            <div className="mt-1 min-w-0">
+              <h1 className="text-2xl font-bold leading-tight tracking-tight text-slate-900">
+                Hello, {context.user.name.split(" ")[0]}
+              </h1>
+              <p className="mt-0.5 truncate text-sm text-slate-500">{context.schoolName}</p>
+            </div>
+          </div>
+          <div className="hidden md:block">
+            <p className="text-sm font-medium text-blue-700">
+              {new Intl.DateTimeFormat("en-GB", { dateStyle: "full" }).format(new Date())}
+            </p>
+            <h1 className="mt-1 text-2xl font-bold uppercase tracking-tight text-slate-900 sm:text-3xl">
+              WELCOME TO YOUR WORKSPACE
+            </h1>
+            <p className="mt-2 text-sm text-slate-500">
+              Welcome back, {context.user.name.split(" ")[0]}. Here&apos;s your school at a glance.
+            </p>
+          </div>
         </div>
-      </section>
 
-      <section className="hidden min-w-0 md:block">
-        <p className="text-sm font-medium text-blue-700">
-          {new Intl.DateTimeFormat("en-GB", { dateStyle: "full" }).format(new Date())}
-        </p>
-        <h1 className="mt-1 text-2xl font-bold uppercase tracking-tight text-slate-900 sm:text-3xl">
-          WELCOME TO YOUR WORKSPACE
-        </h1>
-        <p className="mt-2 text-sm text-slate-500">
-          Welcome back, {context.user.name.split(" ")[0]}. Here&apos;s your school at a glance.
-        </p>
+        {(canTakeAttendance || canEnterExamMarks || canManageCommunications || canRecordFees) && (
+          <div className="grid grid-cols-2 gap-2">
+            {canTakeAttendance && (
+              <DashboardActionPopup
+                label="Take attendance"
+                title="Take attendance"
+                className="inline-flex min-h-11 min-w-0 w-full items-center justify-start gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-blue-200 hover:bg-blue-50 sm:min-h-12 sm:text-sm"
+                trigger={<><ClipboardList size={16} className="shrink-0" /><span className="truncate">Take attendance</span></>}
+              >
+                <TakeAttendanceActionForm />
+              </DashboardActionPopup>
+            )}
+            {canEnterExamMarks && (
+              <DashboardActionPopup
+                label="Enter exam marks"
+                title="Enter exam marks"
+                className="inline-flex min-h-11 min-w-0 w-full items-center justify-start gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-blue-200 hover:bg-blue-50 sm:min-h-12 sm:text-sm"
+                trigger={<><BookOpen size={16} className="shrink-0" /><span className="truncate">Enter exam marks</span></>}
+              >
+                <EnterMarksActionForm />
+              </DashboardActionPopup>
+            )}
+            {canManageCommunications && (
+              <DashboardActionPopup
+                label="Create event"
+                title="Create a school event"
+                className="inline-flex min-h-11 min-w-0 w-full items-center justify-start gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-blue-200 hover:bg-blue-50 sm:min-h-12 sm:text-sm"
+                trigger={<><CalendarDays size={16} className="shrink-0" /><span className="truncate">Create event</span></>}
+              >
+                <CreateEventActionForm />
+              </DashboardActionPopup>
+            )}
+            {canRecordFees && (
+              <DashboardActionPopup
+                label="Record payment"
+                title="Record a fee payment"
+                className="inline-flex min-h-11 min-w-0 w-full items-center justify-start gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-blue-200 hover:bg-blue-50 sm:min-h-12 sm:text-sm"
+                trigger={<><CircleDollarSign size={16} className="shrink-0" /><span className="truncate">Record payment</span></>}
+              >
+                <RecordPaymentActionForm />
+              </DashboardActionPopup>
+            )}
+          </div>
+        )}
       </section>
 
       {(pendingStudentCount > 0 || pendingStaffCount > 0 || pendingExamCount > 0) && (
@@ -306,55 +354,10 @@ export default async function DashboardPage() {
         </section>
       )}
 
-      {(canTakeAttendance || canEnterExamMarks || canManageCommunications || canRecordFees) && (
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:justify-end">
-          {canTakeAttendance && (
-            <DashboardActionPopup
-              label="Take attendance"
-              title="Take attendance"
-              className="inline-flex min-w-0 min-h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-semibold text-slate-700 shadow-sm hover:border-blue-200 hover:bg-blue-50 sm:h-8 sm:min-h-0 sm:w-auto sm:whitespace-nowrap sm:px-2 sm:text-xs"
-              trigger={<><ClipboardList size={14} className="shrink-0" /><span className="truncate">Take attendance</span></>}
-            >
-              <TakeAttendanceActionForm />
-            </DashboardActionPopup>
-          )}
-          {canEnterExamMarks && (
-            <DashboardActionPopup
-              label="Enter exam marks"
-              title="Enter exam marks"
-              className="inline-flex min-w-0 min-h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-semibold text-slate-700 shadow-sm hover:border-blue-200 hover:bg-blue-50 sm:h-8 sm:min-h-0 sm:w-auto sm:whitespace-nowrap sm:px-2 sm:text-xs"
-              trigger={<><BookOpen size={14} className="shrink-0" /><span className="truncate">Enter exam marks</span></>}
-            >
-              <EnterMarksActionForm />
-            </DashboardActionPopup>
-          )}
-          {canManageCommunications && (
-            <DashboardActionPopup
-              label="Create event"
-              title="Create a school event"
-              className="inline-flex min-w-0 min-h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-semibold text-slate-700 shadow-sm hover:border-blue-200 hover:bg-blue-50 sm:h-8 sm:min-h-0 sm:w-auto sm:whitespace-nowrap sm:px-2 sm:text-xs"
-              trigger={<><CalendarDays size={14} className="shrink-0" /><span className="truncate">Create event</span></>}
-            >
-              <CreateEventActionForm />
-            </DashboardActionPopup>
-          )}
-          {canRecordFees && (
-            <DashboardActionPopup
-              label="Record payment"
-              title="Record a fee payment"
-              className="inline-flex min-w-0 min-h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-semibold text-slate-700 shadow-sm hover:border-blue-200 hover:bg-blue-50 sm:h-8 sm:min-h-0 sm:w-auto sm:whitespace-nowrap sm:px-2 sm:text-xs"
-              trigger={<><CircleDollarSign size={14} className="shrink-0" /><span className="truncate">Record payment</span></>}
-            >
-              <RecordPaymentActionForm />
-            </DashboardActionPopup>
-          )}
-        </div>
-      )}
-
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(20rem,0.85fr)]">
-        <section aria-labelledby="dashboard-metrics-title" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-          <h2 id="dashboard-metrics-title" className="text-base font-semibold text-slate-900">School at a glance</h2>
-          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(22rem,1fr)]">
+        <section aria-labelledby="dashboard-metrics-title" className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
+          <h2 id="dashboard-metrics-title" className="text-lg font-semibold text-slate-900">School at a glance</h2>
+          <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3">
             <MetricCard
               title="School members"
               value={memberCount}
@@ -403,15 +406,15 @@ export default async function DashboardPage() {
           </div>
         </section>
 
-        <section aria-labelledby="dashboard-quick-access-title" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-          <h2 id="dashboard-quick-access-title" className="text-base font-semibold text-slate-900">Quick access</h2>
+        <section aria-labelledby="dashboard-quick-access-title" className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
+          <h2 id="dashboard-quick-access-title" className="text-lg font-semibold text-slate-900">Quick access</h2>
           <p className="mt-1 text-sm text-slate-500">Fast links to common tasks.</p>
-          <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
+          <div className="mt-5 grid flex-1 auto-rows-fr grid-cols-1 gap-3 sm:grid-cols-2">
             {canManageCommunications && (
               <DashboardActionPopup
                 label="Create a notice"
                 title="Create a school notice"
-                className="group flex min-h-11 items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50"
+                className="group flex min-h-16 items-center gap-2.5 rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50"
                 trigger={<><Megaphone size={17} className="shrink-0 text-blue-700" /><span className="min-w-0 flex-1 truncate">Create a notice</span><ArrowUpRight size={15} className="shrink-0 text-blue-400 transition group-hover:text-blue-700" /></>}
               >
                 <CreateNoticeActionForm />
@@ -421,7 +424,7 @@ export default async function DashboardPage() {
               <DashboardActionPopup
                 label="Add student"
                 title="Add a student"
-                className="group flex min-h-11 items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50"
+                className="group flex min-h-16 items-center gap-2.5 rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50"
                 trigger={<><GraduationCap size={18} className="shrink-0 text-blue-700" /><span className="min-w-0 flex-1 truncate">Add student</span><ArrowUpRight size={15} className="shrink-0 text-blue-400 transition group-hover:text-blue-700" /></>}
               >
                 <AddStudentActionForm />
@@ -431,7 +434,7 @@ export default async function DashboardPage() {
               <DashboardActionPopup
                 label="Add staff"
                 title="Add a staff member"
-                className="group flex min-h-11 items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50"
+                className="group flex min-h-16 items-center gap-2.5 rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50"
                 trigger={<><BriefcaseBusiness size={17} className="shrink-0 text-blue-700" /><span className="min-w-0 flex-1 truncate">Add staff</span><ArrowUpRight size={15} className="shrink-0 text-blue-400 transition group-hover:text-blue-700" /></>}
               >
                 <AddStaffActionForm />
@@ -441,7 +444,7 @@ export default async function DashboardPage() {
               <DashboardActionPopup
                 label="School settings"
                 title="School settings"
-                className="group flex min-h-11 items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50"
+                className="group flex min-h-16 items-center gap-2.5 rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50"
                 trigger={<><Settings2 size={17} className="shrink-0 text-blue-700" /><span className="min-w-0 flex-1 truncate">School settings</span><ArrowUpRight size={15} className="shrink-0 text-blue-400 transition group-hover:text-blue-700" /></>}
               >
                 <SchoolSettingsActionForm />
@@ -563,7 +566,7 @@ function MetricCard({
   return (
     <Link
       href={href}
-      className={`group block min-w-0 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:p-5 ${className ?? ""}`}
+      className={`group flex min-h-32 min-w-0 flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:min-h-40 sm:p-5 ${className ?? ""}`}
     >
       <div className="flex min-w-0 items-center justify-between gap-1">
         <p className="min-w-0 truncate text-[10px] font-bold leading-4 text-blue-700 transition group-hover:text-blue-800 group-hover:underline sm:text-xs">{title}</p>
@@ -572,7 +575,7 @@ function MetricCard({
         </span>
       </div>
       <div className="mt-2 flex min-w-0 items-center justify-between gap-1">
-        <p className="min-w-0 text-2xl font-bold tracking-tight text-slate-900 sm:mt-2 sm:text-3xl">{value}</p>
+        <p className="min-w-0 text-3xl font-bold tracking-tight text-slate-900 sm:mt-2 sm:text-4xl">{value}</p>
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700 sm:h-10 sm:w-10 sm:rounded-xl">{icon}</span>
       </div>
       <p className="mt-1 hidden text-xs uppercase text-slate-400 sm:block">{detail}</p>
