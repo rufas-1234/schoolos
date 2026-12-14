@@ -24,6 +24,7 @@ const documentTypes: Array<{ value: PrintDocumentType; label: string }> = [
   { value: "fee-support-register", label: "Scholarship and discount registers" },
   { value: "student-id", label: "Student ID cards" },
   { value: "class-roster", label: "Class rosters" },
+  { value: "school-events", label: "School events reports and details" },
 ];
 
 const initialState: ToolsActionState = {};

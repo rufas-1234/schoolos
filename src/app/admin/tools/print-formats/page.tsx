@@ -17,6 +17,7 @@ const documentTypeLabels: Record<PrintDocumentType, string> = {
   "fee-support-register": "Scholarship and discount registers",
   "student-id": "Student ID cards",
   "class-roster": "Class rosters",
+  "school-events": "School events reports and details",
 };
 
 export default async function PrintFormatsPage() {
@@ -63,7 +64,7 @@ export default async function PrintFormatsPage() {
         <p className="mt-4 text-sm font-medium text-violet-700">Tools · Printing</p>
         <h1 className="mt-1 text-3xl font-bold text-slate-950">Print Format Builder</h1>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-          Build reusable page layouts for general printouts and supported fee and student documents. One format can be assigned to each document type, and formats can override the default print settings.
+          Build reusable page layouts for general printouts, school events, fee documents, and student records. One format can be assigned to each document type, and formats can override the default print settings.
         </p>
         <p className="mt-2 max-w-3xl text-xs leading-5 text-slate-500">
           Student ID cards keep their CR80 / ID-1 paper size; their format controls the heading and logo.

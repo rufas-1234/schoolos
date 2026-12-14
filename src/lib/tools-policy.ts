@@ -15,6 +15,7 @@ export const printDocumentTypeSchema = z.enum([
   "fee-support-register",
   "student-id",
   "class-roster",
+  "school-events",
 ]);
 
 const printHeadingSchema = z.object({

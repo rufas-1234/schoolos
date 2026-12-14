@@ -23,6 +23,7 @@ const documentTypeLabels: Record<PrintDocumentType, string> = {
   "fee-support-register": "Scholarship and discount registers",
   "student-id": "Student ID cards",
   "class-roster": "Class rosters",
+  "school-events": "School events reports and details",
 };
 
 export default async function EditPrintFormatPage({

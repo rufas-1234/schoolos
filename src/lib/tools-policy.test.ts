@@ -98,6 +98,40 @@ describe("tools policy", () => {
     });
   });
 
+  it("supports document-specific print preferences for school event reports", () => {
+    const config = printRuntimeConfigSchema.parse({
+      defaults: {
+        pageSize: "A4",
+        orientation: "portrait",
+        marginMm: 12,
+        showSchoolLogo: true,
+        footerText: null,
+        showFooterLogo: false,
+        heading: null,
+      },
+      formats: [{
+        documentType: "school-events",
+        pageSize: "Letter",
+        orientation: "landscape",
+        marginMm: 8,
+        showSchoolLogo: false,
+        footerText: "Events office",
+        showFooterLogo: true,
+        heading: { title: "School calendar", subtitle: "Official events" },
+      }],
+    });
+
+    expect(resolvePrintPreferences(config, "school-events")).toMatchObject({
+      pageSize: "Letter",
+      orientation: "landscape",
+      marginMm: 8,
+      showSchoolLogo: false,
+      footerText: "Events office",
+      showFooterLogo: true,
+      heading: { title: "School calendar", subtitle: "Official events" },
+    });
+  });
+
   it("quotes CSV values and neutralizes spreadsheet formulas", () => {
     expect(escapeCsvCell('Hall, "A"')).toBe('"Hall, ""A"""');
     expect(escapeCsvCell("=HYPERLINK(\"https://example.com\")")).toBe(

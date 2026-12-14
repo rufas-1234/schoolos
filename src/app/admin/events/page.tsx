@@ -5,10 +5,12 @@ import { DownloadCsv } from "@/components/download-csv";
 import { PrintButton } from "@/components/print-button";
 import { SearchableSelect } from "@/components/searchable-select";
 import { SmartFilterForm } from "@/components/smart-filter-form";
+import { TablePagination } from "@/components/table-pagination";
 import { DateInput } from "@/components/ui/date-input";
 import { db } from "@/db";
 import { schoolEvents } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
+import { parsePageSize } from "@/components/pagination-utils";
 import {
   schoolEventAudiences,
   schoolEventCategories,
@@ -16,7 +18,6 @@ import {
   schoolEventStatuses,
 } from "@/lib/school-event-policy";
 import { isCalendarDate } from "@/lib/academic-policy";
-import { SchoolPrintLetterhead } from "@/components/school-print-letterhead";
 import { ArchiveSchoolEventForm, SchoolEventForm } from "./event-forms";
 
 const statusLabels: Record<string, string> = {
@@ -42,6 +43,8 @@ type SearchParams = {
   audience?: string | string[];
   from?: string | string[];
   to?: string | string[];
+  page?: string | string[];
+  pageSize?: string | string[];
   action?: string | string[];
 };
 
@@ -51,6 +54,11 @@ function first(value: string | string[] | undefined) {
 
 function displayStatus(status: string) {
   return statusLabels[status] ?? status;
+}
+
+function requestedPage(value: string | string[] | undefined) {
+  const parsed = Number(first(value));
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : 1;
 }
 
 export default async function SchoolEventsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
@@ -76,6 +84,7 @@ export default async function SchoolEventsPage({ searchParams }: { searchParams:
   const reportCategory = schoolEventCategories.find((category) => category === first(params.category)) ?? "";
   const reportStatus = [...schoolEventStatuses, "archived"].find((status) => status === first(params.status)) ?? "";
   const reportAudience = schoolEventAudiences.find((audience) => audience === first(params.audience)) ?? "";
+  const pageSize = parsePageSize(params.pageSize);
   const reportFilterSummary = [
     reportCategory ? `Category: ${schoolEventCategoryLabels[reportCategory]}` : "",
     reportStatus ? `Status: ${displayStatus(reportStatus)}` : "",
@@ -104,6 +113,20 @@ export default async function SchoolEventsPage({ searchParams }: { searchParams:
   ]);
   const reportLimitReached = reportRecords.length > 2000;
   const printableRecords = reportLimitReached ? [] : reportRecords;
+  const reportPageCount = Math.max(1, Math.ceil(printableRecords.length / pageSize));
+  const reportPage = Math.min(requestedPage(params.page), reportPageCount);
+  const visibleRecords = printableRecords.slice((reportPage - 1) * pageSize, reportPage * pageSize);
+  const reportPageHref = (targetPage: number) => {
+    const query = new URLSearchParams({ section: "reports" });
+    if (fromDate) query.set("from", fromDate);
+    if (toDate) query.set("to", toDate);
+    if (reportCategory) query.set("category", reportCategory);
+    if (reportStatus) query.set("status", reportStatus);
+    if (reportAudience) query.set("audience", reportAudience);
+    query.set("page", String(targetPage));
+    query.set("pageSize", String(pageSize));
+    return `/admin/events?${query.toString()}`;
+  };
 
   const rows: AdminTableRow[] = records.map((event) => {
     const category = schoolEventCategoryLabels[event.category as keyof typeof schoolEventCategoryLabels] ?? "Other";
@@ -250,76 +273,109 @@ export default async function SchoolEventsPage({ searchParams }: { searchParams:
             <PrintButton
               label="Print events report"
               targetId="school-events-report"
-              pageOrientation="landscape"
-              pageMargin="10mm"
               disabled={Boolean(reportError) || reportLimitReached || printableRecords.length === 0}
             />
           </div>
         </div>
-        <section id="school-events-report" data-print-self-contained-letterhead="" className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 print:overflow-visible print:rounded-none print:border-0 print:p-0">
-          <div className="hidden print:block">
-            <SchoolPrintLetterhead schoolName={context.schoolName} logoUrl={context.schoolLogoUrl} />
-          </div>
-          <header className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-4 print:mb-3 print:pb-2">
-            <div>
-              <p className="print:hidden text-xs font-semibold uppercase tracking-wide text-violet-700">{context.schoolName}</p>
-              <h2 className="mt-1 text-xl font-bold text-slate-900">School events report</h2>
-              <p className="mt-1 text-sm text-slate-600">
-                {fromDate || toDate ? `${fromDate || "Any date"} to ${toDate || "Any date"}` : "All event dates"}
-              </p>
-              <p className="mt-1 text-xs text-slate-500">{reportFilterSummary}</p>
-            </div>
-            <p className="text-sm font-semibold text-slate-700">
-              {reportLimitReached ? "More than 2,000 events match" : `${printableRecords.length} event${printableRecords.length === 1 ? "" : "s"}`}
-            </p>
-          </header>
-          {reportError ? (
-            <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 print:hidden">{reportError}</p>
-          ) : reportLimitReached ? (
-            <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 print:hidden">
-              More than 2,000 events match these filters. Add a date range or another filter before exporting or printing.
-            </p>
-          ) : printableRecords.length ? (
-            <div className="overflow-x-auto print:overflow-visible">
-              <table className="w-full min-w-[900px] border-collapse text-left text-xs print:min-w-0 print:text-[10pt]">
-                <thead>
-                  <tr className="border-b-2 border-slate-300 text-slate-700">
-                    <th className="px-2 py-2">Event</th>
-                    <th className="px-2 py-2">Category</th>
-                    <th className="px-2 py-2">Date</th>
-                    <th className="px-2 py-2">Time</th>
-                    <th className="px-2 py-2">Venue</th>
-                    <th className="px-2 py-2">Audience</th>
-                    <th className="px-2 py-2">Organizer</th>
-                    <th className="px-2 py-2">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {printableRecords.map((event) => (
-                    <tr key={event.publicId} className="break-inside-avoid border-b border-slate-200 align-top">
-                      <td className="max-w-64 px-2 py-2">
-                        <p className="font-semibold text-slate-900">{event.title}</p>
-                        {event.description && <p className="mt-1 whitespace-pre-wrap text-slate-600">{event.description}</p>}
-                      </td>
-                      <td className="px-2 py-2">{schoolEventCategoryLabels[event.category as keyof typeof schoolEventCategoryLabels] ?? "Other"}</td>
-                      <td className="whitespace-nowrap px-2 py-2">{event.startDate}{event.endDate !== event.startDate ? ` – ${event.endDate}` : ""}</td>
-                      <td className="whitespace-nowrap px-2 py-2">{[event.startTime, event.endTime].filter(Boolean).join(" – ") || "Not set"}</td>
-                      <td className="px-2 py-2">{event.venue || "Not set"}</td>
-                      <td className="px-2 py-2">{audienceLabels[event.audience] ?? "Whole school"}</td>
-                      <td className="px-2 py-2">{event.organizer || "Not set"}</td>
-                      <td className="px-2 py-2">{displayStatus(event.status)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm text-slate-600">
-              No school events match these filters.
-            </p>
-          )}
-        </section>
+        {reportError ? (
+          <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{reportError}</p>
+        ) : reportLimitReached ? (
+          <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            More than 2,000 events match these filters. Add a date range or another filter before exporting or printing.
+          </p>
+        ) : printableRecords.length ? (
+          <>
+            <section className="print:hidden space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
+              <EventReportHeading
+                fromDate={fromDate}
+                toDate={toDate}
+                filterSummary={reportFilterSummary}
+                totalEvents={printableRecords.length}
+              />
+              <EventsReportTable events={visibleRecords} />
+              <TablePagination
+                ariaLabel="School events report"
+                currentPage={reportPage}
+                pageSize={pageSize}
+                totalRows={printableRecords.length}
+                hrefForPage={reportPageHref}
+              />
+            </section>
+            <section id="school-events-report" data-print-type="school-events" className="print-report-content hidden print:block space-y-5">
+              <EventReportHeading
+                fromDate={fromDate}
+                toDate={toDate}
+                filterSummary={reportFilterSummary}
+                totalEvents={printableRecords.length}
+              />
+              <EventsReportTable events={printableRecords} />
+            </section>
+          </>
+        ) : (
+          <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm text-slate-600">
+            No school events match these filters.
+          </p>
+        )}
       </>
     )}
   </main>;
+}
+
+function EventReportHeading({
+  fromDate,
+  toDate,
+  filterSummary,
+  totalEvents,
+}: {
+  fromDate: string;
+  toDate: string;
+  filterSummary: string;
+  totalEvents: number;
+}) {
+  return (
+    <header className="print-report-heading">
+      <p className="print-report-kicker">School operations · Events</p>
+      <h2>School events report</h2>
+      <p>{fromDate || toDate ? `${fromDate || "Any date"} to ${toDate || "Any date"}` : "All event dates"}</p>
+      <p>{filterSummary} · {totalEvents} event{totalEvents === 1 ? "" : "s"}</p>
+    </header>
+  );
+}
+
+function EventsReportTable({ events }: { events: (typeof schoolEvents.$inferSelect)[] }) {
+  return (
+    <div className="overflow-x-auto print:overflow-visible">
+      <table className="print-report-table w-full min-w-[900px] border-collapse text-left text-xs">
+        <thead>
+          <tr>
+            <th className="px-2 py-2">Event</th>
+            <th className="px-2 py-2">Category</th>
+            <th className="px-2 py-2">Date</th>
+            <th className="px-2 py-2">Time</th>
+            <th className="px-2 py-2">Venue</th>
+            <th className="px-2 py-2">Audience</th>
+            <th className="px-2 py-2">Organizer</th>
+            <th className="px-2 py-2">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {events.map((event) => (
+            <tr key={event.publicId} className="break-inside-avoid align-top">
+              <td className="max-w-64 px-2 py-2">
+                <p className="font-semibold text-slate-900">{event.title}</p>
+                {event.description && <p className="mt-1 whitespace-pre-wrap text-slate-600">{event.description}</p>}
+              </td>
+              <td className="px-2 py-2">{schoolEventCategoryLabels[event.category as keyof typeof schoolEventCategoryLabels] ?? "Other"}</td>
+              <td className="whitespace-nowrap px-2 py-2">{event.startDate}{event.endDate !== event.startDate ? ` – ${event.endDate}` : ""}</td>
+              <td className="whitespace-nowrap px-2 py-2">{[event.startTime, event.endTime].filter(Boolean).join(" – ") || "Not set"}</td>
+              <td className="px-2 py-2">{event.venue || "Not set"}</td>
+              <td className="px-2 py-2">{audienceLabels[event.audience] ?? "Whole school"}</td>
+              <td className="px-2 py-2">{event.organizer || "Not set"}</td>
+              <td className="px-2 py-2">{displayStatus(event.status)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 }
