@@ -5,8 +5,9 @@ import { and, eq, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
-import { auditLogs, schoolPrintFormats, schoolPrintHeadings, schoolPrintSettings } from "@/db/schema";
+import { auditLogs, schoolPrintFormats, schoolPrintHeadings, schoolPrintSettings, schools } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
+import { sidebarColorSchema } from "@/lib/sidebar-appearance";
 import {
   printDocumentTypeSchema,
   printOrientationSchema,
@@ -85,6 +86,32 @@ export async function savePrintSettings(
 
   refreshTools();
   return { success: "Print settings saved. Refresh open report cards to see the plain table layout." };
+}
+
+export async function saveSidebarAppearance(
+  _previousState: ToolsActionState,
+  formData: FormData,
+): Promise<ToolsActionState> {
+  const context = await requireSchoolPermission("school.settings.manage");
+  const parsed = sidebarColorSchema.safeParse(readString(formData, "sidebarColor"));
+  if (!parsed.success) return { error: "Choose one of the available sidebar colors." };
+
+  await db.transaction(async (tx) => {
+    await tx.update(schools)
+      .set({ sidebarColor: parsed.data })
+      .where(eq(schools.id, context.schoolId));
+    await tx.insert(auditLogs).values({
+      schoolId: context.schoolId,
+      actorUserId: context.user.id,
+      action: "school.sidebar_appearance.updated",
+      resourceType: "school_sidebar_appearance",
+      resourcePublicId: context.schoolPublicId,
+      changedFields: ["sidebarColor"],
+    });
+  });
+
+  refreshTools();
+  return { success: "Sidebar appearance saved." };
 }
 
 const headingSchema = z.object({

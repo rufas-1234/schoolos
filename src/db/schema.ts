@@ -129,6 +129,7 @@ export const schools = mysqlTable("schools", {
   phone: varchar("phone", { length: 40 }),
   address: varchar("address", { length: 1000 }),
   logoUrl: varchar("logoUrl", { length: 2048 }),
+  sidebarColor: varchar("sidebarColor", { length: 20 }).notNull().default("none"),
   currency: varchar("currency", { length: 3 }).notNull().default("USD"),
   timezone: varchar("timezone", { length: 100 }).notNull().default("UTC"),
   studentPortalEnabled: boolean("studentPortalEnabled").notNull().default(true),

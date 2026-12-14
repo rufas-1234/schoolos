@@ -6,11 +6,13 @@ import {
   schoolPrintFormats,
   schoolPrintHeadings,
   schoolPrintSettings,
+  schools,
   staffMembers,
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { isPlatformAdminEmail } from "@/lib/platform-admin-policy";
 import { getSchoolAcademicYearSelection } from "@/lib/academic-year-selection";
+import { sidebarColorSchema } from "@/lib/sidebar-appearance";
 import { printRuntimeConfigSchema } from "@/lib/tools-policy";
 
 export const adminPagePermissions = [
@@ -27,13 +29,15 @@ export async function AdminWorkspaceShell({ children, billingPage = false }: { c
     billingPage ? "school.settings.manage" : adminPagePermissions,
     billingPage ? { allowExpiredSubscription: true } : undefined,
   );
-  const [academicYearSelection, [linkedStaffRecord], [printSettings], [defaultHeading], printFormats] = await Promise.all([
+  const [academicYearSelection, [linkedStaffRecord], [schoolAppearance], [printSettings], [defaultHeading], printFormats] = await Promise.all([
     getSchoolAcademicYearSelection(context.schoolId),
     db.select({ id: staffMembers.id }).from(staffMembers).where(and(
       eq(staffMembers.schoolId, context.schoolId),
       eq(staffMembers.linkedUserId, context.user.id),
       eq(staffMembers.status, "active"),
     )).limit(1),
+    db.select({ sidebarColor: schools.sidebarColor }).from(schools)
+      .where(eq(schools.id, context.schoolId)).limit(1),
     db.select({
       pageSize: schoolPrintSettings.pageSize,
       orientation: schoolPrintSettings.orientation,
@@ -109,6 +113,7 @@ export async function AdminWorkspaceShell({ children, billingPage = false }: { c
     schoolChoices={context.schoolChoices}
     multiSchoolEnabled={context.multiSchoolEnabled}
     workspaceIsPractice={context.schoolIsPractice}
+    sidebarColor={sidebarColorSchema.parse(schoolAppearance?.sidebarColor ?? "none")}
     isPlatformAdmin={isPlatformAdminEmail(context.user.email)}
     linkedStaffMember={Boolean(linkedStaffRecord)}
     academicYears={academicYearSelection.years.map(({ id, name }) => ({ id, name }))}

@@ -1,0 +1,1 @@
+ALTER TABLE `schools` ADD `sidebarColor` varchar(20) DEFAULT 'none' NOT NULL;

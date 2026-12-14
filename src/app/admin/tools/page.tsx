@@ -3,6 +3,7 @@ import {
   ArrowUpRight,
   FileSpreadsheet,
   FileText,
+  Palette,
   Printer,
   Settings2,
 } from "lucide-react";
@@ -29,6 +30,12 @@ export default async function ToolsPage() {
   ].some((permission) => permissions.has(permission));
   const cards = [
     ...(canManagePrint ? [
+      {
+        href: "/admin/tools/sidebar-appearance",
+        title: "Sidebar Appearance",
+        description: "Choose a sidebar color preset, or return to the plain white appearance.",
+        icon: Palette,
+      },
       {
         href: "/admin/tools/print-settings",
         title: "Print Settings",
@@ -62,7 +69,7 @@ export default async function ToolsPage() {
         <p className="text-sm font-semibold text-violet-700">Workspace</p>
         <h1 className="mt-1 text-3xl font-bold text-slate-950">Tools</h1>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-          Configure printing and manage school data import and export.
+          Customize the workspace sidebar, configure printing, and manage school data import and export.
         </p>
       </header>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

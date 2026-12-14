@@ -56,6 +56,7 @@ import { TeacherPortalShell } from "@/app/portal/teacher/teacher-portal-shell";
 import { getTeacherPortalHomeHref } from "@/app/portal/teacher/teacher-portal-navigation";
 import { withImageCacheKey } from "@/lib/image-cache";
 import { buildAdminMobileNavigation } from "@/lib/admin-mobile-navigation";
+import { sidebarColorClasses, type SidebarColor } from "@/lib/sidebar-appearance";
 
 type NavigationChild = {
   id: string;
@@ -482,6 +483,7 @@ export function AdminShell({
   schoolChoices,
   multiSchoolEnabled,
   workspaceIsPractice,
+  sidebarColor,
   isPlatformAdmin,
   linkedStaffMember,
   academicYears,
@@ -502,11 +504,13 @@ export function AdminShell({
   schoolChoices: { schoolPublicId: string; schoolName: string; isPracticeWorkspace: boolean }[];
   multiSchoolEnabled: boolean;
   workspaceIsPractice: boolean;
+  sidebarColor: SidebarColor;
   isPlatformAdmin: boolean;
   linkedStaffMember: boolean;
   academicYears: { id: number; name: string }[];
   selectedAcademicYearId: number | null;
 }) {
+  const sidebarStyles = sidebarColorClasses[sidebarColor];
   const [open, setOpen] = useState(false);
   const [desktopSidebarExpanded, setDesktopSidebarExpanded] = useState(true);
   const [desktopRightSidebarExpanded, setDesktopRightSidebarExpanded] = useState(false);
@@ -786,7 +790,8 @@ export function AdminShell({
 
   const sidebar = (compact = false, desktop = false) => (
     <aside className={cn(
-      "admin-shell-sidebar print:hidden flex h-full flex-col overflow-hidden border-r border-[#d3e2f5] bg-[#e9f2ff] py-5 transition-[padding] duration-200 motion-reduce:transition-none",
+      "admin-shell-sidebar print:hidden flex h-full flex-col overflow-hidden border-r py-5 transition-[padding] duration-200 motion-reduce:transition-none",
+      sidebarStyles.sidebar,
       compact ? "w-[68px] items-center px-2" : "w-[260px] px-4",
     )}>
       <div className={cn("mb-3 flex items-center", compact ? "justify-center" : "justify-between")}>
@@ -842,7 +847,7 @@ export function AdminShell({
             <LayoutDashboard size={17} aria-hidden="true" />
           </button>
           {!compact && <div className="mt-2 flex items-center gap-2.5 px-2 py-2">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
+            <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg", sidebarStyles.iconActive)}>
               <focusedModule.icon size={17} aria-hidden="true" />
             </span>
             <span className="truncate text-sm font-semibold text-slate-900">{focusedModule.label}</span>
@@ -891,10 +896,10 @@ export function AdminShell({
                 href={section.href}
                 onClick={() => document.querySelectorAll<HTMLDialogElement>("dialog[open]").forEach((dialog) => dialog.close())}
                 aria-current={sectionActive ? "page" : undefined}
-                className={cn("flex items-center justify-between rounded-lg px-3 py-2 text-sm transition", sectionActive ? "bg-white font-semibold text-blue-800 shadow-sm ring-1 ring-blue-100" : "text-slate-600 hover:bg-white/80 hover:text-slate-950")}
+                className={cn("flex items-center justify-between rounded-lg px-3 py-2 text-sm transition", sectionActive ? sidebarStyles.pageActive : "text-slate-600 hover:bg-white/80 hover:text-slate-950")}
               >
                 <span className="truncate">{section.label}</span>
-                {sectionActive && <span className="ml-2 h-1.5 w-1.5 shrink-0 rounded-full bg-blue-600" />}
+                {sectionActive && <span className={cn("ml-2 h-1.5 w-1.5 shrink-0 rounded-full", sidebarStyles.marker)} />}
               </Link>;
             })}
           </div> : <p className="px-3 py-2 text-sm text-slate-500">No matching pages in this module.</p>;
@@ -916,9 +921,9 @@ export function AdminShell({
                   title={compact ? label : undefined}
                   aria-label={`Open ${label} module`}
                   onClick={() => { openModule(href); if (compact) expandDesktopSidebar(); }}
-                  className={cn("group flex w-full items-center gap-3 rounded-xl border py-2 text-left text-sm font-medium transition", compact ? "justify-center border-transparent px-0" : "px-2.5", active ? "border-blue-100 bg-white text-blue-800 shadow-sm" : "border-transparent text-slate-700 hover:border-slate-200 hover:bg-white")}
+                  className={cn("group flex w-full items-center gap-3 rounded-xl border py-2 text-left text-sm font-medium transition", compact ? "justify-center border-transparent px-0" : "px-2.5", active ? sidebarStyles.moduleActive : sidebarStyles.moduleIdle)}
                 >
-                  <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg transition", active ? "bg-blue-50 text-blue-700" : "bg-[#dceaff] text-blue-700 dark:bg-slate-700/70 dark:text-slate-300 group-hover:bg-blue-50 group-hover:text-blue-700")}>
+                  <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg transition", active ? sidebarStyles.iconActive : sidebarStyles.iconIdle)}>
                     <Icon size={17} strokeWidth={active ? 2.2 : 1.8} aria-hidden="true" />
                   </span>
                   {!compact && <span className="truncate">{label}</span>}
@@ -928,13 +933,13 @@ export function AdminShell({
                   key={href}
                   href={href}
                   title={compact ? label : undefined}
-                  className={cn("group flex items-center gap-3 rounded-xl border py-2 text-sm font-medium transition", compact ? "justify-center border-transparent px-0" : "px-2.5", active ? "border-blue-100 bg-white text-blue-800 shadow-sm" : "border-transparent text-slate-700 hover:border-slate-200 hover:bg-white")}
+                  className={cn("group flex items-center gap-3 rounded-xl border py-2 text-sm font-medium transition", compact ? "justify-center border-transparent px-0" : "px-2.5", active ? sidebarStyles.moduleActive : sidebarStyles.moduleIdle)}
                 >
-                  <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg transition", active ? "bg-blue-50 text-blue-700" : "bg-[#dceaff] text-blue-700 dark:bg-slate-700/70 dark:text-slate-300 group-hover:bg-blue-50 group-hover:text-blue-700")}>
+                  <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg transition", active ? sidebarStyles.iconActive : sidebarStyles.iconIdle)}>
                     <Icon size={17} strokeWidth={active ? 2.2 : 1.8} aria-hidden="true" />
                   </span>
                   {!compact && <span className="truncate">{label}</span>}
-                  {active && !compact && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-blue-600" />}
+                  {active && !compact && <span className={cn("ml-auto h-1.5 w-1.5 rounded-full", sidebarStyles.marker)} />}
                 </Link>;
               })}
             </div>
@@ -1280,7 +1285,7 @@ export function AdminShell({
               aria-current={active ? "page" : undefined}
               className={cn(
                 "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-semibold leading-tight",
-                active ? "bg-blue-50 text-blue-800" : "text-slate-500 hover:bg-white/70 hover:text-slate-900",
+                active ? sidebarStyles.pageActive : "text-slate-500 hover:bg-white/70 hover:text-slate-900",
               )}
             >
               <Icon size={21} strokeWidth={active ? 2.4 : 1.9} aria-hidden="true" />
@@ -1300,7 +1305,7 @@ export function AdminShell({
                   <button type="button" aria-label="Show all modules" title="Show all modules" onClick={showAllModules} className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-50"><LayoutDashboard size={16} aria-hidden="true" /></button>
                   <div className="grid gap-0.5">
                     {visibleFocusedModuleSections.map((section) => section.href
-                      ? <Link key={section.id} href={section.href} onClick={() => setMobileMoreOpen(false)} aria-current={(section.id.endsWith("-home") ? pathname === section.href.split("?")[0] && !searchParams.toString() : isNavigationChildActive(section, pathname, searchParams)) ? "page" : undefined} className={cn("rounded-lg px-3 py-2 text-sm", (section.id.endsWith("-home") ? pathname === section.href.split("?")[0] && !searchParams.toString() : isNavigationChildActive(section, pathname, searchParams)) ? "bg-blue-50 font-semibold text-blue-800" : "text-slate-600 hover:bg-slate-50")}>{section.label}</Link>
+                      ? <Link key={section.id} href={section.href} onClick={() => setMobileMoreOpen(false)} aria-current={(section.id.endsWith("-home") ? pathname === section.href.split("?")[0] && !searchParams.toString() : isNavigationChildActive(section, pathname, searchParams)) ? "page" : undefined} className={cn("rounded-lg px-3 py-2 text-sm", (section.id.endsWith("-home") ? pathname === section.href.split("?")[0] && !searchParams.toString() : isNavigationChildActive(section, pathname, searchParams)) ? sidebarStyles.pageActive : "text-slate-600 hover:bg-slate-50")}>{section.label}</Link>
                       : <span key={section.id} aria-disabled="true" className="px-3 py-2 text-sm text-slate-400">{section.label} · Soon</span>)}
                   </div>
                 </> : mobileMoreNavigation.map((item) => {
@@ -1310,8 +1315,8 @@ export function AdminShell({
                   return (
                     <section key={item.label}>
                       {item.children?.length
-                        ? <button type="button" onClick={() => openModule(item.href)} className={cn("flex w-full items-center gap-2 rounded-xl px-2 py-2 text-sm font-semibold", active ? "bg-blue-50 text-blue-800" : "text-slate-800 hover:bg-slate-50")}><Icon size={17} aria-hidden="true" />{item.label}<ChevronRight size={16} className="ml-auto"/></button>
-                        : <Link href={item.href} onClick={() => setMobileMoreOpen(false)} className={cn("flex items-center gap-2 rounded-xl px-2 py-2 text-sm font-semibold", active ? "bg-blue-50 text-blue-800" : "text-slate-800 hover:bg-slate-50")}><Icon size={17} aria-hidden="true" />{item.label}</Link>}
+                        ? <button type="button" onClick={() => openModule(item.href)} className={cn("flex w-full items-center gap-2 rounded-xl px-2 py-2 text-sm font-semibold", active ? sidebarStyles.moduleActive : "text-slate-800 hover:bg-slate-50")}><Icon size={17} aria-hidden="true" />{item.label}<ChevronRight size={16} className="ml-auto"/></button>
+                        : <Link href={item.href} onClick={() => setMobileMoreOpen(false)} className={cn("flex items-center gap-2 rounded-xl px-2 py-2 text-sm font-semibold", active ? sidebarStyles.moduleActive : "text-slate-800 hover:bg-slate-50")}><Icon size={17} aria-hidden="true" />{item.label}</Link>}
                     </section>
                   );
                 })}
@@ -1324,7 +1329,7 @@ export function AdminShell({
             aria-label="More navigation options"
             aria-expanded={mobileMoreOpen}
             onClick={() => setMobileMoreOpen((value) => !value)}
-            className={cn("flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-semibold leading-tight", mobileMoreOpen || mobileMoreActive ? "bg-blue-50 text-blue-800" : "text-slate-500 hover:bg-white/70 hover:text-slate-900")}
+            className={cn("flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-semibold leading-tight", mobileMoreOpen || mobileMoreActive ? sidebarStyles.pageActive : "text-slate-500 hover:bg-white/70 hover:text-slate-900")}
           >
             <MoreHorizontal size={21} aria-hidden="true" />
             <span>More</span>
@@ -1338,7 +1343,7 @@ export function AdminShell({
           desktopRightSidebarExpanded ? "w-[260px]" : "w-0",
         )}
       >
-      {desktopRightSidebarExpanded && <aside className="admin-shell-right-sidebar print:hidden flex h-full w-[260px] flex-col border-l border-[#d3e2f5] bg-[#f2f7ff] px-4 pb-5 pt-[calc(76px+1.25rem)]">
+      {desktopRightSidebarExpanded && <aside className={cn("admin-shell-right-sidebar print:hidden flex h-full w-[260px] flex-col border-l px-4 pb-5 pt-[calc(76px+1.25rem)]", sidebarStyles.rightSidebar)}>
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
             <h2 className="text-sm font-semibold text-slate-900">{focusedModule ? `${focusedModule.label} pages` : "Workspace pages"}</h2>
@@ -1386,11 +1391,11 @@ export function AdminShell({
                           className={cn(
                             "flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium transition",
                             routeModule?.href === item.href
-                              ? "bg-white text-blue-800 shadow-sm"
+                              ? sidebarStyles.moduleActive
                               : "text-slate-700 hover:bg-white hover:text-blue-700",
                           )}
                         >
-                          <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-md", routeModule?.href === item.href ? "bg-blue-50 text-blue-700" : "text-slate-500")}>
+                          <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-md", routeModule?.href === item.href ? sidebarStyles.iconActive : "text-slate-500")}>
                             <Icon size={15} aria-hidden="true" />
                           </span>
                           <span className="truncate">{item.label}</span>
@@ -1406,7 +1411,7 @@ export function AdminShell({
                                 className={cn(
                                   "block rounded-lg px-2 py-1.5 text-xs transition",
                                   isNavigationChildActive(child, pathname, searchParams)
-                                    ? "bg-blue-50 font-medium text-blue-800"
+                                    ? sidebarStyles.pageActive
                                     : "text-slate-600 hover:bg-white hover:text-blue-700",
                                 )}
                               >
