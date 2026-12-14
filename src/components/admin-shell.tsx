@@ -786,7 +786,7 @@ export function AdminShell({
 
   const sidebar = (compact = false, desktop = false) => (
     <aside className={cn(
-      "admin-shell-sidebar print:hidden flex h-full flex-col overflow-hidden border-r border-[#e1e6ef] bg-[#f3f5f9] py-5 transition-[padding] duration-200 motion-reduce:transition-none",
+      "admin-shell-sidebar print:hidden flex h-full flex-col overflow-hidden border-r border-[#d3e2f5] bg-[#e9f2ff] py-5 transition-[padding] duration-200 motion-reduce:transition-none",
       compact ? "w-[68px] items-center px-2" : "w-[260px] px-4",
     )}>
       <div className={cn("mb-3 flex items-center", compact ? "justify-center" : "justify-between")}>
@@ -918,7 +918,7 @@ export function AdminShell({
                   onClick={() => { openModule(href); if (compact) expandDesktopSidebar(); }}
                   className={cn("group flex w-full items-center gap-3 rounded-xl border py-2 text-left text-sm font-medium transition", compact ? "justify-center border-transparent px-0" : "px-2.5", active ? "border-blue-100 bg-white text-blue-800 shadow-sm" : "border-transparent text-slate-700 hover:border-slate-200 hover:bg-white")}
                 >
-                  <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg transition", active ? "bg-blue-50 text-blue-700" : "bg-slate-100/70 text-slate-600 dark:bg-slate-700/70 dark:text-slate-300 group-hover:bg-blue-50 group-hover:text-blue-700")}>
+                  <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg transition", active ? "bg-blue-50 text-blue-700" : "bg-[#dceaff] text-blue-700 dark:bg-slate-700/70 dark:text-slate-300 group-hover:bg-blue-50 group-hover:text-blue-700")}>
                     <Icon size={17} strokeWidth={active ? 2.2 : 1.8} aria-hidden="true" />
                   </span>
                   {!compact && <span className="truncate">{label}</span>}
@@ -930,7 +930,7 @@ export function AdminShell({
                   title={compact ? label : undefined}
                   className={cn("group flex items-center gap-3 rounded-xl border py-2 text-sm font-medium transition", compact ? "justify-center border-transparent px-0" : "px-2.5", active ? "border-blue-100 bg-white text-blue-800 shadow-sm" : "border-transparent text-slate-700 hover:border-slate-200 hover:bg-white")}
                 >
-                  <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg transition", active ? "bg-blue-50 text-blue-700" : "bg-slate-100/70 text-slate-600 dark:bg-slate-700/70 dark:text-slate-300 group-hover:bg-blue-50 group-hover:text-blue-700")}>
+                  <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg transition", active ? "bg-blue-50 text-blue-700" : "bg-[#dceaff] text-blue-700 dark:bg-slate-700/70 dark:text-slate-300 group-hover:bg-blue-50 group-hover:text-blue-700")}>
                     <Icon size={17} strokeWidth={active ? 2.2 : 1.8} aria-hidden="true" />
                   </span>
                   {!compact && <span className="truncate">{label}</span>}
@@ -1338,7 +1338,7 @@ export function AdminShell({
           desktopRightSidebarExpanded ? "w-[260px]" : "w-0",
         )}
       >
-      {desktopRightSidebarExpanded && <aside className="admin-shell-right-sidebar print:hidden flex h-full w-[260px] flex-col border-l border-[#e1e6ef] bg-[#f8f9fc] px-4 pb-5 pt-[calc(76px+1.25rem)]">
+      {desktopRightSidebarExpanded && <aside className="admin-shell-right-sidebar print:hidden flex h-full w-[260px] flex-col border-l border-[#d3e2f5] bg-[#f2f7ff] px-4 pb-5 pt-[calc(76px+1.25rem)]">
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
             <h2 className="text-sm font-semibold text-slate-900">{focusedModule ? `${focusedModule.label} pages` : "Workspace pages"}</h2>
