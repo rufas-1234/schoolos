@@ -1,7 +1,7 @@
 "use client";
 
 import type { ChangeEvent, InputHTMLAttributes } from "react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { enGB } from "date-fns/locale";
 import { CalendarIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -56,9 +56,14 @@ export function DateInput({
   const [draft, setDraft] = useState(formatDateInputValue(value ?? defaultValue));
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [focusCalendarOnOpen, setFocusCalendarOnOpen] = useState(true);
+  const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const minDateValue = typeof min === "string" ? min : undefined;
   const maxDateValue = typeof max === "string" ? max : undefined;
+
+  useEffect(() => {
+    setPortalContainer(inputRef.current?.closest("dialog") ?? null);
+  }, []);
 
   if (value !== previousValue) {
     setPreviousValue(value);
@@ -160,6 +165,7 @@ export function DateInput({
           </Button>
         </PopoverTrigger>
         <PopoverContent
+          container={portalContainer ?? undefined}
           className="w-auto p-0"
           align="start"
           onOpenAutoFocus={(event) => {

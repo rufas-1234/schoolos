@@ -2,7 +2,7 @@
 
 import { format } from "date-fns";
 import { enGB } from "date-fns/locale";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CalendarIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -30,7 +30,13 @@ export function DatePicker({
 }: DatePickerProps) {
   const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue);
   const [open, setOpen] = useState(false);
+  const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const selected = value === undefined ? uncontrolledValue : value ?? undefined;
+
+  useEffect(() => {
+    setPortalContainer(triggerRef.current?.closest("dialog") ?? null);
+  }, []);
 
   function handleSelect(date: Date | undefined) {
     if (value === undefined) setUncontrolledValue(date);
@@ -43,6 +49,7 @@ export function DatePicker({
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
+            ref={triggerRef}
             type="button"
             variant="outline"
             disabled={disabled}
@@ -56,7 +63,7 @@ export function DatePicker({
             {selected ? format(selected, "dd/MM/yyyy") : placeholder}
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-auto p-0" align="start">
+        <PopoverContent container={portalContainer ?? undefined} className="w-auto p-0" align="start">
           <Calendar mode="single" locale={enGB} selected={selected} onSelect={handleSelect} autoFocus />
         </PopoverContent>
       </Popover>

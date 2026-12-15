@@ -1,0 +1,148 @@
+{
+  "planHash": "1398113caef77bf414b46e32c2847413b777f640930829901660a6cf022935cd",
+  "phase": "standalone",
+  "recordedAtUtc": "2026-12-05T11:36:38.6557261Z",
+  "retryCount": 1,
+  "resetBaseline": false,
+  "complete": true,
+  "result": {
+    "setupSucceeded": true,
+    "setupDurationMs": 0,
+    "setupFailureOutput": null,
+    "assertions": [
+      {
+        "name": "typecheck",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\r\n\u003E school-management-system@0.1.0 typecheck\r\n\u003E tsc --noEmit\r\n\r\n",
+        "durationMs": 53333
+      },
+      {
+        "name": "tests-pass",
+        "kind": "process",
+        "verificationMethod": "test-results",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\r\n\u003E school-management-system@0.1.0 test\r\n\u003E vitest run\r\n\r\n\r\n RUN  v5.1.0 Q:/my school\r\n\r\n\r\n Test Files  59 passed (59)\r\n      Tests  246 passed (246)\r\n   Start at  14:34:38\r\n   Duration  9.19s (import 64%, worker 13%, tests 12%, transform 10%)\r\n\r\n    Isolate  59 workers spawned \u00B7 ~760ms startup each (spawn \u002B environment, per file)\r\n             at least ~5.65s faster with isolate: false \u2014 reuses workers across files instead of one per file\r\n\r\n",
+        "durationMs": 11882,
+        "testResults": {
+          "testFramework": "vitest",
+          "runnerDetectedFrom": "package_json",
+          "testsTotal": 246,
+          "testsPassed": 246,
+          "testsFailed": 0,
+          "testsSkipped": 0,
+          "parseFailed": false
+        }
+      },
+      {
+        "name": "production-build",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\r\n\u003E school-management-system@0.1.0 build\r\n\u003E next build\r\n\r\n\u25B2 Next.js 16.4.5 (Turbopack)\r\n- Environments: .env.local\r\n\u2713 Running next.config.ts took 162ms\r\n- Experiments (use with caution):\r\n  \u00B7 serverActions\r\n\r\n  Creating an optimized production build ...\r\n\u2713 Compiled successfully in 26.0s\r\n  Running TypeScript ...\r\n  Finished TypeScript in 43s ...\r\n  Collecting page data using 7 workers ...\r\n  Generating static pages using 7 workers (0/22) ...\r\n  Generating static pages using 7 workers (5/22) \r\n  Generating static pages using 7 workers (10/22) \r\n  Generating static pages using 7 workers (16/22) \r\n\u2713 Generating static pages using 7 workers (22/22) in 2.2s\r\n  Finalizing page optimization ...\r\n\r\nRoute (app)\r\n\u250C \u25CB /\r\n\u251C \u25CB /_not-found\r\n\u251C \u0192 /account/first-login-password\r\n\u251C \u0192 /account/security\r\n\u251C \u25CB /account/setup\r\n\u251C \u0192 /admin/academics\r\n\u251C \u0192 /admin/academics/attendance-reports\r\n\u251C \u0192 /admin/academics/certificates\r\n\u251C \u0192 /admin/academics/certificates/[certificatePublicId]/print\r\n\u251C \u0192 /admin/academics/electives/[classSubjectId]\r\n\u251C \u0192 /admin/academics/overview\r\n\u251C \u0192 /admin/academics/rosters/print\r\n\u251C \u0192 /admin/academics/routines/print\r\n\u251C \u0192 /admin/academics/subjects/print\r\n\u251C \u0192 /admin/account-security\r\n\u251C \u0192 /admin/accounts\r\n\u251C \u0192 /admin/accounts/budgets\r\n\u251C \u0192 /admin/accounts/budgets/[publicId]\r\n\u251C \u0192 /admin/accounts/ledger\r\n\u251C \u0192 /admin/accounts/reconciliations\r\n\u251C \u0192 /admin/accounts/reconciliations/[publicId]\r\n\u251C \u0192 /admin/admissions\r\n\u251C \u0192 /admin/calendar\r\n\u251C \u0192 /admin/certificates\r\n\u251C \u0192 /admin/certificates/staff\r\n\u251C \u0192 /admin/certificates/staff/[certificateId]/print\r\n\u251C \u0192 /admin/clubs\r\n\u251C \u0192 /admin/communications\r\n\u251C \u0192 /admin/communications/[publicId]/print\r\n\u251C \u0192 /admin/dashboard\r\n\u251C \u0192 /admin/dormitories\r\n\u251C \u0192 /admin/dormitories/reports\r\n\u251C \u0192 /admin/events\r\n\u251C \u0192 /admin/events/[publicId]\r\n\u251C \u0192 /admin/exam-analytics\r\n\u251C \u0192 /admin/examinations\r\n\u251C \u0192 /admin/examinations/[examId]\r\n\u251C \u0192 /admin/examinations/[examId]/attendance/[examSubjectId]\r\n\u251C \u0192 /admin/examinations/[examId]/cards\r\n\u251C \u0192 /admin/examinations/[examId]/exam-only\r\n\u251C \u0192 /admin/examinations/[examId]/report-cards/[enrollmentId]\r\n\u251C \u0192 /admin/examinations/[examId]/reports/[examClassId]\r\n\u251C \u0192 /admin/examinations/[examId]/subjects/[examSubjectId]\r\n\u251C \u0192 /admin/examinations/approval\r\n\u251C \u0192 /admin/examinations/overview\r\n\u251C \u0192 /admin/examinations/publication\r\n\u251C \u0192 /admin/examinations/report-center/[reportType]\r\n\u251C \u0192 /admin/examinations/report-center/annual-progress-card\r\n\u251C \u0192 /admin/examinations/signatures\r\n\u251C \u0192 /admin/fees\r\n\u251C \u0192 /admin/fees/collection\r\n\u251C \u0192 /admin/fees/collection/carry-forward\r\n\u251C \u0192 /admin/fees/collection/carry-forward/receipt/[publicId]\r\n\u251C \u0192 /admin/fees/invoices/print\r\n\u251C \u0192 /admin/fees/invoices/statement\r\n\u251C \u0192 /admin/fees/overview\r\n\u251C \u0192 /admin/fees/receipt/[paymentId]\r\n\u251C \u0192 /admin/fees/reports\r\n\u251C \u0192 /admin/fees/structures/print\r\n\u251C \u0192 /admin/finance\r\n\u251C \u0192 /admin/hr\r\n\u251C \u0192 /admin/hr/attendance\r\n\u251C \u0192 /admin/hr/departments\r\n\u251C \u0192 /admin/hr/designations\r\n\u251C \u0192 /admin/hr/leave\r\n\u251C \u0192 /admin/hr/payroll\r\n\u251C \u0192 /admin/hr/reports\r\n\u251C \u0192 /admin/hr/settings\r\n\u251C \u0192 /admin/inventory\r\n\u251C \u0192 /admin/inventory/reports\r\n\u251C \u0192 /admin/library\r\n\u251C \u0192 /admin/library/reports\r\n\u251C \u0192 /admin/settings\r\n\u251C \u0192 /admin/settings/roles\r\n\u251C \u0192 /admin/staff\r\n\u251C \u0192 /admin/staff/applications\r\n\u251C \u0192 /admin/students\r\n\u251C \u0192 /admin/students/behavior\r\n\u251C \u0192 /admin/students/behavior/reports\r\n\u251C \u0192 /admin/students/behavior/settings\r\n\u251C \u0192 /admin/students/categories\r\n\u251C \u0192 /admin/students/delete-records\r\n\u251C \u0192 /admin/students/disabled\r\n\u251C \u0192 /admin/students/groups\r\n\u251C \u0192 /admin/students/ids\r\n\u251C \u0192 /admin/students/multi-class\r\n\u251C \u0192 /admin/students/overview\r\n\u251C \u0192 /admin/students/promote\r\n\u251C \u0192 /admin/students/reports\r\n\u251C \u0192 /admin/students/settings\r\n\u251C \u0192 /admin/students/unassigned\r\n\u251C \u0192 /admin/system/settings\r\n\u251C \u0192 /admin/system/user-logs\r\n\u251C \u0192 /admin/tools\r\n\u251C \u0192 /admin/tools/import-export\r\n\u251C \u0192 /admin/tools/import-export/export\r\n\u251C \u0192 /admin/tools/print-formats\r\n\u251C \u0192 /admin/tools/print-formats/[publicId]\r\n\u251C \u0192 /admin/tools/print-headings\r\n\u251C \u0192 /admin/tools/print-headings/[publicId]\r\n\u251C \u0192 /admin/tools/print-settings\r\n\u251C \u0192 /admin/transport\r\n\u251C \u0192 /admin/users\r\n\u251C \u0192 /admin/users/overview\r\n\u251C \u0192 /admin/users/roles\r\n\u251C \u0192 /admission/[schoolPublicId]\r\n\u251C \u0192 /api/a\n\u2026[truncated]",
+        "durationMs": 101220
+      },
+      {
+        "name": "migration-history-valid",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "No config path provided, using default \u0027drizzle.config.ts\u0027\r\nReading config file \u0027Q:\\my school\\drizzle.config.ts\u0027\r\n\u25C7 injected env (22) from .env.local\r\n\u25C7 injected env (0) from .env\r\nEverything\u0027s fine \uD83D\uDC36\uD83D\uDD25\r\n",
+        "durationMs": 9039
+      },
+      {
+        "name": "login-page-responds",
+        "kind": "http-probe",
+        "verificationMethod": "http-status",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": null,
+        "outputSample": "HTTP 200\n\u003C!DOCTYPE html\u003E\u003Chtml lang=\u0022en\u0022 class=\u0022h-full antialiased MAw3VW_variable\u0022\u003E\u003Chead\u003E\u003Cmeta charSet=\u0022utf-8\u0022/\u003E\u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1, viewport-fit=cover\u0022/\u003E\u003Clink rel=\u0022preload\u0022 href=\u0022/_next/static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2\u0022 as=\u0022font\u0022 crossorigin=\u0022\u0022 type=\u0022font/woff2\u0022/\u003E\u003Clink rel=\u0022stylesheet\u0022 href=\u0022/_next/static/chunks/0ktoon6o0bgez.css\u0022 data-precedence=\u0022next\u0022/\u003E\u003Clink rel=\u0022stylesheet\u0022 href=\u0022/_next/static/chunks/3al4oru364_nm.css\u0022 data-precedence=\u0022next\u0022/\u003E\u003Clink rel=\u0022preload\u0022 as=\u0022script\u0022 fetchPriority=\u0022low\u0022 href=\u0022/_next/static/chunks/27rh-60tkjy0k.js\u0022/\u003E\u003Cscript src=\u0022/_next/static/chunks/20n_drg1zb0_1.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/42fyw4w94j-m8.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/29c-wq48_8rj6.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/3516nv78vffqj.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/turbopack-2u1d16houkiyo.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/0y28mfi-en81n.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/459cu0-hxugc3.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/15ijrpwg_k_be.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Clink rel=\u0022preload\u0022 href=\u0022/schoolos-theme-init.js\u0022 as=\u0022script\u0022/\u003E\u003Cmeta name=\u0022theme-color\u0022 content=\u0022#7027b8\u0022/\u003E\u003Ctitle\u003ESign in | SchoolOS\u003C/title\u003E\u003Cmeta name=\u0022description\u0022 content=\u0022Sign in to your SchoolOS school workspace.\u0022/\u003E\u003Clink rel=\u0022icon\u0022 href=\u0022/favicon.ico?favicon.0fcfn1opchn_0.ico\u0022 sizes=\u0022256x256\u0022 type=\u0022image/x-icon\u0022/\u003E\u003Clink rel=\u0022icon\u0022 href=\u0022/schoolos-favicon.svg\u0022 type=\u0022image/svg\u002Bxml\u0022/\u003E\u003Clink rel=\u0022icon\u0022 href=\u0022/favicon.ico\u0022 sizes=\u0022any\u0022/\u003E\u003Clink rel=\u0022apple-touch-icon\u0022 href=\u0022/schoolos-apple-touch-icon.png\u0022/\u003E\u003Cmeta name=\u0022next-size-adjust\u0022 content=\u0022\u0022/\u003E\u003Cscript src=\u0022/_next/static/chunks/0cz1d0mv5g_q7.js\u0022 noModule=\u0022\u0022\u003E\u003C/script\u003E\u003C/head\u003E\u003Cbody class=\u0022min-h-full flex flex-col\u0022\u003E\u003Cdiv hidden=\u0022\u0022\u003E\u003C!--$--\u003E\u003C!--/$--\u003E\u003C/div\u003E\u003Cscript\u003E(self.__next_s=self.__next_s||[]).push([\u0022/schoolos-theme-init.js\u0022,{}])\u003C/script\u003E\u003Cmain class=\u0022relative min-h-dvh overflow-hidden bg-[#fffdf9] text-slate-950\u0022\u003E\u003Cdiv aria-hidden=\u0022true\u0022 class=\u0022pointer-events-none absolute inset-x-0 top-0 h-[760px] bg-[radial-gradient(ellipse_at_68%_30%,rgba(233,222,255,0.72),transparent_42%),radial-gradient(ellipse_at_11%_12%,rgba(255,235,211,0.72),transparent_35%)]\u0022\u003E\u003C/div\u003E\u003Cdiv class=\u0022relative mx-auto flex min-h-dvh max-w-[1440px] flex-col px-5 sm:px-8 lg:px-10\u0022\u003E\u003Cheader class=\u0022flex items-center justify-between gap-4 py-5 sm:py-6\u0022\u003E\u003Ca aria-label=\u0022SchoolOS home\u0022 class=\u0022flex items-center gap-2.5\u0022 href=\u0022/\u0022\u003E\u003Cspan class=\u0022flex h-10 w-10 items-center justify-center rounded-[14px] bg-[#f38020] text-white shadow-[0_7px_18px_-8px_rgba(243,128,32,0.85)]\u0022\u003E\u003Csvg xmlns=\u0022http://www.w3.org/2000/svg\u0022 width=\u002223\u0022 height=\u002223\u0022 viewBox=\u00220 0 24 24\u0022 fill=\u0022none\u0022 stroke=\u0022currentColor\u0022 stroke-width=\u00222\u0022 stroke-linecap=\u0022round\u0022 stroke-linejoin=\u0022round\u0022 class=\u0022lucide lucide-graduation-cap\u0022 aria-hidden=\u0022true\u0022\u003E\u003Cpath d=\u0022M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\u0022\u003E\u003C/path\u003E\u003Cpath d=\u0022M22 10v6\u0022\u003E\u003C/path\u003E\u003Cpath d=\u0022M6 12.5V16a6 3 0 0 0 12 0v-3.5\u0022\u003E\u003C/path\u003E\u003C/svg\u003E\u003C/span\u003E\u003Cspan class=\u0022text-[19px] font-extrabold tracking-[-0.06em] text-slate-950\u0022\u003ESchoolOS\u003C/span\u003E\u003C/a\u003E\u003Ca class=\u0022inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-white hover:text-violet-800\u0022 href=\u0022/\u0022\u003E\u003Csvg xmlns=\u0022http://www.w3.org/2000/svg\u0022 width=\u002215\u0022 height=\u002215\u0022 viewBox=\u00220 0 24 24\u0022 fill=\u0022none\u0022 stroke=\u0022currentColor\u0022 stroke-width=\u00222\u0022 stroke-linecap=\u0022round\u0022 stroke-linejoin=\u0022round\u0022 class=\u0022lucide lucide-arrow-left\u0022 aria-hidden=\u0022true\u0022\u003E\u003Cpath d=\u0022m12 19-7-7 7-7\u0022\u003E\u003C/path\u003E\u003Cpath d=\u0022M19 12H5\u0022\u003E\u003C/path\u003E\u003C/svg\u003E\u003Cspan class=\u0022hidden sm:inline\u0022\u003EBack to SchoolOS\u003C/span\u003E\u003Cspan class=\u0022sm:hidden\u0022\u003EHome\u003C/span\u003E\u003C/a\u003E\u003C/header\u003E\u003Cdiv class=\u0022grid flex-1 items-center gap-8 pb-10 pt-3 sm:pb-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(430px,0.95fr)] lg:gap-14 lg:py-10 2xl:gap-20\u0022\u003E\u003Csection class=\u0022order-2 mx-auto w-full max-w-[610px] pb-2 lg:order-1 lg:mx-0\u0022\u003E\u003Cdiv class=\u0022inline-flex items-center gap-2 rounded-full border border-violet-10\n\u2026[truncated]",
+        "durationMs": 126
+      }
+    ],
+    "executions": [
+      {
+        "source": "typecheck",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.CMD",
+        "args": [
+          "run",
+          "typecheck"
+        ],
+        "cwd": "Q:\\my school",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "tests-pass",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.CMD",
+        "args": [
+          "test"
+        ],
+        "cwd": "Q:\\my school",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "production-build",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.CMD",
+        "args": [
+          "run",
+          "build"
+        ],
+        "cwd": "Q:\\my school",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "migration-history-valid",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npx.CMD",
+        "args": [
+          "drizzle-kit",
+          "check"
+        ],
+        "cwd": "Q:\\my school",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "login-page-responds",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.CMD",
+        "args": [
+          "run",
+          "start",
+          "--",
+          "--port",
+          "3317"
+        ],
+        "cwd": "Q:\\my school",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      }
+    ]
+  }
+}

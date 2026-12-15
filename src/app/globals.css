@@ -846,6 +846,41 @@ html {
 }
 
 @media (max-width: 639px) {
+  /* Keep shared search/filter forms compact on phones. */
+  form[data-smart-filter] {
+    gap: 0.625rem !important;
+    padding: 0.75rem !important;
+  }
+
+  form[data-smart-filter] label {
+    min-width: 0 !important;
+    font-size: 0.8125rem;
+  }
+
+  form[data-smart-filter] input:not([type="hidden"]),
+  form[data-smart-filter] select {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  form[data-smart-filter] > label:has(input[type="search"]),
+  form[data-smart-filter] > label:has(input[type="text"]) {
+    flex-basis: 100%;
+  }
+
+  form[data-smart-filter] > label:has(select) {
+    flex: 1 1 calc(50% - 0.5rem);
+  }
+
+  form[data-smart-filter] > div:has(> button[type="submit"]) {
+    width: 100%;
+  }
+
+  form[data-smart-filter] > div:has(> button[type="submit"]) > button,
+  form[data-smart-filter] > div:has(> button[type="submit"]) > a {
+    flex: 1;
+    justify-content: center;
+  }
   .admin-shell-main input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
   .admin-shell-main select,
   .admin-shell-main textarea,
