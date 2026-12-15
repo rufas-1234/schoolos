@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { SearchableSelect } from "@/components/searchable-select";
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { printCurrentPage } from "@/components/print-button";
 import { PAGE_SIZE_OPTIONS } from "@/components/pagination-utils";
 import { getDefaultBranchFilterValue } from "@/lib/branch-selection-policy";
@@ -591,7 +591,6 @@ export function AdminDataTable({
     ...initialFilters,
   });
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  const [draftFilterValues, setDraftFilterValues] = useState<Record<string, string>>(filterValues);
   const [printAll, setPrintAll] = useState(false);
   const [showAllRecords, setShowAllRecords] = useState(false);
   const printTargetId = useId();
@@ -785,45 +784,50 @@ export function AdminDataTable({
           </div>
           {filters.length > 0 && (
             <div className="sm:hidden">
-              <Sheet open={mobileFiltersOpen} onOpenChange={(open) => {
-                if (open) setDraftFilterValues(filterValues);
-                setMobileFiltersOpen(open);
-              }}>
+              <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
                 <SheetTrigger asChild>
                   <button type="button" className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700">
                     <SlidersHorizontal size={16} aria-hidden="true" />
                     Filter students{hasActiveFilters ? ` · ${filters.filter((filter) => filterValues[filter.key]).length} selected` : ""}
                   </button>
                 </SheetTrigger>
-                <SheetContent side="right" showCloseButton={false} className="inset-0 h-dvh max-h-dvh w-full max-w-none gap-0 rounded-none p-0 sm:inset-y-0 sm:right-0 sm:left-auto sm:h-full sm:max-h-full sm:w-3/4 sm:max-w-sm">
+                <SheetContent side="right" className="inset-0 h-dvh max-h-dvh w-full max-w-none gap-0 rounded-none p-0 sm:inset-y-0 sm:right-0 sm:left-auto sm:h-full sm:max-h-full sm:w-3/4 sm:max-w-sm">
                   <SheetHeader className="border-b border-slate-100 pr-14">
                     <SheetTitle>Filter students</SheetTitle>
-                    <SheetDescription>Choose one or more options, then apply them to the directory.</SheetDescription>
+                    <SheetDescription>Choose an option. Results update automatically.</SheetDescription>
                   </SheetHeader>
-                  <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
-                    {filters.map((filter) => (
-                      <SearchableSelect
-                        key={`${filter.key}-${draftFilterValues[filter.key] ?? ""}`}
-                        label={`Filter by ${filter.label.toLocaleLowerCase()}`}
-                        name={`mobile-filter-${filter.key}`}
-                        options={[{ value: "", label: `All ${filter.label.toLocaleLowerCase()}` }, ...filter.options]}
-                        defaultValue={draftFilterValues[filter.key] ?? ""}
-                        placeholder={`Search ${filter.label.toLocaleLowerCase()}...`}
-                        onValueChange={(value) => {
-                          setDraftFilterValues((current) => ({ ...current, [filter.key]: value }));
-                        }}
-                      />
-                    ))}
-                  </div>
-                  <SheetFooter className="border-t border-slate-100 bg-white sm:flex-row">
-                    <button type="button" onClick={() => setDraftFilterValues(Object.fromEntries(filters.map((filter) => [filter.key, ""])))} className="h-11 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700">Clear all</button>
-                    <button type="button" onClick={() => {
-                      setFilterValues(draftFilterValues);
-                      setShowAllRecords(false);
+                  <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
+                    {filters.map((filter) => {
+                      const selectedValue = filterValues[filter.key] ?? "";
+                      const selectedLabel = filter.options.find((option) => option.value === selectedValue)?.label;
+                      const options = [{ value: "", label: `All ${filter.label.toLocaleLowerCase()}` }, ...filter.options];
+                      return (
+                        <details key={filter.key} className="group rounded-xl border border-slate-200 bg-white" open={Boolean(selectedValue)}>
+                          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-semibold text-slate-800 [&::-webkit-details-marker]:hidden">
+                            <span>{filter.label}</span>
+                            <span className="flex items-center gap-2 text-sm font-normal text-slate-600">{selectedLabel ?? "Any"}<ChevronRight size={16} className="rotate-90 transition group-open:-rotate-90" aria-hidden="true" /></span>
+                          </summary>
+                          <div className="max-h-64 space-y-1 overflow-y-auto border-t border-slate-100 p-2">
+                            {options.map((option) => (
+                              <label key={option.value || "all"} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">
+                                <input type="radio" name={`mobile-filter-${filter.key}`} value={option.value} checked={selectedValue === option.value} onChange={() => {
+                                  setFilterValues((current) => ({ ...current, [filter.key]: option.value }));
+                                  setShowAllRecords(false);
+                                  setPage(1);
+                                }} className="size-4 accent-blue-700" />
+                                <span className="flex-1">{option.label}</span>
+                              </label>
+                            ))}
+                          </div>
+                        </details>
+                      );
+                    })}
+                    {hasActiveFilters && <button type="button" onClick={() => {
+                      setFilterValues(Object.fromEntries(filters.map((filter) => [filter.key, ""])));
                       setPage(1);
-                      setMobileFiltersOpen(false);
-                    }} className="h-11 flex-1 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white">Apply filters</button>
-                  </SheetFooter>
+                    }} className="min-h-11 px-3 text-sm font-semibold text-blue-700 underline underline-offset-2">Clear all filters</button>}
+                    <p className="border-t border-slate-100 pt-3 text-sm font-medium text-slate-700" aria-live="polite">{filteredRows.length} matching {filteredRows.length === 1 ? "student" : "students"}</p>
+                  </div>
                 </SheetContent>
               </Sheet>
             </div>
