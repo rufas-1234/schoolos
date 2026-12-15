@@ -591,6 +591,7 @@ export function AdminDataTable({
     ...initialFilters,
   });
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [draftFilterValues, setDraftFilterValues] = useState<Record<string, string>>(filterValues);
   const [printAll, setPrintAll] = useState(false);
   const [showAllRecords, setShowAllRecords] = useState(false);
   const printTargetId = useId();
@@ -784,37 +785,44 @@ export function AdminDataTable({
           </div>
           {filters.length > 0 && (
             <div className="sm:hidden">
-              <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
+              <Sheet open={mobileFiltersOpen} onOpenChange={(open) => {
+                if (open) setDraftFilterValues(filterValues);
+                setMobileFiltersOpen(open);
+              }}>
                 <SheetTrigger asChild>
                   <button type="button" className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700">
                     <SlidersHorizontal size={16} aria-hidden="true" />
-                    Filters{hasActiveFilters ? ` (${filters.filter((filter) => filterValues[filter.key]).length})` : ""}
+                    Filter students{hasActiveFilters ? ` · ${filters.filter((filter) => filterValues[filter.key]).length} selected` : ""}
                   </button>
                 </SheetTrigger>
-                <SheetContent side="bottom" showCloseButton={false} className="h-[92dvh] max-h-[92dvh] rounded-t-2xl p-0">
+                <SheetContent side="right" showCloseButton={false} className="inset-0 h-dvh max-h-dvh w-full max-w-none gap-0 rounded-none p-0 sm:inset-y-0 sm:right-0 sm:left-auto sm:h-full sm:max-h-full sm:w-3/4 sm:max-w-sm">
                   <SheetHeader className="border-b border-slate-100 pr-14">
-                    <SheetTitle>Filter {title.toLocaleLowerCase()}</SheetTitle>
-                    <SheetDescription>Choose filters to narrow the directory.</SheetDescription>
+                    <SheetTitle>Filter students</SheetTitle>
+                    <SheetDescription>Choose one or more options, then apply them to the directory.</SheetDescription>
                   </SheetHeader>
                   <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
                     {filters.map((filter) => (
                       <SearchableSelect
-                        key={filter.key}
+                        key={`${filter.key}-${draftFilterValues[filter.key] ?? ""}`}
                         label={`Filter by ${filter.label.toLocaleLowerCase()}`}
                         name={`mobile-filter-${filter.key}`}
                         options={[{ value: "", label: `All ${filter.label.toLocaleLowerCase()}` }, ...filter.options]}
-                        defaultValue={filterValues[filter.key] ?? ""}
+                        defaultValue={draftFilterValues[filter.key] ?? ""}
                         placeholder={`Search ${filter.label.toLocaleLowerCase()}...`}
                         onValueChange={(value) => {
-                          setFilterValues((current) => ({ ...current, [filter.key]: value }));
-                          setShowAllRecords(false);
-                          setPage(1);
+                          setDraftFilterValues((current) => ({ ...current, [filter.key]: value }));
                         }}
                       />
                     ))}
                   </div>
-                  <SheetFooter className="border-t border-slate-100 bg-white">
-                    <button type="button" onClick={() => setMobileFiltersOpen(false)} className="h-11 w-full rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white">Show {filteredRows.length} results</button>
+                  <SheetFooter className="border-t border-slate-100 bg-white sm:flex-row">
+                    <button type="button" onClick={() => setDraftFilterValues(Object.fromEntries(filters.map((filter) => [filter.key, ""])))} className="h-11 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700">Clear all</button>
+                    <button type="button" onClick={() => {
+                      setFilterValues(draftFilterValues);
+                      setShowAllRecords(false);
+                      setPage(1);
+                      setMobileFiltersOpen(false);
+                    }} className="h-11 flex-1 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white">Apply filters</button>
                   </SheetFooter>
                 </SheetContent>
               </Sheet>
@@ -833,6 +841,22 @@ export function AdminDataTable({
                   }} className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold ${active ? "border-blue-700 bg-blue-700 text-white" : "border-slate-200 bg-white text-slate-600"}`}>{option.label}</button>;
                 });
               })()}
+            </div>
+          )}
+          {hasActiveFilters && (
+            <div className="flex flex-wrap items-center gap-2 sm:hidden" aria-label="Applied filters">
+              {filters.filter((filter) => Boolean(filterValues[filter.key]) && !/status/i.test(filter.key)).map((filter) => {
+                const value = filterValues[filter.key];
+                const label = filter.options.find((option) => option.value === value)?.label ?? value;
+                return <button key={filter.key} type="button" onClick={() => {
+                  setFilterValues((current) => ({ ...current, [filter.key]: "" }));
+                  setPage(1);
+                }} aria-label={`Remove ${filter.label} filter: ${label}`} className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-800">{filter.label}: {label}<X size={13} aria-hidden="true" /></button>;
+              })}
+              <button type="button" onClick={() => {
+                setFilterValues(Object.fromEntries(filters.map((filter) => [filter.key, ""])));
+                setPage(1);
+              }} className="px-2 py-1.5 text-xs font-semibold text-slate-600 underline underline-offset-2">Clear all</button>
             </div>
           )}
           {toolbarLayout !== "grid" && (
