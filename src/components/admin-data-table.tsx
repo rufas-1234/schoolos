@@ -791,8 +791,9 @@ export function AdminDataTable({
                     Filter students{hasActiveFilters ? ` · ${filters.filter((filter) => filterValues[filter.key]).length} selected` : ""}
                   </button>
                 </SheetTrigger>
-                <SheetContent side="right" className="inset-0 h-dvh max-h-dvh w-full max-w-none gap-0 rounded-none p-0 sm:inset-y-0 sm:right-0 sm:left-auto sm:h-full sm:max-h-full sm:w-3/4 sm:max-w-sm">
-                  <SheetHeader className="border-b border-slate-100 pr-14">
+                <SheetContent side="bottom" className="h-[94dvh] max-h-[94dvh] w-full max-w-none gap-0 rounded-t-2xl p-0 sm:h-[90dvh] sm:max-h-[90dvh] sm:w-full sm:max-w-none">
+                  <SheetHeader className="relative border-b border-slate-100 px-5 pb-4 pt-5 pr-14">
+                    <span aria-hidden="true" className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-slate-300" />
                     <SheetTitle>Filter students</SheetTitle>
                     <SheetDescription>Choose an option. Results update automatically.</SheetDescription>
                   </SheetHeader>
@@ -807,7 +808,7 @@ export function AdminDataTable({
                             <span>{filter.label}</span>
                             <span className="flex items-center gap-2 text-sm font-normal text-slate-600">{selectedLabel ?? "Any"}<ChevronRight size={16} className="rotate-90 transition group-open:-rotate-90" aria-hidden="true" /></span>
                           </summary>
-                          <div className="max-h-64 space-y-1 overflow-y-auto border-t border-slate-100 p-2">
+                          <div className="max-h-[48dvh] space-y-1 overflow-y-auto border-t border-slate-100 p-2">
                             {options.map((option) => (
                               <label key={option.value || "all"} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">
                                 <input type="radio" name={`mobile-filter-${filter.key}`} value={option.value} checked={selectedValue === option.value} onChange={() => {
