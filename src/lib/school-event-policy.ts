@@ -23,13 +23,26 @@ export const schoolEventCategoryLabels: Record<(typeof schoolEventCategories)[nu
   other: "Other",
 };
 
+export function schoolEventCategoryLabel(category: string) {
+  return schoolEventCategoryLabels[category as keyof typeof schoolEventCategoryLabels] ?? category;
+}
+
+function normalizeSchoolEventCategory(category: string) {
+  const knownCategory = schoolEventCategories.find(
+    (value) => value === category || schoolEventCategoryLabels[value].toLocaleLowerCase() === category.toLocaleLowerCase(),
+  );
+  return knownCategory ?? category;
+}
+
 export const schoolEventAudiences = ["all", "staff", "students", "parents"] as const;
 export const schoolEventStatuses = ["draft", "scheduled", "cancelled", "completed"] as const;
 
 export const schoolEventInputSchema = z.object({
   publicId: z.string().uuid().optional(),
   title: z.string().trim().min(3).max(160),
-  category: z.enum(schoolEventCategories),
+  category: z.string().trim().min(1, "Enter an event category.")
+    .max(40, "Event categories must be 40 characters or fewer.")
+    .transform(normalizeSchoolEventCategory),
   description: z.string().trim().max(8000),
   startDate: z.string().refine(isCalendarDate, "Enter a valid start date."),
   endDate: z.union([z.literal(""), z.string().refine(isCalendarDate, "Enter a valid end date.")]),

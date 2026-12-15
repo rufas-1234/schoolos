@@ -6,7 +6,11 @@ import { PrintButton } from "@/components/print-button";
 import { db } from "@/db";
 import { schoolEvents } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
-import { schoolEventCategoryLabels } from "@/lib/school-event-policy";
+import {
+  schoolEventCategories,
+  schoolEventCategoryLabel,
+  schoolEventCategoryLabels,
+} from "@/lib/school-event-policy";
 import { SchoolEventForm } from "../event-forms";
 
 const audienceLabels: Record<string, string> = {
@@ -36,10 +40,17 @@ export default async function SchoolEventDetailsPage({ params }: { params: Promi
     eq(schoolEvents.schoolId, context.schoolId),
   )).limit(1);
   if (!event) notFound();
+  const categoryRecords = await db.selectDistinct({ category: schoolEvents.category }).from(schoolEvents)
+    .where(eq(schoolEvents.schoolId, context.schoolId));
+  const categories = [...new Set([...schoolEventCategories, ...categoryRecords.map(({ category }) => category)])]
+    .map((category) => ({
+      value: category,
+      label: schoolEventCategoryLabels[category as keyof typeof schoolEventCategoryLabels] ?? category,
+    }));
 
   const canManage = ["communications.manage", "school.settings.manage", "roles.manage"]
     .some((permission) => context.grantedPermissions.includes(permission));
-  const eventCategory = schoolEventCategoryLabels[event.category as keyof typeof schoolEventCategoryLabels] ?? "Other";
+  const eventCategory = schoolEventCategoryLabel(event.category);
 
   return <main className="mx-auto max-w-4xl space-y-6">
     <header className="flex flex-wrap items-end justify-between gap-4">
@@ -52,7 +63,7 @@ export default async function SchoolEventDetailsPage({ params }: { params: Promi
         <Link href="/admin/events" className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Event register</Link>
         <PrintButton label="Print event details" targetId="school-event-printout" />
         {canManage && event.status !== "archived" && <AdminRecordDialog title={`Edit ${event.title}`}>
-          <SchoolEventForm initial={event} />
+          <SchoolEventForm initial={event} categories={categories} />
         </AdminRecordDialog>}
       </div>
     </header>

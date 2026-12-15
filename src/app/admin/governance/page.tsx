@@ -17,6 +17,7 @@ import { requireSchoolPermission } from "@/lib/access-control";
 import {
   governanceActionStatusLabels,
   governanceActionStatuses,
+  governanceBodyTypes,
   governanceBodyTypeLabels,
   governanceComplianceStatusLabels,
   governanceComplianceStatuses,
@@ -124,6 +125,11 @@ export default async function SchoolGovernancePage({ searchParams }: { searchPar
     : [];
   const bodyById = new Map(bodies.map((body) => [body.id, body]));
   const bodyOptions = bodies;
+  const bodyTypeOptions = [...new Set([...governanceBodyTypes, ...bodies.map((body) => body.bodyType)])]
+    .map((value) => ({
+      value,
+      label: governanceBodyTypeLabels[value as keyof typeof governanceBodyTypeLabels] ?? titleCase(value),
+    }));
 
   const nav = <nav aria-label="Governance sections" className="flex gap-2 overflow-x-auto pb-2">
     {tabs.map(([id, label]) => <Link
@@ -271,7 +277,7 @@ export default async function SchoolGovernancePage({ searchParams }: { searchPar
         meetings: body.meetingFrequency ?? "Not set",
       },
       searchableText: [body.name, body.bodyType, body.mandate, body.status].filter(Boolean).join(" "),
-      actions: canManage ? editable(body.name, <GovernanceBodyForm initial={body as GovernanceBodyFormValues} />) : undefined,
+      actions: canManage ? editable(body.name, <GovernanceBodyForm initial={body as GovernanceBodyFormValues} bodyTypes={bodyTypeOptions} />) : undefined,
     }));
     const memberRows: AdminTableRow[] = members.map((member) => {
       const body = bodyById.get(member.bodyId);
@@ -301,7 +307,7 @@ export default async function SchoolGovernancePage({ searchParams }: { searchPar
             <h2 className="text-lg font-bold text-slate-900">Governing body register</h2>
             <p className="text-sm text-slate-600">Record each body and its own mandate, term, and meeting cycle.</p>
           </div>
-          {canManage && <AdminActionDialog label="Add body" title="Create a governing body" className="w-[min(96vw,48rem)]"><GovernanceBodyForm /></AdminActionDialog>}
+          {canManage && <AdminActionDialog label="Add body" title="Create a governing body" className="w-[min(96vw,48rem)]"><GovernanceBodyForm bodyTypes={bodyTypeOptions} /></AdminActionDialog>}
         </div>
         <AdminDataTable title="Governing bodies" mobileCardView columns={[
           { key: "body", label: "Body" }, { key: "type", label: "Type" }, { key: "status", label: "Status" },

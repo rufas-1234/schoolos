@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useId } from "react";
 import { DateInput } from "@/components/ui/date-input";
 import {
   governanceActionStatusLabels,
@@ -166,13 +166,39 @@ export type GovernanceBodyFormValues = {
   meetingFrequency: string | null;
 };
 
-export function GovernanceBodyForm({ initial }: { initial?: GovernanceBodyFormValues }) {
+export function GovernanceBodyForm({
+  initial,
+  bodyTypes = bodyOptions,
+}: {
+  initial?: GovernanceBodyFormValues;
+  bodyTypes?: Option[];
+}) {
   const [state, action, pending] = useActionState(saveGovernanceBody, {});
+  const bodyTypeListId = useId();
   return <form action={action} className="space-y-4">
     {initial?.publicId && <input type="hidden" name="publicId" value={initial.publicId} />}
     <div className="grid gap-4 sm:grid-cols-2">
       <Field label="Body name" name="name" defaultValue={initial?.name} required />
-      <SelectField label="Body type" name="bodyType" options={bodyOptions} defaultValue={initial?.bodyType} />
+      <label className="block min-w-0 space-y-1.5 text-sm font-medium text-slate-700">
+        Body type
+        <input
+          name="bodyType"
+          list={bodyTypeListId}
+          required
+          maxLength={40}
+          defaultValue={initial
+            ? governanceBodyTypeLabels[initial.bodyType as keyof typeof governanceBodyTypeLabels] ?? initial.bodyType
+            : "Other"}
+          placeholder="Choose or enter a body type"
+          className={fieldClass}
+        />
+        <datalist id={bodyTypeListId}>
+          {bodyTypes.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+        </datalist>
+        <span className="block text-xs font-normal text-slate-500">
+          Choose a suggested type or enter a new one. New types are available again after a body is saved.
+        </span>
+      </label>
       <Field label="Established on" name="establishedOn" type="date" defaultValue={initial?.establishedOn} />
       <Field label="Current term ends" name="termEndsOn" type="date" defaultValue={initial?.termEndsOn} />
       <Field label="Meeting frequency" name="meetingFrequency" defaultValue={initial?.meetingFrequency} />

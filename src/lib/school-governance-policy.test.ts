@@ -24,6 +24,22 @@ describe("school governance input policy", () => {
     if (result.success) expect(result.data.termEndsOn).toBeUndefined();
   });
 
+  it("accepts a custom body type and trims surrounding whitespace", () => {
+    const result = governanceBodySchema.safeParse({ ...validBody, bodyType: "  Alumni Council  " });
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.bodyType).toBe("Alumni Council");
+  });
+
+  it("normalizes a built-in body type label to its stored value", () => {
+    const result = governanceBodySchema.safeParse({ ...validBody, bodyType: "School Management Committee" });
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.bodyType).toBe("school_management_committee");
+  });
+
+  it("rejects a body type longer than the database limit", () => {
+    expect(governanceBodySchema.safeParse({ ...validBody, bodyType: "a".repeat(41) }).success).toBe(false);
+  });
+
   it("rejects impossible meeting dates", () => {
     const result = governanceMeetingSchema.safeParse({
       bodyPublicId: "f2b211ca-3bed-43d9-95da-08fd731fa787",

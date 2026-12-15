@@ -206,7 +206,12 @@ export const governanceSettingsSchema = z.object({
 export const governanceBodySchema = z.object({
   publicId: z.string().uuid().optional(),
   name: requiredText(150),
-  bodyType: z.enum(governanceBodyTypes),
+  bodyType: requiredText(40).transform((value) => {
+    const knownType = governanceBodyTypes.find(
+      (type) => type === value || governanceBodyTypeLabels[type].toLocaleLowerCase() === value.toLocaleLowerCase(),
+    );
+    return knownType ?? value;
+  }),
   mandate: optionalText(10000),
   status: z.enum(["active", "inactive"]),
   establishedOn: optionalDate,

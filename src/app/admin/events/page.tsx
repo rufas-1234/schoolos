@@ -14,7 +14,7 @@ import { parsePageSize } from "@/components/pagination-utils";
 import {
   schoolEventAudiences,
   schoolEventCategories,
-  schoolEventCategoryLabels,
+  schoolEventCategoryLabel,
   schoolEventStatuses,
 } from "@/lib/school-event-policy";
 import { isCalendarDate } from "@/lib/academic-policy";
@@ -66,8 +66,6 @@ export default async function SchoolEventsPage({ searchParams }: { searchParams:
   const params = await searchParams;
   const section = first(params.section) === "reports" ? "reports" : "register";
   const initialQuery = first(params.q).trim().slice(0, 120);
-  const categoryLabels = Object.values(schoolEventCategoryLabels);
-  const initialCategory = categoryLabels.includes(first(params.category)) ? first(params.category) : "";
   const statusOptions = [...schoolEventStatuses.map((status) => statusLabels[status]), "Archived"];
   const initialStatus = statusOptions.includes(first(params.status)) ? first(params.status) : "";
   const fromValue = first(params.from);
@@ -81,12 +79,24 @@ export default async function SchoolEventsPage({ searchParams }: { searchParams:
       : fromDate && toDate && fromDate > toDate
         ? "The report start date must be on or before the end date."
         : "";
-  const reportCategory = schoolEventCategories.find((category) => category === first(params.category)) ?? "";
+  const requestedReportCategory = first(params.category).slice(0, 40);
   const reportStatus = [...schoolEventStatuses, "archived"].find((status) => status === first(params.status)) ?? "";
   const reportAudience = schoolEventAudiences.find((audience) => audience === first(params.audience)) ?? "";
   const pageSize = parsePageSize(params.pageSize);
+  const categoryRecords = await db.selectDistinct({ category: schoolEvents.category }).from(schoolEvents)
+    .where(eq(schoolEvents.schoolId, context.schoolId));
+  const categoryValues = [...new Set([...schoolEventCategories, ...categoryRecords.map(({ category }) => category)])];
+  const categoryOptions = categoryValues.map((category) => ({
+    value: category,
+    label: schoolEventCategoryLabel(category),
+  }));
+  const requestedRegisterCategory = first(params.category);
+  const initialCategory = categoryValues.includes(requestedRegisterCategory)
+    ? requestedRegisterCategory
+    : categoryOptions.find(({ label }) => label === requestedRegisterCategory)?.value ?? "";
+  const reportCategory = categoryValues.includes(requestedReportCategory) ? requestedReportCategory : "";
   const reportFilterSummary = [
-    reportCategory ? `Category: ${schoolEventCategoryLabels[reportCategory]}` : "",
+    reportCategory ? `Category: ${schoolEventCategoryLabel(reportCategory)}` : "",
     reportStatus ? `Status: ${displayStatus(reportStatus)}` : "",
     reportAudience ? `Audience: ${audienceLabels[reportAudience]}` : "",
   ].filter(Boolean).join(" · ") || "All categories, statuses, and audiences";
@@ -129,13 +139,14 @@ export default async function SchoolEventsPage({ searchParams }: { searchParams:
   };
 
   const rows: AdminTableRow[] = records.map((event) => {
-    const category = schoolEventCategoryLabels[event.category as keyof typeof schoolEventCategoryLabels] ?? "Other";
+    const category = schoolEventCategoryLabel(event.category);
     const status = displayStatus(event.status);
     return {
       id: event.publicId,
       values: {
         title: event.title,
         category,
+        categoryFilter: event.category,
         date: `${event.startDate}${event.endDate !== event.startDate ? ` to ${event.endDate}` : ""}`,
         time: [event.startTime, event.endTime].filter(Boolean).join(" - ") || "Not set",
         venue: event.venue ?? "Not set",
@@ -147,7 +158,7 @@ export default async function SchoolEventsPage({ searchParams }: { searchParams:
         <Link href={`/admin/events/${event.publicId}`} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-violet-700 hover:bg-violet-50">View</Link>
         {event.status !== "archived" && <>
           <AdminRecordDialog title={`Edit ${event.title}`}>
-            <SchoolEventForm initial={event} />
+            <SchoolEventForm initial={event} categories={categoryOptions} />
           </AdminRecordDialog>
           <ArchiveSchoolEventForm publicId={event.publicId} title={event.title} />
         </>}
@@ -157,9 +168,9 @@ export default async function SchoolEventsPage({ searchParams }: { searchParams:
 
   const filters: AdminTableFilter[] = [
     {
-      key: "category",
+      key: "categoryFilter",
       label: "category",
-      options: categoryLabels.map((label) => ({ value: label, label })),
+      options: categoryOptions,
     },
     {
       key: "status",
@@ -182,7 +193,7 @@ export default async function SchoolEventsPage({ searchParams }: { searchParams:
         className="w-[min(96vw,48rem)]"
         openWhenSearchParam={{ name: "action", value: "create" }}
       >
-        <SchoolEventForm />
+        <SchoolEventForm categories={categoryOptions} />
       </AdminActionDialog>
     </header>
     <nav aria-label="Event sections" className="print:hidden flex flex-wrap gap-2">
@@ -211,7 +222,7 @@ export default async function SchoolEventsPage({ searchParams }: { searchParams:
         rows={rows}
         filters={filters}
         initialQuery={initialQuery}
-        initialFilters={{ category: initialCategory, status: initialStatus }}
+        initialFilters={{ categoryFilter: initialCategory, status: initialStatus }}
         emptyMessage="No school events have been created yet. Create an event to begin."
       />
     ) : (
@@ -229,7 +240,7 @@ export default async function SchoolEventsPage({ searchParams }: { searchParams:
           <SearchableSelect
             label="Category"
             name="category"
-            options={schoolEventCategories.map((category) => ({ value: category, label: schoolEventCategoryLabels[category] }))}
+            options={categoryOptions}
             defaultValue={reportCategory}
             placeholder="All categories"
           />
@@ -258,7 +269,7 @@ export default async function SchoolEventsPage({ searchParams }: { searchParams:
               headers={["Event", "Category", "Start date", "End date", "Start time", "End time", "Venue", "Audience", "Organizer", "Status", "Description"]}
               rows={printableRecords.map((event) => [
                 event.title,
-                schoolEventCategoryLabels[event.category as keyof typeof schoolEventCategoryLabels] ?? "Other",
+                schoolEventCategoryLabel(event.category),
                 event.startDate,
                 event.endDate,
                 event.startTime ?? "",
@@ -365,7 +376,7 @@ function EventsReportTable({ events }: { events: (typeof schoolEvents.$inferSele
                 <p className="font-semibold text-slate-900">{event.title}</p>
                 {event.description && <p className="mt-1 whitespace-pre-wrap text-slate-600">{event.description}</p>}
               </td>
-              <td className="px-2 py-2">{schoolEventCategoryLabels[event.category as keyof typeof schoolEventCategoryLabels] ?? "Other"}</td>
+              <td className="px-2 py-2">{schoolEventCategoryLabel(event.category)}</td>
               <td className="whitespace-nowrap px-2 py-2">{event.startDate}{event.endDate !== event.startDate ? ` – ${event.endDate}` : ""}</td>
               <td className="whitespace-nowrap px-2 py-2">{[event.startTime, event.endTime].filter(Boolean).join(" – ") || "Not set"}</td>
               <td className="px-2 py-2">{event.venue || "Not set"}</td>

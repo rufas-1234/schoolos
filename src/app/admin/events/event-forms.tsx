@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useId } from "react";
 import { AdminConfirmSubmitButton } from "@/components/admin-data-table";
 import { DateInput } from "@/components/ui/date-input";
 import {
@@ -26,7 +26,13 @@ export type SchoolEventFormValues = {
   status: string;
 };
 
+type CategoryOption = { value: string; label: string };
+
 const fieldClass = "w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-violet-400";
+const defaultCategoryOptions = schoolEventCategories.map((category) => ({
+  value: category,
+  label: schoolEventCategoryLabels[category],
+}));
 const statusLabels: Record<(typeof schoolEventStatuses)[number], string> = {
   draft: "Draft",
   scheduled: "Scheduled",
@@ -69,16 +75,35 @@ function Field({
   </label>;
 }
 
-export function SchoolEventForm({ initial }: { initial?: SchoolEventFormValues }) {
+export function SchoolEventForm({
+  initial,
+  categories = defaultCategoryOptions,
+}: {
+  initial?: SchoolEventFormValues;
+  categories?: CategoryOption[];
+}) {
   const [state, action, pending] = useActionState(saveSchoolEvent, {});
+  const categoryListId = useId();
   return <form action={action} className="space-y-4">
     {initial?.publicId && <input type="hidden" name="publicId" value={initial.publicId} />}
     <div className="grid gap-4 sm:grid-cols-2">
       <Field label="Event name" name="title" defaultValue={initial?.title} required />
       <label className="block space-y-1.5 text-sm font-medium text-slate-700">Category
-        <select name="category" defaultValue={initial?.category ?? "other"} className={fieldClass}>
-          {schoolEventCategories.map((category) => <option key={category} value={category}>{schoolEventCategoryLabels[category]}</option>)}
-        </select>
+        <input
+          name="category"
+          list={categoryListId}
+          required
+          maxLength={40}
+          defaultValue={initial ? schoolEventCategoryLabels[initial.category as keyof typeof schoolEventCategoryLabels] ?? initial.category : "Other"}
+          placeholder="Choose or enter a category"
+          className={fieldClass}
+        />
+        <datalist id={categoryListId}>
+          {categories.map((category) => <option key={category.value} value={category.value}>{category.label}</option>)}
+        </datalist>
+        <span className="block text-xs font-normal text-slate-500">
+          Choose a suggested category or enter a new one. New categories become available after an event is saved.
+        </span>
       </label>
       <Field label="Start date" name="startDate" type="date" defaultValue={initial?.startDate} required />
       <Field label="End date" name="endDate" type="date" defaultValue={initial?.endDate} />

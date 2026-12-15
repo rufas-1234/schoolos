@@ -20,6 +20,22 @@ describe("school event input", () => {
     expect(schoolEventInputSchema.safeParse(validEvent).success).toBe(true);
   });
 
+  it("accepts and trims a custom event category", () => {
+    const result = schoolEventInputSchema.safeParse({ ...validEvent, category: "  Awards ceremony  " });
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.category).toBe("Awards ceremony");
+  });
+
+  it("normalizes a built-in category label to its stored value", () => {
+    const result = schoolEventInputSchema.safeParse({ ...validEvent, category: "Academic" });
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.category).toBe("academic");
+  });
+
+  it("rejects an event category that exceeds the database limit", () => {
+    expect(schoolEventInputSchema.safeParse({ ...validEvent, category: "a".repeat(41) }).success).toBe(false);
+  });
+
   it("rejects an end date before the start date", () => {
     const result = schoolEventInputSchema.safeParse({ ...validEvent, endDate: "2026-07-13" });
     expect(result.success).toBe(false);
