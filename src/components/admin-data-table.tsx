@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { SearchableSelect } from "@/components/searchable-select";
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { printCurrentPage } from "@/components/print-button";
 import { PAGE_SIZE_OPTIONS } from "@/components/pagination-utils";
 import { getDefaultBranchFilterValue } from "@/lib/branch-selection-policy";
@@ -17,6 +18,7 @@ import {
   Search,
   Trash2,
   X,
+  SlidersHorizontal,
 } from "lucide-react";
 
 export type AdminTableColumn = {
@@ -588,6 +590,7 @@ export function AdminDataTable({
     ...defaultBranchFilters,
     ...initialFilters,
   });
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [printAll, setPrintAll] = useState(false);
   const [showAllRecords, setShowAllRecords] = useState(false);
   const printTargetId = useId();
@@ -759,6 +762,7 @@ export function AdminDataTable({
               className={`w-full min-w-0 rounded-md border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 ${toolbarLayout === "inline" ? "sm:w-56" : ""}`}
             />
           </label>
+          <div className="hidden sm:contents">
           {filters.map((filter) => (
               <SearchableSelect
                 key={filter.key}
@@ -777,6 +781,60 @@ export function AdminDataTable({
                 }}
               />
           ))}
+          </div>
+          {filters.length > 0 && (
+            <div className="sm:hidden">
+              <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
+                <SheetTrigger asChild>
+                  <button type="button" className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700">
+                    <SlidersHorizontal size={16} aria-hidden="true" />
+                    Filters{hasActiveFilters ? ` (${filters.filter((filter) => filterValues[filter.key]).length})` : ""}
+                  </button>
+                </SheetTrigger>
+                <SheetContent side="bottom" showCloseButton={false} className="h-[92dvh] max-h-[92dvh] rounded-t-2xl p-0">
+                  <SheetHeader className="border-b border-slate-100 pr-14">
+                    <SheetTitle>Filter {title.toLocaleLowerCase()}</SheetTitle>
+                    <SheetDescription>Choose filters to narrow the directory.</SheetDescription>
+                  </SheetHeader>
+                  <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+                    {filters.map((filter) => (
+                      <SearchableSelect
+                        key={filter.key}
+                        label={`Filter by ${filter.label.toLocaleLowerCase()}`}
+                        name={`mobile-filter-${filter.key}`}
+                        options={[{ value: "", label: `All ${filter.label.toLocaleLowerCase()}` }, ...filter.options]}
+                        defaultValue={filterValues[filter.key] ?? ""}
+                        placeholder={`Search ${filter.label.toLocaleLowerCase()}...`}
+                        onValueChange={(value) => {
+                          setFilterValues((current) => ({ ...current, [filter.key]: value }));
+                          setShowAllRecords(false);
+                          setPage(1);
+                        }}
+                      />
+                    ))}
+                  </div>
+                  <SheetFooter className="border-t border-slate-100 bg-white">
+                    <button type="button" onClick={() => setMobileFiltersOpen(false)} className="h-11 w-full rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white">Show {filteredRows.length} results</button>
+                  </SheetFooter>
+                </SheetContent>
+              </Sheet>
+            </div>
+          )}
+          {filters.some((filter) => /status/i.test(filter.key)) && (
+            <div className="-mx-1 flex gap-2 overflow-x-auto pb-1 sm:hidden">
+              {(() => {
+                const filter = filters.find((item) => /status/i.test(item.key))!;
+                return [{ value: "", label: "All" }, ...filter.options].map((option) => {
+                  const active = (filterValues[filter.key] ?? "") === option.value;
+                  return <button key={option.value} type="button" aria-pressed={active} onClick={() => {
+                    setFilterValues((current) => ({ ...current, [filter.key]: option.value }));
+                    setShowAllRecords(false);
+                    setPage(1);
+                  }} className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold ${active ? "border-blue-700 bg-blue-700 text-white" : "border-slate-200 bg-white text-slate-600"}`}>{option.label}</button>;
+                });
+              })()}
+            </div>
+          )}
           {toolbarLayout !== "grid" && (
             <>
               {showAllButton}
