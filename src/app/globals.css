@@ -846,6 +846,54 @@ html {
 }
 
 @media (max-width: 639px) {
+  .smart-filter-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 49;
+    display: block;
+    background: rgb(15 23 42 / 42%);
+  }
+
+  [data-smart-filter-panel] {
+    display: none !important;
+  }
+
+  [data-smart-filter-panel][data-open="true"] {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 50;
+    display: block !important;
+    max-height: 94dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid rgb(226 232 240);
+    border-bottom: 0;
+    border-radius: 1.25rem 1.25rem 0 0;
+    background: white;
+    padding: 1.25rem 1rem max(1rem, env(safe-area-inset-bottom));
+    box-shadow: 0 -16px 48px rgb(15 23 42 / 18%);
+    animation: smart-filter-slide-up 180ms ease-out;
+  }
+
+  [data-smart-filter-panel][data-open="true"]::before {
+    content: "";
+    display: block;
+    width: 2.5rem;
+    height: 0.25rem;
+    margin: 0 auto 1rem;
+    border-radius: 9999px;
+    background: #cbd5e1;
+  }
+
+  @keyframes smart-filter-slide-up {
+    from { transform: translateY(1.5rem); opacity: 0.8; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-smart-filter-panel][data-open="true"] { animation: none; }
+  }
+
   /* Keep shared search/filter forms compact on phones. */
   form[data-smart-filter] {
     gap: 0.625rem !important;
