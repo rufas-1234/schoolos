@@ -785,10 +785,7 @@ export default async function TeacherPortalPage({
     }
     assessmentSectionsById.set(section.sectionId, option);
   }
-  const assessmentSections = [...assessmentSectionsById.values()]
-    .map((section) => ({ ...section, examIds: [...section.examIds] }))
-    .sort((a, b) => a.label.localeCompare(b.label));
-  const assessments = assessmentRows.map((assessment) => {
+  const assessmentsWithSections = assessmentRows.map((assessment) => {
     const sections = sectionsByExamClass.get(assessment.examClassId) ?? [];
     return {
       ...assessment,
@@ -796,16 +793,50 @@ export default async function TeacherPortalPage({
       sectionNames: sections.map((section) => section.name),
     };
   });
+  const assessmentSectionScopes = await Promise.all(assessmentsWithSections.map(async (assessment) => ({
+    assessmentId: assessment.assessmentId,
+    sectionIds: (await getExamSubjectMarkEntryScope(
+      assessment.assessmentId,
+      context.schoolId,
+      context.user.id,
+    ))?.sectionIds,
+  })));
+  const markEntryScopeByAssessmentId = new Map<number, number[] | null | undefined>(
+    assessmentSectionScopes.map(({ assessmentId, sectionIds }) => [assessmentId, sectionIds] as const),
+  );
+  const assessments = assessmentsWithSections.map((assessment) => {
+    const sectionIds = markEntryScopeByAssessmentId.get(assessment.assessmentId);
+    const visibleSections = sectionIds === null
+      ? sectionsByExamClass.get(assessment.examClassId) ?? []
+      : sectionIds === undefined
+        ? []
+        : (sectionsByExamClass.get(assessment.examClassId) ?? [])
+          .filter((section) => sectionIds.includes(section.id));
+    return {
+      ...assessment,
+      sectionIds: visibleSections.map((section) => section.id),
+      sectionNames: visibleSections.map((section) => section.name),
+    };
+  }).filter((assessment) => assessment.sectionIds.length > 0);
+  const visibleAssessmentSectionIds = new Set(assessments.flatMap((assessment) => assessment.sectionIds));
+  const assessmentSections = [...assessmentSectionsById.values()]
+    .filter((section) => visibleAssessmentSectionIds.has(section.id))
+    .map((section) => ({
+      ...section,
+      examIds: assessments
+        .filter((assessment) => assessment.sectionIds.includes(section.id))
+        .map((assessment) => String(assessment.examId)),
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label));
   const selectedAttendanceAssessment = activeSection === "exam-attendance" && requestedExamSubjectId !== null
     ? assessments.find((assessment) => assessment.assessmentId === requestedExamSubjectId)
     : undefined;
-  const selectedAttendanceScope = selectedAttendanceAssessment
-    ? await getExamSubjectMarkEntryScope(
-      selectedAttendanceAssessment.assessmentId,
-      context.schoolId,
-      context.user.id,
-    )
+  const selectedAttendanceSectionIds = selectedAttendanceAssessment
+    ? markEntryScopeByAssessmentId.get(selectedAttendanceAssessment.assessmentId)
     : undefined;
+  const selectedAttendanceScope = selectedAttendanceSectionIds === undefined
+    ? undefined
+    : { sectionIds: selectedAttendanceSectionIds };
   const selectedAttendanceEditable = Boolean(
     selectedAttendanceAssessment &&
     selectedAttendanceScope &&
@@ -881,17 +912,6 @@ export default async function TeacherPortalPage({
   const draftMarkAssessments = showOverview ? assessments.filter((assessment) =>
     assessment.examStatus === "open" && assessment.assessmentStatus === "draft",
   ) : [];
-  const markEntryScopes = await Promise.all(draftMarkAssessments.map(async (assessment) => ({
-    assessmentId: assessment.assessmentId,
-    sectionIds: (await getExamSubjectMarkEntryScope(
-      assessment.assessmentId,
-      context.schoolId,
-      context.user.id,
-    ))?.sectionIds,
-  })));
-  const markEntryScopeByAssessmentId = new Map<number, number[] | null | undefined>(
-    markEntryScopes.map(({ assessmentId, sectionIds }) => [assessmentId, sectionIds] as const),
-  );
   const markEntryScopeConditions = draftMarkAssessments.flatMap((assessment) => {
     const sectionIds = markEntryScopeByAssessmentId.get(assessment.assessmentId);
     if (sectionIds === undefined) return [];

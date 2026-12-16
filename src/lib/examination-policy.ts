@@ -55,6 +55,13 @@ export type ExamSubjectMarkEntryScope = {
   isSubjectTeacher: boolean;
 };
 
+export function resolveExamSubjectTeacherScope(
+  sectionIds: readonly number[],
+): { sectionIds: number[] | null } | undefined {
+  const assignedSectionIds = [...new Set(sectionIds)];
+  return assignedSectionIds.length ? { sectionIds: assignedSectionIds } : undefined;
+}
+
 export function combineExamSubjectMarkEntryScopes(
   subjectTeacherScope: { sectionIds: number[] | null } | undefined,
   classTeacherSectionIds: number[],
@@ -64,10 +71,9 @@ export function combineExamSubjectMarkEntryScopes(
   if (subjectTeacherScope?.sectionIds === null) {
     return { sectionIds: null, isSubjectTeacher };
   }
-  const sectionIds = [...new Set([
-    ...(subjectTeacherScope?.sectionIds ?? []),
-    ...classTeacherSectionIds,
-  ])];
+  const sectionIds = subjectTeacherScope
+    ? [...new Set(subjectTeacherScope.sectionIds)]
+    : [...new Set(classTeacherSectionIds)];
   return sectionIds.length
     ? { sectionIds, isSubjectTeacher }
     : undefined;

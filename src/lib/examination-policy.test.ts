@@ -22,6 +22,7 @@ import {
   missingExamRosterEnrollmentIds,
   parseExamComponents,
   parseExamMarkEntry,
+  resolveExamSubjectTeacherScope,
   rankScores,
   sortExamResultsByRank,
   validateGradeBands,
@@ -105,11 +106,21 @@ describe("examination policy", () => {
       sectionIds: [12, 14],
       isSubjectTeacher: true,
     });
+    expect(combineExamSubjectMarkEntryScopes({ sectionIds: [12] }, [14])).toEqual({
+      sectionIds: [12],
+      isSubjectTeacher: true,
+    });
     expect(combineExamSubjectMarkEntryScopes({ sectionIds: null }, [12])).toEqual({
       sectionIds: null,
       isSubjectTeacher: true,
     });
     expect(combineExamSubjectMarkEntryScopes(undefined, [])).toBeUndefined();
+  });
+
+  it("limits subject-teacher scopes to explicitly assigned sections", () => {
+    expect(resolveExamSubjectTeacherScope([12])).toEqual({ sectionIds: [12] });
+    expect(resolveExamSubjectTeacherScope([12, 14, 12])).toEqual({ sectionIds: [12, 14] });
+    expect(resolveExamSubjectTeacherScope([])).toBeUndefined();
   });
 
   it("separates approval from publication and limits teacher approvals to appointed classes", () => {

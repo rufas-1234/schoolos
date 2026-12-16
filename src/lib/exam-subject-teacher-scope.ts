@@ -12,6 +12,7 @@ import {
 } from "@/db/schema";
 import {
   combineExamSubjectMarkEntryScopes,
+  resolveExamSubjectTeacherScope,
   type ExamSubjectMarkEntryScope,
 } from "@/lib/examination-policy";
 
@@ -22,30 +23,6 @@ export async function getExamSubjectTeacherSectionScope(
   schoolId: number,
   userId: string,
 ): Promise<ExamSubjectTeacherScope | undefined> {
-  const [classWideAssignment] = await db.select({ id: examSubjects.id })
-    .from(examSubjects)
-    .innerJoin(classSubjects, and(
-      eq(classSubjects.id, examSubjects.classSubjectId),
-      eq(classSubjects.schoolId, schoolId),
-    ))
-    .innerJoin(teachers, and(
-      eq(teachers.id, classSubjects.teacherId!),
-      eq(teachers.schoolId, schoolId),
-      eq(teachers.status, "active"),
-    ))
-    .innerJoin(staffMembers, and(
-      eq(staffMembers.id, teachers.staffMemberId!),
-      eq(staffMembers.schoolId, schoolId),
-      eq(staffMembers.linkedUserId, userId),
-      eq(staffMembers.status, "active"),
-    ))
-    .where(and(
-      eq(examSubjects.id, examSubjectId),
-      eq(examSubjects.schoolId, schoolId),
-    ))
-    .limit(1);
-  if (classWideAssignment) return { sectionIds: null };
-
   const sectionAssignments = await db.select({
     sectionId: classSections.id,
   }).from(classSectionSubjectTeachers)
@@ -85,7 +62,7 @@ export async function getExamSubjectTeacherSectionScope(
     ))
     .where(eq(classSectionSubjectTeachers.schoolId, schoolId));
   const sectionIds = [...new Set(sectionAssignments.map((assignment) => assignment.sectionId))];
-  return sectionIds.length ? { sectionIds } : undefined;
+  return resolveExamSubjectTeacherScope(sectionIds);
 }
 
 export async function getExamSubjectMarkEntryScope(
