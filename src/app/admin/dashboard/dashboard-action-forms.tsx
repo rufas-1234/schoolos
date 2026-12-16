@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne } from "drizzle-orm";
 import {
   academicYears,
   classLevels,
@@ -59,7 +59,9 @@ import { todayInTimezone } from "@/lib/school-date";
 import { calculateFineMinorUnits, parseMoneyToMinorUnits } from "@/lib/fees-policy";
 import { allocateConsolidatedPayments } from "@/lib/consolidated-fee-invoicing";
 import { requireSchoolPermission } from "@/lib/access-control";
-import { SaveMarksForm } from "../examinations/examination-forms";
+import type { ElectiveSelectionStatus } from "@/lib/elective-selection-policy";
+import { SaveExamAttendanceForm, SaveMarksForm } from "../examinations/examination-forms";
+import { DashboardMarksPicker } from "./dashboard-marks-picker";
 import { SchoolSettingsForm } from "../settings/school-settings-form";
 import { StaffForm } from "../staff/staff-form";
 import { StudentForm } from "../students/student-form";
@@ -485,132 +487,168 @@ export async function EnterMarksActionForm() {
     .orderBy(desc(examinations.startDate), asc(subjects.name))
     .limit(50);
 
-  let selectedSubject: (typeof candidates)[number] | null = null;
-  let selectedScope: Awaited<ReturnType<typeof getExamSubjectMarkEntryScope>>;
+  const accessibleCandidates: Array<{
+    candidate: (typeof candidates)[number];
+    scope: Awaited<ReturnType<typeof getExamSubjectMarkEntryScope>>;
+  }> = [];
   for (const candidate of candidates) {
     const scope = await getExamSubjectMarkEntryScope(candidate.id, context.schoolId, context.user.id);
     if (canEnterExamMarks(context.grantedPermissions, Boolean(scope?.isSubjectTeacher))) {
-      selectedSubject = candidate;
-      selectedScope = scope;
-      break;
+      accessibleCandidates.push({ candidate, scope });
     }
   }
-  if (!selectedSubject) {
+  if (!accessibleCandidates.length) {
     return <p className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">No open assessment assigned to your account is available for marks entry.</p>;
   }
 
-  const rosterSectionIds = !context.grantedPermissions.some((permission) =>
-    permission === "examinations.create" || permission === "results.publish",
-  )
-    ? selectedScope?.sectionIds ?? []
-    : null;
-  const roster = await db.select({
-    markId: examMarks.id,
-    enrollmentId: studentEnrollments.id,
-    firstName: students.firstName,
-    lastName: students.lastName,
-    admissionNumber: students.admissionNumber,
-    marks: examMarks.marks,
-    teacherRemark: examMarks.teacherRemark,
-    attendanceStatus: examAttendance.status,
-  }).from(examMarks)
-    .innerJoin(studentEnrollments, and(
-      eq(studentEnrollments.id, examMarks.enrollmentId),
-      eq(studentEnrollments.schoolId, context.schoolId),
-    ))
-    .leftJoin(examAttendance, and(
-      eq(examAttendance.examSubjectId, examMarks.examSubjectId),
-      eq(examAttendance.enrollmentId, studentEnrollments.id),
-      eq(examAttendance.schoolId, context.schoolId),
-    ))
-    .innerJoin(students, and(
-      eq(students.id, studentEnrollments.studentId),
-      eq(students.schoolId, context.schoolId),
-    ))
-    .innerJoin(classSections, and(
-      eq(classSections.id, studentEnrollments.classSectionId),
-      eq(classSections.schoolId, context.schoolId),
-      eq(classSections.classLevelId, selectedSubject.classLevelId),
-      eq(classSections.academicYearId, selectedSubject.yearId),
-    ))
-    .leftJoin(studentElectiveSelections, and(
-      eq(studentElectiveSelections.studentEnrollmentId, studentEnrollments.id),
-      eq(studentElectiveSelections.classSubjectId, selectedSubject.classSubjectId),
-      eq(studentElectiveSelections.schoolId, context.schoolId),
-    ))
-    .where(and(
-      eq(examMarks.examSubjectId, selectedSubject.id),
-      eq(examMarks.schoolId, context.schoolId),
-      ...(!selectedSubject.isCompulsory
-        ? [eq(studentElectiveSelections.status, "selected")]
-        : []),
-      ...(rosterSectionIds ? [inArray(classSections.id, rosterSectionIds)] : []),
-    ))
-    .orderBy(asc(students.lastName), asc(students.firstName));
-  const attendanceComplete = roster.length > 0 && roster.every((student) => student.attendanceStatus !== null);
-  const componentDefinitions = await db.select({
-    id: examComponents.id,
-    title: examComponents.title,
-    maxMarks: examComponents.maxMarks,
-  }).from(examComponents)
-    .where(and(
-      eq(examComponents.schoolId, context.schoolId),
-      eq(examComponents.examSubjectId, selectedSubject.id),
-    ))
-    .orderBy(asc(examComponents.sortOrder));
-  const componentRows = roster.length
-    ? await db.select({
-      markId: examComponentMarks.examMarkId,
-      componentId: examComponents.id,
-      title: examComponents.title,
-      maxMarks: examComponents.maxMarks,
-      marks: examComponentMarks.marks,
-    }).from(examComponentMarks)
-      .innerJoin(examComponents, and(
-        eq(examComponents.id, examComponentMarks.examComponentId),
-        eq(examComponents.schoolId, context.schoolId),
+  const options = [];
+  for (const { candidate, scope } of accessibleCandidates) {
+    const rosterSectionIds = !context.grantedPermissions.some((permission) =>
+      permission === "examinations.create" || permission === "results.publish",
+    ) ? scope?.sectionIds ?? [] : null;
+    const attendanceRoster = await db.select({
+      markId: examMarks.id,
+      enrollmentId: studentEnrollments.id,
+      firstName: students.firstName,
+      lastName: students.lastName,
+      admissionNumber: students.admissionNumber,
+      marks: examMarks.marks,
+      teacherRemark: examMarks.teacherRemark,
+      attendanceStatus: examAttendance.status,
+      attendanceNote: examAttendance.note,
+      selectionStatus: studentElectiveSelections.status,
+    }).from(examMarks)
+      .innerJoin(studentEnrollments, and(
+        eq(studentEnrollments.id, examMarks.enrollmentId),
+        eq(studentEnrollments.schoolId, context.schoolId),
+      ))
+      .leftJoin(examAttendance, and(
+        eq(examAttendance.examSubjectId, examMarks.examSubjectId),
+        eq(examAttendance.enrollmentId, studentEnrollments.id),
+        eq(examAttendance.schoolId, context.schoolId),
+      ))
+      .innerJoin(students, and(
+        eq(students.id, studentEnrollments.studentId),
+        eq(students.schoolId, context.schoolId),
+      ))
+      .innerJoin(classSections, and(
+        eq(classSections.id, studentEnrollments.classSectionId),
+        eq(classSections.schoolId, context.schoolId),
+        eq(classSections.classLevelId, candidate.classLevelId),
+        eq(classSections.academicYearId, candidate.yearId),
+      ))
+      .leftJoin(studentElectiveSelections, and(
+        eq(studentElectiveSelections.studentEnrollmentId, studentEnrollments.id),
+        eq(studentElectiveSelections.classSubjectId, candidate.classSubjectId),
+        eq(studentElectiveSelections.schoolId, context.schoolId),
       ))
       .where(and(
-        eq(examComponentMarks.schoolId, context.schoolId),
-        inArray(examComponentMarks.examMarkId, roster.map((student) => student.markId)),
+        eq(examMarks.examSubjectId, candidate.id),
+        eq(examMarks.schoolId, context.schoolId),
+        ...(candidate.isCompulsory ? [] : [eq(studentElectiveSelections.status, "selected")]),
+        ...(rosterSectionIds ? [inArray(classSections.id, rosterSectionIds)] : []),
       ))
-      .orderBy(asc(examComponents.sortOrder))
-    : [];
-  const componentsByMark = new Map<number, typeof componentRows>();
-  for (const component of componentRows) {
-    const current = componentsByMark.get(component.markId) ?? [];
-    current.push(component);
-    componentsByMark.set(component.markId, current);
-  }
-  const gradeBandRows = await db.select({
-    minPercent: examGradeBands.minPercent,
-    maxPercent: examGradeBands.maxPercent,
-    grade: examGradeBands.grade,
-    description: examGradeBands.description,
-    performanceRemark: examGradeBands.performanceRemark,
-  }).from(examGradeBands)
-    .where(eq(examGradeBands.gradingScaleId, selectedSubject.scaleId))
-    .orderBy(asc(examGradeBands.sortOrder));
-  const gradeBands: GradeBand[] = gradeBandRows.map((band) => ({
-    minPercent: Number(band.minPercent),
-    maxPercent: Number(band.maxPercent),
-    grade: band.grade,
-    description: band.description,
-    performanceRemark: band.performanceRemark,
-  }));
+      .orderBy(asc(students.lastName), asc(students.firstName));
+    const attendanceComplete = attendanceRoster.length > 0 && attendanceRoster.every((student) => student.attendanceStatus !== null);
 
-  return (
-    <div className="space-y-3">
-      <p className="text-sm font-semibold text-slate-800">
-        {selectedSubject.examName} · {selectedSubject.className} · {selectedSubject.subjectName}
-      </p>
-      {!attendanceComplete ? (
-        <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Record attendance for every student before entering marks.</p>
-      ) : (
+    let content;
+    if (!attendanceComplete) {
+      const attendanceStudents = await db.select({
+        enrollmentId: studentEnrollments.id,
+        firstName: students.firstName,
+        lastName: students.lastName,
+        admissionNumber: students.admissionNumber,
+        status: examAttendance.status,
+        note: examAttendance.note,
+        selectionStatus: studentElectiveSelections.status,
+      }).from(studentEnrollments)
+        .innerJoin(classSections, and(
+          eq(classSections.id, studentEnrollments.classSectionId),
+          eq(classSections.schoolId, context.schoolId),
+          eq(classSections.classLevelId, candidate.classLevelId),
+          eq(classSections.academicYearId, candidate.yearId),
+        ))
+        .innerJoin(students, and(
+          eq(students.id, studentEnrollments.studentId),
+          eq(students.schoolId, context.schoolId),
+        ))
+        .leftJoin(studentElectiveSelections, and(
+          eq(studentElectiveSelections.studentEnrollmentId, studentEnrollments.id),
+          eq(studentElectiveSelections.classSubjectId, candidate.classSubjectId),
+          eq(studentElectiveSelections.schoolId, context.schoolId),
+        ))
+        .leftJoin(examAttendance, and(
+          eq(examAttendance.examSubjectId, candidate.id),
+          eq(examAttendance.enrollmentId, studentEnrollments.id),
+          eq(examAttendance.schoolId, context.schoolId),
+        ))
+        .where(and(
+          eq(studentEnrollments.schoolId, context.schoolId),
+          eq(studentEnrollments.academicYearId, candidate.yearId),
+          eq(studentEnrollments.status, "enrolled"),
+          ne(students.status, "disabled"),
+          ...(rosterSectionIds ? [inArray(classSections.id, rosterSectionIds)] : []),
+        ))
+        .orderBy(asc(students.lastName), asc(students.firstName));
+      content = attendanceStudents.length ? (
+        <SaveExamAttendanceForm
+          examSubjectId={candidate.id}
+          editable={candidate.status === "draft" && candidate.examStatus === "open"}
+          students={attendanceStudents.map((student) => ({
+            ...student,
+            name: `${student.firstName} ${student.lastName}`,
+            selectionStatus: candidate.isCompulsory
+              ? "not_required"
+              : student.selectionStatus === "selected" || student.selectionStatus === "not_selected"
+                ? student.selectionStatus as ElectiveSelectionStatus
+                : "pending",
+          }))}
+        />
+      ) : <p className="text-sm text-slate-600">No enrolled students are assigned to this assessment.</p>;
+    } else {
+      const componentRows = await db.select({
+        markId: examComponentMarks.examMarkId,
+        componentId: examComponents.id,
+        title: examComponents.title,
+        maxMarks: examComponents.maxMarks,
+        marks: examComponentMarks.marks,
+      }).from(examComponentMarks)
+        .innerJoin(examComponents, and(
+          eq(examComponents.id, examComponentMarks.examComponentId),
+          eq(examComponents.schoolId, context.schoolId),
+        ))
+        .where(and(
+          eq(examComponentMarks.schoolId, context.schoolId),
+          inArray(examComponentMarks.examMarkId, attendanceRoster.map((student) => student.markId)),
+        ))
+        .orderBy(asc(examComponents.sortOrder));
+      const componentsByMark = new Map<number, typeof componentRows>();
+      for (const component of componentRows) {
+        const current = componentsByMark.get(component.markId) ?? [];
+        current.push(component);
+        componentsByMark.set(component.markId, current);
+      }
+      const gradeBandRows = await db.select({
+        minPercent: examGradeBands.minPercent,
+        maxPercent: examGradeBands.maxPercent,
+        grade: examGradeBands.grade,
+        description: examGradeBands.description,
+        performanceRemark: examGradeBands.performanceRemark,
+      }).from(examGradeBands)
+        .where(eq(examGradeBands.gradingScaleId, candidate.scaleId))
+        .orderBy(asc(examGradeBands.sortOrder));
+      const gradeBands: GradeBand[] = gradeBandRows.map((band) => ({
+        minPercent: Number(band.minPercent),
+        maxPercent: Number(band.maxPercent),
+        grade: band.grade,
+        description: band.description,
+        performanceRemark: band.performanceRemark,
+      }));
+      content = (
         <SaveMarksForm
-          examSubjectId={selectedSubject.id}
-          maxMarks={selectedSubject.maxMarks}
-          students={roster.map((student) => ({
+          examSubjectId={candidate.id}
+          maxMarks={candidate.maxMarks}
+          students={attendanceRoster.map((student) => ({
             ...student,
             name: `${student.firstName} ${student.lastName}`,
             components: (componentsByMark.get(student.markId) ?? []).map((component) => ({
@@ -622,20 +660,26 @@ export async function EnterMarksActionForm() {
           }))}
           gradeBands={gradeBands}
           componentMarkCount={componentRows.length}
-          editable={selectedSubject.status === "draft" && selectedSubject.examStatus === "open"}
+          editable={candidate.status === "draft" && candidate.examStatus === "open"}
           teacherWorkflow={!context.grantedPermissions.includes("examinations.create") &&
             !context.grantedPermissions.includes("results.publish")}
-          approvalDetails={{
-            examName: selectedSubject.examName,
-            className: selectedSubject.className,
-            subjectName: selectedSubject.subjectName,
-          }}
+          approvalDetails={{ examName: candidate.examName, className: candidate.className, subjectName: candidate.subjectName }}
         />
-      )}
-      {!roster.length && <p className="text-sm text-slate-600">No enrolled students are assigned to this assessment.</p>}
-      {!componentDefinitions.length && <p className="text-xs text-slate-500">This assessment uses a single mark per student.</p>}
-    </div>
-  );
+      );
+    }
+    options.push({
+      id: candidate.id,
+      classLevelId: candidate.classLevelId,
+      className: candidate.className,
+      subjectName: candidate.subjectName,
+      examName: candidate.examName,
+      attendanceComplete,
+      studentCount: attendanceRoster.length,
+      content,
+    });
+  }
+
+  return <DashboardMarksPicker options={options} />;
 }
 
 export function DashboardActionUnavailable({ children }: { children: string }) {
