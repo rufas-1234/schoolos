@@ -184,7 +184,7 @@ export default async function FeeReceiptPage({
       {invoiceItems.length > 0 && (
         <section className="space-y-3">
           <h2 className="text-sm font-semibold">Fee items</h2>
-          <table className="w-full border-collapse text-left text-sm">
+          <table data-print-no-numbers className="fee-receipt-items w-full table-fixed border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
                 <th className="py-2 pr-3 font-medium">Description</th>
