@@ -1170,9 +1170,12 @@ export async function syncExamMarksRoster(examSubjectId: number): Promise<{
   const result = await db.transaction(async (tx) => {
     const [locked] = await tx.select({
       id: examSubjects.id,
+      publicId: examSubjects.publicId,
       status: examSubjects.status,
       examStatus: examinations.status,
       isCompulsory: classSubjects.isCompulsory,
+      examSystem: examinations.examSystem,
+      maxMarks: examSubjects.maxMarks,
     }).from(examSubjects)
       .innerJoin(examClasses, and(
         eq(examClasses.id, examSubjects.examClassId),
@@ -1238,23 +1241,80 @@ export async function syncExamMarksRoster(examSubjectId: number): Promise<{
       eligibleEnrollmentIds.has(enrollment.id),
     );
 
-    const components = await tx.select({
-        id: examComponents.id,
+    let components = await tx.select({
+      id: examComponents.id,
     }).from(examComponents).where(and(
         eq(examComponents.schoolId, context.schoolId),
         eq(examComponents.examSubjectId, record.id),
     ));
-    if (!components.length) return { error: "This assessment has no mark components; ask an administrator to repair its setup." } as const;
-
     const currentMarks = await tx.select({
       id: examMarks.id,
       enrollmentId: examMarks.enrollmentId,
+      marks: examMarks.marks,
     }).from(examMarks)
       .where(and(
         eq(examMarks.schoolId, context.schoolId),
         eq(examMarks.examSubjectId, record.id),
       ))
       .for("update");
+    if (!components.length) {
+      if (!isSuperAdmin && !isSchoolAdmin && !context.grantedPermissions.includes("examinations.create")) {
+        return { error: "This assessment has no mark components. Ask a school administrator to repair its setup." } as const;
+      }
+      if (currentMarks.some((mark) => mark.marks !== null)) {
+        return { error: "This assessment has marks but no component setup. Ask a school administrator to review its existing marks before repairing it." } as const;
+      }
+      const siblingRows = await tx.select({
+        subjectId: examSubjects.id,
+        title: examComponents.title,
+        maxMarks: examComponents.maxMarks,
+        sortOrder: examComponents.sortOrder,
+      }).from(examSubjects)
+        .innerJoin(examClasses, and(
+          eq(examClasses.id, examSubjects.examClassId),
+          eq(examClasses.schoolId, context.schoolId),
+        ))
+        .innerJoin(examComponents, and(
+          eq(examComponents.examSubjectId, examSubjects.id),
+          eq(examComponents.schoolId, context.schoolId),
+        ))
+        .where(and(
+          eq(examClasses.examinationId, record.examId),
+          eq(examSubjects.schoolId, context.schoolId),
+          ne(examSubjects.id, record.id),
+        ))
+        .orderBy(asc(examSubjects.id), asc(examComponents.sortOrder));
+      const siblingSubjectId = siblingRows[0]?.subjectId;
+      const siblingComponents = siblingSubjectId === undefined
+        ? []
+        : siblingRows.filter((component) => component.subjectId === siblingSubjectId);
+      const definitions = siblingComponents.length
+        ? siblingComponents.map((component) => ({ title: component.title, maxMarks: component.maxMarks }))
+        : locked.examSystem === "single"
+          ? [{ title: "Exam", maxMarks: locked.maxMarks }]
+          : [];
+      const distributionTotal = definitions.reduce((total, component) => total + Number(component.maxMarks), 0);
+      if (!definitions.length || Math.abs(distributionTotal - Number(locked.maxMarks)) > 0.005) {
+        return { error: "This assessment has no mark components. Open Exam Setup and configure a distribution that totals the assessment maximum, then retry." } as const;
+      }
+      const createdComponents = await tx.insert(examComponents).values(definitions.map((component, sortOrder) => ({
+        publicId: randomUUID(),
+        schoolId: context.schoolId,
+        examSubjectId: record.id,
+        title: component.title,
+        maxMarks: Number(component.maxMarks).toFixed(2),
+        sortOrder,
+      }))).$returningId();
+      components = createdComponents.map(({ id }) => ({ id }));
+      await tx.insert(auditLogs).values({
+        schoolId: context.schoolId,
+        actorUserId: context.user.id,
+        action: "examination.components_repaired",
+        resourceType: "exam_subject",
+        resourcePublicId: locked.publicId,
+        changedFields: ["markComponents"],
+      });
+    }
     const missingEnrollmentIds = missingExamRosterEnrollmentIds(
       eligibleEnrollments.map((enrollment) => enrollment.id),
       currentMarks.map((mark) => mark.enrollmentId),
