@@ -716,7 +716,7 @@ export async function recordStaffPayroll(
   _previousState: HrActionState,
   formData: FormData,
 ): Promise<HrActionState> {
-  const context = await requireSchoolPermission(["school.settings.manage", "staff.manage"]);
+  const context = await requireSchoolPermission(["school.settings.manage", "staff.manage", "staff.payroll.manage"]);
   const result = z.object({
     staffId: idField,
     branchId: idField,
@@ -795,7 +795,7 @@ export async function recordStaffPayrollBulk(
   _previousState: HrActionState,
   formData: FormData,
 ): Promise<HrActionState> {
-  const context = await requireSchoolPermission(["school.settings.manage", "staff.manage"]);
+  const context = await requireSchoolPermission(["school.settings.manage", "staff.manage", "staff.payroll.manage"]);
   const rawStaffIds = formData.getAll("staffIds");
   const result = z.object({
     staffIds: z.array(idField).min(1).max(250),
@@ -898,7 +898,7 @@ export async function updateStaffPayroll(
   _previousState: HrActionState,
   formData: FormData,
 ): Promise<HrActionState> {
-  const context = await requireSchoolPermission(["school.settings.manage", "staff.manage"]);
+  const context = await requireSchoolPermission(["school.settings.manage", "staff.manage", "staff.payroll.manage"]);
   const result = z.object({
     publicId: z.string().uuid(),
     staffId: idField,
@@ -989,7 +989,7 @@ export async function deleteStaffPayrollRecord(
   _previousState: HrActionState,
   formData: FormData,
 ): Promise<HrActionState> {
-  const context = await requireSchoolPermission(["school.settings.manage", "staff.manage"]);
+  const context = await requireSchoolPermission(["school.settings.manage", "staff.manage", "staff.payroll.manage"]);
   const publicId = z.string().uuid().safeParse(value(formData, "publicId"));
   if (!publicId.success) return { error: "Choose a valid payroll record." };
   const outcome = await db.transaction(async (tx) => {

@@ -17,9 +17,11 @@ describe("default school examination permissions", () => {
 });
 
 describe("default staff payroll permissions", () => {
-  it("allows Accountants and school administrators to pay staff payroll", () => {
+  it("allows Accountants to prepare and pay payroll without giving them general HR management", () => {
+    expect(defaultRolePermissionKeys.Accountant).toContain("staff.payroll.manage");
     expect(defaultRolePermissionKeys.Accountant).toContain("staff.payroll.pay");
     expect(schoolAdminPermissionKeys).toContain("staff.payroll.pay");
+    expect(defaultRolePermissionKeys.Accountant).not.toContain("staff.manage");
     expect(defaultRolePermissionKeys["Human resources officer"]).not.toContain("staff.payroll.pay");
   });
 });

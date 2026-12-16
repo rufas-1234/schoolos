@@ -21,7 +21,7 @@ export const subscriptionModules = [
     key: "staff",
     label: "Staff and HR",
     description: "Staff directory, applications, attendance, leave, payroll, and staff certificates.",
-    permissions: ["staff.manage", "staff.payroll.pay"],
+    permissions: ["staff.manage", "staff.payroll.manage", "staff.payroll.pay"],
   },
   {
     key: "fees",

@@ -687,6 +687,13 @@
       "when": 1797430553616,
       "tag": "0097_talented_oracle",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "5",
+      "when": 1797431379482,
+      "tag": "0098_accountant_payroll_entry",
+      "breakpoints": true
     }
   ]
 }

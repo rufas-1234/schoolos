@@ -7,7 +7,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { hasPermission } from "@/lib/access-policy";
 import { activeSchoolCookieName, isMultiSchoolEnabled, resolveSchoolChoice } from "@/lib/school-context-policy";
-import { isPlatformAdminEmail, isSystemSuperAdmin } from "@/lib/platform-admin-policy";
+import { isPlatformAdminEmail, isSchoolAdministrator, isSystemSuperAdmin } from "@/lib/platform-admin-policy";
 import { isSchoolSuspended, schoolWorkspaceStatuses } from "@/lib/school-lifecycle-policy";
 import { getPermissionSubscriptionModule, isSubscriptionCurrent } from "@/lib/subscription-policy";
 import { isFamilyPortalEnabled, type FamilyPortalType } from "@/lib/family-portal-policy";
@@ -348,6 +348,7 @@ const resolveSchoolPermission = cache(async function resolveSchoolPermission(
   permissionKeysJson: string,
   allowExpiredSubscription: boolean,
   allowSystemSuperAdmin: boolean,
+  allowSchoolAdministrator: boolean,
 ) {
   const requiredPermissions = JSON.parse(permissionKeysJson) as string[];
   const context = await requireSchoolMember();
@@ -418,7 +419,9 @@ const resolveSchoolPermission = cache(async function resolveSchoolPermission(
   const roleNames = roleRows.map((role) => role.name);
   const isAuthorizedSystemSuperAdmin = allowSystemSuperAdmin &&
     isSystemSuperAdmin(context.user.email, roleNames);
-  if (!isAuthorizedSystemSuperAdmin && !permissionCandidates.some((required) => hasPermission(accessibleKeys, required))) {
+  const isAuthorizedSchoolAdmin = allowSchoolAdministrator && isSchoolAdministrator(roleNames);
+  if (!isAuthorizedSystemSuperAdmin && !isAuthorizedSchoolAdmin &&
+    !permissionCandidates.some((required) => hasPermission(accessibleKeys, required))) {
     if (requestedModuleBlocked) redirect("/subscription?reason=module");
     redirect("/unauthorized");
   }
@@ -432,12 +435,13 @@ const resolveSchoolPermission = cache(async function resolveSchoolPermission(
 
 export function requireSchoolPermission(
   permissionKey: string | readonly string[],
-  options: { allowExpiredSubscription?: boolean; allowSystemSuperAdmin?: boolean } = {},
+  options: { allowExpiredSubscription?: boolean; allowSystemSuperAdmin?: boolean; allowSchoolAdministrator?: boolean } = {},
 ) {
   const requiredPermissions = typeof permissionKey === "string" ? [permissionKey] : permissionKey;
   return resolveSchoolPermission(
     JSON.stringify(requiredPermissions),
     options.allowExpiredSubscription === true,
     options.allowSystemSuperAdmin === true,
+    options.allowSchoolAdministrator === true,
   );
 }

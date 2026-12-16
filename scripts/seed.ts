@@ -346,8 +346,9 @@ async function seed() {
         "reports.export",
         "accounts.manage",
         "inventory.manage",
+        "staff.payroll.manage",
       ]));
-    if (!accountantRole || financePermissions.length !== 5) {
+    if (!accountantRole || financePermissions.length !== 6) {
       throw new Error("The Accountant role or finance permissions could not be created.");
     }
     const existingAccountantPermissions = new Set(

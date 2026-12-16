@@ -28,7 +28,7 @@ export default async function StaffPayrollPage({
 }: {
   searchParams: Promise<{ period?: string | string[]; branchId?: string | string[]; status?: string | string[]; search?: string | string[] }>;
 }) {
-  const context = await requireSchoolPermission(["school.settings.manage", "staff.manage"]);
+  const context = await requireSchoolPermission(["school.settings.manage", "staff.manage", "staff.payroll.manage"]);
   const params = await searchParams;
   const [schoolResult, branches, currencyRows] = await Promise.all([
     db.select({

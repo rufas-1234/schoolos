@@ -125,6 +125,9 @@ function accountOptions(rows: Array<{ id: number; code: string; name: string }>)
 export default async function AccountsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const context = await requireSchoolPermission("accounts.manage");
   const canPayStaffPayroll = context.grantedPermissions.includes("staff.payroll.pay");
+  const canPrepareStaffPayroll = context.grantedPermissions.some((permission) =>
+    ["school.settings.manage", "staff.manage", "staff.payroll.manage"].includes(permission),
+  );
   const query = await searchParams;
   const pageSize = parsePageSize(query.pageSize);
   const requestedSection = first(query.section);
@@ -714,7 +717,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
               <button className="h-10 rounded-lg bg-violet-700 px-4 text-sm font-semibold text-white">View payroll</button>
             </SmartFilterForm>
             <p className="print:hidden rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
-              After paying staff externally, confirm the payment here.
+              To pay a record, choose an active bank or cash account in the same currency as the payroll, plus an active expense category such as Salaries or Staff costs. After sending payment externally, record it here.
             </p>
             <section className="print:hidden grid gap-3 sm:grid-cols-3">
               <SummaryCard label={`Payroll records · ${payrollPeriod}`} value={String(payrollRecords.length)} />
@@ -723,8 +726,13 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
             </section>
             <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
               <div className="border-b border-slate-100 p-5">
+                {canPrepareStaffPayroll && (
+                  <Link href="/admin/hr/payroll" className="mb-3 inline-flex min-h-10 items-center rounded-lg bg-violet-700 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-800">
+                    Prepare payroll
+                  </Link>
+                )}
                 <h3 className="font-semibold text-slate-900">Staff payroll · {payrollPeriod}</h3>
-                <p className="mt-1 text-sm text-slate-500">Prepared by Human resources; paid and posted to Accounts by Finance.</p>
+                <p className="mt-1 text-sm text-slate-500">Prepare payroll here or in Human resources; record payments in Accounts.</p>
               </div>
               {payrollRecords.length === 0 ? (
                 <p className="p-7 text-center text-sm text-slate-500">No payroll records match this period and search.</p>
@@ -780,7 +788,8 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
                                 </p>
                               ) : !matchingBanks.length || !expenseAccounts.length ? (
                                 <p className="max-w-sm text-sm text-amber-800">
-                                  Set up a matching bank/cash account and expense category before paying this record.{" "}
+                                  {!matchingBanks.length && `No active bank or cash account uses ${record.currency}. `}
+                                  {!expenseAccounts.length && "No active expense category is set up. "}
                                   {!matchingBanks.length && <a className="font-semibold underline" href="/admin/accounts?section=bank">Bank accounts</a>}
                                   {!matchingBanks.length && !expenseAccounts.length && " · "}
                                   {!expenseAccounts.length && <a className="font-semibold underline" href="/admin/accounts?section=chart">Chart of accounts</a>}

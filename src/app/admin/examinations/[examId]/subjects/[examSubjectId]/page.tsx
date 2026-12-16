@@ -26,7 +26,7 @@ import {
 import { requireSchoolPermission } from "@/lib/access-control";
 import { canEnterExamMarks, canReviewExamSubject, canViewExamSubject, type GradeBand } from "@/lib/examination-policy";
 import { getExamSubjectMarkEntryScope } from "@/lib/exam-subject-teacher-scope";
-import { isSystemSuperAdmin } from "@/lib/platform-admin-policy";
+import { isSchoolAdministrator, isSystemSuperAdmin } from "@/lib/platform-admin-policy";
 import { resolveSubjectPerformanceRemark } from "@/lib/exam-report-remarks";
 import { getExamTeacherSignatures } from "@/lib/exam-report-signatures";
 import { schoolLogoSource } from "@/lib/school-logo";
@@ -58,7 +58,7 @@ export default async function SubjectMarksPage({
     "results.enter",
     "results.publish",
     "results.approve",
-  ], { allowSystemSuperAdmin: true });
+  ], { allowSystemSuperAdmin: true, allowSchoolAdministrator: true });
   const { examId: rawExamId, examSubjectId: rawSubjectId } = await params;
   if (!/^\d+$/.test(rawExamId) || !/^\d+$/.test(rawSubjectId)) notFound();
   const examId = Number(rawExamId);
@@ -111,11 +111,12 @@ export default async function SubjectMarksPage({
   const canReviewAllSections = context.grantedPermissions.includes("results.publish") ||
     context.grantedPermissions.includes("results.approve");
   const isSuperAdmin = isSystemSuperAdmin(context.user.email, context.roleNames);
+  const isSchoolAdmin = isSchoolAdministrator(context.roleNames);
   const markEntryScope = context.grantedPermissions.includes("results.enter")
     ? await getExamSubjectMarkEntryScope(subject.id, context.schoolId, context.user.id)
     : undefined;
   const assignedTeacher = markEntryScope?.isSubjectTeacher ?? false;
-  if (!isSuperAdmin && !canViewExamSubject(context.grantedPermissions, Boolean(markEntryScope))) notFound();
+  if (!isSuperAdmin && !isSchoolAdmin && !canViewExamSubject(context.grantedPermissions, Boolean(markEntryScope))) notFound();
   const reviewQueueRows = subject.status === "submitted"
     ? await getExamWorkflowQueueRows(context)
     : [];
@@ -313,7 +314,7 @@ export default async function SubjectMarksPage({
     description: band.description,
     performanceRemark: band.performanceRemark,
   }));
-  const canEnterMarks = isSuperAdmin || canEnterExamMarks(context.grantedPermissions, Boolean(markEntryScope));
+  const canEnterMarks = isSuperAdmin || isSchoolAdmin || canEnterExamMarks(context.grantedPermissions, Boolean(markEntryScope));
   const attendanceComplete = roster.length > 0 && roster.every((row) => row.attendanceStatus !== null);
   const editable = subject.examStatus === "open" && subject.status === "draft" && canEnterMarks && attendanceComplete;
   const studentRows = roster.map((row) => ({

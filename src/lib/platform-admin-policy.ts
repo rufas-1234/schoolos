@@ -33,3 +33,10 @@ export function isSystemSuperAdmin(
     ].includes(normalizedRoleName);
   });
 }
+
+export function isSchoolAdministrator(roleNames: readonly string[]) {
+  return roleNames.some((roleName) => {
+    const normalizedRoleName = roleName.toLowerCase().replace(/[^a-z]/g, "");
+    return ["schooladmin", "schooladministrator"].includes(normalizedRoleName);
+  });
+}
