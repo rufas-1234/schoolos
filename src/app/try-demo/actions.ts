@@ -8,7 +8,7 @@ import { roles, schoolMemberships, schools, user, userRoles } from "@/db/schema"
 import { consumePublicDemoRateLimit } from "@/lib/public-admission-rate-limit";
 import { getConfiguredPublicDemoRole, getPublicDemoSchoolPublicId } from "@/lib/public-demo-config";
 import { activeSchoolCookieName } from "@/lib/school-context-policy";
-import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type PublicDemoActionState = { error?: string };
 
@@ -47,13 +47,38 @@ export async function enterPublicDemo(_previous: PublicDemoActionState, formData
 
     const origin = process.env.PUBLIC_DEMO_ORIGIN?.trim().replace(/\/$/, "");
     if (!origin) return { error: "The interactive demo is not configured yet." };
-    const supabase = createSupabaseAdminClient();
-    const { data, error } = await supabase.auth.admin.generateLink({
+    const adminSupabase = createSupabaseAdminClient();
+    const { data: linkData, error: linkError } = await adminSupabase.auth.admin.generateLink({
       type: "magiclink",
       email: role.email,
-      options: { redirectTo: `${origin}/auth/callback` },
     });
-    if (error || !data.properties.action_link) return { error: "Could not start the demo session. Please try again." };
+    if (linkError || !linkData.properties.hashed_token) {
+      console.error("Could not generate public demo sign-in token.", {
+        status: linkError?.status,
+        code: linkError?.code,
+      });
+      return { error: "Could not start the demo session. Please try again." };
+    }
+
+    const supabase = await createSupabaseServerClient();
+    const { data: verifiedSession, error: verificationError } = await supabase.auth.verifyOtp({
+      token_hash: linkData.properties.hashed_token,
+      type: "magiclink",
+    });
+    if (
+      verificationError ||
+      !verifiedSession.session ||
+      !verifiedSession.user ||
+      verifiedSession.user.email?.toLowerCase() !== role.email
+    ) {
+      console.error("Could not verify public demo sign-in token.", {
+        status: verificationError?.status,
+        code: verificationError?.code,
+        hasSession: Boolean(verifiedSession.session),
+      });
+      if (verifiedSession.session) await supabase.auth.signOut();
+      return { error: "Could not start the demo session. Please try again." };
+    }
 
     const cookieStore = await cookies();
     cookieStore.set(activeSchoolCookieName, schoolPublicId, {
@@ -63,7 +88,7 @@ export async function enterPublicDemo(_previous: PublicDemoActionState, formData
       path: "/",
       maxAge: 60 * 60 * 8,
     });
-    redirect(data.properties.action_link);
+    redirect("/select-school");
   } catch (error) {
     if (error && typeof error === "object" && "digest" in error) throw error;
     console.error("Public demo sign-in could not be started.", error);
