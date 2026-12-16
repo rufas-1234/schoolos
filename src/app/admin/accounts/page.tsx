@@ -188,6 +188,11 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
       db.select({
         id: accountTransactions.id,
         publicId: accountTransactions.publicId,
+        payrollRecordId: accountTransactions.payrollRecordId,
+        payrollPeriod: staffPayrollRecords.payPeriod,
+        payrollStaffFirstName: staffMembers.firstName,
+        payrollStaffLastName: staffMembers.lastName,
+        payrollEmployeeCode: staffMembers.employeeCode,
         transactionType: accountTransactions.transactionType,
         transactionDate: accountTransactions.transactionDate,
         amount: accountTransactions.amount,
@@ -204,6 +209,14 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
         approvedAt: accountTransactions.approvedAt,
         approverName: approverUser.name,
       }).from(accountTransactions)
+        .leftJoin(staffPayrollRecords, and(
+          eq(staffPayrollRecords.id, accountTransactions.payrollRecordId),
+          eq(staffPayrollRecords.schoolId, context.schoolId),
+        ))
+        .leftJoin(staffMembers, and(
+          eq(staffMembers.id, staffPayrollRecords.staffId),
+          eq(staffMembers.schoolId, context.schoolId),
+        ))
         .innerJoin(chartOfAccounts, and(
           eq(chartOfAccounts.id, accountTransactions.categoryAccountId),
           eq(chartOfAccounts.schoolId, context.schoolId),
@@ -261,6 +274,11 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
       db.select({
         id: accountTransactions.id,
         publicId: accountTransactions.publicId,
+        payrollRecordId: accountTransactions.payrollRecordId,
+        payrollPeriod: staffPayrollRecords.payPeriod,
+        payrollStaffFirstName: staffMembers.firstName,
+        payrollStaffLastName: staffMembers.lastName,
+        payrollEmployeeCode: staffMembers.employeeCode,
         transactionType: accountTransactions.transactionType,
         transactionDate: accountTransactions.transactionDate,
         amount: accountTransactions.amount,
@@ -277,6 +295,14 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
         approvedAt: accountTransactions.approvedAt,
         approverName: approverUser.name,
       }).from(accountTransactions)
+        .leftJoin(staffPayrollRecords, and(
+          eq(staffPayrollRecords.id, accountTransactions.payrollRecordId),
+          eq(staffPayrollRecords.schoolId, context.schoolId),
+        ))
+        .leftJoin(staffMembers, and(
+          eq(staffMembers.id, staffPayrollRecords.staffId),
+          eq(staffMembers.schoolId, context.schoolId),
+        ))
         .innerJoin(chartOfAccounts, and(
           eq(chartOfAccounts.id, accountTransactions.categoryAccountId),
           eq(chartOfAccounts.schoolId, context.schoolId),
@@ -1087,6 +1113,11 @@ function SummaryTable({ title, rows }: { title: string; rows: Array<{ label: str
 type TransactionRow = {
   id: number;
   publicId: string;
+  payrollRecordId: number | null;
+  payrollPeriod: string | null;
+  payrollStaffFirstName: string | null;
+  payrollStaffLastName: string | null;
+  payrollEmployeeCode: string | null;
   transactionType: string;
   transactionDate: string;
   amount: string;
@@ -1125,9 +1156,11 @@ function TransactionTable({
             <td className="px-4 py-3">{transaction.payee ?? "—"}</td>
             <td className="px-4 py-3 font-semibold">{displayAmount(transaction.amount, transaction.currency)}</td>
             <td className="px-4 py-3 capitalize">{transaction.status}<span className="block text-xs text-slate-500">{transaction.approverName ? `By ${transaction.approverName} · ${displayTimestamp(transaction.approvedAt)}` : `Submitted by ${transaction.submitterName}`}</span></td>
-            <td className="print:hidden px-4 py-3">{transaction.transactionType === "income" && transaction.status === "approved"
-              ? <PrintButton label="Print receipt" targetId={`income-receipt-${transaction.publicId}`} />
-              : "—"}</td>
+            <td className="print:hidden px-4 py-3">{transaction.payrollRecordId !== null && transaction.status === "approved"
+              ? <PrintButton label="Print receipt" targetId={`payroll-payment-receipt-${transaction.publicId}`} />
+              : transaction.transactionType === "income" && transaction.status === "approved"
+                ? <PrintButton label="Print receipt" targetId={`income-receipt-${transaction.publicId}`} />
+                : "—"}</td>
             <td className="print:hidden px-4 py-3">{reviewIds.has(transaction.id) ? <ReviewTransactionForm transactionId={transaction.id} /> : "—"}</td>
           </tr>
         ))}{!transactions.length && <EmptyRow columns={7} text="No income or expense records yet." />}</tbody>
@@ -1157,6 +1190,35 @@ function TransactionTable({
           </p>
           <footer className="text-sm text-slate-600">
             Approved by {transaction.approverName ?? "Finance"} on {displayTimestamp(transaction.approvedAt)}.
+          </footer>
+        </article>
+      ))}
+      {transactions.filter((transaction) => transaction.payrollRecordId !== null && transaction.status === "approved").map((transaction) => (
+        <article
+          key={`payroll-${transaction.publicId}`}
+          id={`payroll-payment-receipt-${transaction.publicId}`}
+          className="hidden space-y-7 bg-white p-8 text-slate-900"
+        >
+          <header className="border-b-2 border-violet-700 pb-5">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-700">Staff payment receipt</p>
+            <h1 className="mt-2 text-3xl font-bold">{schoolName}</h1>
+            <p className="mt-2 text-sm text-slate-600">Receipt no. PAY-{transaction.publicId.toUpperCase()}</p>
+          </header>
+          <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+            <ReceiptField label="Staff member" value={[transaction.payrollStaffFirstName, transaction.payrollStaffLastName].filter(Boolean).join(" ") || transaction.payee || "Not specified"} />
+            <ReceiptField label="Staff number" value={transaction.payrollEmployeeCode ?? "Not provided"} />
+            <ReceiptField label="Pay period" value={transaction.payrollPeriod ?? "Not recorded"} />
+            <ReceiptField label="Payment date" value={formatCalendarDateLabel(transaction.transactionDate)} />
+            <ReceiptField label="Paid from" value={transaction.bankAccountName ?? "Not recorded"} />
+            <ReceiptField label="Expense category" value={`${transaction.accountCode} · ${transaction.accountName}`} />
+            <ReceiptField label="Payment reference" value={transaction.reference ?? "Not provided"} />
+            <ReceiptField label="Recorded by" value={transaction.approverName ?? transaction.submitterName} />
+          </dl>
+          <p className="border-y border-slate-200 py-5 text-lg font-bold">
+            Amount paid: {displayAmount(transaction.amount, transaction.currency)}
+          </p>
+          <footer className="text-sm text-slate-600">
+            Recorded and approved in Accounts on {displayTimestamp(transaction.approvedAt)}. This receipt records a payment made through the school’s bank/cash process; Kamlytics SchoolOS does not transfer funds.
           </footer>
         </article>
       ))}
