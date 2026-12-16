@@ -19,7 +19,7 @@ import { requireSchoolPermission } from "@/lib/access-control";
 import { canEditExamAttendance, canViewExamSubject } from "@/lib/examination-policy";
 import { getExamSubjectMarkEntryScope } from "@/lib/exam-subject-teacher-scope";
 import { getElectiveAttendanceDefault, isElectiveSelectionStatus } from "@/lib/elective-selection-policy";
-import { isSystemSuperAdmin } from "@/lib/platform-admin-policy";
+import { isSchoolAdministrator, isSystemSuperAdmin } from "@/lib/platform-admin-policy";
 import { SaveExamAttendanceForm } from "../../../examination-forms";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +29,12 @@ export default async function ExamAttendancePage({
 }: {
   params: Promise<{ examId: string; examSubjectId: string }>;
 }) {
-  const context = await requireSchoolPermission(["examinations.create", "results.enter", "results.publish"]);
+  const context = await requireSchoolPermission(
+    ["examinations.create", "results.enter", "results.publish"],
+    { allowSystemSuperAdmin: true, allowSchoolAdministrator: true },
+  );
+  const isSuperAdmin = isSystemSuperAdmin(context.user.email, context.roleNames);
+  const isSchoolAdmin = isSchoolAdministrator(context.roleNames);
   const { examId: rawExamId, examSubjectId: rawSubjectId } = await params;
   if (!/^\d+$/.test(rawExamId) || !/^\d+$/.test(rawSubjectId)) notFound();
   const examId = Number(rawExamId);
@@ -75,7 +80,7 @@ export default async function ExamAttendancePage({
     ))
     .limit(1);
   if (!record) notFound();
-  const canManage = context.grantedPermissions.includes("examinations.create") ||
+  const canManage = isSchoolAdmin || isSuperAdmin || context.grantedPermissions.includes("examinations.create") ||
     context.grantedPermissions.includes("results.publish");
   const markEntryScope = context.grantedPermissions.includes("results.enter")
     ? await getExamSubjectMarkEntryScope(
@@ -85,9 +90,8 @@ export default async function ExamAttendancePage({
     )
     : undefined;
   const assignedMarkEntryScope = Boolean(markEntryScope);
-  if (!canViewExamSubject(context.grantedPermissions, assignedMarkEntryScope)) notFound();
+  if (!isSchoolAdmin && !isSuperAdmin && !canViewExamSubject(context.grantedPermissions, assignedMarkEntryScope)) notFound();
   const rosterSectionIds = canManage ? null : markEntryScope?.sectionIds ?? null;
-  const isSuperAdmin = isSystemSuperAdmin(context.user.email, context.roleNames);
   const roster = await db.select({
     enrollmentId: studentEnrollments.id,
     name: students.firstName,

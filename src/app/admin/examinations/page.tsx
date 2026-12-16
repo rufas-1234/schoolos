@@ -35,6 +35,7 @@ import { SmartFilterForm } from "@/components/smart-filter-form";
 import { TablePagination } from "@/components/table-pagination";
 import { parsePageSize } from "@/components/pagination-utils";
 import { resolveDefaultGradingScaleId } from "@/lib/grading-scale-selection";
+import { isSchoolAdministrator, isSystemSuperAdmin } from "@/lib/platform-admin-policy";
 import {
   CreateExamTypeForm,
   CreateExaminationForm,
@@ -63,10 +64,15 @@ export default async function ExaminationsPage({
     pageSize?: string | string[];
   }>;
 }) {
-  const context = await requireSchoolPermission(["examinations.create", "results.enter", "results.approve", "results.publish"]);
+  const context = await requireSchoolPermission(
+    ["examinations.create", "results.enter", "results.approve", "results.publish"],
+    { allowSystemSuperAdmin: true, allowSchoolAdministrator: true },
+  );
+  const isSchoolAdmin = isSchoolAdministrator(context.roleNames);
+  const isSuperAdmin = isSystemSuperAdmin(context.user.email, context.roleNames);
   const hasExamWorkspaceAccess = context.grantedPermissions.some((permission) =>
     ["examinations.create", "results.enter", "results.publish"].includes(permission),
-  );
+  ) || isSchoolAdmin || isSuperAdmin;
   if (!hasExamWorkspaceAccess) redirect("/admin/examinations/approval");
   const academicYearSelection = await getSchoolAcademicYearSelection(context.schoolId);
   const {
@@ -185,7 +191,7 @@ export default async function ExaminationsPage({
       page: String(targetPage),
       pageSize: String(examTypePageSize),
     }).toString()}`;
-  const isManager = canConfigure || canPublish;
+  const isManager = canConfigure || canPublish || isSchoolAdmin || isSuperAdmin;
   const userTeacherIds = !isManager
     ? (await db.select({ id: teachers.id }).from(teachers)
       .innerJoin(staffMembers, and(

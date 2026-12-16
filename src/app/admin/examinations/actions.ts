@@ -1761,8 +1761,12 @@ export async function saveExamAttendance(
   _previousState: ExaminationActionState,
   formData: FormData,
 ): Promise<ExaminationActionState> {
-  const context = await requireSchoolPermission(["examinations.create", "results.enter", "results.publish"]);
+  const context = await requireSchoolPermission(
+    ["examinations.create", "results.enter", "results.publish"],
+    { allowSystemSuperAdmin: true, allowSchoolAdministrator: true },
+  );
   const isSuperAdmin = isSystemSuperAdmin(context.user.email, context.roleNames);
+  const isSchoolAdmin = isSchoolAdministrator(context.roleNames);
   const subjectId = idField.safeParse(value(formData, "examSubjectId"));
   if (!subjectId.success) return { error: "Choose a valid exam subject." };
   const [subject] = await db.select({
@@ -1798,7 +1802,7 @@ export async function saveExamAttendance(
   })) {
     return { error: "Attendance can be entered or corrected while the examination is open and the assessment is in draft or awaiting review. Approved results require a system superadmin." };
   }
-  const canManage = context.grantedPermissions.includes("examinations.create") ||
+  const canManage = isSchoolAdmin || isSuperAdmin || context.grantedPermissions.includes("examinations.create") ||
     context.grantedPermissions.includes("results.publish");
   const assignment = subject.status !== "approved"
     ? await assignedMarkEntrySubject(subject.id, context.schoolId, context.user.id)
