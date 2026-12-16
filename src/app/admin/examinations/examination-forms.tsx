@@ -599,6 +599,7 @@ export function SaveExamAttendanceForm({
                       : "—"}
               </td>
               <td className="p-3">
+                <div className="space-y-1.5">
                 {student.selectionStatus === "pending"
                   ? <span className="text-amber-800">Confirm choice first</span>
                   : student.selectionStatus === "not_selected"
@@ -622,6 +623,10 @@ export function SaveExamAttendanceForm({
                         <option value="y">Y — Nullified (malpractice)</option>
                       </select>
                     )}
+                <span className={`block text-xs font-medium ${student.status === null ? "text-amber-700" : "text-emerald-700"}`}>
+                  {student.status === null ? "Not saved yet" : `Saved: ${student.status.replaceAll("_", " ")}`}
+                </span>
+                </div>
               </td>
               <td className="p-3">
                 {student.selectionStatus === "selected" || student.selectionStatus === "not_required"

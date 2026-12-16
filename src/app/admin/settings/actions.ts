@@ -24,6 +24,7 @@ const profileSchema = z.object({
   email: z.union([z.literal(""), z.string().trim().email().max(320)]),
   phone: optionalPhoneField,
   address: z.string().trim().max(1000),
+  motto: z.string().trim().max(500),
   currency: z.string().trim().regex(/^[A-Z]{3}$/),
   timezone: z
     .string()
@@ -163,6 +164,7 @@ export async function updateSchoolProfile(
     email: formData.get("email"),
     phone: formData.get("phone"),
     address: formData.get("address"),
+    motto: formData.get("motto"),
     currency: formData.get("currency"),
     timezone: formData.get("timezone"),
   });
@@ -182,6 +184,7 @@ export async function updateSchoolProfile(
     email: result.data.email || null,
     phone: result.data.phone || null,
     address: result.data.address || null,
+    motto: result.data.motto || null,
     currency: result.data.currency,
     timezone: result.data.timezone,
   };

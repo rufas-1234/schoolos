@@ -229,6 +229,7 @@ export async function SchoolSettingsActionForm() {
     email: schools.email,
     phone: schools.phone,
     address: schools.address,
+    motto: schools.motto,
     currency: schools.currency,
     timezone: schools.timezone,
   }).from(schools)
@@ -552,11 +553,7 @@ export async function EnterMarksActionForm() {
         ...(rosterSectionIds ? [inArray(classSections.id, rosterSectionIds)] : []),
       ))
       .orderBy(asc(students.lastName), asc(students.firstName));
-    const attendanceComplete = attendanceRoster.length > 0 && attendanceRoster.every((student) => student.attendanceStatus !== null);
-
-    let content;
-    if (!attendanceComplete) {
-      const attendanceStudents = await db.select({
+    const attendanceStudents = await db.select({
         enrollmentId: studentEnrollments.id,
         firstName: students.firstName,
         lastName: students.lastName,
@@ -593,6 +590,17 @@ export async function EnterMarksActionForm() {
           ...(rosterSectionIds ? [inArray(classSections.id, rosterSectionIds)] : []),
         ))
         .orderBy(asc(students.lastName), asc(students.firstName));
+    const studentsRequiringAttendance = candidate.isCompulsory
+      ? attendanceStudents
+      : attendanceStudents.filter((student) => student.selectionStatus !== "not_selected");
+    const attendanceComplete = studentsRequiringAttendance.length > 0 &&
+      (candidate.isCompulsory || attendanceStudents.every((student) => student.selectionStatus === "selected" || student.selectionStatus === "not_selected")) &&
+      studentsRequiringAttendance.every((student) => student.status !== null && student.status !== "not_applicable");
+    const attendanceStudentCount = studentsRequiringAttendance.length;
+    const attendanceRecordedCount = studentsRequiringAttendance.filter((student) => student.status !== null).length;
+
+    let content;
+    if (!attendanceComplete) {
       content = attendanceStudents.length ? (
         <SaveExamAttendanceForm
           examSubjectId={candidate.id}
@@ -678,7 +686,8 @@ export async function EnterMarksActionForm() {
       subjectName: candidate.subjectName,
       examName: candidate.examName,
       attendanceComplete,
-      studentCount: attendanceRoster.length,
+      studentCount: attendanceStudentCount,
+      attendanceRecordedCount,
       content,
     });
   }

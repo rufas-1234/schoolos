@@ -10,6 +10,7 @@ type AssessmentOption = {
   examName: string;
   attendanceComplete: boolean;
   studentCount: number;
+  attendanceRecordedCount: number;
   content: ReactNode;
 };
 
@@ -58,7 +59,10 @@ export function DashboardMarksPicker({ options }: { options: AssessmentOption[] 
         <section className="space-y-3" aria-live="polite">
           <div className={`rounded-xl border p-3 text-sm ${selectedAssessment.attendanceComplete ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-amber-200 bg-amber-50 text-amber-950"}`}>
             <p className="font-semibold">{selectedAssessment.attendanceComplete ? "Attendance complete" : "Attendance needed"}</p>
-            <p className="mt-1">{selectedAssessment.studentCount} students on this assessment roster.</p>
+            <p className="mt-1">
+              {selectedAssessment.attendanceRecordedCount} of {selectedAssessment.studentCount} attendance records saved.
+              {selectedAssessment.attendanceComplete ? " Continue to marks entry below." : " Review saved statuses and fill in any missing ones."}
+            </p>
           </div>
           {selectedAssessment.content}
         </section>

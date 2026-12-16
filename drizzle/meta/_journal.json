@@ -680,6 +680,13 @@
       "when": 1797290232620,
       "tag": "0096_useful_mole_man",
       "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "5",
+      "when": 1797430553616,
+      "tag": "0097_talented_oracle",
+      "breakpoints": true
     }
   ]
 }

@@ -128,6 +128,7 @@ export const schools = mysqlTable("schools", {
   email: varchar("email", { length: 320 }),
   phone: varchar("phone", { length: 40 }),
   address: varchar("address", { length: 1000 }),
+  motto: varchar("motto", { length: 500 }),
   logoUrl: varchar("logoUrl", { length: 2048 }),
   sidebarColor: varchar("sidebarColor", { length: 20 }).notNull().default("none"),
   currency: varchar("currency", { length: 3 }).notNull().default("USD"),

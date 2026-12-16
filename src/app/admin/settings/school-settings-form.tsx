@@ -21,6 +21,7 @@ type SchoolProfile = {
   email: string | null;
   phone: string | null;
   address: string | null;
+  motto: string | null;
   currency: string;
   timezone: string;
 };
@@ -89,6 +90,16 @@ export function SchoolSettingsForm({
             defaultValue={school.address ?? ""}
             name="address"
             maxLength={1000}
+          />
+        </label>
+        <label className="block sm:col-span-2">
+          <span className="mb-2 block text-sm font-medium text-slate-700">School motto</span>
+          <textarea
+            className="min-h-20 w-full rounded-xl border border-slate-200 px-3.5 py-3 text-sm outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100"
+            defaultValue={school.motto ?? ""}
+            name="motto"
+            maxLength={500}
+            placeholder="Enter your school motto"
           />
         </label>
       </div>
