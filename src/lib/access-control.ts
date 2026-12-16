@@ -11,6 +11,7 @@ import { isPlatformAdminEmail, isSchoolAdministrator, isSystemSuperAdmin } from 
 import { isSchoolSuspended, schoolWorkspaceStatuses } from "@/lib/school-lifecycle-policy";
 import { getPermissionSubscriptionModule, isSubscriptionCurrent } from "@/lib/subscription-policy";
 import { isFamilyPortalEnabled, type FamilyPortalType } from "@/lib/family-portal-policy";
+import { getPublicDemoSchoolPublicId } from "@/lib/public-demo-config";
 import {
   permissions,
   rolePermissions,
@@ -290,6 +291,7 @@ export const getCurrentUserSchoolMemberships = cache(async function getCurrentUs
     .map((membership) => membership.schoolId));
   const selectableMemberships = availableMemberships.filter((membership) =>
     !membership.isPracticeWorkspace ||
+    membership.schoolPublicId === getPublicDemoSchoolPublicId() ||
     (membership.practiceParentSchoolId !== null && availablePracticeParentIds.has(membership.practiceParentSchoolId))
   );
 
@@ -327,6 +329,7 @@ export const requireSchoolMember = cache(async function requireSchoolMember() {
     studentPortalEnabled: membership.studentPortalEnabled,
     parentPortalEnabled: membership.parentPortalEnabled,
     schoolIsPractice: membership.isPracticeWorkspace,
+    schoolIsPublicDemo: membership.schoolPublicId === getPublicDemoSchoolPublicId(),
     practiceParentSchoolId: membership.practiceParentSchoolId,
     membershipId: membership.membershipId,
     schoolChoices: memberships.map(({ schoolPublicId, schoolName, isPracticeWorkspace }) => ({

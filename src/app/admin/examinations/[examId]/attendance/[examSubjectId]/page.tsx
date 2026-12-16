@@ -97,6 +97,7 @@ export default async function ExamAttendancePage({
     name: students.firstName,
     lastName: students.lastName,
     admissionNumber: students.admissionNumber,
+    sectionName: classSections.name,
     status: examAttendance.status,
     note: examAttendance.note,
     electiveSelectionStatus: studentElectiveSelections.status,
@@ -128,7 +129,7 @@ export default async function ExamAttendancePage({
       ne(students.status, "disabled"),
       ...(rosterSectionIds ? [inArray(classSections.id, rosterSectionIds)] : []),
     ))
-    .orderBy(asc(students.lastName), asc(students.firstName));
+    .orderBy(asc(classSections.name), asc(students.lastName), asc(students.firstName));
   const rosterStudents = roster.map((student) => {
     if (
       student.electiveSelectionStatus !== null &&
@@ -143,6 +144,7 @@ export default async function ExamAttendancePage({
       enrollmentId: student.enrollmentId,
       name: `${student.name} ${student.lastName}`,
       admissionNumber: student.admissionNumber,
+      sectionName: student.sectionName,
       selectionStatus,
       status: selectionStatus === "not_required"
         ? student.status

@@ -18,9 +18,11 @@ function ActionError({ state }: { state: PracticeWorkspaceActionState }) {
 
 export function PracticeWorkspacePanel({
   isPracticeWorkspace,
+  isPublicDemo,
   activePracticeWorkspacePublicId,
 }: {
   isPracticeWorkspace: boolean;
+  isPublicDemo: boolean;
   activePracticeWorkspacePublicId: string | null;
 }) {
   const [startState, startAction, startPending] = useActionState<PracticeWorkspaceActionState, FormData>(
@@ -39,7 +41,12 @@ export function PracticeWorkspacePanel({
   return (
     <section className="rounded-2xl border border-amber-200 bg-amber-50/70 p-5 shadow-sm sm:p-7">
       <p className="text-sm font-semibold uppercase tracking-wide text-amber-800">Practice mode</p>
-      {isPracticeWorkspace ? (
+      {isPublicDemo ? (
+        <>
+          <h2 className="mt-1 text-lg font-semibold text-slate-900">Public interactive demo</h2>
+          <p className="mt-2 text-sm leading-6 text-slate-700">This isolated workspace is shared by demo visitors. You can create and edit records; data may be cleared during demo maintenance.</p>
+        </>
+      ) : isPracticeWorkspace ? (
         <>
           <h2 className="mt-1 text-lg font-semibold text-slate-900">You are in an isolated practice workspace</h2>
           <p className="mt-2 text-sm leading-6 text-slate-700">

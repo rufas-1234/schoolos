@@ -483,6 +483,7 @@ export function AdminShell({
   schoolChoices,
   multiSchoolEnabled,
   workspaceIsPractice,
+  workspaceIsPublicDemo,
   sidebarColor,
   isPlatformAdmin,
   linkedStaffMember,
@@ -504,6 +505,7 @@ export function AdminShell({
   schoolChoices: { schoolPublicId: string; schoolName: string; isPracticeWorkspace: boolean }[];
   multiSchoolEnabled: boolean;
   workspaceIsPractice: boolean;
+  workspaceIsPublicDemo: boolean;
   sidebarColor: SidebarColor;
   isPlatformAdmin: boolean;
   linkedStaffMember: boolean;
@@ -810,7 +812,7 @@ export function AdminShell({
           <span className={cn("min-w-0", compact && "hidden")}>
             <span className="block truncate text-sm font-semibold text-slate-900">{schoolName}</span>
             <span className="mt-0.5 block text-xs text-slate-500">
-              {workspaceIsPractice ? "Practice workspace" : "School workspace"}
+              {workspaceIsPublicDemo ? "Public demo" : workspaceIsPractice ? "Practice workspace" : "School workspace"}
             </span>
           </span>
         </Link>
@@ -1262,8 +1264,8 @@ export function AdminShell({
         )}
         {workspaceIsPractice && (
           <div className="print:hidden flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-950 sm:px-6 md:px-8">
-            <p><strong>Practice workspace:</strong> changes here are isolated from your live school.</p>
-            {permissions.includes("school.settings.manage") && (
+            <p><strong>{workspaceIsPublicDemo ? "Public demo:" : "Practice workspace:"}</strong> {workspaceIsPublicDemo ? "your changes are shared with other visitors and may be cleared during demo maintenance." : "changes here are isolated from your live school."}</p>
+            {!workspaceIsPublicDemo && permissions.includes("school.settings.manage") && (
               <Link href="/admin/settings" className="font-semibold underline underline-offset-2">
                 Reset or finish practice
               </Link>

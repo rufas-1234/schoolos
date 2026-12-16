@@ -138,6 +138,7 @@ export default async function SubjectMarksPage({
     marks: examMarks.marks,
     teacherRemark: examMarks.teacherRemark,
     attendanceStatus: examAttendance.status,
+    sectionName: classSections.name,
     sectionId: classSections.id,
     classTeacherId: classSections.classTeacherId,
   }).from(examMarks)
@@ -168,7 +169,7 @@ export default async function SubjectMarksPage({
       ...(!subject.isCompulsory ? [eq(studentElectiveSelections.status, "selected")] : []),
       ...(rosterSectionIds ? [inArray(classSections.id, rosterSectionIds)] : []),
     ))
-    .orderBy(asc(students.lastName), asc(students.firstName));
+    .orderBy(asc(classSections.name), asc(students.lastName), asc(students.firstName));
   const expectedRoster = await db.select({
     enrollmentId: studentEnrollments.id,
     markId: examMarks.id,
@@ -178,6 +179,7 @@ export default async function SubjectMarksPage({
     marks: examMarks.marks,
     teacherRemark: examMarks.teacherRemark,
     attendanceStatus: examAttendance.status,
+    sectionName: classSections.name,
   }).from(studentEnrollments)
     .innerJoin(classSections, and(
       eq(classSections.id, studentEnrollments.classSectionId),
@@ -212,7 +214,7 @@ export default async function SubjectMarksPage({
       ...(!subject.isCompulsory ? [eq(studentElectiveSelections.status, "selected")] : []),
       ...(rosterSectionIds ? [inArray(classSections.id, rosterSectionIds)] : []),
     ))
-    .orderBy(asc(students.lastName), asc(students.firstName));
+    .orderBy(asc(classSections.name), asc(students.lastName), asc(students.firstName));
   const specialStatusRows = await db.select({
     name: students.firstName,
     lastName: students.lastName,
@@ -322,6 +324,7 @@ export default async function SubjectMarksPage({
     enrollmentId: row.enrollmentId,
     name: `${row.firstName} ${row.lastName}`,
     admissionNumber: row.admissionNumber,
+    sectionName: row.sectionName,
     marks: row.marks,
     teacherRemark: row.teacherRemark,
     attendanceStatus: row.attendanceStatus,
@@ -405,6 +408,7 @@ export default async function SubjectMarksPage({
           <table className="print-report-table w-full min-w-[760px] border-collapse text-left text-sm">
             <thead>
               <tr>
+                <th className="p-2">Section</th>
                 <th className="p-2">Student</th>
                 <th className="p-2">Admission no.</th>
                 <th className="p-2">Attendance</th>
@@ -416,6 +420,7 @@ export default async function SubjectMarksPage({
             </thead>
             <tbody>{expectedRoster.map((row) => (
               <tr key={row.enrollmentId}>
+                <td className="p-2">{row.sectionName}</td>
                 <td className="p-2">{row.firstName} {row.lastName}</td>
                 <td className="p-2">{row.admissionNumber ?? "—"}</td>
                 <td className="p-2">{examAttendanceLabel(row.attendanceStatus)}</td>
@@ -482,7 +487,7 @@ export default async function SubjectMarksPage({
         {(!canEditDraftMarks || !attendanceComplete) && (
           <div className="overflow-x-auto">
             <table className="print-report-table w-full min-w-[700px] text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-3">Student</th><th className="p-3">Admission no.</th><th className="p-3">Attendance</th>{componentDefinitions.map((component) => <th key={component.id} className="p-3">{component.title} / {component.maxMarks}</th>)}<th className="p-3">Total / {subject.maxMarks}</th><th className="p-3">Grade</th><th className="p-3">Teacher remark</th></tr></thead>
+              <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-3">Section</th><th className="p-3">Student</th><th className="p-3">Admission no.</th><th className="p-3">Attendance</th>{componentDefinitions.map((component) => <th key={component.id} className="p-3">{component.title} / {component.maxMarks}</th>)}<th className="p-3">Total / {subject.maxMarks}</th><th className="p-3">Grade</th><th className="p-3">Teacher remark</th></tr></thead>
               <tbody>{expectedRoster.map((row) => {
                 const hasScoredResult = row.attendanceStatus !== "x" &&
                   row.attendanceStatus !== "y" &&
@@ -490,6 +495,7 @@ export default async function SubjectMarksPage({
                 const percentage = !hasScoredResult ? null : Number(row.marks) / Number(subject.maxMarks) * 100;
                 const grade = percentage === null ? null : gradeBands.find((band) => percentage >= band.minPercent && (percentage < band.maxPercent || band.maxPercent === 100));
                 return <tr key={row.enrollmentId} className="border-t">
+                  <td className="p-3">{row.sectionName}</td>
                   <td className="p-3">{row.firstName} {row.lastName}</td>
                   <td className="p-3">{row.admissionNumber ?? "—"}</td>
                   <td className="p-3">{examAttendanceLabel(row.attendanceStatus)}</td>

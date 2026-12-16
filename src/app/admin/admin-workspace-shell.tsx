@@ -113,6 +113,7 @@ export async function AdminWorkspaceShell({ children, billingPage = false }: { c
     schoolChoices={context.schoolChoices}
     multiSchoolEnabled={context.multiSchoolEnabled}
     workspaceIsPractice={context.schoolIsPractice}
+    workspaceIsPublicDemo={context.schoolIsPublicDemo}
     sidebarColor={sidebarColorSchema.parse(schoolAppearance?.sidebarColor ?? "none")}
     isPlatformAdmin={isPlatformAdminEmail(context.user.email)}
     linkedStaffMember={Boolean(linkedStaffRecord)}

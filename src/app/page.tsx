@@ -242,6 +242,9 @@ export default function Home() {
               >
                 Book a demo <ArrowUpRight size={15} />
               </Link>
+              <Link href="/try-demo" className="landing-action inline-flex min-h-11 items-center justify-center rounded-full border border-violet-200 bg-white px-5 text-sm font-semibold text-violet-800 transition hover:bg-violet-50">
+                Explore interactive demo
+              </Link>
               <Link
                 href="#features"
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold text-slate-700 transition hover:bg-white"

@@ -77,6 +77,7 @@ export default async function SchoolSettingsPage() {
         <div className="2xl:col-span-2">
           <PracticeWorkspacePanel
             isPracticeWorkspace={school.isPracticeWorkspace}
+            isPublicDemo={context.schoolIsPublicDemo}
             activePracticeWorkspacePublicId={activePracticeWorkspace?.publicId ?? null}
           />
         </div>

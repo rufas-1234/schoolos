@@ -531,6 +531,7 @@ export function SaveExamAttendanceForm({
     enrollmentId: number;
     name: string;
     admissionNumber: string | null;
+    sectionName?: string | null;
     status: string | null;
     note: string | null;
     selectionStatus: "pending" | "selected" | "not_selected" | "not_required";
@@ -583,13 +584,14 @@ export function SaveExamAttendanceForm({
       </p>
       <div className="overflow-x-auto rounded-xl border border-slate-200">
         <table className="w-full min-w-[640px] text-left text-sm">
-          <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-3">Student</th><th className="p-3">Admission no.</th><th className="p-3">Elective choice</th><th className="p-3">Attendance</th><th className="p-3">Note</th></tr></thead>
+          <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-3">Section</th><th className="p-3">Student</th><th className="p-3">Admission no.</th><th className="p-3">Elective choice</th><th className="p-3">Attendance</th><th className="p-3">Note</th></tr></thead>
           <tbody>{students.map((student) => (
             <tr
               key={student.enrollmentId}
               className="border-t"
-              hidden={!`${student.name} ${student.admissionNumber ?? ""}`.toLocaleLowerCase().includes(normalizedSearch)}
+              hidden={!`${student.name} ${student.admissionNumber ?? ""} ${student.sectionName ?? ""}`.toLocaleLowerCase().includes(normalizedSearch)}
             >
+              <td className="p-3"><span className="inline-flex rounded-md bg-violet-50 px-2 py-1 text-xs font-semibold text-violet-800">{student.sectionName ?? "Not assigned"}</span></td>
               <td className="p-3 font-medium">{student.name}</td>
               <td className="p-3">{student.admissionNumber ?? "—"}</td>
               <td className="p-3">
@@ -705,6 +707,7 @@ export function SaveMarksForm({
     enrollmentId: number;
     name: string;
     admissionNumber: string | null;
+    sectionName?: string | null;
     attendanceStatus: string | null;
     teacherRemark: string | null;
     components: Array<{ id: number; title: string; maxMarks: string; marks: string | null }>;
@@ -731,7 +734,7 @@ export function SaveMarksForm({
   );
   const normalizedSearch = search.trim().toLocaleLowerCase();
   const filteredStudents = students.filter((student) =>
-    `${student.name} ${student.admissionNumber ?? ""}`.toLocaleLowerCase().includes(normalizedSearch),
+    `${student.name} ${student.admissionNumber ?? ""} ${student.sectionName ?? ""}`.toLocaleLowerCase().includes(normalizedSearch),
   );
   const pageCount = Math.ceil(filteredStudents.length / pageSize);
   const currentPage = Math.min(page, Math.max(pageCount - 1, 0));
@@ -823,7 +826,7 @@ export function SaveMarksForm({
       </label>
       <div className="overflow-x-auto rounded-xl border border-slate-200">
         <table className="w-full min-w-0 text-left text-sm md:min-w-[700px]">
-          <thead className="hidden bg-slate-50 text-xs uppercase text-slate-500 md:table-header-group"><tr><th className="p-3">Student</th><th className="p-3">Admission no.</th><th className="p-3">Attendance</th>{students[0]?.components.map((component) => <th key={component.id} className="p-3">{component.title} / {component.maxMarks}</th>)}<th className="p-3">Teacher remark</th></tr></thead>
+          <thead className="hidden bg-slate-50 text-xs uppercase text-slate-500 md:table-header-group"><tr><th className="p-3">Section</th><th className="p-3">Student</th><th className="p-3">Admission no.</th><th className="p-3">Attendance</th>{students[0]?.components.map((component) => <th key={component.id} className="p-3">{component.title} / {component.maxMarks}</th>)}<th className="p-3">Teacher remark</th></tr></thead>
           <tbody className="block space-y-3 md:table-row-group md:space-y-0">
           {visibleStudents.length > 0 ? visibleStudents.map((student) => {
             const remarkKey = `remark_${student.enrollmentId}`;
@@ -843,6 +846,10 @@ export function SaveMarksForm({
             const suggestedRemark = grade ? gradePerformanceLabel(grade) : null;
             return (
               <tr key={student.enrollmentId} className="block rounded-xl border border-slate-200 bg-white p-3 md:table-row md:rounded-none md:border-0 md:border-t md:p-0">
+                <td className="block p-1 md:table-cell md:p-3">
+                  <span className="mr-2 text-xs text-slate-500 md:hidden">Section</span>
+                  <span className="inline-flex rounded-md bg-violet-50 px-2 py-1 text-xs font-semibold text-violet-800">{student.sectionName ?? "Not assigned"}</span>
+                </td>
                 <td className="block p-1 font-medium md:table-cell md:p-3">
                   <span className="mr-2 text-xs font-normal text-slate-500 md:hidden">Student</span>{student.name}
                 </td>
@@ -873,7 +880,7 @@ export function SaveMarksForm({
                 </td>
               </tr>
             );
-          }) : <tr className="block md:table-row"><td colSpan={(students[0]?.components.length ?? 0) + 4} className="block p-4 text-center text-slate-500 md:table-cell">No students match this search.</td></tr>}
+          }) : <tr className="block md:table-row"><td colSpan={(students[0]?.components.length ?? 0) + 5} className="block p-4 text-center text-slate-500 md:table-cell">No students match this search.</td></tr>}
           </tbody>
         </table>
       </div>

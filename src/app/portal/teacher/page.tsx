@@ -455,8 +455,8 @@ export default async function TeacherPortalPage({
       firstName: students.firstName,
       lastName: students.lastName,
       admissionNumber: students.admissionNumber,
-      className: classLevels.name,
       sectionName: classSections.name,
+      className: classLevels.name,
       yearName: academicYears.name,
     }).from(studentAttendance)
       .innerJoin(students, and(
@@ -821,6 +821,7 @@ export default async function TeacherPortalPage({
       firstName: students.firstName,
       lastName: students.lastName,
       admissionNumber: students.admissionNumber,
+      sectionName: classSections.name,
       status: examAttendance.status,
       note: examAttendance.note,
       selectionStatus: studentElectiveSelections.status,
@@ -854,7 +855,7 @@ export default async function TeacherPortalPage({
           ? [inArray(classSections.id, selectedAttendanceScope.sectionIds)]
           : []),
       ))
-      .orderBy(asc(students.lastName), asc(students.firstName))
+      .orderBy(asc(classSections.name), asc(students.lastName), asc(students.firstName))
     : [];
   const selectedAttendanceStudents = selectedAttendanceRows.map((student) => {
     if (student.selectionStatus !== null && !isElectiveSelectionStatus(student.selectionStatus)) {
@@ -867,6 +868,7 @@ export default async function TeacherPortalPage({
       enrollmentId: student.enrollmentId,
       name: `${student.firstName} ${student.lastName}`,
       admissionNumber: student.admissionNumber,
+      sectionName: student.sectionName,
       selectionStatus,
       status: selectionStatus === "not_required"
         ? student.status

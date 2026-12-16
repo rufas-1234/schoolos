@@ -15,6 +15,7 @@ export function MarketingHeader({ activePage = "home" }: MarketingHeaderProps) {
     { href: activePage === "home" ? "#features" : "/#features", label: "Features" },
     { href: "/pricing", label: "Pricing" },
     { href: "/contact", label: "Contact" },
+    { href: "/try-demo", label: "Try the demo" },
   ];
 
   return (

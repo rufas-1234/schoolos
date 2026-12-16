@@ -103,6 +103,22 @@ export async function consumePublicContactReceiptRateLimit({
   });
 }
 
+export async function consumePublicDemoRateLimit({
+  clientAddress,
+  role,
+  maxRequests,
+  windowMs,
+}: {
+  clientAddress: string;
+  role: string;
+  maxRequests: number;
+  windowMs: number;
+}) {
+  if (!clientAddress) return false;
+  const addressHash = createHash("sha256").update(clientAddress).digest("hex");
+  return consumeRateLimit({ key: `public-demo:${role}:${addressHash}`, maxRequests, windowMs });
+}
+
 export async function consumeAuthEmailRateLimit({
   clientAddress,
   operation,
