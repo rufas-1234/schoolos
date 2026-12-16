@@ -517,6 +517,8 @@ export async function EnterMarksActionForm() {
     const attendanceRoster = await db.select({
       markId: examMarks.id,
       enrollmentId: studentEnrollments.id,
+      sectionId: classSections.id,
+      sectionName: classSections.name,
       firstName: students.firstName,
       lastName: students.lastName,
       admissionNumber: students.admissionNumber,
@@ -556,9 +558,11 @@ export async function EnterMarksActionForm() {
         ...(candidate.isCompulsory ? [] : [eq(studentElectiveSelections.status, "selected")]),
         ...(rosterSectionIds ? [inArray(classSections.id, rosterSectionIds)] : []),
       ))
-      .orderBy(asc(students.lastName), asc(students.firstName));
+      .orderBy(asc(classSections.name), asc(students.lastName), asc(students.firstName));
     const attendanceStudents = await db.select({
         enrollmentId: studentEnrollments.id,
+        sectionId: classSections.id,
+        sectionName: classSections.name,
         firstName: students.firstName,
         lastName: students.lastName,
         admissionNumber: students.admissionNumber,
@@ -593,36 +597,42 @@ export async function EnterMarksActionForm() {
           ne(students.status, "disabled"),
           ...(rosterSectionIds ? [inArray(classSections.id, rosterSectionIds)] : []),
         ))
-        .orderBy(asc(students.lastName), asc(students.firstName));
-    const studentsRequiringAttendance = candidate.isCompulsory
-      ? attendanceStudents
-      : attendanceStudents.filter((student) => student.selectionStatus !== "not_selected");
-    const attendanceComplete = studentsRequiringAttendance.length > 0 &&
-      (candidate.isCompulsory || attendanceStudents.every((student) => student.selectionStatus === "selected" || student.selectionStatus === "not_selected")) &&
-      studentsRequiringAttendance.every((student) => student.status !== null && student.status !== "not_applicable");
-    const attendanceStudentCount = studentsRequiringAttendance.length;
-    const attendanceRecordedCount = studentsRequiringAttendance.filter((student) => student.status !== null).length;
-
-    let content;
-    if (!attendanceComplete) {
-      content = attendanceStudents.length ? (
-        <SaveExamAttendanceForm
-          examSubjectId={candidate.id}
-          editable={candidate.status === "draft" && candidate.examStatus === "open"}
-          continueToMarksHref={`/admin/examinations/${candidate.examId}/subjects/${candidate.id}`}
-          students={attendanceStudents.map((student) => ({
-            ...student,
-            name: `${student.firstName} ${student.lastName}`,
-            selectionStatus: candidate.isCompulsory
-              ? "not_required"
-              : student.selectionStatus === "selected" || student.selectionStatus === "not_selected"
-                ? student.selectionStatus as ElectiveSelectionStatus
-                : "pending",
-          }))}
-        />
-      ) : <p className="text-sm text-slate-600">No enrolled students are assigned to this assessment.</p>;
-    } else {
-      const componentRows = await db.select({
+        .orderBy(asc(classSections.name), asc(students.lastName), asc(students.firstName));
+    const sectionAttendance = [...new Map(attendanceStudents.map((student) => [
+      student.sectionId,
+      student.sectionName,
+    ])).entries()].map(([sectionId, sectionName]) => {
+      const sectionRoster = attendanceStudents.filter((student) => student.sectionId === sectionId);
+      const studentsRequiringAttendance = candidate.isCompulsory
+        ? sectionRoster
+        : sectionRoster.filter((student) => student.selectionStatus !== "not_selected");
+      const selectionsConfirmed = candidate.isCompulsory || sectionRoster.every((student) =>
+        student.selectionStatus === "selected" || student.selectionStatus === "not_selected",
+      );
+      return {
+        sectionId,
+        sectionName,
+        attendanceStudents: sectionRoster.map((student) => ({
+          ...student,
+          name: `${student.firstName} ${student.lastName}`,
+          selectionStatus: candidate.isCompulsory
+            ? "not_required" as const
+            : student.selectionStatus === "selected" || student.selectionStatus === "not_selected"
+              ? student.selectionStatus as ElectiveSelectionStatus
+              : "pending" as const,
+        })),
+        markStudents: attendanceRoster.filter((student) => student.sectionId === sectionId),
+        studentCount: studentsRequiringAttendance.length,
+        attendanceRecordedCount: studentsRequiringAttendance.filter((student) =>
+          student.status !== null && student.status !== "not_applicable",
+        ).length,
+        complete: selectionsConfirmed && studentsRequiringAttendance.every((student) =>
+          student.status !== null && student.status !== "not_applicable",
+        ),
+      };
+    });
+    const componentRows = attendanceRoster.length
+      ? await db.select({
         markId: examComponentMarks.examMarkId,
         componentId: examComponents.id,
         title: examComponents.title,
@@ -637,62 +647,84 @@ export async function EnterMarksActionForm() {
           eq(examComponentMarks.schoolId, context.schoolId),
           inArray(examComponentMarks.examMarkId, attendanceRoster.map((student) => student.markId)),
         ))
-        .orderBy(asc(examComponents.sortOrder));
-      const componentsByMark = new Map<number, typeof componentRows>();
-      for (const component of componentRows) {
-        const current = componentsByMark.get(component.markId) ?? [];
-        current.push(component);
-        componentsByMark.set(component.markId, current);
-      }
-      const gradeBandRows = await db.select({
-        minPercent: examGradeBands.minPercent,
-        maxPercent: examGradeBands.maxPercent,
-        grade: examGradeBands.grade,
-        description: examGradeBands.description,
-        performanceRemark: examGradeBands.performanceRemark,
-      }).from(examGradeBands)
-        .where(eq(examGradeBands.gradingScaleId, candidate.scaleId))
-        .orderBy(asc(examGradeBands.sortOrder));
-      const gradeBands: GradeBand[] = gradeBandRows.map((band) => ({
-        minPercent: Number(band.minPercent),
-        maxPercent: Number(band.maxPercent),
-        grade: band.grade,
-        description: band.description,
-        performanceRemark: band.performanceRemark,
-      }));
-      content = (
-        <SaveMarksForm
-          examSubjectId={candidate.id}
-          maxMarks={candidate.maxMarks}
-          students={attendanceRoster.map((student) => ({
-            ...student,
-            name: `${student.firstName} ${student.lastName}`,
-            components: (componentsByMark.get(student.markId) ?? []).map((component) => ({
-              id: component.componentId,
-              title: component.title,
-              maxMarks: component.maxMarks,
-              marks: component.marks,
-            })),
-          }))}
-          gradeBands={gradeBands}
-          componentMarkCount={componentRows.length}
-          editable={candidate.status === "draft" && candidate.examStatus === "open"}
-          attendanceComplete={attendanceComplete}
-          teacherWorkflow={!isSuperAdmin && !isSchoolAdmin && !context.grantedPermissions.includes("examinations.create") &&
-            !context.grantedPermissions.includes("results.publish")}
-          approvalDetails={{ examName: candidate.examName, className: candidate.className, subjectName: candidate.subjectName }}
-        />
-      );
+        .orderBy(asc(examComponents.sortOrder))
+      : [];
+    const componentsByMark = new Map<number, typeof componentRows>();
+    for (const component of componentRows) {
+      const current = componentsByMark.get(component.markId) ?? [];
+      current.push(component);
+      componentsByMark.set(component.markId, current);
     }
+    const gradeBandRows = await db.select({
+      minPercent: examGradeBands.minPercent,
+      maxPercent: examGradeBands.maxPercent,
+      grade: examGradeBands.grade,
+      description: examGradeBands.description,
+      performanceRemark: examGradeBands.performanceRemark,
+    }).from(examGradeBands)
+      .where(eq(examGradeBands.gradingScaleId, candidate.scaleId))
+      .orderBy(asc(examGradeBands.sortOrder));
+    const gradeBands: GradeBand[] = gradeBandRows.map((band) => ({
+      minPercent: Number(band.minPercent),
+      maxPercent: Number(band.maxPercent),
+      grade: band.grade,
+      description: band.description,
+      performanceRemark: band.performanceRemark,
+    }));
+    const sectionFormContent = sectionAttendance.map((section) => {
+      const sectionMarks = section.markStudents.map((student) => ({
+        ...student,
+        name: `${student.firstName} ${student.lastName}`,
+        components: (componentsByMark.get(student.markId) ?? []).map((component) => ({
+          id: component.componentId,
+          title: component.title,
+          maxMarks: component.maxMarks,
+          marks: component.marks,
+        })),
+      }));
+      return (
+        <section key={section.sectionId} className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5">
+          <h3 className="text-xl font-bold text-slate-950">Section {section.sectionName}</h3>
+          <SaveExamAttendanceForm
+            examSubjectId={candidate.id}
+            sectionId={section.sectionId}
+            sectionLabel={`Section ${section.sectionName}`}
+            editable={candidate.status === "draft" && candidate.examStatus === "open"}
+            continueToMarksHref={`/admin/examinations/${candidate.examId}/subjects/${candidate.id}`}
+            students={section.attendanceStudents}
+          />
+          {sectionMarks.length ? (
+            <SaveMarksForm
+              examSubjectId={candidate.id}
+              sectionId={section.sectionId}
+              sectionLabel={`Section ${section.sectionName}`}
+              maxMarks={candidate.maxMarks}
+              students={sectionMarks}
+              gradeBands={gradeBands}
+              editable={candidate.status === "draft" && candidate.examStatus === "open"}
+              attendanceComplete={section.complete}
+              attendanceHref={`/admin/examinations/${candidate.examId}/attendance/${candidate.id}`}
+              teacherWorkflow={!isSuperAdmin && !isSchoolAdmin && !context.grantedPermissions.includes("examinations.create") &&
+                !context.grantedPermissions.includes("results.publish") && scope?.sectionIds === null}
+              sectionScopedWorkflow={Boolean(scope && scope.sectionIds !== null)}
+              approvalDetails={{ examName: candidate.examName, className: candidate.className, subjectName: candidate.subjectName }}
+            />
+          ) : (
+            <p className="text-sm text-slate-600">No students are currently eligible for marks in this section.</p>
+          )}
+        </section>
+      );
+    });
+    const content = sectionFormContent.length
+      ? <div className="space-y-4">{sectionFormContent}</div>
+      : <p className="text-sm text-slate-600">No enrolled students are assigned to this assessment.</p>;
     options.push({
       id: candidate.id,
       classLevelId: candidate.classLevelId,
       className: candidate.className,
       subjectName: candidate.subjectName,
       examName: candidate.examName,
-      attendanceComplete,
-      studentCount: attendanceStudentCount,
-      attendanceRecordedCount,
+      sectionAttendance,
       content,
     });
   }

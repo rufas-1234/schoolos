@@ -641,6 +641,7 @@ export default async function ExaminationsPage({
       enrollmentId: studentEnrollments.id,
       classLevelId: classSections.classLevelId,
       academicYearId: classSections.academicYearId,
+      sectionId: classSections.id,
     }).from(studentEnrollments)
       .innerJoin(classSections, and(
         eq(classSections.id, studentEnrollments.classSectionId),
@@ -985,19 +986,41 @@ export default async function ExaminationsPage({
       {section === "attendance" && (
         <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
           <h2 className="text-xl font-bold text-slate-950">Exam attendance</h2>
-          <p className="text-sm text-slate-500">Select a subject sitting to mark attendance for its enrolled roster.</p>
+          <p className="text-sm text-slate-500">Each class section has its own attendance roster and saved count. Select a section to record attendance for only its students.</p>
           {assessmentFilterForm("attendance")}
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-3">Date</th><th className="p-3">Branch</th><th className="p-3">Exam</th><th className="p-3">Class</th><th className="p-3">Subject</th><th className="p-3">Recorded</th><th className="p-3">Actions</th></tr></thead>
-              <tbody>{visibleAssessments.map((row) => {
-                const roster = attendanceRosterBySubjectId.get(row.id) ?? [];
-                const rosterIds = new Set(roster.map((enrollment) => enrollment.enrollmentId));
-                const recorded = attendanceRows.filter((attendance) =>
-                  attendance.examSubjectId === row.id && rosterIds.has(attendance.enrollmentId),
-                ).length;
-                const rosterCount = roster.length;
-                return <tr key={row.id} className="border-t"><td className="p-3">{formatCalendarDateLabel(row.examDate)}</td><td className="p-3">{row.branchName ?? "All branches"}</td><td className="p-3">{row.examName}</td><td className="p-3">{row.className}</td><td className="p-3">{row.subjectName}</td><td className="p-3">{recorded}/{rosterCount}</td><td className="p-3"><Link className="font-semibold text-violet-700" href={`/admin/examinations/${row.examId}/attendance/${row.id}`}>Mark attendance</Link></td></tr>;
+              <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-3">Date</th><th className="p-3">Branch</th><th className="p-3">Exam</th><th className="p-3">Class</th><th className="p-3">Section</th><th className="p-3">Subject</th><th className="p-3">Recorded</th><th className="p-3">Actions</th></tr></thead>
+              <tbody>{visibleAssessments.flatMap((row) => {
+                const sections = sectionRows.filter((classSection) =>
+                  classSection.classLevelId === row.classLevelId &&
+                  classSection.academicYearId === row.academicYearId,
+                );
+                return sections.map((classSection) => {
+                  const roster = (attendanceRosterBySubjectId.get(row.id) ?? []).filter((enrollment) =>
+                    enrollment.sectionId === classSection.id,
+                  );
+                  const rosterIds = new Set(roster.map((enrollment) => enrollment.enrollmentId));
+                  const recorded = attendanceRows.filter((attendance) =>
+                    attendance.examSubjectId === row.id && rosterIds.has(attendance.enrollmentId),
+                  ).length;
+                  return (
+                    <tr key={`${row.id}-${classSection.id}`} className="border-t">
+                      <td className="p-3">{formatCalendarDateLabel(row.examDate)}</td>
+                      <td className="p-3">{row.branchName ?? "All branches"}</td>
+                      <td className="p-3">{row.examName}</td>
+                      <td className="p-3">{row.className}</td>
+                      <td className="p-3">{classSection.name}</td>
+                      <td className="p-3">{row.subjectName}</td>
+                      <td className="p-3">{recorded}/{roster.length}</td>
+                      <td className="p-3">
+                        <Link className="font-semibold text-violet-700" href={`/admin/examinations/${row.examId}/attendance/${row.id}?sectionId=${classSection.id}`}>
+                          Mark Section {classSection.name}
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                });
               })}</tbody>
             </table>
           </div>

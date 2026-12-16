@@ -818,6 +818,7 @@ export default async function TeacherPortalPage({
   const selectedAttendanceRows = selectedAttendanceAssessment && selectedAttendanceScope && selectedAttendanceEditable
     ? await db.select({
       enrollmentId: studentEnrollments.id,
+      sectionId: classSections.id,
       firstName: students.firstName,
       lastName: students.lastName,
       admissionNumber: students.admissionNumber,
@@ -866,6 +867,7 @@ export default async function TeacherPortalPage({
       : student.selectionStatus ?? "pending";
     return {
       enrollmentId: student.enrollmentId,
+      sectionId: student.sectionId,
       name: `${student.firstName} ${student.lastName}`,
       admissionNumber: student.admissionNumber,
       sectionName: student.sectionName,
@@ -2201,12 +2203,21 @@ export default async function TeacherPortalPage({
                       </Link>
                     </div>
                     {selectedAttendanceEditable ? (
-                      <SaveExamAttendanceForm
-                        examSubjectId={selectedAttendanceAssessment.assessmentId}
-                        students={selectedAttendanceStudents}
-                        editable
-                        submittedAssessment={selectedAttendanceAssessment.assessmentStatus === "submitted"}
-                      />
+                      [...new Map(selectedAttendanceStudents.map((student) => [
+                        student.sectionId,
+                        student.sectionName ?? "Section",
+                      ])).entries()].map(([sectionId, sectionName]) => (
+                        <section key={sectionId} className="rounded-xl border border-slate-200 bg-white p-4">
+                          <SaveExamAttendanceForm
+                            examSubjectId={selectedAttendanceAssessment.assessmentId}
+                            sectionId={sectionId}
+                            sectionLabel={`Section ${sectionName}`}
+                            students={selectedAttendanceStudents.filter((student) => student.sectionId === sectionId)}
+                            editable
+                            submittedAssessment={selectedAttendanceAssessment.assessmentStatus === "submitted"}
+                          />
+                        </section>
+                      ))
                     ) : (
                       <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
                         Attendance is not editable here. Approved or published results require a system superadmin, and this sitting must still be assigned to you.

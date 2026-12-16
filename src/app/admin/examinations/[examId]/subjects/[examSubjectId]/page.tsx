@@ -32,6 +32,7 @@ import { getExamTeacherSignatures } from "@/lib/exam-report-signatures";
 import { schoolLogoSource } from "@/lib/school-logo";
 import { PrintButton } from "@/components/print-button";
 import { ReportSignatureStrip } from "@/app/admin/examinations/signatures/report-signature-strip";
+import { ExamSectionPicker } from "../../../exam-section-picker";
 import { getExamWorkflowQueueRows } from "../../../exam-workflow-queue";
 import {
   ReopenApprovedSubjectForm,
@@ -50,8 +51,10 @@ function examAttendanceLabel(status: string | null): string {
 
 export default async function SubjectMarksPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ examId: string; examSubjectId: string }>;
+  searchParams: Promise<{ sectionId?: string | string[] }>;
 }) {
   const context = await requireSchoolPermission([
     "examinations.create",
@@ -63,6 +66,10 @@ export default async function SubjectMarksPage({
   if (!/^\d+$/.test(rawExamId) || !/^\d+$/.test(rawSubjectId)) notFound();
   const examId = Number(rawExamId);
   const subjectId = Number(rawSubjectId);
+  const query = await searchParams;
+  const rawSectionId = Array.isArray(query.sectionId) ? query.sectionId[0] : query.sectionId;
+  const requestedSectionId = rawSectionId && /^\d+$/.test(rawSectionId) &&
+    Number.isSafeInteger(Number(rawSectionId)) ? Number(rawSectionId) : null;
   const [subject] = await db.select({
     id: examSubjects.id,
     publicId: examSubjects.publicId,
@@ -127,6 +134,20 @@ export default async function SubjectMarksPage({
   const rosterSectionIds = !canConfigure && !canReviewAllSections && !canReviewThisSubject && markEntryScope
     ? markEntryScope.sectionIds
     : null;
+  const sections = await db.select({
+    id: classSections.id,
+    name: classSections.name,
+  }).from(classSections)
+    .where(and(
+      eq(classSections.schoolId, context.schoolId),
+      eq(classSections.classLevelId, subject.classLevelId),
+      eq(classSections.academicYearId, subject.yearId),
+      ...(rosterSectionIds ? [inArray(classSections.id, rosterSectionIds)] : []),
+    ))
+    .orderBy(asc(classSections.name));
+  const selectedSection = sections.find((section) => section.id === requestedSectionId);
+  const sectionsToShow = selectedSection ? [selectedSection] : sections;
+  const sectionIdsToShow = sectionsToShow.map((section) => section.id);
   const roster = await db.select({
     markId: examMarks.id,
     enrollmentId: studentEnrollments.id,
@@ -167,11 +188,12 @@ export default async function SubjectMarksPage({
       eq(examMarks.examSubjectId, subject.id),
       eq(examMarks.schoolId, context.schoolId),
       ...(!subject.isCompulsory ? [eq(studentElectiveSelections.status, "selected")] : []),
-      ...(rosterSectionIds ? [inArray(classSections.id, rosterSectionIds)] : []),
+      inArray(classSections.id, sectionIdsToShow),
     ))
     .orderBy(asc(classSections.name), asc(students.lastName), asc(students.firstName));
   const expectedRoster = await db.select({
     enrollmentId: studentEnrollments.id,
+    sectionId: classSections.id,
     markId: examMarks.id,
     firstName: students.firstName,
     lastName: students.lastName,
@@ -212,7 +234,7 @@ export default async function SubjectMarksPage({
       eq(studentEnrollments.status, "enrolled"),
       ne(students.status, "disabled"),
       ...(!subject.isCompulsory ? [eq(studentElectiveSelections.status, "selected")] : []),
-      ...(rosterSectionIds ? [inArray(classSections.id, rosterSectionIds)] : []),
+      inArray(classSections.id, sectionIdsToShow),
     ))
     .orderBy(asc(classSections.name), asc(students.lastName), asc(students.firstName));
   const specialStatusRows = await db.select({
@@ -240,7 +262,7 @@ export default async function SubjectMarksPage({
       eq(examAttendance.examSubjectId, subject.id),
       eq(examAttendance.schoolId, context.schoolId),
       inArray(examAttendance.status, ["not_applicable", "x", "y"]),
-      ...(rosterSectionIds ? [inArray(classSections.id, rosterSectionIds)] : []),
+      inArray(classSections.id, sectionIdsToShow),
     ))
     .orderBy(asc(students.lastName), asc(students.firstName));
   const componentDefinitions = await db.select({
@@ -319,9 +341,18 @@ export default async function SubjectMarksPage({
   const canEnterMarks = isSuperAdmin || isSchoolAdmin || canEnterExamMarks(context.grantedPermissions, Boolean(markEntryScope));
   const attendanceComplete = expectedRoster.length > 0 && expectedRoster.every((row) => row.attendanceStatus !== null);
   const canEditDraftMarks = subject.examStatus === "open" && subject.status === "draft" && canEnterMarks;
+  const attendanceCompleteBySection = new Map(sectionsToShow.map((section) => {
+    const sectionRoster = expectedRoster.filter((row) => row.sectionId === section.id);
+    return [
+      section.id,
+      sectionRoster.length > 0 && sectionRoster.every((row) => row.attendanceStatus !== null),
+    ] as const;
+  }));
+  const sectionName = sectionsToShow.map((section) => section.name).join(", ");
   const studentRows = roster.map((row) => ({
     markId: row.markId,
     enrollmentId: row.enrollmentId,
+    sectionId: row.sectionId,
     name: `${row.firstName} ${row.lastName}`,
     admissionNumber: row.admissionNumber,
     sectionName: row.sectionName,
@@ -356,7 +387,22 @@ export default async function SubjectMarksPage({
           <Link href={`/admin/examinations/${examId}`} className="text-sm font-semibold text-violet-700">← {subject.examName}</Link>
           <p className="mt-4 text-sm font-semibold text-violet-700">{context.schoolName} · {subject.scaleName}</p>
           <h1 className="mt-1 text-3xl font-bold text-slate-950">{subject.subjectName} marks</h1>
-          <p className="mt-2 text-sm text-slate-600">{subject.className} · {subject.subjectCode} · {subject.isCompulsory ? "Compulsory" : "Optional"} · {subject.examSystem === "multi" ? "Multi Exam" : "Single Exam"} · Exam date {subject.examDate} · Maximum {subject.maxMarks} · Weight {subject.weight} · {subject.status}</p>
+          <p className="mt-2 text-sm text-slate-600">{subject.className} · Section{sectionsToShow.length === 1 ? "" : "s"} {sectionName || "unavailable"} · {subject.subjectCode} · {subject.isCompulsory ? "Compulsory" : "Optional"} · {subject.examSystem === "multi" ? "Multi Exam" : "Single Exam"} · Exam date {subject.examDate} · Maximum {subject.maxMarks} · Weight {subject.weight} · {subject.status}</p>
+          {selectedSection && (
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <Link
+                href={`/admin/examinations/${examId}/subjects/${subject.id}`}
+                className="inline-flex min-h-10 items-center rounded-lg border border-violet-200 px-4 py-2 text-sm font-semibold text-violet-800"
+              >
+                Show separate forms for all sections
+              </Link>
+              <ExamSectionPicker
+                baseHref={`/admin/examinations/${examId}/subjects/${subject.id}`}
+                sections={sections}
+                selectedSectionId={selectedSection.id}
+              />
+            </div>
+          )}
         </div>
         <PrintButton label="Print marks-only sheet" targetId="exam-marks-only-sheet" pageOrientation="landscape" orientationSelector pageSize="A4" />
       </header>
@@ -463,64 +509,88 @@ export default async function SubjectMarksPage({
         </div>
         {canEditDraftMarks && expectedRoster.length > 0 && !attendanceComplete && (
           <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-            Record attendance for every student before entering marks. X (absent) and Y (malpractice) attendance statuses remain available.{" "}
-            <Link href={`/admin/examinations/${examId}/attendance/${subject.id}`} className="font-semibold underline">
-              Go to exam attendance
-            </Link>
+            Attendance is still needed for:{" "}
+            {sectionsToShow.filter((section) => !attendanceCompleteBySection.get(section.id)).map((section, index) => (
+              <span key={section.id}>
+                {index > 0 ? ", " : ""}
+                <Link
+                  href={`/admin/examinations/${examId}/attendance/${subject.id}?sectionId=${section.id}`}
+                  className="font-semibold underline"
+                >
+                  Section {section.name}
+                </Link>
+              </span>
+            ))}
           </div>
         )}
-        {canEditDraftMarks && <SaveMarksForm
-          examSubjectId={subject.id}
-          maxMarks={subject.maxMarks}
-          students={studentRows}
-          gradeBands={gradeBands}
-          componentMarkCount={componentRows.length}
-          editable
-          attendanceComplete={attendanceComplete}
-          teacherWorkflow={assignedTeacher}
-          approvalDetails={{
-            examName: subject.examName,
-            className: subject.className,
-            subjectName: subject.subjectName,
-          }}
-        />}
-        {(!canEditDraftMarks || !attendanceComplete) && (
-          <div className="overflow-x-auto">
-            <table className="print-report-table w-full min-w-[700px] text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-3">Section</th><th className="p-3">Student</th><th className="p-3">Admission no.</th><th className="p-3">Attendance</th>{componentDefinitions.map((component) => <th key={component.id} className="p-3">{component.title} / {component.maxMarks}</th>)}<th className="p-3">Total / {subject.maxMarks}</th><th className="p-3">Grade</th><th className="p-3">Teacher remark</th></tr></thead>
-              <tbody>{expectedRoster.map((row) => {
-                const hasScoredResult = row.attendanceStatus !== "x" &&
-                  row.attendanceStatus !== "y" &&
-                  row.marks !== null;
-                const percentage = !hasScoredResult ? null : Number(row.marks) / Number(subject.maxMarks) * 100;
-                const grade = percentage === null ? null : gradeBands.find((band) => percentage >= band.minPercent && (percentage < band.maxPercent || band.maxPercent === 100));
-                return <tr key={row.enrollmentId} className="border-t">
-                  <td className="p-3">{row.sectionName}</td>
-                  <td className="p-3">{row.firstName} {row.lastName}</td>
-                  <td className="p-3">{row.admissionNumber ?? "—"}</td>
-                  <td className="p-3">{examAttendanceLabel(row.attendanceStatus)}</td>
-                  {componentDefinitions.map((definition) => {
-                    const component = row.markId === null
-                      ? undefined
-                      : componentsByMark.get(row.markId)?.find((item) => item.componentId === definition.id);
-                    return <td key={definition.id} className="p-3">
-                      {row.attendanceStatus === "x" || row.attendanceStatus === "y"
-                        ? "—"
-                        : component?.marks ?? "Not entered"}
-                    </td>;
-                  })}
-                  <td className="p-3">
-                    {row.attendanceStatus === "x" || row.attendanceStatus === "y"
-                      ? "—"
-                      : row.marks ?? "Missing"}
-                  </td>
-                  <td className="p-3">{grade?.grade ?? "—"}</td>
-                  <td className="p-3">{resolveSubjectPerformanceRemark(row.teacherRemark, grade) ?? "—"}</td>
-                </tr>;
-              })}</tbody>
-            </table>
-          </div>
-        )}
+        {canEditDraftMarks && sectionsToShow.map((section) => {
+          const sectionStudents = studentRows.filter((student) => student.sectionId === section.id);
+          return (
+            <section key={section.id} className="rounded-xl border border-slate-200 bg-white p-4">
+              <SaveMarksForm
+                examSubjectId={subject.id}
+                sectionId={section.id}
+                sectionLabel={`Section ${section.name}`}
+                maxMarks={subject.maxMarks}
+                students={sectionStudents}
+                gradeBands={gradeBands}
+                editable
+                attendanceComplete={attendanceCompleteBySection.get(section.id) ?? false}
+                attendanceHref={`/admin/examinations/${examId}/attendance/${subject.id}`}
+                teacherWorkflow={assignedTeacher && markEntryScope?.sectionIds === null}
+                sectionScopedWorkflow={Boolean(markEntryScope && markEntryScope.sectionIds !== null)}
+                approvalDetails={{
+                  examName: subject.examName,
+                  className: subject.className,
+                  subjectName: subject.subjectName,
+                }}
+              />
+            </section>
+          );
+        })}
+        {(!canEditDraftMarks || !attendanceComplete) && sectionsToShow.map((section) => {
+          const sectionRoster = expectedRoster.filter((row) => row.sectionId === section.id);
+          if (!sectionRoster.length) return null;
+          return (
+            <section key={section.id} className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+              <h3 className="font-semibold text-slate-900">Section {section.name} · marks status</h3>
+              <div className="overflow-x-auto">
+                <table className="print-report-table w-full min-w-[700px] text-left text-sm">
+                  <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-3">Student</th><th className="p-3">Admission no.</th><th className="p-3">Attendance</th>{componentDefinitions.map((component) => <th key={component.id} className="p-3">{component.title} / {component.maxMarks}</th>)}<th className="p-3">Total / {subject.maxMarks}</th><th className="p-3">Grade</th><th className="p-3">Teacher remark</th></tr></thead>
+                  <tbody>{sectionRoster.map((row) => {
+                    const hasScoredResult = row.attendanceStatus !== "x" &&
+                      row.attendanceStatus !== "y" &&
+                      row.marks !== null;
+                    const percentage = !hasScoredResult ? null : Number(row.marks) / Number(subject.maxMarks) * 100;
+                    const grade = percentage === null ? null : gradeBands.find((band) => percentage >= band.minPercent && (percentage < band.maxPercent || band.maxPercent === 100));
+                    return <tr key={row.enrollmentId} className="border-t">
+                      <td className="p-3">{row.firstName} {row.lastName}</td>
+                      <td className="p-3">{row.admissionNumber ?? "—"}</td>
+                      <td className="p-3">{examAttendanceLabel(row.attendanceStatus)}</td>
+                      {componentDefinitions.map((definition) => {
+                        const component = row.markId === null
+                          ? undefined
+                          : componentsByMark.get(row.markId)?.find((item) => item.componentId === definition.id);
+                        return <td key={definition.id} className="p-3">
+                          {row.attendanceStatus === "x" || row.attendanceStatus === "y"
+                            ? "—"
+                            : component?.marks ?? "Not entered"}
+                        </td>;
+                      })}
+                      <td className="p-3">
+                        {row.attendanceStatus === "x" || row.attendanceStatus === "y"
+                          ? "—"
+                          : row.marks ?? "Missing"}
+                      </td>
+                      <td className="p-3">{grade?.grade ?? "—"}</td>
+                      <td className="p-3">{resolveSubjectPerformanceRemark(row.teacherRemark, grade) ?? "—"}</td>
+                    </tr>;
+                  })}</tbody>
+                </table>
+              </div>
+            </section>
+          );
+        })}
         {expectedRoster.length === 0 && <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">No eligible enrolled students were found for this class and subject.</p>}
       </section>
 

@@ -1119,7 +1119,7 @@ export async function updateExamSubjectSettings(
   return { success: true };
 }
 
-export async function syncExamMarksRoster(examSubjectId: number): Promise<{
+export async function syncExamMarksRoster(examSubjectId: number, sectionId?: number): Promise<{
   error?: string;
   rosterCount?: number;
   componentMarkCount?: number;
@@ -1166,6 +1166,23 @@ export async function syncExamMarksRoster(examSubjectId: number): Promise<{
   const assignedSectionIds = isSuperAdmin || isSchoolAdmin || context.grantedPermissions.some((permission) =>
     permission === "examinations.create" || permission === "results.publish",
   ) ? null : assignment?.sectionIds ?? null;
+  let selectedSectionIds = assignedSectionIds;
+  if (sectionId !== undefined) {
+    const parsedSectionId = idField.safeParse(String(sectionId));
+    if (!parsedSectionId.success) return { error: "Choose a class section before refreshing marks." };
+    const [selectedSection] = await db.select({ id: classSections.id }).from(classSections)
+      .where(and(
+        eq(classSections.id, parsedSectionId.data),
+        eq(classSections.schoolId, context.schoolId),
+        eq(classSections.classLevelId, record.classLevelId),
+        eq(classSections.academicYearId, record.academicYearId),
+      ))
+      .limit(1);
+    if (!selectedSection || assignedSectionIds && !assignedSectionIds.includes(selectedSection.id)) {
+      return { error: "You can only refresh marks for an assigned section in this class." };
+    }
+    selectedSectionIds = [selectedSection.id];
+  }
 
   const result = await db.transaction(async (tx) => {
     const [locked] = await tx.select({
@@ -1218,7 +1235,7 @@ export async function syncExamMarksRoster(examSubjectId: number): Promise<{
         eq(studentEnrollments.academicYearId, record.academicYearId),
         eq(studentEnrollments.status, "enrolled"),
         ne(students.status, "disabled"),
-        ...(assignedSectionIds ? [inArray(classSections.id, assignedSectionIds)] : []),
+        ...(selectedSectionIds ? [inArray(classSections.id, selectedSectionIds)] : []),
       ))
       .for("update");
     for (const enrollment of enrolledRoster) {
@@ -1419,6 +1436,20 @@ export async function saveExamMarks(
   const assignedSectionIds = isSuperAdmin || isSchoolAdmin || context.grantedPermissions.some((permission) =>
     permission === "examinations.create" || permission === "results.publish",
   ) ? null : assignment?.sectionIds ?? null;
+  const selectedSectionId = idField.safeParse(value(formData, "sectionId"));
+  if (!selectedSectionId.success) return { error: "Choose a class section before saving marks." };
+  const [selectedSection] = await db.select({ id: classSections.id }).from(classSections)
+    .where(and(
+      eq(classSections.id, selectedSectionId.data),
+      eq(classSections.schoolId, context.schoolId),
+      eq(classSections.classLevelId, record.classLevelId),
+      eq(classSections.academicYearId, record.academicYearId),
+    ))
+    .limit(1);
+  if (!selectedSection || assignedSectionIds && !assignedSectionIds.includes(selectedSection.id)) {
+    return { error: "You can only enter marks for an assigned section in this class." };
+  }
+  const selectedSectionIds = [selectedSection.id];
   const activeRoster = await db.select({
     enrollmentId: studentEnrollments.id,
     selectionStatus: studentElectiveSelections.status,
@@ -1443,7 +1474,7 @@ export async function saveExamMarks(
       eq(studentEnrollments.academicYearId, record.academicYearId),
       eq(studentEnrollments.status, "enrolled"),
       ne(students.status, "disabled"),
-      ...(assignedSectionIds ? [inArray(classSections.id, assignedSectionIds)] : []),
+      inArray(classSections.id, selectedSectionIds),
     ));
   for (const enrollment of activeRoster) {
     if (enrollment.selectionStatus !== null && !isElectiveSelectionStatus(enrollment.selectionStatus)) {
@@ -1474,7 +1505,7 @@ export async function saveExamMarks(
       eq(examMarks.schoolId, context.schoolId),
       eq(examMarks.examSubjectId, record.id),
       inArray(studentEnrollments.id, participantIds),
-      ...(assignedSectionIds ? [inArray(studentEnrollments.classSectionId, assignedSectionIds)] : []),
+      inArray(studentEnrollments.classSectionId, selectedSectionIds),
     ));
   if (!currentMarks.length) return { error: "This assessment has no enrolled students on its roster." };
   const currentAttendance = currentMarks.length
@@ -1656,7 +1687,7 @@ export async function saveExamMarks(
         eq(studentEnrollments.academicYearId, record.academicYearId),
         eq(studentEnrollments.status, "enrolled"),
         ne(students.status, "disabled"),
-        ...(assignedSectionIds ? [inArray(classSections.id, assignedSectionIds)] : []),
+        inArray(classSections.id, selectedSectionIds),
       ))
       .for("update");
     for (const enrollment of lockedRoster) {
@@ -1686,7 +1717,7 @@ export async function saveExamMarks(
         eq(examMarks.schoolId, context.schoolId),
         eq(examMarks.examSubjectId, record.id),
         inArray(studentEnrollments.id, lockedElectiveRoster.participantEnrollmentIds),
-        ...(assignedSectionIds ? [inArray(studentEnrollments.classSectionId, assignedSectionIds)] : []),
+        inArray(studentEnrollments.classSectionId, selectedSectionIds),
       )).for("update");
     if (lockedMarks.length !== currentMarks.length) return "roster-changed" as const;
     const lockedAttendance = lockedMarks.length
@@ -1871,6 +1902,20 @@ export async function saveExamAttendance(
     return { error: "You can only mark attendance for your assigned subjects." };
   }
   const assignedSectionIds = canManage ? null : assignment?.sectionIds ?? null;
+  const selectedSectionId = idField.safeParse(value(formData, "sectionId"));
+  if (!selectedSectionId.success) return { error: "Choose a class section before saving attendance." };
+  const [selectedSection] = await db.select({ id: classSections.id }).from(classSections)
+    .where(and(
+      eq(classSections.id, selectedSectionId.data),
+      eq(classSections.schoolId, context.schoolId),
+      eq(classSections.classLevelId, subject.classLevelId),
+      eq(classSections.academicYearId, subject.academicYearId),
+    ))
+    .limit(1);
+  if (!selectedSection || assignedSectionIds && !assignedSectionIds.includes(selectedSection.id)) {
+    return { error: "You can only mark attendance for an assigned section in this class." };
+  }
+  const selectedSectionIds = [selectedSection.id];
   if (subject.status === "approved" && !isSuperAdmin) {
     return { error: "Only a system superadmin can change attendance on approved results." };
   }
@@ -1898,7 +1943,7 @@ export async function saveExamAttendance(
       eq(studentEnrollments.academicYearId, subject.academicYearId),
       eq(studentEnrollments.status, "enrolled"),
       ne(students.status, "disabled"),
-      ...(assignedSectionIds ? [inArray(classSections.id, assignedSectionIds)] : []),
+      inArray(classSections.id, selectedSectionIds),
     ));
   if (!roster.length) return { error: "There are no enrolled students on this exam roster." };
   const statuses = new Map<number, { status: "present" | "absent" | "late" | "excused" | "not_applicable" | "x" | "y"; note: string | null }>();
@@ -1990,7 +2035,7 @@ export async function saveExamAttendance(
         eq(studentEnrollments.academicYearId, subject.academicYearId),
         eq(studentEnrollments.status, "enrolled"),
         ne(students.status, "disabled"),
-        ...(assignedSectionIds ? [inArray(classSections.id, assignedSectionIds)] : []),
+        inArray(classSections.id, selectedSectionIds),
       ))
       .for("update");
     if (

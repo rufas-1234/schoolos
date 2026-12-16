@@ -38,6 +38,7 @@ import {
   parseExamMarkEntry,
   type GradeBand,
 } from "@/lib/examination-policy";
+import { filterExamRosterBySection } from "@/lib/exam-section-roster";
 
 function Feedback({ state }: { state: ExaminationActionState }) {
   if (!state.error && !state.success) return null;
@@ -516,6 +517,8 @@ export function EditGradingScaleForm({ scale }: { scale: GradingScaleEditorData 
 
 export function SaveExamAttendanceForm({
   examSubjectId,
+  sectionId,
+  sectionLabel,
   students,
   editable,
   approvedAssessment = false,
@@ -523,6 +526,8 @@ export function SaveExamAttendanceForm({
   continueToMarksHref,
 }: {
   examSubjectId: number;
+  sectionId?: number;
+  sectionLabel?: string;
   editable: boolean;
   approvedAssessment?: boolean;
   submittedAssessment?: boolean;
@@ -531,6 +536,7 @@ export function SaveExamAttendanceForm({
     enrollmentId: number;
     name: string;
     admissionNumber: string | null;
+    sectionId: number;
     sectionName?: string | null;
     status: string | null;
     note: string | null;
@@ -542,17 +548,42 @@ export function SaveExamAttendanceForm({
   const [statuses, setStatuses] = useState<Record<number, string>>(() =>
     Object.fromEntries(students.map((student) => [student.enrollmentId, student.status ?? ""])),
   );
+  const sectionOptions = [...new Map(students.map((student) => [
+    student.sectionId,
+    student.sectionName ?? "Section",
+  ])).entries()].map(([id, name]) => ({ id, name }));
+  const [selectedSectionId, setSelectedSectionId] = useState(sectionId ?? sectionOptions[0]?.id ?? -1);
+  const sectionStudents = filterExamRosterBySection(students, selectedSectionId);
+  const marksHref = continueToMarksHref
+    ? `${continueToMarksHref}${continueToMarksHref.includes("?") ? "&" : "?"}sectionId=${selectedSectionId}`
+    : undefined;
   const normalizedSearch = search.trim().toLocaleLowerCase();
-  const visibleCount = students.filter((student) =>
+  const visibleCount = sectionStudents.filter((student) =>
     `${student.name} ${student.admissionNumber ?? ""}`.toLocaleLowerCase().includes(normalizedSearch),
   ).length;
   if (!editable) return <p className="text-sm text-slate-600">Attendance can be entered or corrected while the examination is open and the assessment is in draft or awaiting review. Approved results require a system superadmin.</p>;
   return (
     <form action={action} className="space-y-4">
       <input type="hidden" name="examSubjectId" value={examSubjectId} />
+      <input type="hidden" name="sectionId" value={selectedSectionId} />
+      {sectionLabel && <h3 className="text-lg font-bold text-slate-950">{sectionLabel} · attendance</h3>}
       {approvedAssessment && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">Superadmin attendance correction: saving changes attendance only and does not reopen or edit the approved marks.</p>}
       {submittedAssessment && <p className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-950">Attendance correction only: submitted marks stay locked and are not changed.</p>}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        {!sectionLabel && sectionOptions.length > 1 && (
+          <label className="block w-full max-w-sm space-y-1.5 text-sm font-medium text-slate-700">
+            Class section
+            <select
+              value={selectedSectionId}
+              onChange={(event) => setSelectedSectionId(Number(event.target.value))}
+              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5"
+            >
+              {sectionOptions.map((section) => (
+                <option key={section.id} value={section.id}>Section {section.name}</option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="block w-full max-w-md space-y-1.5 text-sm font-medium text-slate-700">
           Quick search students
           <input
@@ -566,7 +597,7 @@ export function SaveExamAttendanceForm({
         <button
           type="button"
           onClick={() => setStatuses(Object.fromEntries(
-            students.map((student) => [
+            sectionStudents.map((student) => [
               student.enrollmentId,
               student.selectionStatus === "not_selected"
                 ? "not_applicable"
@@ -580,18 +611,18 @@ export function SaveExamAttendanceForm({
         </button>
       </div>
       <p className="text-xs text-slate-500" aria-live="polite">
-        Showing {visibleCount} of {students.length} students
+        Showing {visibleCount} of {sectionStudents.length} students in Section {sectionOptions.find((section) => section.id === selectedSectionId)?.name ?? ""}
       </p>
       <div className="overflow-x-auto rounded-xl border border-slate-200">
         <table className="w-full min-w-[640px] text-left text-sm">
-          <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-3">Section</th><th className="p-3">Student</th><th className="p-3">Admission no.</th><th className="p-3">Elective choice</th><th className="p-3">Attendance</th><th className="p-3">Note</th></tr></thead>
-          <tbody>{students.map((student) => (
+          <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr>{!sectionLabel && <th className="p-3">Section</th>}<th className="p-3">Student</th><th className="p-3">Admission no.</th><th className="p-3">Elective choice</th><th className="p-3">Attendance</th><th className="p-3">Note</th></tr></thead>
+          <tbody>{sectionStudents.map((student) => (
             <tr
               key={student.enrollmentId}
               className="border-t"
               hidden={!`${student.name} ${student.admissionNumber ?? ""} ${student.sectionName ?? ""}`.toLocaleLowerCase().includes(normalizedSearch)}
             >
-              <td className="p-3"><span className="inline-flex rounded-md bg-violet-50 px-2 py-1 text-xs font-semibold text-violet-800">{student.sectionName ?? "Not assigned"}</span></td>
+              {!sectionLabel && <td className="p-3"><span className="inline-flex rounded-md bg-violet-50 px-2 py-1 text-xs font-semibold text-violet-800">{student.sectionName ?? "Not assigned"}</span></td>}
               <td className="p-3 font-medium">{student.name}</td>
               <td className="p-3">{student.admissionNumber ?? "—"}</td>
               <td className="p-3">
@@ -650,9 +681,9 @@ export function SaveExamAttendanceForm({
       </div>
       <SubmitButton pending={pending}>Save exam attendance</SubmitButton>
       <Feedback state={state} />
-      {state.success && continueToMarksHref && (
+      {state.success && marksHref && (
         <Link
-          href={continueToMarksHref}
+          href={marksHref}
           className="inline-flex min-h-10 items-center rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
         >
           Continue to marks
@@ -685,28 +716,39 @@ export function SubjectSettingsForm({
 
 export function SaveMarksForm({
   examSubjectId,
+  sectionId,
+  sectionLabel,
   students,
   maxMarks,
   gradeBands,
-  componentMarkCount,
   editable,
   attendanceComplete,
+  attendanceCompleteBySection,
+  sectionOptions: suppliedSectionOptions,
+  attendanceHref,
   teacherWorkflow,
+  sectionScopedWorkflow,
   approvalDetails,
 }: {
   examSubjectId: number;
+  sectionId?: number;
+  sectionLabel?: string;
   maxMarks: string;
   gradeBands: GradeBand[];
-  componentMarkCount: number;
   editable: boolean;
   attendanceComplete: boolean;
+  attendanceCompleteBySection?: Record<number, boolean>;
+  sectionOptions?: Array<{ id: number; name: string }>;
+  attendanceHref?: string;
   teacherWorkflow?: boolean;
+  sectionScopedWorkflow?: boolean;
   approvalDetails?: { examName: string; className: string; subjectName: string };
   students: Array<{
     markId: number;
     enrollmentId: number;
     name: string;
     admissionNumber: string | null;
+    sectionId: number;
     sectionName?: string | null;
     attendanceStatus: string | null;
     teacherRemark: string | null;
@@ -721,6 +763,11 @@ export function SaveMarksForm({
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(20);
+  const sectionOptions = [...new Map([
+    ...(suppliedSectionOptions ?? []).map((section) => [section.id, section.name] as const),
+    ...students.map((student) => [student.sectionId, student.sectionName ?? "Section"] as const),
+  ]).entries()].map(([id, name]) => ({ id, name }));
+  const [selectedSectionId, setSelectedSectionId] = useState(sectionId ?? sectionOptions[0]?.id ?? -1);
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(students.flatMap((student) => [
       ...student.components.map((component) => [
@@ -733,7 +780,14 @@ export function SaveMarksForm({
     ])),
   );
   const normalizedSearch = search.trim().toLocaleLowerCase();
-  const filteredStudents = students.filter((student) =>
+  const sectionStudents = filterExamRosterBySection(students, selectedSectionId);
+  const selectedSectionAttendanceComplete = attendanceCompleteBySection?.[selectedSectionId] ?? attendanceComplete;
+  const selectedSectionName = sectionOptions.find((section) => section.id === selectedSectionId)?.name ?? "";
+  const selectedSectionComponentMarkCount = sectionStudents.reduce(
+    (count, student) => count + student.components.length,
+    0,
+  );
+  const filteredStudents = sectionStudents.filter((student) =>
     `${student.name} ${student.admissionNumber ?? ""} ${student.sectionName ?? ""}`.toLocaleLowerCase().includes(normalizedSearch),
   );
   const pageCount = Math.ceil(filteredStudents.length / pageSize);
@@ -744,15 +798,16 @@ export function SaveMarksForm({
   useEffect(() => {
     if (!editable) return;
     let active = true;
-    syncExamMarksRoster(examSubjectId).then((result) => {
+    const syncSectionId = sectionId ?? (sectionOptions.length ? selectedSectionId : undefined);
+    syncExamMarksRoster(examSubjectId, syncSectionId).then((result) => {
       if (!active) return;
       if (result.error) {
         setRosterSyncError(result.error);
         return;
       }
       if (
-        (result.rosterCount ?? 0) > students.length ||
-        (result.componentMarkCount ?? 0) > componentMarkCount
+        (result.rosterCount ?? 0) > sectionStudents.length ||
+        (result.componentMarkCount ?? 0) > selectedSectionComponentMarkCount
       ) {
         router.refresh();
         return;
@@ -765,7 +820,7 @@ export function SaveMarksForm({
     return () => {
       active = false;
     };
-  }, [componentMarkCount, editable, examSubjectId, retryRosterSync, router, students.length]);
+  }, [editable, examSubjectId, retryRosterSync, router, sectionId, sectionOptions.length, selectedSectionComponentMarkCount, selectedSectionId, sectionStudents.length, students.length]);
   if (!editable) return null;
   if (!rosterReady) {
     return (
@@ -788,15 +843,30 @@ export function SaveMarksForm({
       </div>
     );
   }
-  if (!attendanceComplete) return null;
+  if (!selectedSectionAttendanceComplete) {
+    if (!attendanceHref) return null;
+    return (
+      <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+        Attendance is incomplete for Section {selectedSectionName}.{" "}
+        <Link
+          href={`${attendanceHref}?sectionId=${selectedSectionId}`}
+          className="font-semibold underline"
+        >
+          Enter this section&apos;s attendance
+        </Link>
+      </p>
+    );
+  }
   return (
     <div className="space-y-4">
     <form action={action} className="space-y-4">
       <input type="hidden" name="examSubjectId" value={examSubjectId} />
+      <input type="hidden" name="sectionId" value={selectedSectionId} />
+      {sectionLabel && <h3 className="text-lg font-bold text-slate-950">{sectionLabel} · marks</h3>}
       <p className="text-sm text-slate-600">Attendance is required before marks can be saved. Enter marks or X (absent) / Y (malpractice); codes clear scores. Use one code across components (max {maxMarks}).</p>
-      {students.length === 0 && (
+      {sectionStudents.length === 0 && (
         <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-          No students are currently eligible for marks. For an optional subject, confirm at least one student as taking the subject; compulsory-subject rosters follow current enrollment.
+          Section {selectedSectionName} has no students currently eligible for marks. For an optional subject, confirm at least one student as taking the subject; compulsory-subject rosters follow current enrollment.
         </p>
       )}
       <label className="block max-w-lg text-sm font-medium text-slate-700">
@@ -812,8 +882,25 @@ export function SaveMarksForm({
           className="mt-1 w-full rounded-lg border border-slate-300 p-2.5"
         />
       </label>
+      {!sectionLabel && sectionOptions.length > 1 && (
+        <label className="block w-full max-w-sm space-y-1.5 text-sm font-medium text-slate-700">
+          Class section
+          <select
+            value={selectedSectionId}
+            onChange={(event) => {
+              setSelectedSectionId(Number(event.target.value));
+              setPage(0);
+            }}
+            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5"
+          >
+            {sectionOptions.map((section) => (
+              <option key={section.id} value={section.id}>Section {section.name}</option>
+            ))}
+          </select>
+        </label>
+      )}
       <p className="text-xs text-slate-500" aria-live="polite">
-        Showing {firstVisible}–{lastVisible} of {filteredStudents.length} matching students (page {pageCount === 0 ? 0 : currentPage + 1} of {pageCount}). Saving updates only the students shown on this page.
+        Section {sectionOptions.find((section) => section.id === selectedSectionId)?.name ?? ""}: Showing {firstVisible}–{lastVisible} of {filteredStudents.length} matching students (page {pageCount === 0 ? 0 : currentPage + 1} of {pageCount}). Saving updates only the students shown on this page.
       </p>
       <label className="inline-flex items-center gap-2 text-sm text-slate-600">
         Students per page
@@ -826,7 +913,7 @@ export function SaveMarksForm({
       </label>
       <div className="overflow-x-auto rounded-xl border border-slate-200">
         <table className="w-full min-w-0 text-left text-sm md:min-w-[700px]">
-          <thead className="hidden bg-slate-50 text-xs uppercase text-slate-500 md:table-header-group"><tr><th className="p-3">Section</th><th className="p-3">Student</th><th className="p-3">Admission no.</th><th className="p-3">Attendance</th>{students[0]?.components.map((component) => <th key={component.id} className="p-3">{component.title} / {component.maxMarks}</th>)}<th className="p-3">Teacher remark</th></tr></thead>
+          <thead className="hidden bg-slate-50 text-xs uppercase text-slate-500 md:table-header-group"><tr>{!sectionLabel && <th className="p-3">Section</th>}<th className="p-3">Student</th><th className="p-3">Admission no.</th><th className="p-3">Attendance</th>{students[0]?.components.map((component) => <th key={component.id} className="p-3">{component.title} / {component.maxMarks}</th>)}<th className="p-3">Teacher remark</th></tr></thead>
           <tbody className="block space-y-3 md:table-row-group md:space-y-0">
           {visibleStudents.length > 0 ? visibleStudents.map((student) => {
             const remarkKey = `remark_${student.enrollmentId}`;
@@ -846,10 +933,10 @@ export function SaveMarksForm({
             const suggestedRemark = grade ? gradePerformanceLabel(grade) : null;
             return (
               <tr key={student.enrollmentId} className="block rounded-xl border border-slate-200 bg-white p-3 md:table-row md:rounded-none md:border-0 md:border-t md:p-0">
-                <td className="block p-1 md:table-cell md:p-3">
+                {!sectionLabel && <td className="block p-1 md:table-cell md:p-3">
                   <span className="mr-2 text-xs text-slate-500 md:hidden">Section</span>
                   <span className="inline-flex rounded-md bg-violet-50 px-2 py-1 text-xs font-semibold text-violet-800">{student.sectionName ?? "Not assigned"}</span>
-                </td>
+                </td>}
                 <td className="block p-1 font-medium md:table-cell md:p-3">
                   <span className="mr-2 text-xs font-normal text-slate-500 md:hidden">Student</span>{student.name}
                 </td>
@@ -880,7 +967,7 @@ export function SaveMarksForm({
                 </td>
               </tr>
             );
-          }) : <tr className="block md:table-row"><td colSpan={(students[0]?.components.length ?? 0) + 5} className="block p-4 text-center text-slate-500 md:table-cell">No students match this search.</td></tr>}
+          }) : <tr className="block md:table-row"><td colSpan={(students[0]?.components.length ?? 0) + 5} className="block p-4 text-center text-slate-500 md:table-cell">{sectionStudents.length ? "No students match this search." : `No eligible students in Section ${selectedSectionName}.`}</td></tr>}
           </tbody>
         </table>
       </div>
@@ -905,6 +992,11 @@ export function SaveMarksForm({
           {approvalDetails && <SubmitSubjectForm examSubjectId={examSubjectId} {...approvalDetails} />}
         </div>
       </section>
+    )}
+    {sectionScopedWorkflow && state.success && (
+      <p role="status" className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-950">
+        Only this section&apos;s marks were saved; other sections remain unchanged. Submission for approval is handled for the whole subject.
+      </p>
     )}
     </div>
   );

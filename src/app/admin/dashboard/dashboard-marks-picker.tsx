@@ -8,9 +8,13 @@ type AssessmentOption = {
   className: string;
   subjectName: string;
   examName: string;
-  attendanceComplete: boolean;
-  studentCount: number;
-  attendanceRecordedCount: number;
+  sectionAttendance: Array<{
+    sectionId: number;
+    sectionName: string;
+    studentCount: number;
+    attendanceRecordedCount: number;
+    complete: boolean;
+  }>;
   content: ReactNode;
 };
 
@@ -57,12 +61,23 @@ export function DashboardMarksPicker({ options }: { options: AssessmentOption[] 
       </div>
       {selectedAssessment && (
         <section className="space-y-3" aria-live="polite">
-          <div className={`rounded-xl border p-3 text-sm ${selectedAssessment.attendanceComplete ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-amber-200 bg-amber-50 text-amber-950"}`}>
-            <p className="font-semibold">{selectedAssessment.attendanceComplete ? "Attendance complete" : "Attendance needed"}</p>
-            <p className="mt-1">
-              {selectedAssessment.attendanceRecordedCount} of {selectedAssessment.studentCount} attendance records saved.
-              {selectedAssessment.attendanceComplete ? " Continue to marks entry below." : " Review saved statuses and fill in any missing ones."}
-            </p>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm">
+            <p className="font-semibold text-slate-900">Attendance by section</p>
+            <p className="mt-1 text-slate-700">Each section has its own attendance and marks entry. Saving one section does not change another.</p>
+            {selectedAssessment.sectionAttendance.length > 0 && (
+              <ul className="mt-2 space-y-1">
+                {selectedAssessment.sectionAttendance.map((section) => (
+                  <li key={section.sectionId} className="flex flex-wrap justify-between gap-2">
+                    <span>Section {section.sectionName}</span>
+                    <span className={section.complete ? "font-medium text-emerald-800" : "font-medium text-amber-800"}>
+                      {section.studentCount === 0
+                        ? "No students taking this subject"
+                        : `${section.attendanceRecordedCount}/${section.studentCount} recorded · ${section.complete ? "complete" : "incomplete"}`}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
           {selectedAssessment.content}
         </section>
