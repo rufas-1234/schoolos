@@ -677,6 +677,7 @@ export async function EnterMarksActionForm() {
           gradeBands={gradeBands}
           componentMarkCount={componentRows.length}
           editable={candidate.status === "draft" && candidate.examStatus === "open"}
+          attendanceComplete={attendanceComplete}
           teacherWorkflow={!isSuperAdmin && !isSchoolAdmin && !context.grantedPermissions.includes("examinations.create") &&
             !context.grantedPermissions.includes("results.publish")}
           approvalDetails={{ examName: candidate.examName, className: candidate.className, subjectName: candidate.subjectName }}

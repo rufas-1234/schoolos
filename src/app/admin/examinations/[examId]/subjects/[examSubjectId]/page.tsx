@@ -479,7 +479,7 @@ export default async function SubjectMarksPage({
             subjectName: subject.subjectName,
           }}
         />}
-        {!editable && (
+        {(!canEditDraftMarks || !attendanceComplete) && (
           <div className="overflow-x-auto">
             <table className="print-report-table w-full min-w-[700px] text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-3">Student</th><th className="p-3">Admission no.</th><th className="p-3">Attendance</th>{componentDefinitions.map((component) => <th key={component.id} className="p-3">{component.title} / {component.maxMarks}</th>)}<th className="p-3">Total / {subject.maxMarks}</th><th className="p-3">Grade</th><th className="p-3">Teacher remark</th></tr></thead>
