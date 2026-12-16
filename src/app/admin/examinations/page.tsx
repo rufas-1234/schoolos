@@ -52,6 +52,7 @@ export default async function ExaminationsPage({
     section?: string;
     branchId?: string;
     examId?: string;
+    yearId?: string;
     editExam?: string;
     saved?: string;
     classLevelId?: string;
@@ -72,6 +73,7 @@ export default async function ExaminationsPage({
     section: requestedSection,
     branchId: rawBranchId,
     examId: rawExamId,
+    yearId: rawYearId,
     editExam: rawEditExamId,
     saved: savedStatus,
     classLevelId: rawClassLevelId,
@@ -81,16 +83,23 @@ export default async function ExaminationsPage({
     page: rawPage,
     pageSize: rawPageSize,
   } = await searchParams;
+  const section = ["types", "setup", "schedule", "attendance", "marks", "grades", "sms"].includes(requestedSection ?? "")
+    ? requestedSection!
+    : "setup";
   const search = rawSearch?.trim().slice(0, 120) ?? "";
   const normalizedSearch = search.toLocaleLowerCase();
   const examFilter = rawExamId && /^\d+$/.test(rawExamId) ? Number(rawExamId) : null;
+  const examYearFilter = rawYearId && academicYearSelection.years.some((year) => String(year.id) === rawYearId)
+    ? rawYearId
+    : "all";
+  const examYearFilterId = examYearFilter === "all" ? null : Number(examYearFilter);
+  const selectedExamYearId = section === "marks"
+    ? examYearFilterId
+    : academicYearSelection.selectedYear?.id ?? null;
   const editExamId = rawEditExamId && /^\d+$/.test(rawEditExamId) ? Number(rawEditExamId) : null;
   const classFilter = rawClassLevelId && /^\d+$/.test(rawClassLevelId) ? Number(rawClassLevelId) : null;
   const sectionFilter = rawSectionId && /^\d+$/.test(rawSectionId) ? Number(rawSectionId) : null;
   const subjectFilter = rawSubjectId && /^\d+$/.test(rawSubjectId) ? Number(rawSubjectId) : null;
-  const section = ["types", "setup", "schedule", "attendance", "marks", "grades", "sms"].includes(requestedSection ?? "")
-    ? requestedSection!
-    : "setup";
   const sectionTitles: Record<string, string> = {
     types: "Exam Type",
     setup: "Exam Setup",
@@ -235,8 +244,8 @@ export default async function ExaminationsPage({
       ))
       .where(and(
         eq(examinations.schoolId, context.schoolId),
-        academicYearSelection.selectedYear
-          ? eq(examinations.academicYearId, academicYearSelection.selectedYear.id)
+        selectedExamYearId
+          ? eq(examinations.academicYearId, selectedExamYearId)
           : undefined,
       ))
       .orderBy(asc(academicYears.startDate), asc(examinations.startDate));
@@ -263,8 +272,8 @@ export default async function ExaminationsPage({
       ))
       .where(and(
         eq(staffMembers.status, "active"),
-        academicYearSelection.selectedYear
-          ? eq(examinations.academicYearId, academicYearSelection.selectedYear.id)
+        selectedExamYearId
+          ? eq(examinations.academicYearId, selectedExamYearId)
           : undefined,
       ));
     const sectionAssignments = userTeacherIds.length
@@ -290,8 +299,8 @@ export default async function ExaminationsPage({
         .where(and(
           eq(classSectionSubjectTeachers.schoolId, context.schoolId),
           inArray(classSectionSubjectTeachers.teacherId, userTeacherIds),
-          academicYearSelection.selectedYear
-            ? eq(examinations.academicYearId, academicYearSelection.selectedYear.id)
+          selectedExamYearId
+            ? eq(examinations.academicYearId, selectedExamYearId)
             : undefined,
         ))
       : [];
@@ -309,8 +318,8 @@ export default async function ExaminationsPage({
         .where(and(
           eq(classSections.schoolId, context.schoolId),
           inArray(classSections.classTeacherId, userTeacherIds),
-          academicYearSelection.selectedYear
-            ? eq(examinations.academicYearId, academicYearSelection.selectedYear.id)
+          selectedExamYearId
+            ? eq(examinations.academicYearId, selectedExamYearId)
             : undefined,
         ))
       : [];
@@ -585,6 +594,7 @@ export default async function ExaminationsPage({
     if (search) params.set("search", search);
     if (branchFilter) params.set("branchId", String(branchFilter));
     if (examFilter) params.set("examId", String(examFilter));
+    if (targetSection === "marks" && examYearFilter !== "all") params.set("yearId", examYearFilter);
     if (classFilter) params.set("classLevelId", String(classFilter));
     if (sectionFilter) params.set("sectionId", String(sectionFilter));
     if (subjectFilter) params.set("subjectId", String(subjectFilter));
@@ -691,6 +701,12 @@ export default async function ExaminationsPage({
       <SearchableSelect label="Exam" name="examId" defaultValue={examFilter?.toString() ?? ""}
         options={[{ value: "", label: "All exams" }, ...exams.map((exam) => ({ value: String(exam.id), label: exam.name }))]}
         placeholder="Search exams..." inputClassName="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 pr-10 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:ring-2 focus:ring-violet-100" />
+      {formSection === "marks" && <label className="block min-w-0 space-y-1.5 text-sm font-medium text-slate-700">Academic year
+        <select name="yearId" defaultValue={examYearFilter} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-violet-400 focus:bg-white focus:ring-2 focus:ring-violet-100">
+          <option value="all">All academic years</option>
+          {academicYearSelection.years.map((year) => <option key={year.id} value={String(year.id)}>{year.name}</option>)}
+        </select>
+      </label>}
       <SearchableSelect label="Class" name="classLevelId" defaultValue={classFilter?.toString() ?? ""}
         options={[{ value: "", label: "All classes" }, ...classOptions.map((classLevel) => ({
           value: String(classLevel.id),
@@ -867,6 +883,7 @@ export default async function ExaminationsPage({
           <div>
             <h2 className="text-xl font-bold text-slate-950">Marks register</h2>
             <p className="mt-1 text-sm text-slate-500">Filter by branch, exam, class, section, or subject; open a roster to enter or review marks.</p>
+            <p className="mt-1 text-sm text-slate-600">Marks are available for open exams regardless of whether the exam date is past or upcoming. If an exam is missing, choose its academic year or “All academic years”.</p>
             {!isManager && <p className="mt-1 text-sm text-violet-700">Only assigned subjects are shown. Ask an administrator for exam setup or Results publish access to see more.</p>}
           </div>
           {assessmentFilterForm("marks")}
