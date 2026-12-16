@@ -37,6 +37,7 @@ import { getExamSubjectMarkEntryScope } from "@/lib/exam-subject-teacher-scope";
 import {
   countTeacherMissingMarks,
   getTeacherMarkAttendanceState,
+  matchesTeacherSearch,
   matchesTeacherExamAssessment,
 } from "@/lib/teacher-portal-policy";
 import { AdminDataTable, DashboardActionPopup } from "@/components/admin-data-table";
@@ -729,8 +730,10 @@ export default async function TeacherPortalPage({
     subjects: classTeacherSubjectsBySection.get(section.id) ?? [],
   }));
   const filteredClassTeacherSections = classTeacherSectionsWithSubjects.filter((section) =>
-    `${section.branchName} ${section.yearName} ${section.className} ${section.sectionName} ${section.subjects.map((subject) => `${subject.subjectName} ${subject.subjectCode} ${subject.teacherFirstName ?? ""} ${subject.teacherLastName ?? ""}`).join(" ")}`
-      .toLocaleLowerCase().includes(normalizedSearch),
+    matchesTeacherSearch(
+      `${section.branchName} ${section.yearName} class ${section.className} section ${section.sectionName} ${section.subjects.map((subject) => `${subject.subjectName} ${subject.subjectCode} ${subject.teacherFirstName ?? ""} ${subject.teacherLastName ?? ""}`).join(" ")}`,
+      normalizedSearch,
+    ),
   );
 
   const assessmentExamClassIds = [...new Set(assessmentRows.map((assessment) => assessment.examClassId))];
@@ -1127,8 +1130,10 @@ export default async function TeacherPortalPage({
     .map((item) => ({ ...item, roles: [...item.roles], subjects: [...item.subjects] }))
     .sort((a, b) => a.className.localeCompare(b.className) || a.sectionName.localeCompare(b.sectionName));
   const filteredMyClasses = myClasses.filter((item) =>
-    `${item.branchName} ${item.yearName} ${item.className} ${item.sectionName} ${item.roles.join(" ")} ${item.subjects.join(" ")}`
-      .toLocaleLowerCase().includes(normalizedSearch),
+    matchesTeacherSearch(
+      `${item.branchName} ${item.yearName} class ${item.className} section ${item.sectionName} ${item.roles.join(" ")} ${item.subjects.join(" ")}`,
+      normalizedSearch,
+    ),
   );
   const myClassStudentCounts = myClasses.length
     ? await db.select({ classSectionId: studentEnrollments.classSectionId, total: count() })
@@ -1306,8 +1311,10 @@ export default async function TeacherPortalPage({
   }));
   const selectedAttendanceSectionId = selectedClassSection ? String(selectedClassSection.id) : "";
   const filteredAssignments = uniqueAssignments.filter((assignment) =>
-    `${assignment.branchName} ${assignment.yearName} ${assignment.className} ${assignment.sectionName} ${assignment.subjectName} ${assignment.subjectCode}`
-      .toLocaleLowerCase().includes(normalizedSearch),
+    matchesTeacherSearch(
+      `${assignment.branchName} ${assignment.yearName} class ${assignment.className} section ${assignment.sectionName} ${assignment.subjectName} ${assignment.subjectCode}`,
+      normalizedSearch,
+    ),
   );
   const assessmentClassesById = new Map<number, { id: number; label: string; examIds: string[] }>();
   for (const assessment of assessments) {
@@ -1379,11 +1386,14 @@ export default async function TeacherPortalPage({
     ...routinesWithRoles.map((routine) => ({ ...routine, entryType: "lesson" as const })),
     ...timetableBlocks.map((block) => ({ ...block, entryType: "block" as const })),
   ].filter((entry) =>
-    `${weekdays.get(entry.dayOfWeek) ?? "Other"} ${entry.startsAt} ${entry.endsAt} ${entry.className} ${entry.sectionName} ${
+    matchesTeacherSearch(
+      `${weekdays.get(entry.dayOfWeek) ?? "Other"} ${entry.startsAt} ${entry.endsAt} class ${entry.className} section ${entry.sectionName} ${
       entry.entryType === "lesson"
         ? `${entry.subjectName} ${entry.roomNumber ?? ""} ${entry.assignedTeacherName} ${entry.teacherRole}`
         : `${entry.blockType} ${entry.label}`
-    }`.toLocaleLowerCase().includes(normalizedSearch),
+      }`,
+      normalizedSearch,
+    ),
   ).sort((first, second) =>
     first.dayOfWeek - second.dayOfWeek || first.startsAt.localeCompare(second.startsAt),
   );

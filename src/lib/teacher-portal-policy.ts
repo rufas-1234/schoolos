@@ -33,6 +33,15 @@ export type TeacherMarkEntryRow = TeacherMarkAttendanceRow & {
   marks: number | string | null;
 };
 
+export function matchesTeacherSearch(searchableText: string, search: string): boolean {
+  const searchWords = search.toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  if (searchWords.length === 0) return true;
+  const searchableWords = new Set(
+    searchableText.toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [],
+  );
+  return searchWords.every((word) => searchableWords.has(word));
+}
+
 export function countTeacherMissingMarks(
   assessmentId: number,
   sectionIds: number[] | null | undefined,
@@ -72,7 +81,8 @@ export function matchesTeacherExamAssessment(
     (!filters.status || assessment.examStatus === filters.status) &&
     (filters.sectionId === null || assessment.sectionIds.includes(filters.sectionId)) &&
     (filters.classLevelId === null || assessment.classLevelId === filters.classLevelId) &&
-    `${assessment.examName} ${assessment.examTypeName ?? ""} ${assessment.yearName} ${assessment.className} ${assessment.sectionNames.join(" ")} ${assessment.subjectName} ${assessment.assessmentStatus}`
-      .toLocaleLowerCase()
-      .includes(filters.search);
+    matchesTeacherSearch(
+      `${assessment.examName} ${assessment.examTypeName ?? ""} ${assessment.yearName} class ${assessment.className} section ${assessment.sectionNames.join(" ")} ${assessment.subjectName} ${assessment.assessmentStatus}`,
+      filters.search,
+    );
 }

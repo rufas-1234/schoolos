@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   countTeacherMissingMarks,
   getTeacherMarkAttendanceState,
+  matchesTeacherSearch,
   matchesTeacherExamAssessment,
 } from "./teacher-portal-policy";
 
@@ -47,6 +48,23 @@ describe("teacher examination filters", () => {
 
     expect(matchesTeacherExamAssessment(assessment, filters)).toBe(true);
     expect(matchesTeacherExamAssessment(assessment, { ...filters, search: "section b" })).toBe(false);
+  });
+
+  it("finds a class and section when the search includes their field labels", () => {
+    const classSectionSearch = {
+      examTitleId: "",
+      status: "" as const,
+      sectionId: null,
+      classLevelId: null,
+      search: "class P7 section A",
+    };
+    const p7Assessment = { ...assessment, className: "P7" };
+    expect(matchesTeacherExamAssessment(p7Assessment, classSectionSearch)).toBe(true);
+    expect(matchesTeacherExamAssessment(
+      { ...p7Assessment, sectionNames: ["Section B"] },
+      classSectionSearch,
+    )).toBe(false);
+    expect(matchesTeacherSearch("Class P7 Section A", "section A class P7")).toBe(true);
   });
 });
 
