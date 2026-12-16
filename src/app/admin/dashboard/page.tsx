@@ -17,6 +17,7 @@ import {
 import Link from "next/link";
 import { db } from "@/db";
 import { DashboardActionPopup } from "@/components/admin-data-table";
+import { isSystemSuperAdmin } from "@/lib/platform-admin-policy";
 import {
   AddStaffActionForm,
   AddStudentActionForm,
@@ -190,7 +191,7 @@ export default async function DashboardPage() {
   const canTakeAttendance =
     canManageAcademicAttendance ||
     context.grantedPermissions.includes("results.enter");
-  const canEnterExamMarks = [
+  const canEnterExamMarks = isSystemSuperAdmin(context.user.email, context.roleNames) || [
     "results.enter",
     "results.publish",
   ].some((permission) => context.grantedPermissions.includes(permission));

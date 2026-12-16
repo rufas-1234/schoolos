@@ -59,6 +59,7 @@ import { todayInTimezone } from "@/lib/school-date";
 import { calculateFineMinorUnits, parseMoneyToMinorUnits } from "@/lib/fees-policy";
 import { allocateConsolidatedPayments } from "@/lib/consolidated-fee-invoicing";
 import { requireSchoolPermission } from "@/lib/access-control";
+import { isSystemSuperAdmin } from "@/lib/platform-admin-policy";
 import type { ElectiveSelectionStatus } from "@/lib/elective-selection-policy";
 import { SaveExamAttendanceForm, SaveMarksForm } from "../examinations/examination-forms";
 import { DashboardMarksPicker } from "./dashboard-marks-picker";
@@ -432,8 +433,9 @@ export async function TakeAttendanceActionForm() {
 }
 
 export async function EnterMarksActionForm() {
-  const context = await requireSchoolPermission(["results.enter", "results.publish"]);
-  if (!context.grantedPermissions.includes("results.enter")) {
+  const context = await requireSchoolPermission(["results.enter", "results.publish"], { allowSystemSuperAdmin: true });
+  const isSuperAdmin = isSystemSuperAdmin(context.user.email, context.roleNames);
+  if (!context.grantedPermissions.includes("results.enter") && !isSuperAdmin) {
     return <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your account can publish results but does not have permission to enter marks.</p>;
   }
   const yearSelection = await getSchoolAcademicYearSelection(context.schoolId);
@@ -494,7 +496,7 @@ export async function EnterMarksActionForm() {
   }> = [];
   for (const candidate of candidates) {
     const scope = await getExamSubjectMarkEntryScope(candidate.id, context.schoolId, context.user.id);
-    if (canEnterExamMarks(context.grantedPermissions, Boolean(scope?.isSubjectTeacher))) {
+    if (isSuperAdmin || canEnterExamMarks(context.grantedPermissions, Boolean(scope?.isSubjectTeacher))) {
       accessibleCandidates.push({ candidate, scope });
     }
   }
@@ -504,7 +506,7 @@ export async function EnterMarksActionForm() {
 
   const options = [];
   for (const { candidate, scope } of accessibleCandidates) {
-    const rosterSectionIds = !context.grantedPermissions.some((permission) =>
+    const rosterSectionIds = !isSuperAdmin && !context.grantedPermissions.some((permission) =>
       permission === "examinations.create" || permission === "results.publish",
     ) ? scope?.sectionIds ?? [] : null;
     const attendanceRoster = await db.select({
@@ -663,7 +665,7 @@ export async function EnterMarksActionForm() {
           gradeBands={gradeBands}
           componentMarkCount={componentRows.length}
           editable={candidate.status === "draft" && candidate.examStatus === "open"}
-          teacherWorkflow={!context.grantedPermissions.includes("examinations.create") &&
+          teacherWorkflow={!isSuperAdmin && !context.grantedPermissions.includes("examinations.create") &&
             !context.grantedPermissions.includes("results.publish")}
           approvalDetails={{ examName: candidate.examName, className: candidate.className, subjectName: candidate.subjectName }}
         />

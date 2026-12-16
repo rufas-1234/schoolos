@@ -7,7 +7,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { hasPermission } from "@/lib/access-policy";
 import { activeSchoolCookieName, isMultiSchoolEnabled, resolveSchoolChoice } from "@/lib/school-context-policy";
-import { isPlatformAdminEmail } from "@/lib/platform-admin-policy";
+import { isPlatformAdminEmail, isSystemSuperAdmin } from "@/lib/platform-admin-policy";
 import { isSchoolSuspended, schoolWorkspaceStatuses } from "@/lib/school-lifecycle-policy";
 import { getPermissionSubscriptionModule, isSubscriptionCurrent } from "@/lib/subscription-policy";
 import { isFamilyPortalEnabled, type FamilyPortalType } from "@/lib/family-portal-policy";
@@ -347,6 +347,7 @@ export async function requireFamilyPortalMember(portalType: FamilyPortalType) {
 const resolveSchoolPermission = cache(async function resolveSchoolPermission(
   permissionKeysJson: string,
   allowExpiredSubscription: boolean,
+  allowSystemSuperAdmin: boolean,
 ) {
   const requiredPermissions = JSON.parse(permissionKeysJson) as string[];
   const context = await requireSchoolMember();
@@ -396,43 +397,47 @@ const resolveSchoolPermission = cache(async function resolveSchoolPermission(
       if (subscriptionCurrent) {
       const included = new Set(subscription.includedModules);
       accessibleKeys = grantedKeys.filter((key) => {
-        const module = getPermissionSubscriptionModule(key);
-        return !module || included.has("all") || included.has(module);
+        const moduleKey = getPermissionSubscriptionModule(key);
+        return !moduleKey || included.has("all") || included.has(moduleKey);
       });
       }
     }
   }
   const requestedModuleBlocked = requiredPermissions.some((key) => {
-    const module = getPermissionSubscriptionModule(key);
-    return module !== null && grantedKeys.includes(key) && !accessibleKeys.includes(key);
+    const moduleKey = getPermissionSubscriptionModule(key);
+    return moduleKey !== null && grantedKeys.includes(key) && !accessibleKeys.includes(key);
   });
   const permissionCandidates = requestedModuleBlocked
     ? requiredPermissions.filter((key) => key !== "school.settings.manage")
     : requiredPermissions;
-  if (!permissionCandidates.some((required) => hasPermission(accessibleKeys, required))) {
-    if (requestedModuleBlocked) redirect("/subscription?reason=module");
-    redirect("/unauthorized");
-  }
-  const roleNames = await db
+  const roleRows = await db
     .select({ name: roles.name })
     .from(userRoles)
     .innerJoin(roles, eq(userRoles.roleId, roles.id))
     .where(and(eq(userRoles.membershipId, context.membershipId), eq(roles.schoolId, context.schoolId)));
+  const roleNames = roleRows.map((role) => role.name);
+  const isAuthorizedSystemSuperAdmin = allowSystemSuperAdmin &&
+    isSystemSuperAdmin(context.user.email, roleNames);
+  if (!isAuthorizedSystemSuperAdmin && !permissionCandidates.some((required) => hasPermission(accessibleKeys, required))) {
+    if (requestedModuleBlocked) redirect("/subscription?reason=module");
+    redirect("/unauthorized");
+  }
 
   return {
     ...context,
     grantedPermissions: accessibleKeys,
-    roleNames: roleNames.map((role) => role.name),
+    roleNames,
   };
 });
 
 export function requireSchoolPermission(
   permissionKey: string | readonly string[],
-  options: { allowExpiredSubscription?: boolean } = {},
+  options: { allowExpiredSubscription?: boolean; allowSystemSuperAdmin?: boolean } = {},
 ) {
   const requiredPermissions = typeof permissionKey === "string" ? [permissionKey] : permissionKey;
   return resolveSchoolPermission(
     JSON.stringify(requiredPermissions),
     options.allowExpiredSubscription === true,
+    options.allowSystemSuperAdmin === true,
   );
 }

@@ -1124,7 +1124,8 @@ export async function syncExamMarksRoster(examSubjectId: number): Promise<{
   rosterCount?: number;
   componentMarkCount?: number;
 }> {
-  const context = await requireSchoolPermission("results.enter");
+  const context = await requireSchoolPermission("results.enter", { allowSystemSuperAdmin: true });
+  const isSuperAdmin = isSystemSuperAdmin(context.user.email, context.roleNames);
   const parsedSubjectId = idField.safeParse(String(examSubjectId));
   if (!parsedSubjectId.success) return { error: "Choose a valid exam subject." };
   const [record] = await db.select({
@@ -1155,13 +1156,13 @@ export async function syncExamMarksRoster(examSubjectId: number): Promise<{
     return { error: "Only an open draft assessment roster can be synchronized." };
   }
   const assignment = await assignedMarkEntrySubject(record.id, context.schoolId, context.user.id);
-  if (!canEnterExamMarks(
+  if (!isSuperAdmin && !canEnterExamMarks(
     context.grantedPermissions,
     Boolean(assignment),
   )) {
     return { error: "You can only synchronize or edit marks for your assigned subjects unless your role has examination management or results publishing access." };
   }
-  const assignedSectionIds = context.grantedPermissions.some((permission) =>
+  const assignedSectionIds = isSuperAdmin || context.grantedPermissions.some((permission) =>
     permission === "examinations.create" || permission === "results.publish",
   ) ? null : assignment?.sectionIds ?? null;
 
@@ -1323,7 +1324,8 @@ export async function saveExamMarks(
   _previousState: ExaminationActionState,
   formData: FormData,
 ): Promise<ExaminationActionState> {
-  const context = await requireSchoolPermission("results.enter");
+  const context = await requireSchoolPermission("results.enter", { allowSystemSuperAdmin: true });
+  const isSuperAdmin = isSystemSuperAdmin(context.user.email, context.roleNames);
   const examSubjectId = idField.safeParse(value(formData, "examSubjectId"));
   if (!examSubjectId.success) return { error: "Choose a valid exam subject." };
   const [record] = await db.select({
@@ -1349,10 +1351,10 @@ export async function saveExamMarks(
     return { error: "Marks can only be edited while this subject is in draft and the examination is open." };
   }
   const assignment = await assignedMarkEntrySubject(record.id, context.schoolId, context.user.id);
-  if (!canEnterExamMarks(context.grantedPermissions, Boolean(assignment))) {
+  if (!isSuperAdmin && !canEnterExamMarks(context.grantedPermissions, Boolean(assignment))) {
     return { error: "You can only enter marks for your assigned subjects unless your role has examination management or results publishing access." };
   }
-  const assignedSectionIds = context.grantedPermissions.some((permission) =>
+  const assignedSectionIds = isSuperAdmin || context.grantedPermissions.some((permission) =>
     permission === "examinations.create" || permission === "results.publish",
   ) ? null : assignment?.sectionIds ?? null;
   const activeRoster = await db.select({
@@ -1985,10 +1987,11 @@ export async function submitExamSubject(
   _previousState: ExaminationActionState,
   formData: FormData,
 ): Promise<ExaminationActionState> {
-  const context = await requireSchoolPermission("results.enter");
+  const context = await requireSchoolPermission("results.enter", { allowSystemSuperAdmin: true });
+  const isSuperAdmin = isSystemSuperAdmin(context.user.email, context.roleNames);
   const subjectId = idField.safeParse(value(formData, "examSubjectId"));
   if (!subjectId.success) return { error: "Choose a valid exam subject." };
-  if (!canEnterExamMarks(
+  if (!isSuperAdmin && !canEnterExamMarks(
     context.grantedPermissions,
     Boolean(await assignedMarkEntrySubject(subjectId.data, context.schoolId, context.user.id)),
   )) {
