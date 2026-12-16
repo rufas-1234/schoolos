@@ -24,10 +24,7 @@ import { FeePaymentReversalForm } from "../../fee-forms";
 import { SchoolPrintLetterhead } from "@/components/school-print-letterhead";
 import { feeDisplayName, parseMoneyToMinorUnits } from "@/lib/fees-policy";
 import { getCurrentFeeInvoiceBalance } from "@/lib/current-fee-invoice-balance";
-import {
-  feeTypeNameFromDescription,
-  formatFeeGroupSummary,
-} from "@/lib/consolidated-fee-invoicing";
+import { feeTypeNameFromDescription } from "@/lib/consolidated-fee-invoicing";
 
 export default async function FeeReceiptPage({
   params,
@@ -122,8 +119,7 @@ export default async function FeeReceiptPage({
     eq(studentFeeInvoiceItems.invoiceId, receipt.invoiceId),
   )).orderBy(studentFeeInvoiceItems.id);
   const selectedItem = invoiceItems.find((item) => item.id === receipt.invoiceItemId);
-  const feeLabel = formatFeeGroupSummary(invoiceItems.map((item) => item.description)) ||
-    feeDisplayName(receipt.feeTypeName);
+  const feeLabel = feeDisplayName(receipt.groupName);
   const currentBalanceMinor = await getCurrentFeeInvoiceBalance(
     context.schoolId,
     receipt.invoiceId,
