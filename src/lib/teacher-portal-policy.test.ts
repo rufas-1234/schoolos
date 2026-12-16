@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   countTeacherMissingMarks,
   getTeacherMarkAttendanceState,
-  matchesTeacherSearch,
   matchesTeacherExamAssessment,
 } from "./teacher-portal-policy";
+import { matchesSearchWords } from "./search-policy";
 
 const assessment = {
   examId: 7,
@@ -64,7 +64,7 @@ describe("teacher examination filters", () => {
       { ...p7Assessment, sectionNames: ["Section B"] },
       classSectionSearch,
     )).toBe(false);
-    expect(matchesTeacherSearch("Class P7 Section A", "section A class P7")).toBe(true);
+    expect(matchesSearchWords("Class P7 Section A", "section A class P7")).toBe(true);
   });
 });
 

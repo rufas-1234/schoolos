@@ -27,8 +27,9 @@ import {
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
 import { resolveBranchFilterId } from "@/lib/branch-selection-policy";
-import { canViewExamSubject } from "@/lib/examination-policy";
+import { canViewExamSubject, matchesExamSectionSearch } from "@/lib/examination-policy";
 import { formatCalendarDateLabel } from "@/lib/school-date";
+import { matchesSearchWords } from "@/lib/search-policy";
 import { getSchoolAcademicYearSelection } from "@/lib/academic-year-selection";
 import { SearchableSelect } from "@/components/searchable-select";
 import { SmartFilterForm } from "@/components/smart-filter-form";
@@ -434,6 +435,7 @@ export default async function ExaminationsPage({
   }));
   const examIds = exams.map((exam) => exam.id);
   let assignedSubjectIds: number[] | null = null;
+  const assignedSectionIdsBySubjectId = new Map<number, Set<number>>();
   if (!isManager) {
     const assignedSubjects = examIds.length
       ? await db.select({ id: examSubjects.id }).from(examSubjects)
@@ -462,7 +464,10 @@ export default async function ExaminationsPage({
         ))
       : [];
     const sectionAssignedSubjects = examIds.length && userTeacherIds.length
-      ? await db.selectDistinct({ id: examSubjects.id }).from(classSectionSubjectTeachers)
+      ? await db.selectDistinct({
+        id: examSubjects.id,
+        sectionId: classSections.id,
+      }).from(classSectionSubjectTeachers)
         .innerJoin(examSubjects, and(
           eq(examSubjects.classSubjectId, classSectionSubjectTeachers.classSubjectId),
           eq(examSubjects.schoolId, context.schoolId),
@@ -488,7 +493,10 @@ export default async function ExaminationsPage({
         ))
       : [];
     const classTeacherSubjects = examIds.length && userTeacherIds.length
-      ? await db.selectDistinct({ id: examSubjects.id }).from(examSubjects)
+      ? await db.selectDistinct({
+        id: examSubjects.id,
+        sectionId: classSections.id,
+      }).from(examSubjects)
         .innerJoin(examClasses, and(
           eq(examClasses.id, examSubjects.examClassId),
           eq(examClasses.schoolId, context.schoolId),
@@ -508,6 +516,11 @@ export default async function ExaminationsPage({
           inArray(examClasses.examinationId, examIds),
         ))
       : [];
+    for (const assignment of [...sectionAssignedSubjects, ...classTeacherSubjects]) {
+      const sectionIds = assignedSectionIdsBySubjectId.get(assignment.id) ?? new Set<number>();
+      sectionIds.add(assignment.sectionId);
+      assignedSectionIdsBySubjectId.set(assignment.id, sectionIds);
+    }
     assignedSubjectIds = [...new Set([
       ...assignedSubjects.map((subject) => subject.id),
       ...sectionAssignedSubjects.map((subject) => subject.id),
@@ -567,6 +580,25 @@ export default async function ExaminationsPage({
       inArray(classSections.academicYearId, [...new Set(assessmentRows.map((row) => row.academicYearId))]),
     ))
     : [];
+  const sectionsForAssessment = (assessment: (typeof assessmentRows)[number]) =>
+    sectionRows.filter((classSection) =>
+      classSection.classLevelId === assessment.classLevelId &&
+      classSection.academicYearId === assessment.academicYearId &&
+      (isManager || assignedSectionIdsBySubjectId.get(assessment.id)?.has(classSection.id) === true),
+    );
+  const visibleSectionsForAssessment = (assessment: (typeof assessmentRows)[number]) =>
+    sectionsForAssessment(assessment).filter((classSection) =>
+      (!sectionFilter || classSection.id === sectionFilter) &&
+      matchesExamSectionSearch({
+        examName: assessment.examName,
+        examTypeName: assessment.examTypeName,
+        className: assessment.className,
+        sectionName: classSection.name,
+        subjectName: assessment.subjectName,
+        subjectCode: assessment.subjectCode,
+        search: normalizedSearch,
+      }),
+    );
   const authorizedAssessments = assessmentRows.filter((assessment) =>
     canViewExamSubject(context.grantedPermissions, assignedSubjectIds?.includes(assessment.id) ?? false),
   );
@@ -574,12 +606,12 @@ export default async function ExaminationsPage({
     (!branchFilter || assessment.classBranchId === branchFilter) &&
     (!classFilter || assessment.classLevelId === classFilter) &&
     (!subjectFilter || assessment.subjectId === subjectFilter) &&
-    (!normalizedSearch || `${assessment.examName} ${assessment.className} ${assessment.subjectName} ${assessment.subjectCode ?? ""}`.toLocaleLowerCase().includes(normalizedSearch)) &&
-    (!sectionFilter || sectionRows.some((classSection) =>
-      classSection.id === sectionFilter &&
-      classSection.classLevelId === assessment.classLevelId &&
-      classSection.academicYearId === assessment.academicYearId,
-    )),
+    (sectionsForAssessment(assessment).length
+      ? visibleSectionsForAssessment(assessment).length > 0
+      : !sectionFilter && matchesSearchWords(
+        `${assessment.examName} ${assessment.examTypeName ?? ""} class ${assessment.className} ${assessment.subjectName} ${assessment.subjectCode ?? ""}`,
+        normalizedSearch,
+      )),
   );
   const assessmentPageSize = parsePageSize(rawPageSize);
   const assessmentPageCount = Math.max(1, Math.ceil(filteredAssessments.length / assessmentPageSize));
@@ -631,10 +663,20 @@ export default async function ExaminationsPage({
     ? await db.select({
       examSubjectId: examMarks.examSubjectId,
       marks: examMarks.marks,
-    }).from(examMarks).where(and(
-      eq(examMarks.schoolId, context.schoolId),
-      inArray(examMarks.examSubjectId, assessmentIds),
-    ))
+      sectionId: classSections.id,
+    }).from(examMarks)
+      .innerJoin(studentEnrollments, and(
+        eq(studentEnrollments.id, examMarks.enrollmentId),
+        eq(studentEnrollments.schoolId, context.schoolId),
+      ))
+      .innerJoin(classSections, and(
+        eq(classSections.id, studentEnrollments.classSectionId),
+        eq(classSections.schoolId, context.schoolId),
+      ))
+      .where(and(
+        eq(examMarks.schoolId, context.schoolId),
+        inArray(examMarks.examSubjectId, assessmentIds),
+      ))
     : [];
   const attendanceRosterRows = visibleAssessments.length
     ? await db.select({
@@ -692,15 +734,14 @@ export default async function ExaminationsPage({
     id: assessment.subjectId,
     name: assessment.subjectName,
   }])).values()];
-  const sectionOptions = sectionRows.filter((classSection) => authorizedAssessments.some((assessment) =>
-    classSection.classLevelId === assessment.classLevelId &&
-    classSection.academicYearId === assessment.academicYearId,
-  ));
+  const sectionOptions = [...new Map(authorizedAssessments.flatMap((assessment) =>
+    sectionsForAssessment(assessment).map((classSection) => [classSection.id, classSection] as const),
+  )).values()];
   const assessmentFilterForm = (formSection: "schedule" | "attendance" | "marks") => (
     <SmartFilterForm method="get" action="/admin/examinations" className="grid min-w-0 gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       <input type="hidden" name="section" value={formSection} />
       <label className="block min-w-0 space-y-1.5 text-sm font-medium text-slate-700">Search
-        <input type="search" name="search" defaultValue={search} maxLength={120} placeholder="Exam, class, subject" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:ring-2 focus:ring-violet-100" />
+        <input type="search" name="search" defaultValue={search} maxLength={120} placeholder="Exam, class, section, subject" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:ring-2 focus:ring-violet-100" />
       </label>
       <SearchableSelect label="Branch" name="branchId" defaultValue={branchFilter?.toString() ?? ""}
         options={[{ value: "", label: "All branches" }, ...branches.map((branch) => ({ value: String(branch.id), label: branch.name }))]}
@@ -895,28 +936,42 @@ export default async function ExaminationsPage({
           </div>
           {assessmentFilterForm("marks")}
           <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <table className="w-full min-w-[860px] text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-3">Date</th><th className="p-3">Branch</th><th className="p-3">Exam</th><th className="p-3">Class</th><th className="p-3">Subject</th><th className="p-3">Maximum marks</th><th className="p-3">Marks entered</th><th className="p-3">Status</th><th className="p-3">Action</th></tr></thead>
+            <table className="w-full min-w-[920px] text-left text-sm">
+              <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-3">Date</th><th className="p-3">Branch</th><th className="p-3">Exam</th><th className="p-3">Class</th><th className="p-3">Section</th><th className="p-3">Subject</th><th className="p-3">Maximum marks</th><th className="p-3">Marks entered</th><th className="p-3">Status</th><th className="p-3">Action</th></tr></thead>
               <tbody>{pageAssessments.map((row) => {
-                const entered = markRows.filter((mark) => mark.examSubjectId === row.id && mark.marks !== null).length;
-                const rosterCount = markRows.filter((mark) => mark.examSubjectId === row.id).length;
-                const attendanceRoster = attendanceRosterBySubjectId.get(row.id) ?? [];
+                const rowSections = visibleSectionsForAssessment(row);
+                const rowSectionIds = new Set(rowSections.map((classSection) => classSection.id));
+                const scopedMarkRows = markRows.filter((mark) =>
+                  mark.examSubjectId === row.id && rowSectionIds.has(mark.sectionId),
+                );
+                const entered = scopedMarkRows.filter((mark) => mark.marks !== null).length;
+                const rosterCount = scopedMarkRows.length;
+                const attendanceRoster = (attendanceRosterBySubjectId.get(row.id) ?? []).filter((enrollment) =>
+                  rowSectionIds.has(enrollment.sectionId),
+                );
+                const rosterEnrollmentIds = new Set(attendanceRoster.map((enrollment) => enrollment.enrollmentId));
                 const attendanceIds = new Set(attendanceRows
-                  .filter((attendance) => attendance.examSubjectId === row.id)
+                  .filter((attendance) =>
+                    attendance.examSubjectId === row.id &&
+                    rosterEnrollmentIds.has(attendance.enrollmentId),
+                  )
                   .map((attendance) => attendance.enrollmentId));
                 const hasRoster = attendanceRoster.length > 0;
                 const attendanceComplete = hasRoster &&
                   attendanceRoster.every((enrollment) => attendanceIds.has(enrollment.enrollmentId));
                 const needsAttendance = hasRoster && !attendanceComplete;
+                const sectionQuery = rowSections.length === 1
+                  ? `?sectionId=${rowSections[0].id}`
+                  : "";
                 const actionHref = needsAttendance && row.status === "draft"
-                  ? `/admin/examinations/${row.examId}/attendance/${row.id}`
-                  : `/admin/examinations/${row.examId}/subjects/${row.id}`;
+                  ? `/admin/examinations/${row.examId}/attendance/${row.id}${sectionQuery}`
+                  : `/admin/examinations/${row.examId}/subjects/${row.id}${sectionQuery}`;
                 const actionLabel = needsAttendance && row.status === "draft"
                   ? "Take attendance"
                   : hasRoster && row.status === "draft"
                     ? "Add / edit marks"
                     : hasRoster ? "View marks" : "View roster";
-                return <tr key={row.id} className="border-t"><td className="p-3">{formatCalendarDateLabel(row.examDate)}</td><td className="p-3">{row.branchName ?? "All branches"}</td><td className="p-3">{row.examName}</td><td className="p-3">{row.className}</td><td className="p-3">{row.subjectName} <span className="text-xs text-slate-500">{row.subjectCode}</span></td><td className="p-3">{row.maxMarks}</td><td className="p-3">{entered}/{rosterCount}</td><td className="p-3">{!hasRoster ? "No roster" : attendanceComplete ? row.status : "Attendance required"}</td><td className="p-3"><Link className="font-semibold text-violet-700" href={actionHref}>{actionLabel}</Link></td></tr>;
+                return <tr key={row.id} className="border-t"><td className="p-3">{formatCalendarDateLabel(row.examDate)}</td><td className="p-3">{row.branchName ?? "All branches"}</td><td className="p-3">{row.examName}</td><td className="p-3">{row.className}</td><td className="p-3">{rowSections.map((classSection) => classSection.name).join(", ") || "—"}</td><td className="p-3">{row.subjectName} <span className="text-xs text-slate-500">{row.subjectCode}</span></td><td className="p-3">{row.maxMarks}</td><td className="p-3">{entered}/{rosterCount}</td><td className="p-3">{!hasRoster ? "No roster" : attendanceComplete ? row.status : "Attendance required"}</td><td className="p-3"><Link className="font-semibold text-violet-700" href={actionHref}>{actionLabel}</Link></td></tr>;
               })}</tbody>
             </table>
           </div>
@@ -967,9 +1022,12 @@ export default async function ExaminationsPage({
           <p className="text-sm text-slate-500">Review assessment dates, classes, subjects, and marks status. Create exams in Exam Setup and edit their schedules here.</p>
           {assessmentFilterForm("schedule")}
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-3">Date</th><th className="p-3">Branch</th><th className="p-3">Exam</th><th className="p-3">Type</th><th className="p-3">Class</th><th className="p-3">Subject</th><th className="p-3">Actions</th></tr></thead>
-              <tbody>{pageAssessments.map((row) => <tr key={row.id} className="border-t"><td className="p-3">{formatCalendarDateLabel(row.examDate)}</td><td className="p-3">{row.branchName ?? "All branches"}</td><td className="p-3">{row.examName}</td><td className="p-3">{row.examTypeName ?? "Not set"}</td><td className="p-3">{row.className}</td><td className="p-3">{row.subjectName} <span className="text-xs text-slate-500">{row.subjectCode}</span></td><td className="p-3"><Link className="font-semibold text-violet-700" href={`/admin/examinations/${row.examId}`}>Edit schedule</Link></td></tr>)}</tbody>
+            <table className="w-full min-w-[840px] text-left text-sm">
+              <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-3">Date</th><th className="p-3">Branch</th><th className="p-3">Exam</th><th className="p-3">Type</th><th className="p-3">Class</th><th className="p-3">Section</th><th className="p-3">Subject</th><th className="p-3">Actions</th></tr></thead>
+              <tbody>{pageAssessments.map((row) => {
+                const rowSections = visibleSectionsForAssessment(row);
+                return <tr key={row.id} className="border-t"><td className="p-3">{formatCalendarDateLabel(row.examDate)}</td><td className="p-3">{row.branchName ?? "All branches"}</td><td className="p-3">{row.examName}</td><td className="p-3">{row.examTypeName ?? "Not set"}</td><td className="p-3">{row.className}</td><td className="p-3">{rowSections.map((classSection) => classSection.name).join(", ") || "—"}</td><td className="p-3">{row.subjectName} <span className="text-xs text-slate-500">{row.subjectCode}</span></td><td className="p-3"><Link className="font-semibold text-violet-700" href={`/admin/examinations/${row.examId}`}>Edit schedule</Link></td></tr>;
+              })}</tbody>
             </table>
           </div>
           <TablePagination
@@ -992,10 +1050,7 @@ export default async function ExaminationsPage({
             <table className="w-full min-w-[760px] text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-3">Date</th><th className="p-3">Branch</th><th className="p-3">Exam</th><th className="p-3">Class</th><th className="p-3">Section</th><th className="p-3">Subject</th><th className="p-3">Recorded</th><th className="p-3">Actions</th></tr></thead>
               <tbody>{visibleAssessments.flatMap((row) => {
-                const sections = sectionRows.filter((classSection) =>
-                  classSection.classLevelId === row.classLevelId &&
-                  classSection.academicYearId === row.academicYearId,
-                );
+                const sections = visibleSectionsForAssessment(row);
                 return sections.map((classSection) => {
                   const roster = (attendanceRosterBySubjectId.get(row.id) ?? []).filter((enrollment) =>
                     enrollment.sectionId === classSection.id,

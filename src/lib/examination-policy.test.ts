@@ -20,6 +20,7 @@ import {
   gradeForPercentage,
   missingExamMarkEnrollmentIds,
   missingExamRosterEnrollmentIds,
+  matchesExamSectionSearch,
   parseExamComponents,
   parseExamMarkEntry,
   resolveExamSubjectTeacherScope,
@@ -37,6 +38,21 @@ const scale: GradeBand[] = [
 ];
 
 describe("examination policy", () => {
+  it("matches the selected class and section within exam search results", () => {
+    const search = {
+      examName: "Term 1 Examinations",
+      examTypeName: null,
+      className: "P7",
+      sectionName: "Section A",
+      subjectName: "Mathematics",
+      subjectCode: "MATH",
+      search: "class P7 section A",
+    };
+
+    expect(matchesExamSectionSearch(search)).toBe(true);
+    expect(matchesExamSectionSearch({ ...search, sectionName: "Section B" })).toBe(false);
+  });
+
   it("only lets platform admins edit attendance on approved assessments while the exam is open", () => {
     expect(canEditExamAttendance({
       examStatus: "open",

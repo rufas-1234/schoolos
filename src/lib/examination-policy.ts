@@ -1,3 +1,5 @@
+import { matchesSearchWords } from "./search-policy";
+
 export type GradeBand = {
   minPercent: number;
   maxPercent: number;
@@ -54,6 +56,21 @@ export type ExamSubjectMarkEntryScope = {
   sectionIds: number[] | null;
   isSubjectTeacher: boolean;
 };
+
+export function matchesExamSectionSearch(input: {
+  examName: string;
+  examTypeName: string | null;
+  className: string;
+  sectionName: string;
+  subjectName: string;
+  subjectCode: string | null;
+  search: string;
+}): boolean {
+  return matchesSearchWords(
+    `${input.examName} ${input.examTypeName ?? ""} class ${input.className} section ${input.sectionName} ${input.subjectName} ${input.subjectCode ?? ""}`,
+    input.search,
+  );
+}
 
 export function resolveExamSubjectTeacherScope(
   sectionIds: readonly number[],

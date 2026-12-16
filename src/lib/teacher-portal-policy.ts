@@ -1,3 +1,5 @@
+import { matchesSearchWords } from "./search-policy";
+
 export type TeacherExamAssessment = {
   examId: number;
   examName: string;
@@ -32,15 +34,6 @@ export type TeacherMarkEntryRow = TeacherMarkAttendanceRow & {
   attendanceNote: string | null;
   marks: number | string | null;
 };
-
-export function matchesTeacherSearch(searchableText: string, search: string): boolean {
-  const searchWords = search.toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
-  if (searchWords.length === 0) return true;
-  const searchableWords = new Set(
-    searchableText.toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [],
-  );
-  return searchWords.every((word) => searchableWords.has(word));
-}
 
 export function countTeacherMissingMarks(
   assessmentId: number,
@@ -81,7 +74,7 @@ export function matchesTeacherExamAssessment(
     (!filters.status || assessment.examStatus === filters.status) &&
     (filters.sectionId === null || assessment.sectionIds.includes(filters.sectionId)) &&
     (filters.classLevelId === null || assessment.classLevelId === filters.classLevelId) &&
-    matchesTeacherSearch(
+    matchesSearchWords(
       `${assessment.examName} ${assessment.examTypeName ?? ""} ${assessment.yearName} class ${assessment.className} section ${assessment.sectionNames.join(" ")} ${assessment.subjectName} ${assessment.assessmentStatus}`,
       filters.search,
     );
