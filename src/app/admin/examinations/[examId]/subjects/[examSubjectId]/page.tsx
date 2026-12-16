@@ -315,8 +315,8 @@ export default async function SubjectMarksPage({
     performanceRemark: band.performanceRemark,
   }));
   const canEnterMarks = isSuperAdmin || isSchoolAdmin || canEnterExamMarks(context.grantedPermissions, Boolean(markEntryScope));
-  const attendanceComplete = roster.length > 0 && roster.every((row) => row.attendanceStatus !== null);
-  const editable = subject.examStatus === "open" && subject.status === "draft" && canEnterMarks && attendanceComplete;
+  const attendanceComplete = expectedRoster.length > 0 && expectedRoster.every((row) => row.attendanceStatus !== null);
+  const canEditDraftMarks = subject.examStatus === "open" && subject.status === "draft" && canEnterMarks;
   const studentRows = roster.map((row) => ({
     markId: row.markId,
     enrollmentId: row.enrollmentId,
@@ -456,7 +456,7 @@ export default async function SubjectMarksPage({
           <div className="rounded-xl bg-amber-50 p-3 text-amber-950"><p className="text-xs font-medium">Absent (X)</p><p className="mt-1 text-xl font-bold tabular-nums">{absentCount}</p></div>
           <div className="rounded-xl bg-rose-50 p-3 text-rose-950"><p className="text-xs font-medium">Malpractice (Y)</p><p className="mt-1 text-xl font-bold tabular-nums">{malpracticeCount}</p></div>
         </div>
-        {subject.examStatus === "open" && subject.status === "draft" && canEnterMarks && roster.length > 0 && !attendanceComplete && (
+        {canEditDraftMarks && expectedRoster.length > 0 && !attendanceComplete && (
           <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
             Record attendance for every student before entering marks. X (absent) and Y (malpractice) attendance statuses remain available.{" "}
             <Link href={`/admin/examinations/${examId}/attendance/${subject.id}`} className="font-semibold underline">
@@ -464,13 +464,14 @@ export default async function SubjectMarksPage({
             </Link>
           </div>
         )}
-        {editable && <SaveMarksForm
+        {canEditDraftMarks && <SaveMarksForm
           examSubjectId={subject.id}
           maxMarks={subject.maxMarks}
           students={studentRows}
           gradeBands={gradeBands}
           componentMarkCount={componentRows.length}
           editable
+          attendanceComplete={attendanceComplete}
           teacherWorkflow={assignedTeacher}
           approvalDetails={{
             examName: subject.examName,

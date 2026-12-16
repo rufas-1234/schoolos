@@ -688,6 +688,7 @@ export function SaveMarksForm({
   gradeBands,
   componentMarkCount,
   editable,
+  attendanceComplete,
   teacherWorkflow,
   approvalDetails,
 }: {
@@ -696,6 +697,7 @@ export function SaveMarksForm({
   gradeBands: GradeBand[];
   componentMarkCount: number;
   editable: boolean;
+  attendanceComplete: boolean;
   teacherWorkflow?: boolean;
   approvalDetails?: { examName: string; className: string; subjectName: string };
   students: Array<{
@@ -783,6 +785,7 @@ export function SaveMarksForm({
       </div>
     );
   }
+  if (!attendanceComplete) return null;
   return (
     <div className="space-y-4">
     <form action={action} className="space-y-4">
