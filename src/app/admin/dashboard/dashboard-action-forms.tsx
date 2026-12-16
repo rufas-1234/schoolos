@@ -448,6 +448,7 @@ export async function EnterMarksActionForm() {
     isCompulsory: classSubjects.isCompulsory,
     status: examSubjects.status,
     examName: examinations.name,
+    examId: examinations.id,
     examStatus: examinations.status,
     yearId: examinations.academicYearId,
     scaleId: examGradingScales.id,
@@ -594,6 +595,7 @@ export async function EnterMarksActionForm() {
         <SaveExamAttendanceForm
           examSubjectId={candidate.id}
           editable={candidate.status === "draft" && candidate.examStatus === "open"}
+          continueToMarksHref={`/admin/examinations/${candidate.examId}/subjects/${candidate.id}`}
           students={attendanceStudents.map((student) => ({
             ...student,
             name: `${student.firstName} ${student.lastName}`,
