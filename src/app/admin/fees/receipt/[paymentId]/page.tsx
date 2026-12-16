@@ -115,6 +115,8 @@ export default async function FeeReceiptPage({
   const invoiceItems = await db.select({
     id: studentFeeInvoiceItems.id,
     description: studentFeeInvoiceItems.description,
+    amount: studentFeeInvoiceItems.amount,
+    discountAmount: studentFeeInvoiceItems.discountAmount,
   }).from(studentFeeInvoiceItems).where(and(
     eq(studentFeeInvoiceItems.schoolId, context.schoolId),
     eq(studentFeeInvoiceItems.invoiceId, receipt.invoiceId),
@@ -183,6 +185,29 @@ export default async function FeeReceiptPage({
         <ReceiptField label="Payment method" value={receipt.paymentMethod.replace("_", " ")} />
         <ReceiptField label="Reference" value={receipt.reference || "—"} />
       </section>
+      {invoiceItems.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-sm font-semibold">Fee items</h2>
+          <table className="w-full border-collapse text-left text-sm">
+            <thead>
+              <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+                <th className="py-2 pr-3 font-medium">Description</th>
+                <th className="py-2 text-right font-medium">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {invoiceItems.map((item) => (
+                <tr key={item.id} className="border-b border-slate-100">
+                  <td className="py-2 pr-3">{feeTypeNameFromDescription(item.description)}</td>
+                  <td className="py-2 text-right font-medium">
+                    {receipt.currency} {item.amount}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
       <section className="space-y-3 rounded-xl bg-slate-50 p-5">
         <div className="flex justify-between gap-4 text-sm">
           <span>Payment amount</span><strong>{receipt.currency} {receipt.amount}</strong>
