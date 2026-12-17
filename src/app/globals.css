@@ -83,7 +83,7 @@
   --accent-foreground: #d2e3fc;
   --destructive: #f87171;
   --border: #3c4043;
-  --input: #5f6368;
+  --input: #596575;
   --ring: #8ab4f8;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
@@ -4914,8 +4914,8 @@ h6 {
   }
 
   html.dark :is(input, select, textarea, option):not([data-print-document]):not([data-print-document] *) {
-    border-color: #5f6368 !important;
-    background-color: #303134 !important;
+    border-color: #667386 !important;
+    background-color: #353c47 !important;
     color: #e8eaed !important;
     color-scheme: dark;
   }
