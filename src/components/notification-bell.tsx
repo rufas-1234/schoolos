@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Bell } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -39,9 +39,11 @@ export function NotificationBell({ scope }: { scope: "school" | "platform" }) {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
-  async function loadNotifications() {
-    setIsLoading(true);
-    setErrorMessage("");
+  const loadNotifications = useCallback(async (showLoading = true) => {
+    if (showLoading) {
+      setIsLoading(true);
+      setErrorMessage("");
+    }
     try {
       const response = await fetch(`/api/notifications?scope=${scope}`, { cache: "no-store" });
       if (!response.ok) throw new Error(`Notification request failed with status ${response.status}.`);
@@ -51,13 +53,28 @@ export function NotificationBell({ scope }: { scope: "school" | "platform" }) {
         throw new Error("The notification response had an unexpected format.");
       }
       setItems(result.items);
+      setErrorMessage("");
     } catch (error) {
       console.error("Notifications could not be loaded.", error);
       setErrorMessage("Notifications could not be loaded. Please try again.");
     } finally {
-      setIsLoading(false);
+      if (showLoading) setIsLoading(false);
     }
-  }
+  }, [scope]);
+
+  useEffect(() => {
+    const initialLoad = window.setTimeout(() => void loadNotifications(false), 0);
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") void loadNotifications(false);
+    };
+    const interval = window.setInterval(refreshWhenVisible, 60_000);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      window.clearTimeout(initialLoad);
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [loadNotifications]);
 
   return (
     <Popover onOpenChange={(open) => {
@@ -73,7 +90,7 @@ export function NotificationBell({ scope }: { scope: "school" | "platform" }) {
           <Bell size={18} aria-hidden="true" />
           {items.length > 0 && (
             <span aria-hidden="true" className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold leading-none text-white">
-              {items.length > 9 ? "9+" : items.length}
+              {items.length}
             </span>
           )}
         </button>

@@ -265,7 +265,7 @@ export default async function StudentFeeStatementPage({
                 <tr key={line.id}>
                   <td>
                     <span className="font-semibold">{line.feeNames}</span>
-                    <span className="block text-xs text-slate-500">Due {formatCalendarDateLabel(line.dueDate)}</span>
+                    <span className="block text-xs text-slate-500">Invoice {line.invoiceNumber} · Due {formatCalendarDateLabel(line.dueDate)}</span>
                   </td>
                   <td className="text-right">{line.currency} {money(line.amount)}</td>
                   <td className="text-right">{line.currency} {money(line.discount)}</td>
