@@ -29,6 +29,7 @@ export default async function FeeAdvanceReceiptPage({
     admissionNumber: students.admissionNumber,
     currency: feeAdvanceTransactions.currency,
     schoolName: schools.name,
+    schoolMotto: schools.motto,
     schoolLogoUrl: schools.logoUrl,
     schoolAddress: schools.address,
     schoolPhone: schools.phone,
@@ -56,7 +57,7 @@ export default async function FeeAdvanceReceiptPage({
       data-print-item-count="1"
       data-print-self-contained-letterhead="true"
     >
-      <SchoolPrintLetterhead schoolName={receipt.schoolName} logoUrl={receipt.schoolLogoUrl} address={receipt.schoolAddress} phone={receipt.schoolPhone} email={receipt.schoolEmail} />
+      <SchoolPrintLetterhead schoolName={receipt.schoolName} motto={receipt.schoolMotto} logoUrl={receipt.schoolLogoUrl} address={receipt.schoolAddress} phone={receipt.schoolPhone} email={receipt.schoolEmail} />
       <header className="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-start sm:justify-between" data-print-qr-header>
         <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Advance fee receipt</p>

@@ -39,6 +39,7 @@ const parentNavigation = [
 export function FamilyPortalShell({
   children,
   schoolName,
+  schoolMotto,
   schoolLogoUrl,
   schoolAddress,
   schoolPhone,
@@ -50,6 +51,7 @@ export function FamilyPortalShell({
 }: {
   children: React.ReactNode;
   schoolName: string;
+  schoolMotto: string | null;
   schoolLogoUrl: string | null;
   schoolAddress: string | null;
   schoolPhone: string | null;
@@ -64,6 +66,7 @@ export function FamilyPortalShell({
   return (
     <PortalShell
       schoolName={schoolName}
+      schoolMotto={schoolMotto}
       schoolLogoUrl={schoolLogoUrl}
       schoolAddress={schoolAddress}
       schoolPhone={schoolPhone}

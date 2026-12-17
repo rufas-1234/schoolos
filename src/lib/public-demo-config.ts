@@ -8,6 +8,8 @@ export const publicDemoRoleOptions = [
 
 export type PublicDemoRoleKey = (typeof publicDemoRoleOptions)[number]["key"];
 
+export const publicDemoSignInCookieName = "schoolos_public_demo_sign_in";
+
 export function getPublicDemoSchoolPublicId() {
   return process.env.PUBLIC_DEMO_SCHOOL_PUBLIC_ID?.trim() || null;
 }

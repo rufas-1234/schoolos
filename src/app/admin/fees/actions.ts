@@ -264,7 +264,7 @@ export async function sendFeeDocumentEmail(
     : undefined;
 
   try {
-    await sendTransactionalEmail({ to, replyTo, ...emailDocument.message });
+    await sendTransactionalEmail({ schoolId: context.schoolId, to, replyTo, ...emailDocument.message });
   } catch (error) {
     if (error instanceof SmtpConfigurationError) return { error: error.message };
     const code = typeof error === "object" && error !== null && "code" in error &&

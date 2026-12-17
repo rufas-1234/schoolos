@@ -31,6 +31,7 @@ const statusLabels: Record<AttendanceStatus, string> = {
 export function AttendanceWorkspace({
   sections,
   schoolName,
+  schoolMotto,
   schoolLogoUrl,
   selectedSectionId,
   attendanceDate,
@@ -40,6 +41,7 @@ export function AttendanceWorkspace({
 }: {
   sections: AttendanceOption[];
   schoolName: string;
+  schoolMotto: string | null;
   schoolLogoUrl: string | null;
   selectedSectionId: string;
   attendanceDate: string;
@@ -336,7 +338,7 @@ export function AttendanceWorkspace({
             className="hidden student-report-document p-6 print:block print-report-content"
             data-print-self-contained-letterhead="true"
           >
-            <SchoolPrintLetterhead schoolName={schoolName} logoUrl={schoolLogoUrl} />
+            <SchoolPrintLetterhead schoolName={schoolName} motto={schoolMotto} logoUrl={schoolLogoUrl} />
             <header className="mb-5 border-b-2 border-black pb-4 text-center">
               <h2 className="mt-1 text-xl font-bold">Student Attendance Register</h2>
               <p className="mt-2 text-sm">

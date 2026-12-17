@@ -44,6 +44,7 @@ export default async function AccountSecurityPage() {
   return (
     <PortalShell
       schoolName={context.schoolName}
+      schoolMotto={context.schoolMotto}
       schoolLogoUrl={context.schoolLogoUrl}
       userName={context.user.name}
       portalLabel="School workspace"

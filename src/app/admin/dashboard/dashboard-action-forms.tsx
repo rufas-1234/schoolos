@@ -427,6 +427,7 @@ export async function TakeAttendanceActionForm() {
       selectedSectionId={selectedSectionId}
       attendanceDate={today}
       schoolName={context.schoolName}
+      schoolMotto={context.schoolMotto}
       schoolLogoUrl={context.schoolLogoUrl}
       initialRoster={initialRoster}
     />

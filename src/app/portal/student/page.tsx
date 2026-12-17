@@ -652,6 +652,7 @@ export default async function StudentPortalPage({
   });
   const schoolDetails = await db.select({
     name: schools.name,
+    motto: schools.motto,
     address: schools.address,
     phone: schools.phone,
     email: schools.email,
@@ -862,6 +863,7 @@ export default async function StudentPortalPage({
   return (
     <FamilyPortalShell
       schoolName={context.schoolName}
+      schoolMotto={context.schoolMotto}
       schoolLogoUrl={context.schoolLogoUrl}
       schoolAddress={context.schoolAddress}
       schoolPhone={context.schoolPhone}
@@ -1341,7 +1343,7 @@ export default async function StudentPortalPage({
                       data-print-type="fee-invoice"
                       className="fee-invoice-page fee-invoice-card mx-auto w-full max-w-[148mm] space-y-3 rounded-xl border border-violet-200 bg-white p-4 text-slate-900 shadow-sm sm:p-5 print:overflow-visible"
                     >
-                      <SchoolPrintLetterhead schoolName={schoolDetails[0]?.name ?? context.schoolName} logoUrl={context.schoolLogoUrl} address={schoolDetails[0]?.address} phone={schoolDetails[0]?.phone} email={schoolDetails[0]?.email} />
+                      <SchoolPrintLetterhead schoolName={schoolDetails[0]?.name ?? context.schoolName} motto={schoolDetails[0]?.motto ?? context.schoolMotto} logoUrl={context.schoolLogoUrl} address={schoolDetails[0]?.address} phone={schoolDetails[0]?.phone} email={schoolDetails[0]?.email} />
                       <header className="fee-invoice-title-row flex flex-wrap items-start justify-between gap-3 border-b-2 border-violet-200 pb-2" data-print-qr-header>
                         <div>
                           <p className="fee-invoice-eyebrow">Official fee invoice</p>
@@ -1616,6 +1618,7 @@ export default async function StudentPortalPage({
                     </dl>
                     <StudentProfilePrintout
                       schoolName={context.schoolName}
+                      schoolMotto={context.schoolMotto}
                       schoolLogoUrl={context.schoolLogoUrl}
                       schoolAddress={context.schoolAddress}
                       schoolPhone={context.schoolPhone}

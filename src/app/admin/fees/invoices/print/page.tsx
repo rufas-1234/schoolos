@@ -111,6 +111,7 @@ export default async function FeeInvoicePrintPage({
 
   const [school] = await db.select({
     name: schools.name,
+    motto: schools.motto,
     logoUrl: schools.logoUrl,
     email: schools.email,
     phone: schools.phone,
@@ -425,7 +426,7 @@ export default async function FeeInvoicePrintPage({
             data-print-self-contained-letterhead="true"
             className="fee-invoice-card mx-auto w-full max-w-[148mm] space-y-4 rounded-2xl border border-violet-200 bg-white p-4 text-slate-900 shadow-sm"
           >
-            <SchoolPrintLetterhead schoolName={school.name} logoUrl={school.logoUrl} address={school.address} phone={school.phone} email={school.email} />
+            <SchoolPrintLetterhead schoolName={school.name} motto={school.motto} logoUrl={school.logoUrl} address={school.address} phone={school.phone} email={school.email} />
             <header className="fee-invoice-title-row flex flex-wrap items-start justify-between gap-4 border-b-2 border-violet-200 pb-3" data-print-qr-header>
               <div>
                 <p className="fee-invoice-eyebrow">Official fee invoice</p>

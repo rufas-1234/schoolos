@@ -52,6 +52,7 @@ const portalNavigationIcons = {
 export function PortalShell({
   children,
   schoolName,
+  schoolMotto,
   schoolLogoUrl,
   schoolAddress,
   schoolPhone,
@@ -69,6 +70,7 @@ export function PortalShell({
 }: {
   children: ReactNode;
   schoolName: string;
+  schoolMotto?: string | null;
   schoolLogoUrl: string | null;
   schoolAddress?: string | null;
   schoolPhone?: string | null;
@@ -572,6 +574,7 @@ export function PortalShell({
           <div className="admin-print-identity">
             <p className="admin-print-eyebrow">Official school record</p>
             <h1>{schoolName}</h1>
+            {schoolMotto && <p className="admin-print-motto">{schoolMotto}</p>}
             <div className="admin-print-contact">
               {schoolAddress && <div>{schoolAddress}</div>}
               {[schoolPhone, schoolEmail].filter(Boolean).join("  •  ") && (

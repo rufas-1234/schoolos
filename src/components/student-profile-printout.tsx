@@ -9,6 +9,7 @@ export type StudentProfilePrintSection = {
 
 export function StudentProfilePrintout({
   schoolName,
+  schoolMotto,
   schoolLogoUrl,
   schoolAddress,
   schoolPhone,
@@ -20,6 +21,7 @@ export function StudentProfilePrintout({
   sections,
 }: {
   schoolName: string;
+  schoolMotto?: string | null;
   schoolLogoUrl?: string | null;
   schoolAddress?: string | null;
   schoolPhone?: string | null;
@@ -38,6 +40,7 @@ export function StudentProfilePrintout({
           {logoSource ? <Image src={logoSource} alt={`${schoolName} logo`} width={82} height={82} unoptimized loading="eager" className="student-admission-school-logo" /> : null}
           <div className="student-admission-school-details">
             <h1 className="student-admission-school-name">{schoolName}</h1>
+            {schoolMotto && <p className="student-admission-school-motto">{schoolMotto}</p>}
             {[schoolAddress, [schoolPhone, schoolEmail].filter(Boolean).join(" · ")].filter(Boolean).map((line) => <p key={line}>{line}</p>)}
           </div>
         </div>

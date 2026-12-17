@@ -42,6 +42,7 @@ export function StudentProfileDetails({
   admissionNumber,
   photoUrl,
   schoolName,
+  schoolMotto,
   schoolLogoUrl,
   schoolAddress,
   schoolPhone,
@@ -58,6 +59,7 @@ export function StudentProfileDetails({
   admissionNumber: string | null;
   photoUrl: string | null;
   schoolName: string;
+  schoolMotto?: string | null;
   schoolLogoUrl?: string | null;
   schoolAddress?: string | null;
   schoolPhone?: string | null;
@@ -256,7 +258,7 @@ export function StudentProfileDetails({
         )}
       </div>
       <div className="student-profile-print-only">
-        <StudentProfilePrintout id={`student-profile-print-document-${studentPublicId}`} schoolName={schoolName} schoolLogoUrl={schoolLogoUrl} schoolAddress={schoolAddress} schoolPhone={schoolPhone} schoolEmail={schoolEmail} studentName={studentName} admissionNumber={admissionNumber} photoUrl={photoUrl} sections={printSections} />
+        <StudentProfilePrintout id={`student-profile-print-document-${studentPublicId}`} schoolName={schoolName} schoolMotto={schoolMotto} schoolLogoUrl={schoolLogoUrl} schoolAddress={schoolAddress} schoolPhone={schoolPhone} schoolEmail={schoolEmail} studentName={studentName} admissionNumber={admissionNumber} photoUrl={photoUrl} sections={printSections} />
       </div>
       <div
         role="tablist"

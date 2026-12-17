@@ -100,6 +100,7 @@ export async function AdminWorkspaceShell({ children, billingPage = false }: { c
   });
   return <AdminShell
     schoolName={context.schoolName}
+    schoolMotto={context.schoolMotto}
     schoolLogoUrl={context.schoolLogoUrl}
     schoolEmail={context.schoolEmail}
     schoolPhone={context.schoolPhone}

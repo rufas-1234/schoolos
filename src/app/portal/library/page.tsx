@@ -164,6 +164,7 @@ export default async function LibraryPortalPage({
   return (
     <ManagementPortalShell
       schoolName={context.schoolName}
+      schoolMotto={context.schoolMotto}
       schoolLogoUrl={context.schoolLogoUrl}
       schoolAddress={context.schoolAddress}
       schoolPhone={context.schoolPhone}

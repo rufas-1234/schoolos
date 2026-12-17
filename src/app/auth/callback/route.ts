@@ -6,6 +6,7 @@ import { notifyOnNewDeviceSignIn } from "@/lib/auth-device-notifications";
 import { getDisabledFamilyPortalForUser } from "@/lib/family-portal-access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isRecoveryCallbackWithoutCode } from "@/lib/supabase/recovery-session";
+import { publicDemoSignInCookieName } from "@/lib/public-demo-config";
 import {
   googleSchoolSignupCookieName,
   isGoogleProvider,
@@ -15,31 +16,44 @@ import {
 function loginRedirect(request: NextRequest, reason: string) {
   const response = NextResponse.redirect(new URL(`/login?reason=${reason}`, request.url));
   response.cookies.set(googleSchoolSignupCookieName, "", { path: "/", maxAge: 0 });
+  response.cookies.set(publicDemoSignInCookieName, "", { path: "/", maxAge: 0 });
+  return response;
+}
+
+function callbackFailure(request: NextRequest, reason: string, isPublicDemoSignIn: boolean) {
+  if (!isPublicDemoSignIn) return loginRedirect(request, reason);
+  const response = NextResponse.redirect(new URL("/try-demo?reason=sign-in-failed", request.url));
+  response.cookies.set(googleSchoolSignupCookieName, "", { path: "/", maxAge: 0 });
+  response.cookies.set(publicDemoSignInCookieName, "", { path: "/", maxAge: 0 });
   return response;
 }
 
 export async function GET(request: NextRequest) {
+  const isPublicDemoSignIn = request.cookies.get(publicDemoSignInCookieName)?.value === "1";
   const code = request.nextUrl.searchParams.get("code");
   if (!code) {
     if (isRecoveryCallbackWithoutCode(code, request.nextUrl.searchParams.get("type"))) {
       return NextResponse.redirect(new URL("/reset-password", request.url));
     }
-    return loginRedirect(request, "oauth-failed");
+    return callbackFailure(request, "oauth-failed", isPublicDemoSignIn);
   }
 
   try {
     const supabase = await createSupabaseServerClient();
     const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
-    if (exchangeError) return loginRedirect(request, "oauth-failed");
+    if (exchangeError) {
+      console.error("Auth callback code exchange failed.", { status: exchangeError.status, code: exchangeError.code });
+      return callbackFailure(request, "oauth-failed", isPublicDemoSignIn);
+    }
 
     const { data: { user: providerUser }, error: userError } = await supabase.auth.getUser();
     if (userError || !providerUser?.email) {
       await supabase.auth.signOut();
-      return loginRedirect(request, "oauth-failed");
+      return callbackFailure(request, "oauth-failed", isPublicDemoSignIn);
     }
     if (!providerUser.email_confirmed_at) {
       await supabase.auth.signOut();
-      return loginRedirect(request, "oauth-failed");
+      return callbackFailure(request, "oauth-failed", isPublicDemoSignIn);
     }
 
     const googleSignupFlow = parseGoogleSchoolSignupCookie(
@@ -48,7 +62,7 @@ export async function GET(request: NextRequest) {
     if (googleSignupFlow) {
       if (!isGoogleProvider(providerUser.app_metadata)) {
         await supabase.auth.signOut();
-        return loginRedirect(request, "oauth-failed");
+        return callbackFailure(request, "oauth-failed", isPublicDemoSignIn);
       }
 
       const email = providerUser.email.trim().toLowerCase();
@@ -98,14 +112,16 @@ export async function GET(request: NextRequest) {
 
     const authType = request.nextUrl.searchParams.get("type");
     if (authType === "recovery") {
-      return NextResponse.redirect(new URL("/reset-password", request.url));
+      const response = NextResponse.redirect(new URL("/reset-password", request.url));
+      response.cookies.set(publicDemoSignInCookieName, "", { path: "/", maxAge: 0 });
+      return response;
     }
     if (await getDisabledFamilyPortalForUser(localUser.id)) {
       await supabase.auth.signOut();
-      return loginRedirect(request, "family-portal-disabled");
+      return callbackFailure(request, "family-portal-disabled", isPublicDemoSignIn);
     }
 
-    if (providerUser.email_confirmed_at) {
+    if (providerUser.email_confirmed_at && !isPublicDemoSignIn) {
       try {
         await notifyOnNewDeviceSignIn({
           userId: localUser.id,
@@ -119,8 +135,11 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    return NextResponse.redirect(new URL("/select-school", request.url));
-  } catch {
-    return loginRedirect(request, "oauth-failed");
+    const response = NextResponse.redirect(new URL("/select-school", request.url));
+    response.cookies.set(publicDemoSignInCookieName, "", { path: "/", maxAge: 0 });
+    return response;
+  } catch (error) {
+    console.error("Auth callback handler failed.", error instanceof Error ? error.name : "Unknown error");
+    return callbackFailure(request, "oauth-failed", isPublicDemoSignIn);
   }
 }

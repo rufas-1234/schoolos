@@ -60,7 +60,7 @@ export default async function StudentFeeStatementPage({
   if (!studentId || typeof params.studentId !== "string") notFound();
 
   const [school, student] = await Promise.all([
-    db.select({ name: schools.name, logoUrl: schools.logoUrl, email: schools.email, phone: schools.phone, address: schools.address, timezone: schools.timezone })
+    db.select({ name: schools.name, motto: schools.motto, logoUrl: schools.logoUrl, email: schools.email, phone: schools.phone, address: schools.address, timezone: schools.timezone })
       .from(schools).where(eq(schools.id, context.schoolId)).limit(1).then((rows) => rows[0]),
     db.select({
       id: students.id,
@@ -214,7 +214,7 @@ export default async function StudentFeeStatementPage({
         <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600 print:hidden">This student has no generated fee invoices to include in a statement.</p>
       ) : (
         <article className="fee-statement-card space-y-4 rounded-2xl border border-violet-100 bg-white p-4 shadow-sm sm:space-y-5 sm:p-6">
-          <SchoolPrintLetterhead schoolName={school.name} logoUrl={school.logoUrl} address={school.address} phone={school.phone} email={school.email} />
+          <SchoolPrintLetterhead schoolName={school.name} motto={school.motto} logoUrl={school.logoUrl} address={school.address} phone={school.phone} email={school.email} />
           <header className="fee-invoice-title-row flex flex-wrap items-start justify-between gap-4 border-b-2 border-violet-200 pb-4">
             <div>
               <p className="fee-invoice-eyebrow">Official student fee statement</p>

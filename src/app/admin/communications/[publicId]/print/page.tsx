@@ -19,6 +19,7 @@ export default async function CommunicationPrintPage({
     communication: schoolCommunications,
     school: {
       name: schools.name,
+      motto: schools.motto,
       address: schools.address,
       phone: schools.phone,
       email: schools.email,

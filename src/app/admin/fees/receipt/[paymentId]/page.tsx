@@ -59,6 +59,7 @@ export default async function FeeReceiptPage({
     feeTypeName: feeTypes.name,
     currency: studentFeeInvoices.currency,
     schoolName: schools.name,
+    schoolMotto: schools.motto,
     schoolLogoUrl: schools.logoUrl,
     schoolAddress: schools.address,
     schoolPhone: schools.phone,
@@ -150,7 +151,7 @@ export default async function FeeReceiptPage({
       data-print-self-contained-letterhead="true"
       data-print-type="fee-receipt"
     >
-      <SchoolPrintLetterhead schoolName={receipt.schoolName} logoUrl={receipt.schoolLogoUrl} address={receipt.schoolAddress} phone={receipt.schoolPhone} email={receipt.schoolEmail} />
+      <SchoolPrintLetterhead schoolName={receipt.schoolName} motto={receipt.schoolMotto} logoUrl={receipt.schoolLogoUrl} address={receipt.schoolAddress} phone={receipt.schoolPhone} email={receipt.schoolEmail} />
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-5" data-print-qr-header>
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Official payment receipt</p>

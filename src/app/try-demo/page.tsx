@@ -13,9 +13,14 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default function TryDemoPage() {
+export default async function TryDemoPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ reason?: string }>;
+}) {
   const roles = getConfiguredPublicDemoRoles();
   const configured = Boolean(getPublicDemoSchoolPublicId());
+  const { reason } = await searchParams;
   return (
     <main className="marketing-page flex min-h-dvh flex-col bg-[#fffdf9] text-slate-950">
       <MarketingHeader activePage="demo" />
@@ -29,6 +34,7 @@ export default function TryDemoPage() {
         <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {roles.map((role) => <DemoRoleCard key={role.key} role={role} />)}
         </div>
+        {reason === "sign-in-failed" && <p role="alert" className="mx-auto mt-5 max-w-3xl rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">We couldn&apos;t open that demo role. Please choose a role and try again.</p>}
         {(!configured || !roles.length) && <p role="status" className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">The interactive demo is being prepared. Please check back soon.</p>}
         <div className="mx-auto mt-8 grid max-w-3xl gap-3 rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-600 sm:grid-cols-2 sm:p-6">
           <p className="flex gap-3"><ShieldCheck className="mt-0.5 shrink-0 text-emerald-700" size={19} aria-hidden="true" /><span><strong className="text-slate-900">Separate demo data.</strong> This workspace is isolated from real school records.</span></p>

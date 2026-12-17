@@ -88,6 +88,7 @@ export default async function PortalCommunicationsPage() {
               document={document}
               school={{
                 name: context.schoolName,
+                motto: context.schoolMotto,
                 address: context.schoolAddress,
                 phone: context.schoolPhone,
                 email: context.schoolEmail,
@@ -109,6 +110,7 @@ export default async function PortalCommunicationsPage() {
     return (
       <TeacherPortalShell
         schoolName={context.schoolName}
+        schoolMotto={context.schoolMotto}
         schoolLogoUrl={context.schoolLogoUrl}
         schoolAddress={context.schoolAddress}
         schoolPhone={context.schoolPhone}
@@ -128,6 +130,7 @@ export default async function PortalCommunicationsPage() {
   return (
     <PortalShell
       schoolName={context.schoolName}
+      schoolMotto={context.schoolMotto}
       schoolLogoUrl={context.schoolLogoUrl}
       schoolAddress={context.schoolAddress}
       schoolPhone={context.schoolPhone}

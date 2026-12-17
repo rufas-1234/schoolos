@@ -63,6 +63,7 @@ export function ManagementPortalShell({
   children,
   adminMode = false,
   schoolName,
+  schoolMotto,
   schoolLogoUrl,
   schoolAddress,
   schoolPhone,
@@ -76,6 +77,7 @@ export function ManagementPortalShell({
   children: React.ReactNode;
   adminMode?: boolean;
   schoolName: string;
+  schoolMotto: string | null;
   schoolLogoUrl: string | null;
   schoolAddress: string | null;
   schoolPhone: string | null;
@@ -102,6 +104,7 @@ export function ManagementPortalShell({
   return (
     <PortalShell
       schoolName={schoolName}
+      schoolMotto={schoolMotto}
       schoolLogoUrl={schoolLogoUrl}
       schoolAddress={schoolAddress}
       schoolPhone={schoolPhone}

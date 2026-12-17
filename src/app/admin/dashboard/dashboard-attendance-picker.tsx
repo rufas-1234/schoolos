@@ -19,6 +19,7 @@ export function DashboardAttendancePicker({
   selectedSectionId,
   attendanceDate,
   schoolName,
+  schoolMotto,
   schoolLogoUrl,
   initialRoster,
 }: {
@@ -27,6 +28,7 @@ export function DashboardAttendancePicker({
   selectedSectionId: string;
   attendanceDate: string;
   schoolName: string;
+  schoolMotto: string | null;
   schoolLogoUrl: string | null;
   initialRoster: DashboardAttendanceStudent[];
 }) {
@@ -80,6 +82,7 @@ export function DashboardAttendancePicker({
             key={`${state.selectedSectionId}:${attendanceDate}`}
             sections={sections}
             schoolName={schoolName}
+            schoolMotto={schoolMotto}
             schoolLogoUrl={schoolLogoUrl}
             selectedSectionId={state.selectedSectionId}
             attendanceDate={attendanceDate}

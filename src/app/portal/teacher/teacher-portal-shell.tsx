@@ -9,6 +9,7 @@ import {
 export function TeacherPortalShell({
   children,
   schoolName,
+  schoolMotto,
   schoolLogoUrl,
   schoolAddress,
   schoolPhone,
@@ -22,6 +23,7 @@ export function TeacherPortalShell({
 }: {
   children: React.ReactNode;
   schoolName: string;
+  schoolMotto: string | null;
   schoolLogoUrl: string | null;
   schoolAddress: string | null;
   schoolPhone: string | null;
@@ -36,6 +38,7 @@ export function TeacherPortalShell({
   return (
     <PortalShell
       schoolName={schoolName}
+      schoolMotto={schoolMotto}
       schoolLogoUrl={schoolLogoUrl}
       schoolAddress={schoolAddress}
       schoolPhone={schoolPhone}

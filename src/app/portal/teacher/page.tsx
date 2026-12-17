@@ -1424,6 +1424,7 @@ export default async function TeacherPortalPage({
   return (
     <TeacherPortalShell
       schoolName={context.schoolName}
+      schoolMotto={context.schoolMotto}
       schoolLogoUrl={context.schoolLogoUrl}
       schoolAddress={context.schoolAddress}
       schoolPhone={context.schoolPhone}

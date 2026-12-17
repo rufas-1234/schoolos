@@ -209,6 +209,7 @@ export default async function DormitoryPortalPage({
   return (
     <ManagementPortalShell
       schoolName={context.schoolName}
+      schoolMotto={context.schoolMotto}
       schoolLogoUrl={context.schoolLogoUrl}
       schoolAddress={context.schoolAddress}
       schoolPhone={context.schoolPhone}

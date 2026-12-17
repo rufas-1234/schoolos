@@ -1,8 +1,9 @@
 import nodemailer from "nodemailer";
 import { Buffer } from "node:buffer";
 import { buildBrandedEmailHtml } from "./branded-email";
+import { SmtpConfigurationError } from "./smtp-errors";
 
-export class SmtpConfigurationError extends Error {}
+export { SmtpConfigurationError } from "./smtp-errors";
 
 const emailSenderDisplayName = "Kamlytics SchoolOS";
 
@@ -13,6 +14,7 @@ export type TransactionalEmailAttachment = {
 };
 
 export type TransactionalEmail = {
+  schoolId?: number;
   to: string;
   replyTo?: string;
   subject: string;
@@ -21,7 +23,13 @@ export type TransactionalEmail = {
   attachments?: TransactionalEmailAttachment[];
 };
 
-function getSmtpConfiguration() {
+async function getSmtpConfiguration(schoolId?: number) {
+  if (schoolId !== undefined) {
+    const { getSchoolSmtpConfiguration } = await import("./school-smtp-settings");
+    const schoolConfiguration = await getSchoolSmtpConfiguration(schoolId);
+    if (schoolConfiguration) return schoolConfiguration;
+  }
+
   const host = process.env.SMTP_HOST?.trim();
   const portValue = process.env.SMTP_PORT?.trim();
   const username = process.env.SMTP_USERNAME?.trim();
@@ -44,11 +52,18 @@ function getSmtpConfiguration() {
     );
   }
 
-  return { host, port, username, password, fromEmail };
+  return {
+    host,
+    port,
+    username,
+    password,
+    fromName: emailSenderDisplayName,
+    fromEmail,
+  };
 }
 
 export async function sendTransactionalEmail(email: TransactionalEmail): Promise<void> {
-  const config = getSmtpConfiguration();
+  const config = await getSmtpConfiguration(email.schoolId);
   const transport = nodemailer.createTransport({
     host: config.host,
     port: config.port,
@@ -61,7 +76,7 @@ export async function sendTransactionalEmail(email: TransactionalEmail): Promise
   });
 
   const result = await transport.sendMail({
-    from: { name: emailSenderDisplayName, address: config.fromEmail },
+    from: { name: config.fromName, address: config.fromEmail },
     to: email.to,
     ...(email.replyTo ? { replyTo: email.replyTo } : {}),
     subject: email.subject,

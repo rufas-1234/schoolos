@@ -583,6 +583,7 @@ export async function FinanceOverviewPage({
   return (
     <ManagementPortalShell
       schoolName={context.schoolName}
+      schoolMotto={context.schoolMotto}
       schoolLogoUrl={context.schoolLogoUrl}
       schoolEmail={context.schoolEmail}
       schoolPhone={context.schoolPhone}

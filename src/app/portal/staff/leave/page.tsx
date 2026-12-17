@@ -182,6 +182,7 @@ export default async function MyStaffLeavePage() {
     return (
       <TeacherPortalShell
         schoolName={context.schoolName}
+        schoolMotto={context.schoolMotto}
         schoolLogoUrl={context.schoolLogoUrl}
         schoolAddress={context.schoolAddress}
         schoolPhone={context.schoolPhone}
@@ -201,6 +202,7 @@ export default async function MyStaffLeavePage() {
   return (
     <PortalShell
       schoolName={context.schoolName}
+      schoolMotto={context.schoolMotto}
       schoolLogoUrl={context.schoolLogoUrl}
       schoolAddress={context.schoolAddress}
       schoolPhone={context.schoolPhone}

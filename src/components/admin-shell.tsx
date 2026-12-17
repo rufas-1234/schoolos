@@ -470,6 +470,7 @@ function findNavigationModuleForRoute(
 export function AdminShell({
   children,
   schoolName,
+  schoolMotto,
   schoolLogoUrl,
   schoolEmail,
   schoolPhone,
@@ -492,6 +493,7 @@ export function AdminShell({
 }: {
   children: ReactNode;
   schoolName: string;
+  schoolMotto: string | null;
   schoolLogoUrl: string | null;
   schoolEmail: string | null;
   schoolPhone: string | null;
@@ -978,6 +980,7 @@ export function AdminShell({
     return (
       <TeacherPortalShell
         schoolName={schoolName}
+        schoolMotto={schoolMotto}
         schoolLogoUrl={schoolLogoUrl}
         schoolAddress={schoolAddress}
         schoolPhone={schoolPhone}
@@ -992,6 +995,7 @@ export function AdminShell({
         <>
           <AdminPrintHeader
             schoolName={schoolName}
+            schoolMotto={schoolMotto}
             schoolAddress={schoolAddress}
             schoolPhone={schoolPhone}
             schoolEmail={schoolEmail}
@@ -1006,6 +1010,7 @@ export function AdminShell({
 
   type AdminPrintIdentityProps = {
     schoolName: string;
+    schoolMotto: string | null;
     schoolAddress: string | null;
     schoolPhone: string | null;
     schoolEmail: string | null;
@@ -1015,6 +1020,7 @@ export function AdminShell({
 
   function AdminPrintHeader({
     schoolName,
+    schoolMotto,
     schoolAddress,
     schoolPhone,
     schoolEmail,
@@ -1031,6 +1037,7 @@ export function AdminShell({
         <div className="admin-print-identity">
           <p className="admin-print-eyebrow">Official school record</p>
           <h1>{schoolName}</h1>
+          {schoolMotto && <p className="admin-print-motto">{schoolMotto}</p>}
           <div className="admin-print-contact">
             {schoolAddress && <div>{schoolAddress}</div>}
             {[schoolPhone, schoolEmail].filter(Boolean).join("  •  ") && (
@@ -1047,6 +1054,7 @@ export function AdminShell({
     <div className="school-ui-shell admin-shell-root min-h-dvh bg-[#f6f7f9]">
       <AdminPrintHeader
         schoolName={schoolName}
+        schoolMotto={schoolMotto}
         schoolAddress={schoolAddress}
         schoolPhone={schoolPhone}
         schoolEmail={schoolEmail}

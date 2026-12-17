@@ -2389,6 +2389,15 @@ h6 {
     text-transform: uppercase;
   }
 
+  .admin-print-motto {
+    margin: 0.4mm 0 0;
+    color: #334155;
+    font-size: 7pt;
+    font-style: italic;
+    font-weight: 600;
+    line-height: 1.15;
+  }
+
   .admin-print-identity h1 {
     margin: 0;
     color: #172033;
@@ -2433,6 +2442,12 @@ h6 {
     color: #222;
     font-size: 7.5pt;
     line-height: 1.2;
+  }
+
+  .school-print-letterhead .school-print-motto {
+    font-size: 8pt;
+    font-style: italic;
+    font-weight: 600;
   }
 
   .student-admission-printout-header {
@@ -2607,6 +2622,14 @@ h6 {
     font-weight: 800 !important;
     text-transform: uppercase;
     letter-spacing: 0.04em;
+  }
+
+  .student-admission-school-details .student-admission-school-motto {
+    margin-top: 0;
+    color: #334155;
+    font-size: 9pt;
+    font-style: italic;
+    font-weight: 600;
   }
 
   .student-admission-school-details p {
@@ -4918,6 +4941,12 @@ h6 {
     background-color: #353c47 !important;
     color: #e8eaed !important;
     color-scheme: dark;
+  }
+
+  html.dark :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea):focus {
+    border-color: #8ab4f8 !important;
+    background-color: #3d4959 !important;
+    box-shadow: 0 0 0 3px rgb(138 180 248 / 24%) !important;
   }
 
   html.dark :is(input, textarea):not([data-print-document]):not([data-print-document] *)::placeholder {

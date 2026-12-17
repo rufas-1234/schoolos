@@ -46,6 +46,7 @@ type CommunicationDocument = {
 
 type SchoolIdentity = {
   name: string;
+  motto: string | null;
   address: string | null;
   phone: string | null;
   email: string | null;
@@ -100,6 +101,7 @@ export function CommunicationDocumentPrint({
           />
         )}
         <h2 className="text-xl font-bold sm:text-2xl">{school.name}</h2>
+        {school.motto && <p className="communication-school-motto mt-1 text-sm font-semibold italic text-slate-700">{school.motto}</p>}
         {[school.address, [school.phone, school.email].filter(Boolean).join(" · ")]
           .filter(Boolean)
           .map((line, index) => <p key={index} className="mt-1 text-sm">{line}</p>)}

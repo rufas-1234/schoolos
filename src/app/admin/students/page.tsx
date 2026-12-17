@@ -637,6 +637,7 @@ export default async function StudentsPage({
                     studentName={`${record.firstName} ${record.lastName}`}
                     admissionNumber={record.admissionNumber}
                     schoolName={context.schoolName}
+                    schoolMotto={context.schoolMotto}
                     schoolLogoUrl={context.schoolLogoUrl}
                     schoolAddress={context.schoolAddress}
                     schoolPhone={context.schoolPhone}

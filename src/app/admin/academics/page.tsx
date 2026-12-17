@@ -1425,6 +1425,7 @@ export default async function AcademicStructurePage({
                 key={`${activeAttendanceSection?.id ?? ""}:${attendanceDate}`}
                 sections={activeSectionOptions}
                 schoolName={context.schoolName}
+                schoolMotto={context.schoolMotto}
                 schoolLogoUrl={context.schoolLogoUrl}
                 selectedSectionId={activeAttendanceSection ? String(activeAttendanceSection.id) : ""}
                 attendanceDate={attendanceDate}

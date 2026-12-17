@@ -158,6 +158,27 @@ export const schools = mysqlTable("schools", {
   index("schools_practice_parent_idx").on(table.practiceParentSchoolId),
 ]);
 
+export const schoolSmtpSettings = mysqlTable(
+  "school_smtp_settings",
+  {
+    id: id(),
+    schoolId: bigint("schoolId", { mode: "number", unsigned: true })
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    host: varchar("host", { length: 255 }).notNull(),
+    port: int("port", { unsigned: true }).notNull(),
+    username: varchar("username", { length: 320 }).notNull(),
+    encryptedPassword: varchar("encryptedPassword", { length: 2048 }).notNull(),
+    fromName: varchar("fromName", { length: 160 }).notNull(),
+    fromEmail: varchar("fromEmail", { length: 320 }).notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    uniqueIndex("school_smtp_settings_school_uq").on(table.schoolId),
+  ],
+);
+
 export const schoolCommunications = mysqlTable(
   "school_communications",
   {

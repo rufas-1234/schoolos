@@ -35,6 +35,7 @@ export default async function ScholarshipPrintPage({
   const [school, rows] = await Promise.all([
     db.select({
       name: schools.name,
+      motto: schools.motto,
       logoUrl: schools.logoUrl,
       address: schools.address,
       email: schools.email,
@@ -119,7 +120,7 @@ export default async function ScholarshipPrintPage({
         <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600 print:hidden">No students are assigned to scholarships or discounts in this category.</p>
       ) : (
         <section id="fee-scholarship-print-document" data-print-self-contained-letterhead="true" data-print-type="fee-support-register" className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 print:border-0 print:p-0">
-          <SchoolPrintLetterhead schoolName={school?.name ?? "School"} logoUrl={school?.logoUrl} address={school?.address} phone={school?.phone} email={school?.email} />
+          <SchoolPrintLetterhead schoolName={school?.name ?? "School"} motto={school?.motto} logoUrl={school?.logoUrl} address={school?.address} phone={school?.phone} email={school?.email} />
           <header className="border-b-2 border-violet-800 pb-4 text-center">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-700">Official scholarship and discount register</p>
             <h2 className="mt-2 text-lg font-bold">{title}</h2>
