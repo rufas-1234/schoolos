@@ -226,7 +226,7 @@ export default async function StudentFeeStatementPage({
       {statementLines.length === 0 ? (
         <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600 print:hidden">This student has no generated fee invoices to include in a statement.</p>
       ) : (
-        <article className="fee-statement-card mx-auto w-full max-w-[186mm] space-y-4 rounded-2xl border border-violet-200 bg-white p-4 text-slate-900 shadow-sm">
+        <article className="fee-statement-card mx-auto w-full max-w-[186mm] space-y-4 rounded-2xl bg-white p-4 text-slate-900 shadow-sm">
           <SchoolPrintLetterhead schoolName={school.name} motto={school.motto} logoUrl={school.logoUrl} address={school.address} phone={school.phone} email={school.email} />
           <header className="fee-invoice-title-row flex flex-wrap items-start justify-between gap-4 border-b-2 border-violet-200 pb-3">
             <div>
