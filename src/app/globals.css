@@ -2216,16 +2216,6 @@ h6 {
   font-size: 1rem;
 }
 
-.fee-statement-card,
-.fee-statement-card * {
-  border-color: #333 !important;
-  color: #000 !important;
-}
-
-.fee-statement-card :is(.fee-invoice-items thead, .fee-invoice-due) {
-  background-color: #fff !important;
-}
-
 .fee-invoice-thank-you {
   color: #20294b;
   font-family: Georgia, "Times New Roman", serif;
@@ -3315,18 +3305,6 @@ h6 {
 
   .fee-statement-card > * + * {
     margin-block-start: 2mm !important;
-  }
-
-  .fee-statement-card .fee-invoice-items th,
-  .fee-statement-card .fee-invoice-items td {
-    border: 0.2mm solid #777 !important;
-  }
-
-  .fee-statement-card .fee-invoice-items thead {
-    background: #fff !important;
-    border-bottom: 0.2mm solid #555 !important;
-    color: #111 !important;
-    print-color-adjust: economy;
   }
 
   .portal-fee-statement {
