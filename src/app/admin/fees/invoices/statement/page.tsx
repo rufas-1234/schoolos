@@ -64,6 +64,7 @@ export default async function StudentFeeStatementPage({
       .from(schools).where(eq(schools.id, context.schoolId)).limit(1).then((rows) => rows[0]),
     db.select({
       id: students.id,
+      publicId: students.publicId,
       firstName: students.firstName,
       lastName: students.lastName,
       admissionNumber: students.admissionNumber,
@@ -197,7 +198,12 @@ export default async function StudentFeeStatementPage({
     };
   });
   const academicYearsIncluded = new Set(statementLines.map((line) => line.yearName));
-  const academicTermsIncluded = new Set(statementLines.map((line) => line.termName ?? "Full year"));
+  const academicTermsIncluded = new Set(statementLines.flatMap((line) => line.termName ? [line.termName] : []));
+  const includesFullYearInvoices = statementLines.some((line) => !line.termName);
+  const termSummary = includesFullYearInvoices
+    ? academicTermsIncluded.size ? "Multiple" : "—"
+    : academicTermsIncluded.size === 1 ? [...academicTermsIncluded][0] : "Multiple";
+  const consolidatedInvoiceNumber = `CI-${student.publicId.replaceAll("-", "").toUpperCase()}`;
   const statementStatus = statementLines.every((line) => line.status === "paid")
     ? "paid"
     : statementLines.some((line) => line.paid > 0)
@@ -208,11 +214,11 @@ export default async function StudentFeeStatementPage({
     <main data-print-self-contained-letterhead="true" className="fee-invoice-page mx-auto max-w-3xl space-y-4 p-4 text-slate-900 print:max-w-none print:p-0">
       <header className="fee-invoice-overview flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 print:hidden">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-violet-700">Finance · Student account</p>
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-900">Finance · Student account</p>
           <h1 className="mt-1 text-2xl font-bold">Consolidated fee invoice</h1>
         </div>
         <div className="flex items-center gap-3 print:hidden">
-          <Link href="/admin/fees/collection" className="text-sm font-semibold text-violet-700">Back to fee collection</Link>
+          <Link href="/admin/fees/collection" className="text-sm font-semibold text-slate-900">Back to fee collection</Link>
           <PrintButton label="Print consolidated invoice" disabled={statementLines.length === 0} />
         </div>
       </header>
@@ -220,16 +226,16 @@ export default async function StudentFeeStatementPage({
       {statementLines.length === 0 ? (
         <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600 print:hidden">This student has no generated fee invoices to include in a statement.</p>
       ) : (
-        <article className="fee-statement-card mx-auto w-full max-w-[186mm] space-y-4 rounded-2xl border border-violet-200 bg-white p-4 text-slate-900 shadow-sm">
+        <article className="fee-statement-card mx-auto w-full max-w-[186mm] space-y-4 rounded-2xl border border-slate-900 bg-white p-4 text-slate-900 shadow-sm">
           <SchoolPrintLetterhead schoolName={school.name} motto={school.motto} logoUrl={school.logoUrl} address={school.address} phone={school.phone} email={school.email} />
-          <header className="fee-invoice-title-row flex flex-wrap items-start justify-between gap-4 border-b-2 border-violet-200 pb-3">
+          <header className="fee-invoice-title-row flex flex-wrap items-start justify-between gap-4 border-b-2 border-slate-900 pb-3">
             <div>
               <p className="fee-invoice-eyebrow">Official consolidated fee invoice</p>
               <h2 className="fee-invoice-title">CONSOLIDATED INVOICE</h2>
             </div>
             <div className="fee-invoice-number-block">
-              <span>INVOICES INCLUDED</span>
-              <strong>{statementLines.length}</strong>
+              <span>CONSOLIDATED INVOICE NO.</span>
+              <strong>{consolidatedInvoiceNumber}</strong>
             </div>
           </header>
 
@@ -250,8 +256,8 @@ export default async function StudentFeeStatementPage({
           <dl className="fee-invoice-meta grid grid-cols-2 gap-2 sm:grid-cols-4">
             <div><dt>Statement date</dt><dd>{formatCalendarDateLabel(today)}</dd></div>
             <div><dt>Academic year</dt><dd>{academicYearsIncluded.size === 1 ? [...academicYearsIncluded][0] : "Multiple"}</dd></div>
-            <div><dt>Term</dt><dd>{academicTermsIncluded.size === 1 ? [...academicTermsIncluded][0] : "Multiple"}</dd></div>
-            <div><dt>Invoices</dt><dd>{statementLines.length}</dd></div>
+            <div><dt>Term</dt><dd>{termSummary}</dd></div>
+            <div><dt>Invoices included</dt><dd>{statementLines.length}</dd></div>
           </dl>
 
           <table data-print-no-numbers className="fee-invoice-items w-full table-fixed border-collapse text-left text-xs">
@@ -260,8 +266,7 @@ export default async function StudentFeeStatementPage({
                 <tr key={line.id}>
                   <td>
                     <span className="font-semibold">{line.feeNames}</span>
-                    <span className="block text-xs text-slate-500">Invoice {line.invoiceNumber} · Due {formatCalendarDateLabel(line.dueDate)}</span>
-                    <span className="block text-xs text-slate-500">{line.yearName} · {line.termName ?? "Full year"} · {line.branchName} · {line.className} ({line.sectionName})</span>
+                    <span className="block text-xs text-slate-500">Due {formatCalendarDateLabel(line.dueDate)}</span>
                   </td>
                   <td className="text-right">{line.currency} {money(line.amount)}</td>
                   <td className="text-right">{line.currency} {money(line.discount)}</td>
@@ -282,14 +287,14 @@ export default async function StudentFeeStatementPage({
             ))}
           </section>
 
-          <section className="fee-invoice-due flex items-center justify-between gap-3 rounded-xl border border-violet-100 bg-violet-50 px-3 py-2">
-            <span className="text-xs font-bold uppercase tracking-wide text-violet-800">Statement status</span>
+          <section className="fee-invoice-due flex items-center justify-between gap-3 rounded-xl border border-slate-900 bg-white px-3 py-2">
+            <span className="text-xs font-bold uppercase tracking-wide text-slate-900">Statement status</span>
             <strong className="fee-invoice-status capitalize">{statementStatus}</strong>
           </section>
 
           <footer className="fee-invoice-footer border-t border-slate-200 pt-2">
             <h3>PAYMENT INFORMATION</h3>
-            <p>Use the invoice numbers shown above as payment references. Balances are listed separately by currency.</p>
+            <p>Use the consolidated invoice number above as the reference for this combined statement. Balances are listed separately by currency.</p>
           </footer>
         </article>
       )}

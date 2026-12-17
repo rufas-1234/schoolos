@@ -124,7 +124,7 @@ export function GuideContent({ platform = false }: { platform?: boolean }) {
             </GuideSection>
 
             <GuideSection id="students" title="4. Students and admissions">
-              <p><strong>Student Info</strong> contains student records, categories, admission desk, student groups, Student Behaviours, status tools, student ID cards, reports, and settings. Use searchable tables and filters to locate records.</p>
+              <p><strong>Student Info</strong> contains student records, categories, admission desk, student groups, Student Behaviours, status tools, student ID cards, reports, and settings. Use the printable Parents &amp; Guardians Report to review recorded family contacts, and searchable tables and filters to locate records.</p>
               <ol className="space-y-3">
                 <Step n={1}>Set student categories and configurable student fields first if your school uses them.</Step>
                 <Step n={2}>Choose <strong>Add Student</strong> and enter the student identity, admission number and date, contact and guardian details, and any configured fields. Add a photo or permitted documents if needed.</Step>
@@ -142,7 +142,7 @@ export function GuideContent({ platform = false }: { platform?: boolean }) {
                 <Step n={4}>Use <strong>Unassigned Student</strong> to find students who still need a class/section placement. Use <strong>Multi Class Student</strong> only when the student legitimately needs additional class enrollments.</Step>
                 <Step n={5}>At year end, use <strong>Student Promote</strong> to move eligible enrollments to the next active year. Check the source year, destination year, class, and section before confirming.</Step>
               </ol>
-              <p><strong>Other student tools:</strong> Student Categories group records; Student Groups organize cohorts; Student Behaviours tracks positive conduct or incidents with follow-up dates, and its Categories &amp; Actions section manages the available choices. Student Reports filter and print student information, while Student ID Cards prepare printable IDs. Student Settings controls the fields used on student profiles.</p>
+              <p><strong>Other student tools:</strong> Student Categories group records; Student Groups organize cohorts; Student Behaviours tracks positive conduct or incidents with follow-up dates, and its Categories &amp; Actions section manages the available choices. Student Reports filter and print student information, while the Parents &amp; Guardians Report prints family contact details and Student ID Cards prepare printable IDs. Student Settings controls the fields used on student profiles.</p>
               <p><strong>Status and history:</strong> Use the disabled-students view and available status transitions instead of deleting records when a student leaves. Permanent record deletion is permission-restricted and can remove history; check the selected student and school policy before using it.</p>
               <p><strong>Public admissions:</strong> When enabled, the school’s public admission form accepts applications through a school-specific link. Share it only through school-approved channels. Public submission does not replace checking the application and confirming the correct enrollment.</p>
             </GuideSection>

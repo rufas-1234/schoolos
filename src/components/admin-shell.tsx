@@ -116,7 +116,6 @@ const navigation: NavigationItem[] = [
     permission: "students.view",
     permissionAlternatives: ["students.update"],
     children: [
-      ...studentSections,
       {
         id: "attendance-reports",
         label: "Student attendance reports",
@@ -125,6 +124,7 @@ const navigation: NavigationItem[] = [
         permission: "students.view",
         permissionAlternatives: ["students.update", "academics.manage", "school.settings.manage"],
       },
+      ...studentSections,
     ],
   },
   {

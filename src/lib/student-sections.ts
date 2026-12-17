@@ -89,4 +89,11 @@ export const studentSections = [
     label: "Student Reports",
     href: "/admin/students/reports",
   },
+  {
+    id: "parents-guardians-report",
+    label: "Parents & Guardians Report",
+    href: "/admin/students/parents-guardians",
+    permission: "students.view",
+    permissionAlternatives: ["students.update"],
+  },
 ] as const;
