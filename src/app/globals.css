@@ -4937,16 +4937,10 @@ h6 {
   }
 
   html.dark :is(input, select, textarea, option):not([data-print-document]):not([data-print-document] *) {
-    border-color: #667386 !important;
+    border-color: #9aa0a6 !important;
     background-color: #353c47 !important;
     color: #e8eaed !important;
     color-scheme: dark;
-  }
-
-  html.dark :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea):focus {
-    border-color: #8ab4f8 !important;
-    background-color: #3d4959 !important;
-    box-shadow: 0 0 0 3px rgb(138 180 248 / 24%) !important;
   }
 
   html.dark :is(input, textarea):not([data-print-document]):not([data-print-document] *)::placeholder {
