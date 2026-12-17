@@ -3298,6 +3298,8 @@ h6 {
     width: 100% !important;
     max-width: 186mm !important;
     margin: 0 auto !important;
+    border: 0.2mm solid #777 !important;
+    border-radius: 0 !important;
     padding: 2mm !important;
     box-shadow: none !important;
   }
