@@ -14,6 +14,14 @@ import {
 import { SchoolLogoUpload } from "./school-logo-upload";
 import { PracticeWorkspacePanel } from "./practice-workspace-panel";
 import { SchoolSmtpSettingsForm } from "./school-smtp-settings-form";
+import {
+  AcademicCalendarSectionLink,
+  EmailDeliverySectionLink,
+  FamilyPortalSettingsSectionLink,
+  GradingSettingsSectionLink,
+  SchoolBrandingSectionLink,
+  SchoolProfileSectionLink,
+} from "./school-settings-section-links";
 
 export default async function SchoolSettingsPage() {
   const context = await requireSchoolPermission("school.settings.manage");
@@ -91,28 +99,26 @@ export default async function SchoolSettingsPage() {
         </p>
       </div>
       <nav aria-label="School settings sections" className="flex flex-wrap gap-2">
-        {[
-          ["School profile", "school-profile"],
-          ["Branding", "school-branding"],
-          ["Academic calendar", "academic-calendar"],
-          ["Email delivery", "email-delivery"],
-          ["Grading", "grading-settings"],
-          ["Student & parent access", "family-portal-settings"],
-          ["Currencies", "currency-settings"],
-          ["Practice workspace", "practice-workspace"],
-        ].map(([label, target]) => (
-          <a
-            key={target}
-            href={`#${target}`}
-            className="inline-flex min-h-9 items-center rounded-full border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:border-violet-300 hover:bg-violet-50 hover:text-violet-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
-          >
-            {label}
-          </a>
-        ))}
+        <SchoolProfileSectionLink />
+        <SchoolBrandingSectionLink />
+        <AcademicCalendarSectionLink />
+        <EmailDeliverySectionLink />
+        <GradingSettingsSectionLink />
+        <FamilyPortalSettingsSectionLink />
       </nav>
       <div className="grid gap-6 2xl:grid-cols-2">
         <section id="school-profile" className="min-w-0 scroll-mt-24 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7 2xl:col-span-2">
           <SchoolSettingsForm school={school} currencies={currencies} />
+          <div className="mt-8 border-t border-slate-100 pt-7">
+            <SchoolCurrencySettings currencies={currencies} />
+          </div>
+          <div className="mt-8 border-t border-slate-100 pt-7">
+            <PracticeWorkspacePanel
+              isPracticeWorkspace={school.isPracticeWorkspace}
+              isPublicDemo={context.schoolIsPublicDemo}
+              activePracticeWorkspacePublicId={activePracticeWorkspace?.publicId ?? null}
+            />
+          </div>
         </section>
         <section id="school-branding" className="min-w-0 scroll-mt-24 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7">
           <SchoolLogoUpload logoUrl={school.logoUrl} />
@@ -172,16 +178,6 @@ export default async function SchoolSettingsPage() {
             parentPortalEnabled={school.parentPortalEnabled}
           />
         </section>
-        <section id="currency-settings" className="min-w-0 scroll-mt-24 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7">
-          <SchoolCurrencySettings currencies={currencies} />
-        </section>
-        <div id="practice-workspace" className="scroll-mt-24 2xl:col-span-2">
-          <PracticeWorkspacePanel
-            isPracticeWorkspace={school.isPracticeWorkspace}
-            isPublicDemo={context.schoolIsPublicDemo}
-            activePracticeWorkspacePublicId={activePracticeWorkspace?.publicId ?? null}
-          />
-        </div>
       </div>
     </div>
   );
