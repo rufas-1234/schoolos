@@ -1,0 +1,1 @@
+ALTER TABLE `class_subjects` ADD `weeklyLessons` int unsigned DEFAULT 0 NOT NULL;

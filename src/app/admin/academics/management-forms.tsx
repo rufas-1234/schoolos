@@ -24,6 +24,9 @@ import {
   createClassRoom,
   createClassRoutine,
   createClassRoutineBlock,
+  generateTimetablePreview,
+  publishGeneratedTimetable,
+  rollbackGeneratedTimetable,
   createSchoolBranch,
   assignSubjectTeacherToSection,
   deleteClassRoom,
@@ -39,6 +42,7 @@ import {
   updateSectionAssignment,
   updateClassTeacherAssignment,
   updateSubjectTeacher,
+  type TimetableGenerationActionState,
 } from "./management-actions";
 
 export function ClassLevelDeleteForm({ classLevelId }: { classLevelId: number }) {
@@ -555,6 +559,145 @@ export function ClassRoomList({
   );
 }
 
+export function TimetableGenerationForm({
+  sectionId,
+  rollbackBatchId,
+  rollbackCount,
+}: {
+  sectionId: number;
+  rollbackBatchId: string | null;
+  rollbackCount: number;
+}) {
+  const [generationState, generateAction, generating] =
+    useActionState<TimetableGenerationActionState, FormData>(generateTimetablePreview, {});
+  const [publishState, publishAction, publishing] =
+    useActionState<AcademicActionState, FormData>(publishGeneratedTimetable, {});
+  const [rollbackState, rollbackAction, rollingBack] =
+    useActionState<AcademicActionState, FormData>(rollbackGeneratedTimetable, {});
+  const preview = generationState.preview;
+  const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+  return (
+    <div className="space-y-4">
+      <div className="rounded-xl border border-violet-100 bg-violet-50 p-4 text-sm text-slate-700">
+        <p className="font-semibold text-slate-900">Generate a reviewable timetable</p>
+        <p className="mt-1">
+          Set each subject&apos;s weekly lesson count under Academics → Subjects. Add a “Free period” block
+          for every slot available to this section. The generator fills those slots only; existing lessons
+          and breaks stay in place.
+        </p>
+      </div>
+      <form action={generateAction} className="space-y-3">
+        <input type="hidden" name="sectionId" value={sectionId} />
+        {generationState.error && (
+          <p role="alert" className="text-sm text-rose-700">{generationState.error}</p>
+        )}
+        <button
+          type="submit"
+          disabled={generating}
+          className="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-violet-800 disabled:opacity-50"
+        >
+          {generating ? "Building preview..." : "Preview generated timetable"}
+        </button>
+      </form>
+
+      {preview && (
+        <section className="space-y-3 rounded-xl border border-slate-200 p-4">
+          <div>
+            <h3 className="font-semibold text-slate-900">Preview</h3>
+            <p className="mt-1 text-sm text-slate-600">
+              {preview.entries.length} lesson{preview.entries.length === 1 ? "" : "s"} proposed
+            </p>
+          </div>
+          {preview.searchLimitReached && (
+            <p role="status" className="text-sm text-amber-800">
+              The search limit was reached before finding a complete timetable. Reduce the scheduling
+              scope or adjust the available periods and try again.
+            </p>
+          )}
+          {preview.unplaced.length > 0 && (
+            <div role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+              <p className="font-semibold">The full weekly requirement does not fit yet:</p>
+              <ul className="mt-1 list-inside list-disc">
+                {preview.unplaced.map((item) => (
+                  <li key={item.classSubjectId}>
+                    {item.subjectName}: {item.count} lesson{item.count === 1 ? "" : "s"} still unplaced
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {preview.entries.length > 0 ? (
+            <ul className="max-h-56 divide-y divide-slate-100 overflow-y-auto text-sm">
+              {preview.entries.map((entry, index) => (
+                <li
+                  key={`${entry.openSlotId}-${entry.classSubjectId}`}
+                  className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2"
+                >
+                  <span className="font-medium text-slate-800">{entry.subjectName}</span>
+                  <span className="text-slate-600">
+                    {weekdays[entry.dayOfWeek - 1]} · {entry.startsAt}–{entry.endsAt}
+                  </span>
+                  <span className="sr-only">Proposed lesson {index + 1}</span>
+                </li>
+              ))}
+            </ul>
+          ) : preview.complete ? (
+            <p role="status" className="text-sm text-slate-600">
+              All configured weekly lesson counts are already met; there is nothing to publish.
+            </p>
+          ) : (
+            <p className="text-sm text-slate-600">
+              No lessons could be placed. Add available free-period blocks or review teacher conflicts.
+            </p>
+          )}
+          {publishState.error && (
+            <p role="alert" className="text-sm text-rose-700">{publishState.error}</p>
+          )}
+          {publishState.message && (
+            <p role="status" className="text-sm text-emerald-700">{publishState.message}</p>
+          )}
+          {preview.complete && preview.entries.length > 0 && (
+            <form action={publishAction} className="space-y-2 border-t border-slate-100 pt-3">
+              <input type="hidden" name="sectionId" value={preview.sectionId} />
+              <input type="hidden" name="previewToken" value={preview.token} />
+              <AdminConfirmSubmitButton
+                label="Publish the generated timetable"
+                buttonText={publishing ? "Publishing..." : "Publish timetable"}
+                confirmationTitle="Publish generated timetable?"
+                confirmationMessage={`This will add ${preview.entries.length} generated lessons to the selected section and replace only the free-period blocks used by those lessons. Existing lessons and breaks will remain unchanged.`}
+                variant="primary"
+                disabled={publishing || publishState.success}
+              />
+            </form>
+          )}
+        </section>
+      )}
+
+      {rollbackBatchId && (
+        <form action={rollbackAction} className="space-y-2 border-t border-slate-200 pt-4">
+          <input type="hidden" name="sectionId" value={sectionId} />
+          <input type="hidden" name="batchId" value={rollbackBatchId} />
+          {rollbackState.error && (
+            <p role="alert" className="text-sm text-rose-700">{rollbackState.error}</p>
+          )}
+          {rollbackState.message && (
+            <p role="status" className="text-sm text-emerald-700">{rollbackState.message}</p>
+          )}
+          <AdminConfirmSubmitButton
+            label="Undo the latest generated timetable batch"
+            buttonText={rollingBack ? "Undoing..." : `Undo last generated batch (${rollbackCount} lessons)`}
+            confirmationTitle="Undo generated lessons?"
+            confirmationMessage="This removes only the generated lessons in the latest batch and restores their original free periods. Manually entered lessons are not affected."
+            variant="danger"
+            disabled={rollingBack || Boolean(rollbackState.success)}
+          />
+        </form>
+      )}
+    </div>
+  );
+}
+
 export function ClassRoutineList({
   branches,
   classes,
@@ -578,6 +721,8 @@ export function ClassRoutineList({
     classSectionId: number;
     classSubjectId: number;
     classRoomId: number | null;
+    generationBatchId: string | null;
+    createdAt: string;
     dayOfWeek: number;
     startsAt: string;
     endsAt: string;
@@ -661,6 +806,15 @@ export function ClassRoutineList({
       first.startsAt.localeCompare(second.startsAt) ||
       first.endsAt.localeCompare(second.endsAt),
     );
+  const generatedRoutines = selectedRoutines
+    .filter((routine) => routine.generationBatchId)
+    .sort((first, second) =>
+      second.createdAt.localeCompare(first.createdAt) || second.id - first.id,
+    );
+  const latestGeneratedBatchId = generatedRoutines[0]?.generationBatchId ?? null;
+  const latestGeneratedBatchCount = latestGeneratedBatchId
+    ? selectedRoutines.filter((routine) => routine.generationBatchId === latestGeneratedBatchId).length
+    : 0;
   const timeSlots = Array.from(
     new Map(
       [...filteredRoutines, ...filteredBlocks].map((routine) => [
@@ -726,12 +880,21 @@ export function ClassRoutineList({
             </p>
           </div>
           {criteriaSelected && selectedSection && (
-            <Link
-              href={`/admin/academics/routines/print?sectionId=${selectedSection.id}`}
-              className="print:hidden inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-            >
-              Print timetable
-            </Link>
+            <div className="flex flex-wrap items-center gap-2 print:hidden">
+              <AdminActionDialog label="Generate timetable" title={`Generate timetable for ${selectedSection.label}`}>
+                <TimetableGenerationForm
+                  sectionId={selectedSection.id}
+                  rollbackBatchId={latestGeneratedBatchId}
+                  rollbackCount={latestGeneratedBatchCount}
+                />
+              </AdminActionDialog>
+              <Link
+                href={`/admin/academics/routines/print?sectionId=${selectedSection.id}`}
+                className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+              >
+                Print timetable
+              </Link>
+            </div>
           )}
         </div>
         {!criteriaSelected ? (

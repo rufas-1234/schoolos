@@ -1,6 +1,6 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { and, count, eq, inArray, isNotNull, ne, or } from "drizzle-orm";
 import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
@@ -48,6 +48,7 @@ import {
   isValidTimeRange,
   type TimetableSlot,
 } from "@/lib/academic-policy";
+import { generateTimetable } from "@/lib/timetable-generator";
 import type { AcademicActionState } from "./actions";
 
 const idField = z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().positive().safe());
@@ -70,6 +71,26 @@ function readRecordId(formData: FormData): number | null | undefined {
   const result = idField.safeParse(value);
   return result.success ? result.data : undefined;
 }
+
+export type TimetablePreviewEntry = {
+  classSubjectId: number;
+  subjectName: string;
+  openSlotId: number;
+  dayOfWeek: number;
+  startsAt: string;
+  endsAt: string;
+};
+
+export type TimetableGenerationActionState = AcademicActionState & {
+  preview?: {
+    sectionId: number;
+    complete: boolean;
+    entries: TimetablePreviewEntry[];
+    unplaced: { classSubjectId: number; subjectName: string; count: number }[];
+    searchLimitReached: boolean;
+    token: string;
+  };
+};
 
 function revalidateTeacherProfiles() {
   revalidatePath("/admin/academics/teachers/[teacherPublicId]", "page");
@@ -497,6 +518,441 @@ const classRoutineSchema = z
     path: ["endsAt"],
   });
 
+type TimetableBuildResult =
+  | { error: string }
+  | {
+    sectionId: number;
+    subjectNames: Map<number, string>;
+    openPeriodLabels: Map<number, string>;
+    result: ReturnType<typeof generateTimetable>;
+  };
+
+async function buildTimetablePreview(
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  schoolId: number,
+  sectionId: number,
+): Promise<TimetableBuildResult> {
+  const [section] = await tx
+    .select({
+      id: classSections.id,
+      classLevelId: classSections.classLevelId,
+      academicYearId: classSections.academicYearId,
+      yearStatus: academicYears.status,
+    })
+    .from(classSections)
+    .innerJoin(classLevels, and(
+      eq(classLevels.id, classSections.classLevelId),
+      eq(classLevels.schoolId, schoolId),
+    ))
+    .innerJoin(academicYears, and(
+      eq(academicYears.id, classSections.academicYearId),
+      eq(academicYears.schoolId, schoolId),
+    ))
+    .where(and(
+      eq(classSections.id, sectionId),
+      eq(classSections.schoolId, schoolId),
+    ))
+    .limit(1);
+  if (!section) return { error: "Choose a class section belonging to your school." };
+  if (section.yearStatus === "archived") {
+    return { error: "Archived academic years cannot generate timetables." };
+  }
+
+  const assignments = await tx
+    .select({
+      id: classSubjects.id,
+      subjectName: subjects.name,
+      weeklyLessons: classSubjects.weeklyLessons,
+      teacherId: classSubjects.teacherId,
+    })
+    .from(classSubjects)
+    .innerJoin(subjects, and(
+      eq(subjects.id, classSubjects.subjectId),
+      eq(subjects.schoolId, schoolId),
+    ))
+    .where(and(
+      eq(classSubjects.schoolId, schoolId),
+      eq(classSubjects.classLevelId, section.classLevelId),
+    ));
+  const subjectNames = new Map(assignments.map((assignment) => [
+    assignment.id,
+    assignment.subjectName,
+  ]));
+  const configuredAssignments = assignments.filter((assignment) => assignment.weeklyLessons > 0);
+  if (configuredAssignments.length === 0) {
+    return { error: "Set at least one subject's Lessons per week before generating a timetable." };
+  }
+
+  const routineRows = await tx
+    .select({
+      classSectionId: classRoutines.classSectionId,
+      classSubjectId: classRoutines.classSubjectId,
+      classRoomId: classRoutines.classRoomId,
+      dayOfWeek: classRoutines.dayOfWeek,
+      startsAt: classRoutines.startsAt,
+      endsAt: classRoutines.endsAt,
+      teacherId: classSubjects.teacherId,
+    })
+    .from(classRoutines)
+    .innerJoin(classSubjects, and(
+      eq(classSubjects.id, classRoutines.classSubjectId),
+      eq(classSubjects.schoolId, schoolId),
+    ))
+    .innerJoin(classSections, and(
+      eq(classSections.id, classRoutines.classSectionId),
+      eq(classSections.schoolId, schoolId),
+      eq(classSections.academicYearId, section.academicYearId),
+    ))
+    .where(eq(classRoutines.schoolId, schoolId));
+  const sectionTeacherRows = await tx
+    .select({
+      classSectionId: classSectionSubjectTeachers.classSectionId,
+      classSubjectId: classSectionSubjectTeachers.classSubjectId,
+      teacherId: classSectionSubjectTeachers.teacherId,
+    })
+    .from(classSectionSubjectTeachers)
+    .innerJoin(classSections, and(
+      eq(classSections.id, classSectionSubjectTeachers.classSectionId),
+      eq(classSections.schoolId, schoolId),
+      eq(classSections.academicYearId, section.academicYearId),
+    ))
+    .where(eq(classSectionSubjectTeachers.schoolId, schoolId));
+  const teacherIdsBySectionSubject = new Map<string, number[]>();
+  for (const assignment of sectionTeacherRows) {
+    const key = `${assignment.classSectionId}:${assignment.classSubjectId}`;
+    const ids = teacherIdsBySectionSubject.get(key) ?? [];
+    ids.push(assignment.teacherId);
+    teacherIdsBySectionSubject.set(key, ids);
+  }
+
+  const sectionBlocks = await tx
+    .select({
+      id: classRoutineBlocks.id,
+      blockType: classRoutineBlocks.blockType,
+      label: classRoutineBlocks.label,
+      dayOfWeek: classRoutineBlocks.dayOfWeek,
+      startsAt: classRoutineBlocks.startsAt,
+      endsAt: classRoutineBlocks.endsAt,
+    })
+    .from(classRoutineBlocks)
+    .where(and(
+      eq(classRoutineBlocks.schoolId, schoolId),
+      eq(classRoutineBlocks.classSectionId, section.id),
+    ));
+  const openBlocks = sectionBlocks.filter((block) => block.blockType === "free_period");
+  const openPeriodLabels = new Map(openBlocks.map((block) => [block.id, block.label]));
+  const fixedBlocks: TimetableSlot[] = sectionBlocks
+    .filter((block) => block.blockType !== "free_period")
+    .map((block) => ({
+      classSectionId: section.id,
+      classSubjectId: null,
+      classRoomId: null,
+      teacherIds: [],
+      dayOfWeek: block.dayOfWeek,
+      startsAt: block.startsAt,
+      endsAt: block.endsAt,
+    }));
+  const existingSlots: TimetableSlot[] = [
+    ...routineRows.map((routine) => ({
+      classSectionId: routine.classSectionId,
+      classSubjectId: routine.classSubjectId,
+      classRoomId: routine.classRoomId,
+      teacherIds: [...new Set([
+        ...(routine.teacherId === null ? [] : [routine.teacherId]),
+        ...(teacherIdsBySectionSubject.get(
+          `${routine.classSectionId}:${routine.classSubjectId}`,
+        ) ?? []),
+      ])],
+      dayOfWeek: routine.dayOfWeek,
+      startsAt: routine.startsAt,
+      endsAt: routine.endsAt,
+    })),
+    ...fixedBlocks,
+  ];
+  const scheduledCounts = new Map<number, number>();
+  for (const routine of routineRows) {
+    if (routine.classSectionId !== section.id) continue;
+    scheduledCounts.set(
+      routine.classSubjectId,
+      (scheduledCounts.get(routine.classSubjectId) ?? 0) + 1,
+    );
+  }
+  const requirements = configuredAssignments.map((assignment) => ({
+    classSubjectId: assignment.id,
+    weeklyLessons: assignment.weeklyLessons,
+    scheduledLessons: scheduledCounts.get(assignment.id) ?? 0,
+    teacherIds: [...new Set([
+      ...(assignment.teacherId === null ? [] : [assignment.teacherId]),
+      ...(teacherIdsBySectionSubject.get(`${section.id}:${assignment.id}`) ?? []),
+    ])],
+  }));
+  const result = generateTimetable({
+    classSectionId: section.id,
+    requirements,
+    openSlots: openBlocks.map((block) => ({
+      id: block.id,
+      dayOfWeek: block.dayOfWeek,
+      startsAt: block.startsAt,
+      endsAt: block.endsAt,
+    })),
+    existingSlots,
+  });
+
+  return { sectionId: section.id, subjectNames, openPeriodLabels, result };
+}
+
+function timetablePreviewToken(
+  sectionId: number,
+  entries: readonly TimetablePreviewEntry[],
+): string {
+  return createHash("sha256")
+    .update(JSON.stringify({ sectionId, entries }))
+    .digest("hex");
+}
+
+function toTimetablePreview(
+  build: Exclude<TimetableBuildResult, { error: string }>,
+): TimetableGenerationActionState["preview"] {
+  const entries = build.result.entries.map((entry) => ({
+    classSubjectId: entry.classSubjectId,
+    subjectName: build.subjectNames.get(entry.classSubjectId) ?? "Subject",
+    openSlotId: entry.openSlotId,
+    dayOfWeek: entry.dayOfWeek,
+    startsAt: entry.startsAt,
+    endsAt: entry.endsAt,
+  }));
+  return {
+    sectionId: build.sectionId,
+    complete: build.result.complete,
+    entries,
+    unplaced: build.result.unplaced.map((requirement) => ({
+      ...requirement,
+      subjectName: build.subjectNames.get(requirement.classSubjectId) ?? "Subject",
+    })),
+    searchLimitReached: build.result.searchLimitReached,
+    token: timetablePreviewToken(build.sectionId, entries),
+  };
+}
+
+export async function generateTimetablePreview(
+  _previousState: TimetableGenerationActionState,
+  formData: FormData,
+): Promise<TimetableGenerationActionState> {
+  const context = await requireSchoolPermission(["academics.manage", "school.settings.manage"]);
+  const sectionResult = idField.safeParse(readFormValue(formData, "sectionId"));
+  if (!sectionResult.success) return { error: "Choose a valid class section." };
+
+  const build = await db.transaction((tx) =>
+    buildTimetablePreview(tx, context.schoolId, sectionResult.data),
+  );
+  if ("error" in build) return { error: build.error };
+  return { preview: toTimetablePreview(build) };
+}
+
+export async function publishGeneratedTimetable(
+  _previousState: AcademicActionState,
+  formData: FormData,
+): Promise<AcademicActionState> {
+  const context = await requireSchoolPermission(["academics.manage", "school.settings.manage"]);
+  const parsed = z.object({
+    sectionId: idField,
+    previewToken: z.string().regex(/^[a-f0-9]{64}$/),
+  }).safeParse({
+    sectionId: readFormValue(formData, "sectionId"),
+    previewToken: readFormValue(formData, "previewToken"),
+  });
+  if (!parsed.success) return { error: "Generate a valid timetable preview before publishing." };
+
+  const batchId = randomUUID();
+  const outcome = await db.transaction(async (tx) => {
+    const [school] = await tx
+      .select({ id: schools.id })
+      .from(schools)
+      .where(eq(schools.id, context.schoolId))
+      .for("update")
+      .limit(1);
+    if (!school) return { error: "The school record could not be verified." };
+
+    const build = await buildTimetablePreview(tx, context.schoolId, parsed.data.sectionId);
+    if ("error" in build) return { error: build.error };
+    const preview = toTimetablePreview(build);
+    if (preview?.token !== parsed.data.previewToken) {
+      return { error: "The timetable changed after preview. Generate a fresh preview and review it." };
+    }
+    if (!build.result.complete) {
+      return { error: "Some lessons cannot fit into the available periods. Adjust the setup before publishing." };
+    }
+    if (build.result.entries.length === 0) {
+      return { error: "There are no missing lessons to publish." };
+    }
+
+    const openSlotIds = [...new Set(build.result.entries.map((entry) => entry.openSlotId))];
+    const lockedBlocks = await tx
+      .select({ id: classRoutineBlocks.id })
+      .from(classRoutineBlocks)
+      .where(and(
+        eq(classRoutineBlocks.schoolId, context.schoolId),
+        eq(classRoutineBlocks.classSectionId, parsed.data.sectionId),
+        eq(classRoutineBlocks.blockType, "free_period"),
+        inArray(classRoutineBlocks.id, openSlotIds),
+      ))
+      .for("update");
+    if (lockedBlocks.length !== openSlotIds.length) {
+      return { error: "An available period changed after preview. Generate a fresh preview." };
+    }
+
+    const openSlotLabels = new Map(openSlotIds.map((id) => [
+      id,
+      build.openPeriodLabels.get(id) ?? "Free period",
+    ]));
+    await tx
+      .delete(classRoutineBlocks)
+      .where(and(
+        eq(classRoutineBlocks.schoolId, context.schoolId),
+        eq(classRoutineBlocks.classSectionId, parsed.data.sectionId),
+        inArray(classRoutineBlocks.id, openSlotIds),
+      ));
+
+    for (const entry of build.result.entries) {
+      const publicId = randomUUID();
+      await tx.insert(classRoutines).values({
+        publicId,
+        schoolId: context.schoolId,
+        classSectionId: parsed.data.sectionId,
+        classSubjectId: entry.classSubjectId,
+        classRoomId: entry.classRoomId,
+        generationBatchId: batchId,
+        sourceFreePeriodLabel: openSlotLabels.get(entry.openSlotId) ?? "Free period",
+        dayOfWeek: entry.dayOfWeek,
+        startsAt: entry.startsAt,
+        endsAt: entry.endsAt,
+      });
+      await writeAudit(
+        tx,
+        context,
+        "academic.class_routine.generated",
+        "class_routine",
+        publicId,
+        ["classSectionId", "classSubjectId", "dayOfWeek", "startsAt", "endsAt"],
+      );
+    }
+
+    return { count: build.result.entries.length };
+  });
+  if ("error" in outcome) return { error: outcome.error };
+
+  revalidatePath("/admin/academics");
+  revalidatePath("/portal/student");
+  revalidatePath("/portal/teacher");
+  return {
+    success: true,
+    message: `Published ${outcome.count} generated lesson${outcome.count === 1 ? "" : "s"}.`,
+  };
+}
+
+export async function rollbackGeneratedTimetable(
+  _previousState: AcademicActionState,
+  formData: FormData,
+): Promise<AcademicActionState> {
+  const context = await requireSchoolPermission(["academics.manage", "school.settings.manage"]);
+  const parsed = z.object({
+    sectionId: idField,
+    batchId: z.string().uuid(),
+  }).safeParse({
+    sectionId: readFormValue(formData, "sectionId"),
+    batchId: readFormValue(formData, "batchId"),
+  });
+  if (!parsed.success) return { error: "Choose a valid generated timetable batch." };
+
+  const outcome = await db.transaction(async (tx) => {
+    const [school] = await tx
+      .select({ id: schools.id })
+      .from(schools)
+      .where(eq(schools.id, context.schoolId))
+      .for("update")
+      .limit(1);
+    if (!school) return { error: "The school record could not be verified." };
+
+    const [section] = await tx
+      .select({ id: classSections.id, yearStatus: academicYears.status })
+      .from(classSections)
+      .innerJoin(academicYears, and(
+        eq(academicYears.id, classSections.academicYearId),
+        eq(academicYears.schoolId, context.schoolId),
+      ))
+      .where(and(
+        eq(classSections.id, parsed.data.sectionId),
+        eq(classSections.schoolId, context.schoolId),
+      ))
+      .for("update")
+      .limit(1);
+    if (!section) return { error: "Choose a class section belonging to your school." };
+    if (section.yearStatus === "archived") {
+      return { error: "Archived academic years cannot change their timetables." };
+    }
+
+    const generatedRoutines = await tx
+      .select({
+        id: classRoutines.id,
+        publicId: classRoutines.publicId,
+        dayOfWeek: classRoutines.dayOfWeek,
+        startsAt: classRoutines.startsAt,
+        endsAt: classRoutines.endsAt,
+        sourceFreePeriodLabel: classRoutines.sourceFreePeriodLabel,
+      })
+      .from(classRoutines)
+      .where(and(
+        eq(classRoutines.schoolId, context.schoolId),
+        eq(classRoutines.classSectionId, section.id),
+        eq(classRoutines.generationBatchId, parsed.data.batchId),
+      ))
+      .for("update");
+    if (generatedRoutines.length === 0) {
+      return { error: "That generated timetable batch is no longer available to undo." };
+    }
+
+    await tx
+      .delete(classRoutines)
+      .where(and(
+        eq(classRoutines.schoolId, context.schoolId),
+        eq(classRoutines.classSectionId, section.id),
+        eq(classRoutines.generationBatchId, parsed.data.batchId),
+      ));
+    for (const routine of generatedRoutines) {
+      const publicId = randomUUID();
+      await tx.insert(classRoutineBlocks).values({
+        publicId,
+        schoolId: context.schoolId,
+        classSectionId: section.id,
+        blockType: "free_period",
+        label: routine.sourceFreePeriodLabel ?? "Free period",
+        dayOfWeek: routine.dayOfWeek,
+        startsAt: routine.startsAt,
+        endsAt: routine.endsAt,
+      });
+      await writeAudit(
+        tx,
+        context,
+        "academic.class_routine.generation_rolled_back",
+        "class_routine",
+        routine.publicId,
+        ["generationBatchId"],
+      );
+    }
+
+    return { count: generatedRoutines.length };
+  });
+  if ("error" in outcome) return { error: outcome.error };
+
+  revalidatePath("/admin/academics");
+  revalidatePath("/portal/student");
+  revalidatePath("/portal/teacher");
+  return {
+    success: true,
+    message: `Undid ${outcome.count} generated lesson${outcome.count === 1 ? "" : "s"} and restored their free periods.`,
+  };
+}
+
 export async function createClassRoutine(
   _previousState: AcademicActionState,
   formData: FormData,
@@ -528,7 +984,16 @@ export async function createClassRoutine(
       recordId === null
         ? []
         : await tx
-            .select({ id: classRoutines.id, publicId: classRoutines.publicId })
+            .select({
+              id: classRoutines.id,
+              publicId: classRoutines.publicId,
+              classSectionId: classRoutines.classSectionId,
+              dayOfWeek: classRoutines.dayOfWeek,
+              startsAt: classRoutines.startsAt,
+              endsAt: classRoutines.endsAt,
+              generationBatchId: classRoutines.generationBatchId,
+              sourceFreePeriodLabel: classRoutines.sourceFreePeriodLabel,
+            })
             .from(classRoutines)
             .where(and(eq(classRoutines.id, recordId), eq(classRoutines.schoolId, context.schoolId)))
             .for("update")
@@ -699,6 +1164,23 @@ export async function createClassRoutine(
     if (conflict === "teacher") return "teacher-time-conflict";
 
     if (recordId !== null && existingRoutine) {
+      const routineMoved =
+        existingRoutine.classSectionId !== section.id ||
+        existingRoutine.dayOfWeek !== result.data.dayOfWeek ||
+        existingRoutine.startsAt !== result.data.startsAt ||
+        existingRoutine.endsAt !== result.data.endsAt;
+      if (existingRoutine.generationBatchId && routineMoved) {
+        await tx.insert(classRoutineBlocks).values({
+          publicId: randomUUID(),
+          schoolId: context.schoolId,
+          classSectionId: existingRoutine.classSectionId,
+          blockType: "free_period",
+          label: existingRoutine.sourceFreePeriodLabel ?? "Free period",
+          dayOfWeek: existingRoutine.dayOfWeek,
+          startsAt: existingRoutine.startsAt,
+          endsAt: existingRoutine.endsAt,
+        });
+      }
       await tx
         .update(classRoutines)
         .set({
@@ -708,6 +1190,8 @@ export async function createClassRoutine(
           dayOfWeek: result.data.dayOfWeek,
           startsAt: result.data.startsAt,
           endsAt: result.data.endsAt,
+          generationBatchId: null,
+          sourceFreePeriodLabel: null,
         })
         .where(and(eq(classRoutines.id, recordId), eq(classRoutines.schoolId, context.schoolId)));
       await writeAudit(tx, context, "academic.class_routine.updated", "class_routine", existingRoutine.publicId, [
@@ -1001,7 +1485,16 @@ export async function deleteClassRoutine(formData: FormData): Promise<void> {
 
   await db.transaction(async (tx) => {
     const [routine] = await tx
-      .select({ id: classRoutines.id, publicId: classRoutines.publicId })
+      .select({
+        id: classRoutines.id,
+        publicId: classRoutines.publicId,
+        classSectionId: classRoutines.classSectionId,
+        dayOfWeek: classRoutines.dayOfWeek,
+        startsAt: classRoutines.startsAt,
+        endsAt: classRoutines.endsAt,
+        generationBatchId: classRoutines.generationBatchId,
+        sourceFreePeriodLabel: classRoutines.sourceFreePeriodLabel,
+      })
       .from(classRoutines)
       .where(
         and(
@@ -1015,6 +1508,18 @@ export async function deleteClassRoutine(formData: FormData): Promise<void> {
     await tx
       .delete(classRoutines)
       .where(and(eq(classRoutines.id, routine.id), eq(classRoutines.schoolId, context.schoolId)));
+    if (routine.generationBatchId) {
+      await tx.insert(classRoutineBlocks).values({
+        publicId: randomUUID(),
+        schoolId: context.schoolId,
+        classSectionId: routine.classSectionId,
+        blockType: "free_period",
+        label: routine.sourceFreePeriodLabel ?? "Free period",
+        dayOfWeek: routine.dayOfWeek,
+        startsAt: routine.startsAt,
+        endsAt: routine.endsAt,
+      });
+    }
     await writeAudit(
       tx,
       context,

@@ -701,6 +701,20 @@
       "when": 1797536709145,
       "tag": "0099_fancy_mister_fear",
       "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "5",
+      "when": 1797546604020,
+      "tag": "0100_cooing_eternals",
+      "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "5",
+      "when": 1797546966576,
+      "tag": "0101_overrated_forgotten_one",
+      "breakpoints": true
     }
   ]
 }

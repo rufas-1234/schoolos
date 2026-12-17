@@ -105,6 +105,9 @@ const classSubjectSchema = z.object({
   classLevelId: idField,
   subjectId: idField,
   isCompulsory: z.enum(["true", "false"]).transform((value) => value === "true"),
+  weeklyLessons: z.string().regex(/^\d{1,2}$/).transform(Number).pipe(
+    z.number().int().min(0).max(50),
+  ),
 });
 
 export type AcademicActionState = { error?: string; success?: boolean; message?: string; invoicesCreated?: number };
@@ -1050,8 +1053,11 @@ export async function assignSubjectToClass(
     classLevelId: readFormValue(formData, "classLevelId"),
     subjectId: readFormValue(formData, "subjectId"),
     isCompulsory: readFormValue(formData, "isCompulsory"),
+    weeklyLessons: readFormValue(formData, "weeklyLessons"),
   });
-  if (!result.success) return { error: "Choose a class, subject, and whether it is compulsory." };
+  if (!result.success) {
+    return { error: "Choose a class, subject, weekly lesson count, and whether it is compulsory." };
+  }
 
   const [[classLevel], [subject]] = await Promise.all([
     db
@@ -1125,6 +1131,7 @@ export async function assignSubjectToClass(
           "classLevelId",
           "subjectId",
           "isCompulsory",
+          "weeklyLessons",
         ]);
         return "updated";
       }
@@ -1138,6 +1145,7 @@ export async function assignSubjectToClass(
         "classLevelId",
         "subjectId",
         "isCompulsory",
+        "weeklyLessons",
       ]);
       return "created";
     });

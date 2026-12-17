@@ -331,7 +331,13 @@ export function ClassSubjectForm({
   classes: (Option & { branchId: number })[];
   subjects: (Option & { branchId: number })[];
   defaultCompulsory?: boolean;
-  record?: { id: number; classLevelId: number; subjectId: number; isCompulsory: boolean };
+  record?: {
+    id: number;
+    classLevelId: number;
+    subjectId: number;
+    isCompulsory: boolean;
+    weeklyLessons: number;
+  };
 }) {
   const [branchId, setBranchId] = useState(
     String(classes.find((classLevel) => classLevel.id === record?.classLevelId)?.branchId ?? ""),
@@ -387,6 +393,17 @@ export function ClassSubjectForm({
         placeholder={!classLevelId ? "Choose a class first" : "Search subjects..."}
         onValueChange={setSubjectId}
       />
+      <Field
+        label="Lessons per week"
+        name="weeklyLessons"
+        type="number"
+        min={0}
+        max={50}
+        defaultValue={record?.weeklyLessons ?? 0}
+      />
+      <p className="text-xs leading-5 text-slate-500">
+        Used by automatic timetable generation. Set to 0 to leave this subject out of generated schedules.
+      </p>
       <label className="block space-y-1.5 text-sm font-medium text-slate-700">
         Requirement <RequiredMark />
         <select
@@ -470,6 +487,8 @@ export function Field({
   name,
   placeholder,
   type = "text",
+  min,
+  max,
   required = true,
   defaultValue,
   onChange,
@@ -478,6 +497,8 @@ export function Field({
   name: string;
   placeholder?: string;
   type?: string;
+  min?: number;
+  max?: number;
   required?: boolean;
   defaultValue?: string | number | null;
   onChange?: (value: string) => void;
@@ -499,6 +520,8 @@ export function Field({
         <input
           name={name}
           type={type}
+          min={min}
+          max={max}
           required={required}
           defaultValue={onChange ? undefined : defaultValue ?? ""}
           value={onChange ? String(defaultValue ?? "") : undefined}

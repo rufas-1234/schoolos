@@ -1769,6 +1769,7 @@ export const classSubjects = mysqlTable(
       () => teachers.id,
     ),
     isCompulsory: boolean("isCompulsory").notNull().default(true),
+    weeklyLessons: int("weeklyLessons", { unsigned: true }).notNull().default(0),
     createdAt: createdAt(),
   },
   (table) => [
@@ -1878,6 +1879,8 @@ export const classRoutines = mysqlTable(
     classRoomId: bigint("classRoomId", { mode: "number", unsigned: true }).references(
       () => classRooms.id,
     ),
+    generationBatchId: varchar("generationBatchId", { length: 36 }),
+    sourceFreePeriodLabel: varchar("sourceFreePeriodLabel", { length: 120 }),
     dayOfWeek: int("dayOfWeek", { unsigned: true }).notNull(),
     startsAt: varchar("startsAt", { length: 5 }).notNull(),
     endsAt: varchar("endsAt", { length: 5 }).notNull(),
