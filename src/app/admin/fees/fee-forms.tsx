@@ -650,6 +650,23 @@ export function RecordFeePaymentForm({
       ) : (
         <input type="hidden" name="invoiceId" value={invoiceId} />
       )}
+      {invoices && (
+        <div
+          aria-live="polite"
+          className="rounded-xl border border-violet-200 bg-violet-50 px-3 py-2.5"
+        >
+          <p className="text-xs font-semibold uppercase tracking-wide text-violet-800">
+            Outstanding balance due
+          </p>
+          {selectedInvoiceSuggestion ? (
+            <p className="mt-1 text-lg font-bold text-violet-950">
+              {selectedInvoiceCurrency} {selectedInvoiceSuggestion}
+            </p>
+          ) : (
+            <p className="mt-1 text-sm text-violet-800">Select an invoice to see its amount due.</p>
+          )}
+        </div>
+      )}
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
       {selectedInvoiceItems.length > 1 ? (
         <SearchableSelect
