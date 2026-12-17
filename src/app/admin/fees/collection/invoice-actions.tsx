@@ -78,7 +78,7 @@ export function FeeInvoiceActions({
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Link href={statementHref} target="_blank" rel="noopener noreferrer">
-              Print consolidated statement
+              Print consolidated invoice
             </Link>
           </DropdownMenuItem>
           {olderReceipts.length > 0 && (

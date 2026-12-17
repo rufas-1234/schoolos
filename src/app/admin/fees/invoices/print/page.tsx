@@ -344,7 +344,7 @@ export default async function FeeInvoicePrintPage({
     .join(" · ") || `${requestedCurrency || school.currency} 0.00`;
 
   return (
-    <main id="fee-invoice-print-document" data-print-self-contained-letterhead="true" className="fee-invoice-page mx-auto max-w-2xl space-y-6 p-6 text-slate-900 print:max-w-none print:p-0">
+    <main id="fee-invoice-print-document" data-print-self-contained-letterhead="true" className="fee-invoice-page mx-auto max-w-3xl space-y-4 p-4 text-slate-900 print:max-w-none print:p-0">
       <header className="fee-invoice-overview flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 print:hidden">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-violet-700">Finances</p>
@@ -424,7 +424,7 @@ export default async function FeeInvoicePrintPage({
             data-print-item-count={lineItems.length + 1 + Number(discount > 0) + Number(fine > 0)}
             data-print-type="fee-invoice"
             data-print-self-contained-letterhead="true"
-            className="fee-invoice-card mx-auto w-full max-w-[148mm] space-y-4 rounded-2xl border border-violet-200 bg-white p-4 text-slate-900 shadow-sm"
+            className="fee-invoice-card mx-auto w-full max-w-[186mm] space-y-4 rounded-2xl border border-violet-200 bg-white p-4 text-slate-900 shadow-sm"
           >
             <SchoolPrintLetterhead schoolName={school.name} motto={school.motto} logoUrl={school.logoUrl} address={school.address} phone={school.phone} email={school.email} />
             <header className="fee-invoice-title-row flex flex-wrap items-start justify-between gap-4 border-b-2 border-violet-200 pb-3" data-print-qr-header>

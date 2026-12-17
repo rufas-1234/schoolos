@@ -3289,95 +3289,22 @@ h6 {
   }
 
   .fee-structure-print-table tr,
-  .fee-statement-items tbody tr {
+  .fee-statement-card .fee-invoice-items tbody tr {
     break-inside: avoid;
   }
 
   .fee-statement-card {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 186mm !important;
+    margin: 0 auto !important;
     border-color: #d8deea !important;
-    padding: 1mm !important;
+    padding: 2mm !important;
     box-shadow: none !important;
   }
 
-  body:has(.fee-statement-card) .fee-invoice-page {
-    max-width: none !important;
-    padding: 0 !important;
-  }
-
-  .fee-statement-items {
-    width: 100% !important;
-    min-width: 0 !important;
-    table-layout: fixed;
-    font-size: 7pt;
-  }
-
-  .fee-statement-card > .overflow-x-auto {
-    margin-right: -1mm;
-    margin-left: -1mm;
-  }
-
-  .fee-statement-items thead {
-    display: table-header-group;
-  }
-
-  .fee-statement-items th,
-  .fee-statement-items td {
-    padding: 1.2mm 0.8mm;
-    overflow-wrap: anywhere;
-    vertical-align: top;
-  }
-
-  .fee-statement-items .print-row-number-cell {
-    box-sizing: border-box;
-    width: 2.5%;
-    min-width: 3.5mm;
-    padding: 0.3mm 0.1mm;
-    font-size: 6pt;
-  }
-
-  .fee-statement-items th:nth-child(1),
-  .fee-statement-items td:nth-child(1) { width: 14%; }
-  .fee-statement-items th:nth-child(2),
-  .fee-statement-items td:nth-child(2) { width: 19%; }
-  .fee-statement-items th:nth-child(3),
-  .fee-statement-items td:nth-child(3) { width: 18%; }
-  .fee-statement-items th:nth-child(4),
-  .fee-statement-items td:nth-child(4),
-  .fee-statement-items th:nth-child(5),
-  .fee-statement-items td:nth-child(5),
-  .fee-statement-items th:nth-child(6),
-  .fee-statement-items td:nth-child(6),
-  .fee-statement-items th:nth-child(7),
-  .fee-statement-items td:nth-child(7) { width: 10%; }
-  .fee-statement-items th:nth-child(8),
-  .fee-statement-items td:nth-child(8) { width: 9%; }
-
-  .fee-statement-items:has(.print-row-number-cell) th:first-child,
-  .fee-statement-items:has(.print-row-number-cell) td:first-child {
-    width: 2.5% !important;
-    min-width: 3.5mm !important;
-    max-width: 5mm;
-  }
-
-  .fee-statement-items:has(.print-row-number-cell) th:nth-child(2),
-  .fee-statement-items:has(.print-row-number-cell) td:nth-child(2) { width: 13.5%; }
-  .fee-statement-items:has(.print-row-number-cell) th:nth-child(3),
-  .fee-statement-items:has(.print-row-number-cell) td:nth-child(3) { width: 18.5%; }
-  .fee-statement-items:has(.print-row-number-cell) th:nth-child(4),
-  .fee-statement-items:has(.print-row-number-cell) td:nth-child(4) { width: 17.5%; }
-  .fee-statement-items:has(.print-row-number-cell) th:nth-child(5),
-  .fee-statement-items:has(.print-row-number-cell) td:nth-child(5),
-  .fee-statement-items:has(.print-row-number-cell) th:nth-child(6),
-  .fee-statement-items:has(.print-row-number-cell) td:nth-child(6),
-  .fee-statement-items:has(.print-row-number-cell) th:nth-child(7),
-  .fee-statement-items:has(.print-row-number-cell) td:nth-child(7),
-  .fee-statement-items:has(.print-row-number-cell) th:nth-child(8),
-  .fee-statement-items:has(.print-row-number-cell) td:nth-child(8),
-  .fee-statement-items:has(.print-row-number-cell) th:nth-child(9),
-  .fee-statement-items:has(.print-row-number-cell) td:nth-child(9) { width: 9.5%; }
-
-  .fee-statement-totals {
-    break-inside: avoid;
+  .fee-statement-card > * + * {
+    margin-block-start: 2mm !important;
   }
 
   .portal-fee-statement {
@@ -3542,16 +3469,11 @@ h6 {
   }
 
   body.print-target-active [data-print-target].fee-invoice-page:not(.fee-invoice-card) {
-    width: 148mm !important;
-    max-width: 148mm !important;
+    width: 186mm !important;
+    max-width: 186mm !important;
     margin-right: auto !important;
     margin-left: auto !important;
     padding: 0 !important;
-  }
-
-  body.print-target-active:has(.fee-statement-card) [data-print-target].fee-invoice-page:not(.fee-invoice-card) {
-    width: 100% !important;
-    max-width: none !important;
   }
 
   body.print-target-active [data-print-target].fee-receipt-page {
@@ -3602,7 +3524,7 @@ h6 {
     box-sizing: border-box !important;
     margin: 0 auto !important;
     width: 100% !important;
-    max-width: 148mm !important;
+    max-width: 186mm !important;
     border: 0 !important;
     border-radius: 1mm;
     padding: 2mm !important;
@@ -3700,18 +3622,6 @@ h6 {
     border-bottom-color: #7c3aed !important;
     color: #312e81 !important;
     print-color-adjust: exact;
-  }
-
-  .fee-statement-items th,
-  .fee-statement-items td {
-    border: 0.2mm solid #777 !important;
-  }
-
-  .fee-statement-items thead {
-    background: #fff !important;
-    border-bottom: 0.2mm solid #555 !important;
-    color: #111 !important;
-    print-color-adjust: economy;
   }
 
   .fee-invoice-due {
@@ -4455,8 +4365,8 @@ h6 {
 
   body.print-target-active .fee-invoice-card {
     box-sizing: border-box !important;
-    width: 148mm !important;
-    max-width: 148mm !important;
+    width: 186mm !important;
+    max-width: 186mm !important;
     margin: 0 auto !important;
     padding: 2mm !important;
     box-shadow: none !important;

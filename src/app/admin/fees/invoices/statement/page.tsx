@@ -196,93 +196,101 @@ export default async function StudentFeeStatementPage({
       status: feeInvoiceStatus(totalDue, paid) ?? "unpaid",
     };
   });
+  const academicYearsIncluded = new Set(statementLines.map((line) => line.yearName));
+  const academicTermsIncluded = new Set(statementLines.map((line) => line.termName ?? "Full year"));
+  const statementStatus = statementLines.every((line) => line.status === "paid")
+    ? "paid"
+    : statementLines.some((line) => line.paid > 0)
+      ? "partial"
+      : "unpaid";
 
   return (
-    <main data-print-self-contained-letterhead="true" className="fee-invoice-page mx-auto max-w-5xl space-y-5 p-6 text-slate-900 print:max-w-none print:p-0">
+    <main data-print-self-contained-letterhead="true" className="fee-invoice-page mx-auto max-w-3xl space-y-4 p-4 text-slate-900 print:max-w-none print:p-0">
       <header className="fee-invoice-overview flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 print:hidden">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-violet-700">Finance · Student account</p>
-          <h1 className="mt-1 text-2xl font-bold">Consolidated fee statement</h1>
+          <h1 className="mt-1 text-2xl font-bold">Consolidated fee invoice</h1>
         </div>
         <div className="flex items-center gap-3 print:hidden">
           <Link href="/admin/fees/collection" className="text-sm font-semibold text-violet-700">Back to fee collection</Link>
-          <PrintButton label="Print fee statement" disabled={statementLines.length === 0} />
+          <PrintButton label="Print consolidated invoice" disabled={statementLines.length === 0} />
         </div>
       </header>
 
       {statementLines.length === 0 ? (
         <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600 print:hidden">This student has no generated fee invoices to include in a statement.</p>
       ) : (
-        <article className="fee-statement-card space-y-4 rounded-2xl border border-violet-100 bg-white p-4 shadow-sm sm:space-y-5 sm:p-6">
+        <article className="fee-statement-card mx-auto w-full max-w-[186mm] space-y-4 rounded-2xl border border-violet-200 bg-white p-4 text-slate-900 shadow-sm">
           <SchoolPrintLetterhead schoolName={school.name} motto={school.motto} logoUrl={school.logoUrl} address={school.address} phone={school.phone} email={school.email} />
-          <header className="fee-invoice-title-row flex flex-wrap items-start justify-between gap-4 border-b-2 border-violet-200 pb-4">
+          <header className="fee-invoice-title-row flex flex-wrap items-start justify-between gap-4 border-b-2 border-violet-200 pb-3">
             <div>
-              <p className="fee-invoice-eyebrow">Official student fee statement</p>
-              <h2 className="fee-invoice-title">CONSOLIDATED STATEMENT</h2>
+              <p className="fee-invoice-eyebrow">Official consolidated fee invoice</p>
+              <h2 className="fee-invoice-title">CONSOLIDATED INVOICE</h2>
             </div>
-            <div className="fee-invoice-number-block text-sm">
-              <span>STATEMENT DATE</span>
-              <strong>{formatCalendarDateLabel(today)}</strong>
-              <span>{statementLines.length} invoices included</span>
+            <div className="fee-invoice-number-block">
+              <span>INVOICES INCLUDED</span>
+              <strong>{statementLines.length}</strong>
             </div>
           </header>
 
-          <section className="fee-invoice-parties grid gap-5 sm:grid-cols-2">
-            <div>
-              <h3>STUDENT</h3>
-              <p className="font-semibold">{student.firstName} {student.lastName}</p>
-              <p>Admission No. {student.admissionNumber || "—"}</p>
-            </div>
+          <section className="fee-invoice-parties grid gap-3 sm:grid-cols-2">
             <div>
               <h3>BILL TO</h3>
               <p className="font-semibold">{student.guardianName || `Admission No. ${student.admissionNumber || "—"}`}</p>
               {student.guardianPhone && <p>{student.guardianPhone}</p>}
               {student.guardianAddress && <p>{student.guardianAddress}</p>}
             </div>
-          </section>
-
-          <section className="fee-statement-balance flex flex-wrap items-center justify-between gap-3 rounded-xl border border-violet-100 bg-violet-50 px-4 py-3">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wide text-violet-800">Outstanding balance</p>
-              <p className="mt-1 text-xs text-slate-600">Current balance across included invoices</p>
-            </div>
-            <div className="flex flex-wrap justify-end gap-x-5 gap-y-1 text-right">
-              {[...currencyTotals].map(([currency, totals]) => (
-                <p key={currency} className="font-bold text-slate-950">{currency} {money(totals.balance)}</p>
-              ))}
+              <h3>STUDENT</h3>
+              <p className="font-semibold">{student.firstName} {student.lastName}</p>
+              <p>Admission No. {student.admissionNumber || "—"}</p>
             </div>
           </section>
 
-          <div className="overflow-x-auto">
-            <table className="fee-invoice-items fee-statement-items w-full min-w-[800px] border-collapse text-left text-sm">
-              <thead><tr><th>Invoice / due</th><th>Academic period</th><th>Fee</th><th className="text-right">Amount</th><th className="text-right">Discount</th><th className="text-right">Paid</th><th className="text-right">Balance</th><th>Status</th></tr></thead>
+          <dl className="fee-invoice-meta grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div><dt>Statement date</dt><dd>{formatCalendarDateLabel(today)}</dd></div>
+            <div><dt>Academic year</dt><dd>{academicYearsIncluded.size === 1 ? [...academicYearsIncluded][0] : "Multiple"}</dd></div>
+            <div><dt>Term</dt><dd>{academicTermsIncluded.size === 1 ? [...academicTermsIncluded][0] : "Multiple"}</dd></div>
+            <div><dt>Invoices</dt><dd>{statementLines.length}</dd></div>
+          </dl>
+
+          <table data-print-no-numbers className="fee-invoice-items w-full table-fixed border-collapse text-left text-xs">
+              <thead><tr><th>Description</th><th className="text-right">Amount</th><th className="text-right">Discount</th><th className="text-right">Fine</th><th className="text-right">Paid</th><th className="text-right">Balance</th></tr></thead>
               <tbody>{statementLines.map((line) => (
                 <tr key={line.id}>
-                  <td><span className="font-semibold">{line.invoiceNumber}</span><span className="block text-xs text-slate-500">Due {formatCalendarDateLabel(line.dueDate)}</span></td>
-                  <td>{line.yearName}<span className="block text-xs text-slate-500">{line.termName ?? "Full year"} · {line.branchName} · {line.className} ({line.sectionName})</span></td>
-                  <td>{line.feeNames}<span className="block text-xs text-slate-500">{line.fine > 0 ? `late fine ${line.currency} ${money(line.fine)}` : ""}</span></td>
+                  <td>
+                    <span className="font-semibold">{line.feeNames}</span>
+                    <span className="block text-xs text-slate-500">Invoice {line.invoiceNumber} · Due {formatCalendarDateLabel(line.dueDate)}</span>
+                    <span className="block text-xs text-slate-500">{line.yearName} · {line.termName ?? "Full year"} · {line.branchName} · {line.className} ({line.sectionName})</span>
+                  </td>
                   <td className="text-right">{line.currency} {money(line.amount)}</td>
                   <td className="text-right">{line.currency} {money(line.discount)}</td>
+                  <td className="text-right">{line.currency} {money(line.fine)}</td>
                   <td className="text-right">{line.currency} {money(line.paid)}</td>
                   <td className="text-right font-semibold">{line.currency} {money(line.balance)}</td>
-                  <td><span className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold capitalize ${line.status === "paid" ? "bg-emerald-50 text-emerald-700" : line.status === "partial" ? "bg-amber-50 text-amber-800" : "bg-violet-50 text-violet-800"}`}>{line.status}</span></td>
                 </tr>
               ))}</tbody>
-            </table>
-          </div>
+          </table>
 
-          <section aria-label="Statement totals by currency" className="fee-statement-totals ml-auto grid w-full max-w-xl gap-3 border-t border-slate-200 pt-4 sm:grid-cols-2">
+          <section aria-label="Invoice totals by currency" className="grid gap-3">
             {[...currencyTotals].map(([currency, totals]) => (
-              <div key={currency} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">{currency} totals</h3>
-                <dl className="mt-2 space-y-1.5 text-sm">
-                  <div className="flex justify-between gap-3"><dt className="text-slate-600">Invoiced</dt><dd className="font-medium">{currency} {money(Math.max(0, totals.amount - totals.discount + totals.fine))}</dd></div>
-                  <div className="flex justify-between gap-3"><dt className="text-slate-600">Paid</dt><dd className="font-medium">{currency} {money(totals.paid)}</dd></div>
-                  <div className="flex justify-between gap-3 border-t border-slate-200 pt-1.5"><dt className="font-semibold text-slate-900">Balance due</dt><dd className="font-bold text-violet-800">{currency} {money(totals.balance)}</dd></div>
-                </dl>
+              <div key={currency} className="fee-invoice-totals ml-auto grid max-w-xs grid-cols-2 gap-x-4 gap-y-1.5 text-right text-xs">
+                <span>Total · {currency}</span><strong className="fee-invoice-total-amount">{currency} {money(Math.max(0, totals.amount - totals.discount + totals.fine))}</strong>
+                <span>Amount paid</span><strong>{currency} {money(totals.paid)}</strong>
+                <span className="fee-invoice-total-label">Balance due</span><strong className="fee-invoice-balance">{currency} {money(totals.balance)}</strong>
               </div>
             ))}
           </section>
+
+          <section className="fee-invoice-due flex items-center justify-between gap-3 rounded-xl border border-violet-100 bg-violet-50 px-3 py-2">
+            <span className="text-xs font-bold uppercase tracking-wide text-violet-800">Statement status</span>
+            <strong className="fee-invoice-status capitalize">{statementStatus}</strong>
+          </section>
+
+          <footer className="fee-invoice-footer border-t border-slate-200 pt-2">
+            <h3>PAYMENT INFORMATION</h3>
+            <p>Use the invoice numbers shown above as payment references. Balances are listed separately by currency.</p>
+          </footer>
         </article>
       )}
     </main>
