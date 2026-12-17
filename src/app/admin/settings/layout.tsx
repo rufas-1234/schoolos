@@ -4,7 +4,6 @@ import {
   EmailDeliverySectionLink,
   FamilyPortalSettingsSectionLink,
   GradingSettingsSectionLink,
-  SchoolBrandingSectionLink,
   SchoolProfileSectionLink,
 } from "./school-settings-section-links";
 
@@ -20,7 +19,6 @@ export default function SchoolSettingsLayout({ children }: { children: ReactNode
       </div>
       <nav aria-label="School settings sections" className="flex flex-wrap gap-2">
         <SchoolProfileSectionLink />
-        <SchoolBrandingSectionLink />
         <AcademicCalendarSectionLink />
         <EmailDeliverySectionLink />
         <GradingSettingsSectionLink />

@@ -2,6 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { schoolCurrencies, schools } from "@/db/schema";
 import { PracticeWorkspacePanel } from "../practice-workspace-panel";
+import { SchoolLogoUpload } from "../school-logo-upload";
 import { SchoolCurrencySettings, SchoolSettingsForm } from "../school-settings-form";
 import { getSchoolSettingsData } from "../school-settings-data";
 
@@ -31,11 +32,14 @@ export default async function SchoolProfileSettingsPage() {
       <div>
         <h2 className="text-lg font-semibold text-slate-900">School profile</h2>
         <p className="mt-1 text-sm leading-6 text-slate-500">
-          Update your school&apos;s contact details, currencies, and practice workspace.
+          Update your school&apos;s profile, branding, currencies, and practice workspace.
         </p>
       </div>
       <div className="mt-6">
         <SchoolSettingsForm school={school} currencies={currencies} />
+      </div>
+      <div className="mt-8 border-t border-slate-100 pt-7">
+        <SchoolLogoUpload logoUrl={school.logoUrl} />
       </div>
       <div className="mt-8 border-t border-slate-100 pt-7">
         <SchoolCurrencySettings currencies={currencies} />

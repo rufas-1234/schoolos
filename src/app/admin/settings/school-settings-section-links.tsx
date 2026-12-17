@@ -22,10 +22,6 @@ export function SchoolProfileSectionLink() {
   return <SchoolSettingsSectionLink href="/admin/settings/profile">School profile</SchoolSettingsSectionLink>;
 }
 
-export function SchoolBrandingSectionLink() {
-  return <SchoolSettingsSectionLink href="/admin/settings/branding">Branding</SchoolSettingsSectionLink>;
-}
-
 export function AcademicCalendarSectionLink() {
   return <SchoolSettingsSectionLink href="/admin/settings/academic-calendar">Academic calendar</SchoolSettingsSectionLink>;
 }
