@@ -2,7 +2,6 @@ import Link from "next/link";
 import { and, asc, eq, inArray, sql, sum } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { PrintButton } from "@/components/print-button";
-import { SchoolPrintLetterhead } from "@/components/school-print-letterhead";
 import { db } from "@/db";
 import {
   academicTerms,
@@ -60,10 +59,11 @@ export default async function StudentFeeStatementPage({
   if (!studentId || typeof params.studentId !== "string") notFound();
 
   const [school, student] = await Promise.all([
-    db.select({ name: schools.name, motto: schools.motto, logoUrl: schools.logoUrl, email: schools.email, phone: schools.phone, address: schools.address, timezone: schools.timezone })
+    db.select({ timezone: schools.timezone })
       .from(schools).where(eq(schools.id, context.schoolId)).limit(1).then((rows) => rows[0]),
     db.select({
       id: students.id,
+      publicId: students.publicId,
       firstName: students.firstName,
       lastName: students.lastName,
       admissionNumber: students.admissionNumber,
@@ -202,7 +202,7 @@ export default async function StudentFeeStatementPage({
   const termSummary = includesFullYearInvoices
     ? academicTermsIncluded.size ? "Multiple" : "—"
     : academicTermsIncluded.size === 1 ? [...academicTermsIncluded][0] : "Multiple";
-  const consolidatedInvoiceNumber = `CI-${student.id.toString(36).toUpperCase()}`;
+  const consolidatedInvoiceNumber = `INV-${student.publicId.replaceAll("-", "").slice(0, 12).toUpperCase()}`;
   const statementStatus = statementLines.every((line) => line.status === "paid")
     ? "paid"
     : statementLines.some((line) => line.paid > 0)
@@ -226,7 +226,6 @@ export default async function StudentFeeStatementPage({
         <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600 print:hidden">This student has no generated fee invoices to include in a statement.</p>
       ) : (
         <article className="fee-statement-card mx-auto w-full max-w-[186mm] space-y-4 rounded-2xl border border-slate-300 bg-white p-4 text-slate-900 shadow-sm">
-          <SchoolPrintLetterhead schoolName={school.name} motto={school.motto} logoUrl={school.logoUrl} address={school.address} phone={school.phone} email={school.email} />
           <header className="fee-invoice-title-row flex flex-wrap items-start justify-between gap-4 border-b-2 border-violet-200 pb-3">
             <div>
               <p className="fee-invoice-eyebrow">Official consolidated fee invoice</p>
