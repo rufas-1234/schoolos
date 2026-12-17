@@ -254,7 +254,7 @@ export async function createAcademicYear(
   updateTag(schoolAcademicYearsCacheTag(context.schoolId));
   updateTag(schoolCalendarEventsCacheTag(context.schoolId));
   revalidatePath("/admin/academics");
-  revalidatePath("/admin/settings");
+  revalidatePath("/admin/settings/academic-calendar");
   return { success: true };
 }
 
@@ -424,7 +424,7 @@ export async function createAcademicTerm(
 
   updateTag(schoolCalendarEventsCacheTag(context.schoolId));
   revalidatePath("/admin/academics");
-  revalidatePath("/admin/settings");
+  revalidatePath("/admin/settings/academic-calendar");
   return { success: true };
 }
 
@@ -480,7 +480,7 @@ export async function deleteAcademicTerm(
 
   updateTag(schoolCalendarEventsCacheTag(context.schoolId));
   revalidatePath("/admin/academics");
-  revalidatePath("/admin/settings");
+  revalidatePath("/admin/settings/academic-calendar");
   return { success: true };
 }
 

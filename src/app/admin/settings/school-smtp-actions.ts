@@ -88,7 +88,7 @@ export async function saveSchoolSmtpSettings(
     });
   });
 
-  revalidatePath("/admin/settings");
+  revalidatePath("/admin/settings/email-delivery");
   return { success: true };
 }
 

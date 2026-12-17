@@ -502,9 +502,9 @@ async function selectWorkspaceAndRedirect(schoolPublicId: string, reason: string
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
   });
-  revalidatePath("/admin/settings");
+  revalidatePath("/admin/settings/profile");
   revalidatePath("/select-school");
-  redirect(`/admin/settings?practice=${reason}`);
+  redirect(`/admin/settings/profile?practice=${reason}`);
 }
 
 function requireWorkspaceSwitching() {

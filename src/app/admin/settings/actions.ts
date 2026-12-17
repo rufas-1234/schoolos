@@ -50,7 +50,7 @@ function currencyFormValue(formData: FormData, key: string): string {
 
 function revalidateCurrencyPages() {
   for (const path of [
-    "/admin/settings",
+    "/admin/settings/profile",
     "/admin/dashboard",
     "/admin/accounts",
     "/admin/fees",
@@ -210,7 +210,7 @@ export async function updateSchoolProfile(
     });
   });
 
-  revalidatePath("/admin/settings");
+  revalidatePath("/admin/settings/profile");
   revalidatePath("/admin/dashboard");
   return { success: true };
 }
@@ -342,7 +342,7 @@ export async function updateSchoolGradingSystem(
     if (!saved) return { error: "That saved grading scale is no longer available. Refresh and try again." };
   }
 
-  revalidatePath("/admin/settings");
+  revalidatePath("/admin/settings/grading");
   revalidatePath("/admin/examinations");
   return { success: true };
 }
@@ -404,7 +404,7 @@ export async function updateFamilyPortalSettings(
   if (!updated) return { error: "The school settings could not be found. Refresh and try again." };
 
   for (const path of [
-    "/admin/settings",
+    "/admin/settings/family-access",
     "/admin/users/roles",
     "/login",
     "/portal/student",
