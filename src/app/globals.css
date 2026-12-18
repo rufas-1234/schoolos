@@ -1720,19 +1720,23 @@ h6 {
 }
 
 .academic-progress-grade-guide article {
-  display: grid;
+  display: flex;
   flex: 1 0 0;
-  grid-template-columns: max-content minmax(0, 1fr);
-  align-items: baseline;
-  gap: 0.15rem 0.4rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.2rem;
   min-width: 8.5rem;
-  border-inline-end: 1px solid var(--report-border);
-  border-radius: 0;
-  padding: 0 0.4rem 0 0;
+  border: 1px solid var(--report-border);
+  border-radius: 0.35rem;
+  padding: 0.3rem 0.45rem;
 }
 
-.academic-progress-grade-guide article:last-child {
-  border-inline-end: 0;
+.academic-progress-grade-guide__heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.35rem;
+  white-space: nowrap;
 }
 
 .academic-progress-grade-guide article strong {
@@ -1742,14 +1746,18 @@ h6 {
 
 .academic-progress-grade-guide article span {
   color: var(--report-muted);
-  text-align: right;
+  font-size: 0.72rem;
 }
 
 .academic-progress-grade-guide article small {
-  grid-column: 1 / -1;
   color: var(--report-muted);
   line-height: 1.25;
   overflow-wrap: anywhere;
+}
+
+.academic-progress-grade-guide article .academic-progress-grade-guide__remark {
+  color: var(--report-ink);
+  font-weight: 600;
 }
 
 .academic-progress-grade-guide--compact {

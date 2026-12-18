@@ -15,9 +15,12 @@ export function GradeScaleGuide({
       <div>
         {bands.map((band) => (
           <article key={`${band.grade}-${band.minPercent}`}>
-            <strong>{formatGradeLabel(band.grade)}</strong>
-            <span>{band.minPercent}–{band.maxPercent}%</span>
+            <div className="academic-progress-grade-guide__heading">
+              <strong>{formatGradeLabel(band.grade)}</strong>
+              <span>{band.minPercent}–{band.maxPercent}%</span>
+            </div>
             <small>{band.description}</small>
+            {band.performanceRemark && <small className="academic-progress-grade-guide__remark">{band.performanceRemark}</small>}
           </article>
         ))}
       </div>
