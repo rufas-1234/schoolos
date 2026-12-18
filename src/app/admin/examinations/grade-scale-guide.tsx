@@ -18,7 +18,7 @@ export function GradeScaleGuide({
             <strong>{formatGradeLabel(band.grade)}</strong>
             <span>{band.minPercent}–{band.maxPercent}%</span>
             <small>{band.description}</small>
-            {band.performanceRemark && <small>{band.performanceRemark}</small>}
+            {band.performanceRemark && <small>({band.performanceRemark})</small>}
           </article>
         ))}
       </div>
