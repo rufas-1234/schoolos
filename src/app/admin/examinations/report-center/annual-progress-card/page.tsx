@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { PrintButton } from "@/components/print-button";
+import { ReportContentZoom } from "@/components/report-content-zoom";
 import { studentPhotoSource } from "@/lib/image-cache";
 import { SearchableSelect } from "@/components/searchable-select";
 import { SmartFilterForm } from "@/components/smart-filter-form";
@@ -857,6 +858,7 @@ export default async function AnnualProgressCardPage({
       <nav aria-label="Other examination reports" className="print:hidden">
         <Link href="/admin/examinations/report-center/progress-card" className="text-sm font-semibold text-violet-700">Open single-examination progress cards →</Link>
       </nav>
+      <ReportContentZoom />
     </main>
   );
 }

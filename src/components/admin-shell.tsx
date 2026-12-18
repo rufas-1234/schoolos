@@ -56,6 +56,7 @@ import { TeacherPortalShell } from "@/app/portal/teacher/teacher-portal-shell";
 import { getTeacherPortalHomeHref } from "@/app/portal/teacher/teacher-portal-navigation";
 import { withImageCacheKey } from "@/lib/image-cache";
 import { buildAdminMobileNavigation } from "@/lib/admin-mobile-navigation";
+import { useMobileNavigationCollapse } from "@/lib/use-mobile-navigation-collapse";
 import { sidebarColorClasses, type SidebarColor } from "@/lib/sidebar-appearance";
 
 type NavigationChild = {
@@ -521,6 +522,7 @@ export function AdminShell({
   const anyDesktopSidebarExpanded = desktopSidebarExpanded || desktopRightSidebarExpanded;
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+  const [mobileNavigationCollapsed, setMobileNavigationCollapsed] = useMobileNavigationCollapse();
   const [signOutError, setSignOutError] = useState("");
   const [rightSidebarQuery, setRightSidebarQuery] = useState("");
   const [leftSidebarQuery, setLeftSidebarQuery] = useState("");
@@ -620,6 +622,9 @@ export function AdminShell({
     const itemPath = item.href.split("?")[0];
     return pathname === itemPath || pathname.startsWith(`${itemPath}/`);
   });
+  useEffect(() => {
+    if (mobileNavigationCollapsed) setMobileMoreOpen(false);
+  }, [mobileNavigationCollapsed]);
   const roleLabel = roleNames.length === 1 ? roleNames[0] : "Multiple roles";
   const isTeacherPortalUser = roleNames.some((roleName) =>
     roleName.trim().toLocaleLowerCase() === "teacher",
@@ -1283,11 +1288,30 @@ export function AdminShell({
         <main className="admin-shell-main w-full max-w-none flex-1 px-3 py-5 sm:px-5 sm:py-7 lg:px-8 lg:py-9 print:mx-auto print:max-w-[1500px]">{children}</main>
         <SystemFooter />
       </div>
-      <nav aria-label="Mobile primary navigation" className="admin-mobile-bottom-navigation print:hidden fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-[35] flex items-stretch justify-around rounded-2xl border px-2 py-1.5 backdrop-blur-2xl lg:hidden">
-        {mobilePrimaryNavigation.map((item) => {
+      <nav aria-label="Mobile primary navigation" className={cn(
+        "admin-mobile-bottom-navigation print:hidden fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-[35] flex items-stretch justify-around rounded-2xl border px-2 py-1.5 backdrop-blur-2xl transition-[left,right,width] duration-300 ease-out motion-reduce:transition-none lg:hidden",
+        mobileNavigationCollapsed ? "right-3 left-auto w-16" : "inset-x-3",
+      )}>
+        {mobilePrimaryNavigation.map((item, index) => {
+          if (mobileNavigationCollapsed && index > 0) return null;
           const itemPath = item.href.split("?")[0];
           const active = pathname === itemPath || pathname.startsWith(`${itemPath}/`);
           const Icon = item.icon;
+          if (mobileNavigationCollapsed) {
+            return (
+              <button
+                key={item.label}
+                type="button"
+                aria-label="Show mobile navigation"
+                aria-expanded={false}
+                title="Show mobile navigation"
+                onClick={() => setMobileNavigationCollapsed(false)}
+                className="flex size-11 shrink-0 items-center justify-center rounded-xl text-slate-600 hover:bg-white/70 hover:text-slate-900"
+              >
+                <Icon size={22} aria-hidden="true" />
+              </button>
+            );
+          }
           return (
             <Link
               key={item.label}
@@ -1303,7 +1327,7 @@ export function AdminShell({
             </Link>
           );
         })}
-        <div className="relative flex min-w-0 flex-1">
+        {!mobileNavigationCollapsed && <div className="relative flex min-w-0 flex-1">
           {mobileMoreOpen && (
             <div className="admin-mobile-more-panel absolute bottom-[calc(100%+0.65rem)] right-1 max-h-[min(70dvh,34rem)] w-[min(23rem,calc(100vw-1rem))] overflow-y-auto rounded-2xl border p-3">
               <div className="sticky top-0 flex items-center justify-between border-b border-slate-100 bg-white pb-2">
@@ -1344,7 +1368,7 @@ export function AdminShell({
             <MoreHorizontal size={21} aria-hidden="true" />
             <span>More</span>
           </button>
-        </div>
+        </div>}
       </nav>
       <div
         id="admin-workspace-sidebar"

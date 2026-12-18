@@ -33,6 +33,7 @@ import { SchoolOSAttribution } from "@/components/schoolos-logo";
 import { SystemFooter } from "@/components/system-footer";
 import { schoolLogoSource } from "@/lib/school-logo";
 import { cn } from "@/lib/utils";
+import { useMobileNavigationCollapse } from "@/lib/use-mobile-navigation-collapse";
 
 export type PortalNavigationItem = {
   href: string;
@@ -90,6 +91,7 @@ export function PortalShell({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileNavigationCollapsed, setMobileNavigationCollapsed] = useMobileNavigationCollapse();
   const [signOutError, setSignOutError] = useState("");
   const [activeAnchor, setActiveAnchor] = useState("");
   const [primarySidebarExpanded, setPrimarySidebarExpanded] = useState(true);
@@ -666,14 +668,33 @@ export function PortalShell({
       {systemWorkspace && mobileNavigation && (
         <nav
           aria-label="Teacher quick navigation"
-          className="teacher-mobile-bottom-navigation print:hidden fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-[35] flex items-stretch justify-around rounded-2xl border border-slate-200 bg-white px-2 py-1.5 shadow-lg lg:hidden"
+          className={cn(
+            "teacher-mobile-bottom-navigation print:hidden fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-[35] flex items-stretch justify-around rounded-2xl border border-slate-200 bg-white px-2 py-1.5 shadow-lg transition-[left,right,width] duration-300 ease-out motion-reduce:transition-none lg:hidden",
+            mobileNavigationCollapsed ? "right-3 left-auto w-16" : "inset-x-3",
+          )}
         >
-          {mobileNavigation.map(({ href, label, icon }) => {
+          {mobileNavigation.map(({ href, label, icon }, index) => {
+            if (mobileNavigationCollapsed && index > 0) return null;
             const Icon = typeof icon === "string" ? portalNavigationIcons[icon] : icon;
             const active = isNavigationActive(href) ||
               label === "Exams" && navigation.some((item) =>
                 item.label === "Examinations" && item.children?.some((child) => isNavigationActive(child.href)),
               );
+            if (mobileNavigationCollapsed) {
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  aria-label="Show mobile navigation"
+                  aria-expanded={false}
+                  title="Show mobile navigation"
+                  onClick={() => setMobileNavigationCollapsed(false)}
+                  className="flex size-11 shrink-0 items-center justify-center rounded-xl text-slate-600 hover:bg-white/70 hover:text-slate-900"
+                >
+                  <Icon size={22} aria-hidden="true" />
+                </button>
+              );
+            }
             return (
               <Link
                 key={label}

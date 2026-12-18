@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, asc, desc, eq, inArray, isNotNull, lt } from "drizzle-orm";
 import { PrintButton } from "@/components/print-button";
+import { ReportContentZoom } from "@/components/report-content-zoom";
 import { studentPhotoSource } from "@/lib/image-cache";
 import { SearchableSelect } from "@/components/searchable-select";
 import { SmartFilterForm } from "@/components/smart-filter-form";
@@ -1386,6 +1387,7 @@ export default async function ExaminationReportPage({
           )}
         </>
       )}
+      <ReportContentZoom />
     </main>
   );
 }

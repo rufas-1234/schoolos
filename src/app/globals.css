@@ -1243,6 +1243,17 @@ h6 {
   border-color: var(--report-border);
 }
 
+@media (pointer: coarse) {
+  .print-report-content {
+    touch-action: pan-x pan-y;
+  }
+}
+
+.print-report-content[data-content-zoom-active="true"] {
+  position: relative;
+  z-index: 40;
+}
+
 .exam-report-document .print-report-content,
 .exam-report-document .a4-report-card {
   border: 0;
@@ -2247,6 +2258,12 @@ h6 {
   @page {
     size: A4 portrait;
     margin: 12mm;
+  }
+
+  .print-report-content[data-content-zoom-active="true"] {
+    position: static !important;
+    z-index: auto !important;
+    transform: none !important;
   }
 
   .print-configured-heading {
