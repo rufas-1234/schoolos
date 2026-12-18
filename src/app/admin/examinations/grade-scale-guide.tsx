@@ -9,7 +9,7 @@ export function GradeScaleGuide({
 }) {
   const visibleBands = bands.filter((band) =>
     ![band.grade, band.description, band.performanceRemark]
-      .some((value) => /^test band\b/i.test(value.trim())),
+      .some((value) => /\btest band\b/i.test(value)),
   );
 
   if (visibleBands.length === 0) return null;
