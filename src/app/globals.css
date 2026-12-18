@@ -4818,7 +4818,15 @@ h6 {
   }
 
   html.dark .admin-mobile-bottom-navigation:not([data-print-document]):not([data-print-document] *),
-  html.dark .teacher-mobile-bottom-navigation:not([data-print-document]):not([data-print-document] *),
+  html.dark .teacher-mobile-bottom-navigation:not([data-print-document]):not([data-print-document] *) {
+    border-color: rgb(255 255 255 / 18%) !important;
+    background-color: rgb(15 23 42 / 62%) !important;
+    background-image: linear-gradient(135deg, rgb(30 41 59 / 78%), rgb(15 23 42 / 62%)) !important;
+    box-shadow: 0 12px 32px rgb(0 0 0 / 32%), inset 0 1px 0 rgb(255 255 255 / 16%) !important;
+    -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+    backdrop-filter: blur(28px) saturate(180%) !important;
+  }
+
   html.dark .admin-mobile-more-panel:not([data-print-document]):not([data-print-document] *) {
     border-color: #3c4043 !important;
     background-color: #292a2d !important;
