@@ -7,13 +7,15 @@ export function GradeScaleGuide({
   bands: readonly GradeBand[];
   title?: string;
 }) {
-  if (bands.length === 0) return null;
+  const visibleBands = bands.filter((band) => !/^test band\b/i.test(band.description.trim()));
+
+  if (visibleBands.length === 0) return null;
 
   return (
     <section className="academic-progress-grade-guide">
       <h3>{title}</h3>
       <div>
-        {bands.map((band) => (
+        {visibleBands.map((band) => (
           <article key={`${band.grade}-${band.minPercent}`}>
             <div className="academic-progress-grade-guide__heading">
               <strong>{formatGradeLabel(band.grade)}</strong>
