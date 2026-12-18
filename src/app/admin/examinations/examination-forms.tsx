@@ -117,7 +117,7 @@ export function CreateExaminationForm({
   };
   const componentPayload = components.map((component) => `${component.title}|${component.maxMarks}`).join("\n");
   return (
-    <form action={action} className="max-w-5xl space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+    <form action={action} className="w-full space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
       <div>
         <h2 className="text-xl font-bold text-slate-900">{record ? "Edit Exam" : "Add Exam"}</h2>
         <p className="mt-1 text-sm text-slate-600">
@@ -126,7 +126,7 @@ export function CreateExaminationForm({
       </div>
       {record && <input type="hidden" name="examinationId" value={record.id} />}
       {record && <input type="hidden" name="entryMode" value={entryMode} />}
-      <label className="block max-w-2xl text-sm font-medium">Exam title *
+      <label className="block text-sm font-medium">Exam title *
         <input required name="name" maxLength={120} defaultValue={record?.name ?? ""} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100" placeholder="First Term" />
       </label>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -221,7 +221,7 @@ export function CreateExaminationForm({
       <fieldset className="rounded-xl border border-slate-200 p-4">
         <legend className="px-1 text-sm font-semibold">Add Mark Distributions</legend>
         <div className="overflow-x-auto">
-          <table className="w-full max-w-3xl table-fixed text-left text-sm">
+          <table className="w-full table-fixed text-left text-sm">
             <colgroup><col className="w-[58%]" /><col className="w-[24%]" /><col className="w-[18%]" /></colgroup>
             <thead className="bg-slate-50 text-xs uppercase text-slate-500">
               <tr><th className="p-3">Exam title</th><th className="p-3">Exam mark</th><th className="p-3">Action</th></tr>
@@ -350,7 +350,7 @@ export function CreateExamTypeForm({ branches }: { branches: Array<{ id: number;
   const [state, action, pending] = useActionState<ExaminationActionState, FormData>(createExamType, {});
   const inputClass = "w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:ring-2 focus:ring-violet-100";
   return (
-    <form action={action} className="w-full max-w-5xl space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+    <form action={action} className="w-full space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
       <div>
         <h2 className="text-lg font-bold text-slate-900">Create exam type</h2>
         <p className="mt-1 text-sm text-slate-600">Set the exam name, branch, and passing threshold for reports.</p>
@@ -496,7 +496,7 @@ function GradingScaleForm({ scale }: { scale?: GradingScaleEditorData }) {
 
 export function CreateGradingScaleForm() {
   return (
-    <section className="max-w-5xl space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
+    <section className="w-full space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
       <h2 className="text-lg font-bold text-slate-900">Create a grading scale</h2>
       <p className="text-sm text-slate-600">Choose a ready-made system, review its bands, and adjust them to match your school.</p>
       <GradingScaleForm />
