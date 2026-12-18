@@ -195,7 +195,7 @@ export function LoginForm() {
             <KeyRound size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               autoComplete="username"
-              className="h-12 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 text-sm outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100"
+              className="h-12 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 text-base outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100 lg:text-sm"
               id="login-identifier"
               name="identifier"
               onChange={(event) => setIdentifier(event.currentTarget.value)}
@@ -212,7 +212,7 @@ export function LoginForm() {
             <LockKeyhole size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               autoComplete="current-password"
-              className="h-12 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 text-sm outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100"
+              className="h-12 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 text-base outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100 lg:text-sm"
               name="password"
               placeholder="Enter your password"
               required
