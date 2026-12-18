@@ -292,6 +292,7 @@ export default async function AcademicStructurePage({
         subjectType: subjects.subjectType,
         isCompulsory: classSubjects.isCompulsory,
         weeklyLessons: classSubjects.weeklyLessons,
+        doubleLessonsPerWeek: classSubjects.doubleLessonsPerWeek,
         teacherId: classSubjects.teacherId,
         teacherFirstName: teachers.firstName,
         teacherLastName: teachers.lastName,
@@ -339,6 +340,7 @@ export default async function AcademicStructurePage({
         id: classRoutines.id,
         publicId: classRoutines.publicId,
         generationBatchId: classRoutines.generationBatchId,
+        doubleGroupId: classRoutines.doubleGroupId,
         createdAt: classRoutines.createdAt,
         dayOfWeek: classRoutines.dayOfWeek,
         classSubjectId: classRoutines.classSubjectId,
@@ -1073,6 +1075,7 @@ export default async function AcademicStructurePage({
                     { key: "subject", label: "Subject" },
                     { key: "requirement", label: "Requirement" },
                     { key: "weeklyLessons", label: "Lessons/week" },
+                    { key: "doubleLessons", label: "Double periods/week" },
                     { key: "teacher", label: "Teacher" },
                   ]}
                   empty="No subjects assigned to classes yet."
@@ -1108,6 +1111,7 @@ export default async function AcademicStructurePage({
                       weeklyLessons: assignment.weeklyLessons
                         ? String(assignment.weeklyLessons)
                         : "Not set",
+                      doubleLessons: String(assignment.doubleLessonsPerWeek),
                       teacher: [
                         assignment.teacherFirstName
                           ? `All streams: ${assignment.teacherFirstName} ${assignment.teacherLastName}`
@@ -1180,6 +1184,7 @@ export default async function AcademicStructurePage({
                   { key: "class", label: "Class" },
                   { key: "subject", label: "Subject" },
                   { key: "weeklyLessons", label: "Lessons/week" },
+                  { key: "doubleLessons", label: "Double periods/week" },
                   { key: "teacher", label: "Teacher" },
                 ]}
                 empty="No optional subjects have been assigned yet."
@@ -1204,6 +1209,7 @@ export default async function AcademicStructurePage({
                       weeklyLessons: assignment.weeklyLessons
                         ? String(assignment.weeklyLessons)
                         : "Not set",
+                      doubleLessons: String(assignment.doubleLessonsPerWeek),
                       teacher: assignment.teacherFirstName
                         ? `${assignment.teacherFirstName} ${assignment.teacherLastName}`
                         : "Not assigned",
@@ -1302,6 +1308,7 @@ export default async function AcademicStructurePage({
                   classSubjectId: routine.classSubjectId,
                   classRoomId: routine.classRoomId,
                   generationBatchId: routine.generationBatchId,
+                  doubleGroupId: routine.doubleGroupId,
                   createdAt: routine.createdAt.toISOString(),
                   dayOfWeek: routine.dayOfWeek,
                   startsAt: routine.startsAt,

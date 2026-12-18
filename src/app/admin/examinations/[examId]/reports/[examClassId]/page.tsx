@@ -29,11 +29,13 @@ import { requireSchoolPermission } from "@/lib/access-control";
 import { schoolLogoSource } from "@/lib/school-logo";
 import { getExamTeacherSignatures } from "@/lib/exam-report-signatures";
 import { ReportSignatureStrip } from "@/app/admin/examinations/signatures/report-signature-strip";
+import { GradeScaleGuide } from "@/app/admin/examinations/grade-scale-guide";
 import {
   calculateWeightedAverage,
   canInspectPrePublicationExamClass,
   canPreviewDraftTestReport,
   examAssessmentResultState,
+  formatGradeLabel,
   gradeForPercentage,
   hasCompleteExamResult,
   rankScores,
@@ -445,11 +447,11 @@ export default async function ClassMarksheetReportPage({
                       : status === "excused" ? "Excused"
                       : state === "missing" ? "Missing"
                       : "—";
-                    return <td key={assessment.id} className="p-2">{display}{grade && <span className="block text-slate-500">{grade.grade}</span>}</td>;
+                    return <td key={assessment.id} className="p-2">{display}{grade && <span className="block text-slate-500">{formatGradeLabel(grade.grade)}</span>}</td>;
                   })}
                   <td className="p-2">{result.overall ? `${result.overall.totalMarks.toFixed(2)} / ${result.overall.maxMarks.toFixed(2)}` : "Incomplete"}</td>
                   <td className="p-2">{result.overall ? `${result.overall.percentage.toFixed(2)}%` : "—"}</td>
-                  <td className="p-2">{result.grade?.grade ?? "—"}{result.grade && <span className="block text-slate-500">{result.grade.description}</span>}</td>
+                  <td className="p-2">{result.grade ? formatGradeLabel(result.grade.grade) : "—"}</td>
                   <td className="p-2">{passMark > 0 ? isPassing ? "Pass" : result.overall ? "Below pass mark" : "Incomplete" : "Pass mark not set"}</td>
                   <td className="p-2">{result.attendance.present}/{result.attendance.total} present</td>
                 </tr>
@@ -487,7 +489,7 @@ export default async function ClassMarksheetReportPage({
                   <div className="rounded-lg bg-slate-50 p-2">
                     <dt className="text-slate-500">Grade / outcome</dt>
                     <dd className="mt-0.5 font-semibold text-slate-900">
-                      {result.grade?.grade ?? "—"} · {passMark > 0 ? isPassing ? "Pass" : result.overall ? "Below pass mark" : "Incomplete" : "Pass mark not set"}
+                      {result.grade ? formatGradeLabel(result.grade.grade) : "—"} · {passMark > 0 ? isPassing ? "Pass" : result.overall ? "Below pass mark" : "Incomplete" : "Pass mark not set"}
                     </dd>
                   </div>
                   <div className="rounded-lg bg-slate-50 p-2">
@@ -523,7 +525,7 @@ export default async function ClassMarksheetReportPage({
                       <div key={assessment.id} className="flex items-center justify-between gap-3 py-2 text-xs">
                         <span className="min-w-0 text-slate-600">{assessment.name} <span className="text-slate-400">/ {assessment.maxMarks}</span></span>
                         <span className="shrink-0 text-right font-medium text-slate-900">
-                          {display}{grade ? ` · ${grade.grade}` : ""}
+                          {display}{grade ? ` · ${formatGradeLabel(grade.grade)}` : ""}
                         </span>
                       </div>
                     );
@@ -533,6 +535,7 @@ export default async function ClassMarksheetReportPage({
             );
           })}
         </div>
+        <GradeScaleGuide bands={bands} />
         <footer className="flex justify-between border-t pt-3 text-xs text-slate-500"><span>{exam.schoolName} · {exam.examTypeName ?? "Examination"}</span><span>{exam.name} · {exam.className} · {sectionSummary}</span></footer>
         <ReportSignatureStrip signatures={signatureRows} teacherSignatures={teacherSignatures} />
       </section>

@@ -37,6 +37,7 @@ import {
   type FeeCurrencyBalance,
 } from "@/lib/fee-currency-balances";
 import { ReportSignatureStrip } from "@/app/admin/examinations/signatures/report-signature-strip";
+import { GradeScaleGuide } from "@/app/admin/examinations/grade-scale-guide";
 import { getExamTeacherSignatures } from "@/lib/exam-report-signatures";
 import {
   resolveExamReportRemark,
@@ -46,6 +47,7 @@ import {
   calculateWeightedAverage,
   canPreviewDraftTestReport,
   examAssessmentResultState,
+  formatGradeLabel,
   gradeForPercentage,
   hasCompleteExamResult,
   rankScores,
@@ -498,12 +500,12 @@ export default async function ReportCardPage({
                   : item.attendanceStatus === "excused" ? "Excused"
                   : "Missing mark"}</td>
                 <td>{item.percentage === null ? "—" : `${item.percentage.toFixed(2)}%`}</td>
-                <td>{item.grade?.grade ?? "—"}{item.grade && <span className="ml-1 text-xs text-slate-500">{item.grade.description}</span>}</td>
+                <td>{item.grade ? formatGradeLabel(item.grade.grade) : "—"}</td>
                 <td>{resolveSubjectPerformanceRemark(item.teacherRemark, item.grade) ?? "—"}</td>
               </tr>
             ))}</tbody>
             <tfoot className="font-semibold">
-              <tr><td>Overall</td><td>—</td><td>{overall ? `${overall.totalMarks.toFixed(2)} / ${overall.maxMarks.toFixed(2)}` : "Incomplete"}</td><td>{overall ? `${overall.percentage.toFixed(2)}%` : "—"}</td><td>{overallGrade?.grade ?? "—"} {overallGrade?.description}</td><td>{overallGrade?.performanceRemark ?? ""}</td></tr>
+              <tr><td>Overall</td><td>—</td><td>{overall ? `${overall.totalMarks.toFixed(2)} / ${overall.maxMarks.toFixed(2)}` : "Incomplete"}</td><td>{overall ? `${overall.percentage.toFixed(2)}%` : "—"}</td><td>{overallGrade ? formatGradeLabel(overallGrade.grade) : "—"}</td><td>{overallGrade?.performanceRemark ?? ""}</td></tr>
             </tfoot>
           </table>
         </section>
@@ -525,7 +527,7 @@ export default async function ReportCardPage({
                 <td>{overall ? `${overall.percentage.toFixed(2)}%` : "Incomplete or no numeric results"}</td>
                 <th scope="row">Marks / grade</th>
                 <td>{overall
-                  ? `${overall.totalMarks.toFixed(2)} of ${overall.maxMarks.toFixed(2)} · Grade ${overallGrade?.grade ?? "—"}${overallGrade?.description ? ` · ${overallGrade.description}` : ""}`
+                  ? `${overall.totalMarks.toFixed(2)} of ${overall.maxMarks.toFixed(2)} · Grade ${overallGrade ? formatGradeLabel(overallGrade.grade) : "—"}`
                   : "—"}</td>
               </tr>
               {canViewFeeBalance && feeBalances.map(({ currency, balanceMinor }) => (
@@ -537,6 +539,7 @@ export default async function ReportCardPage({
             </tbody>
           </table>
         </section>
+        <GradeScaleGuide bands={bands} />
         <ReportSignatureStrip signatures={signatureRows} teacherSignatures={teacherSignatures} reportCard />
         <footer className="flex flex-wrap justify-between gap-2 border-t pt-3 text-xs text-slate-500">
           <span>{record.schoolName}</span>

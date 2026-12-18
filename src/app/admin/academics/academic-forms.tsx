@@ -337,6 +337,7 @@ export function ClassSubjectForm({
     subjectId: number;
     isCompulsory: boolean;
     weeklyLessons: number;
+    doubleLessonsPerWeek: number;
   };
 }) {
   const [branchId, setBranchId] = useState(
@@ -401,8 +402,17 @@ export function ClassSubjectForm({
         max={50}
         defaultValue={record?.weeklyLessons ?? 0}
       />
+      <Field
+        label="Double periods per week"
+        name="doubleLessonsPerWeek"
+        type="number"
+        min={0}
+        max={25}
+        defaultValue={record?.doubleLessonsPerWeek ?? 0}
+      />
       <p className="text-xs leading-5 text-slate-500">
-        Used by automatic timetable generation. Set to 0 to leave this subject out of generated schedules.
+        Each double period uses two consecutive lesson slots and counts as two weekly lessons. Set to 0
+        if this subject should use single periods only.
       </p>
       <label className="block space-y-1.5 text-sm font-medium text-slate-700">
         Requirement <RequiredMark />

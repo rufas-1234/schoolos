@@ -6,6 +6,7 @@ import { PrintButton } from "@/components/print-button";
 import { SearchableSelect } from "@/components/searchable-select";
 import { SmartFilterForm } from "@/components/smart-filter-form";
 import { db } from "@/db";
+import { GradeScaleGuide } from "@/app/admin/examinations/grade-scale-guide";
 import {
   academicYears,
   classLevels,
@@ -28,7 +29,7 @@ import {
   subjects,
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
-import { calculateWeightedAverage, gradeForPercentage, type GradeBand } from "@/lib/examination-policy";
+import { calculateWeightedAverage, formatGradeLabel, gradeForPercentage, type GradeBand } from "@/lib/examination-policy";
 import { formatCalendarDateLabel } from "@/lib/school-date";
 import {
   analyzeSubjectLearners,
@@ -135,7 +136,7 @@ const riskReasonLabels: Record<ExamAnalyticsRiskReason, string> = {
 function formatGradeDistribution(distribution: Array<{ grade: string; count: number }>): string {
   return distribution
     .filter((item) => item.count > 0)
-    .map((item) => `${item.grade}: ${item.count}`)
+    .map((item) => `${formatGradeLabel(item.grade)}: ${item.count}`)
     .join(", ") || "No scored learners";
 }
 
@@ -899,7 +900,7 @@ export default async function ExamAnalyticsPage({
     row.className,
     row.sectionName,
     row.mean?.toFixed(2) ?? "",
-    row.grade?.grade ?? "",
+    row.grade ? formatGradeLabel(row.grade.grade) : "",
     ...(rankingAvailable ? [row.mean === null ? "" : ranks.get(row.enrollmentId) ?? ""] : []),
     row.complete ? "Complete" : "Incomplete",
     ...assessmentRows
@@ -909,7 +910,7 @@ export default async function ExamAnalyticsPage({
         const detail = subjectLearnerDetails.get(item.id)?.get(row.enrollmentId);
         return [
           typeof marks === "number" ? (marks / Number(item.maxMarks) * 100).toFixed(2) : "",
-          detail?.grade ?? "",
+          detail?.grade ? formatGradeLabel(detail.grade) : "",
           ...(subjectRankAvailability.get(item.id) ? [detail?.rank ?? ""] : []),
         ];
       }),
@@ -1403,7 +1404,7 @@ export default async function ExamAnalyticsPage({
                           <td>{row.firstName} {row.lastName}<span className="block text-xs text-slate-500">{row.admissionNumber || "—"} · {row.rollNumber || "—"}</span></td>
                           <td>{row.className} · {row.sectionName}</td>
                           <td className="font-semibold">{displayScore(row.mean)}<ScoreBar value={row.mean} /></td>
-                          <td>{row.grade ? `${row.grade.grade} · ${row.grade.description}` : "—"}</td>
+                          <td>{row.grade ? formatGradeLabel(row.grade.grade) : "—"}</td>
                           <td>{row.complete ? "Complete" : "Incomplete"}</td>
                           <td>{subjectScores.length} / {assessmentRows.filter((item) => item.classLevelId === row.classLevelId).length}</td>
                           <td>{bestSubject ? `${bestSubject.name} · ${bestSubject.score.toFixed(1)}%` : "—"}</td>
@@ -1417,7 +1418,7 @@ export default async function ExamAnalyticsPage({
                                   <>
                                     <span>{displayScore(marks / Number(item.maxMarks) * 100)}</span>
                                     <span className="block text-xs text-slate-500">
-                                      {detail?.grade ?? "Ungraded"}
+                                      {detail?.grade ? formatGradeLabel(detail.grade) : "Ungraded"}
                                       {detail?.rank !== null && detail?.rank !== undefined ? ` · #${detail.rank}` : ""}
                                     </span>
                                   </>
@@ -1431,6 +1432,7 @@ export default async function ExamAnalyticsPage({
                   </table>
                 </div>
               ) : <p className="text-sm text-slate-500">No active students are enrolled in the selected class / section.</p>}
+              <GradeScaleGuide bands={bands} />
             </AnalyticsPanel>
           )}
 

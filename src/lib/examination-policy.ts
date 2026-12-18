@@ -8,6 +8,22 @@ export type GradeBand = {
   performanceRemark: string;
 };
 
+export function formatGradeLabel(grade: string): string {
+  const code = /\b(BE|AE|ME|EE)\s*([12])\b/i.exec(grade);
+  if (code) return `${code[1].toUpperCase()}${code[2]}`;
+
+  const fullName = /\b(below|approaching|meeting|exceeding)\s+expectations?\s*([12])\b/i.exec(grade);
+  if (!fullName) return grade;
+
+  const prefix = {
+    below: "BE",
+    approaching: "AE",
+    meeting: "ME",
+    exceeding: "EE",
+  }[fullName[1].toLowerCase()];
+  return `${prefix}${fullName[2]}`;
+}
+
 export type GradeRemarkTone = "excellent" | "veryGood" | "good" | "support";
 
 export function gradeRemarkTone(grade: GradeBand): GradeRemarkTone {

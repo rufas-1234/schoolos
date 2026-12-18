@@ -47,11 +47,13 @@ import { PrintButton } from "@/components/print-button";
 import { SchoolPrintLetterhead } from "@/components/school-print-letterhead";
 import { StudentProfilePrintout } from "@/components/student-profile-printout";
 import { ReportSignatureStrip } from "@/app/admin/examinations/signatures/report-signature-strip";
+import { GradeScaleGuide } from "@/app/admin/examinations/grade-scale-guide";
 import { SmartFilterForm } from "@/components/smart-filter-form";
 import { requireFamilyPortalMember } from "@/lib/access-control";
 import {
   calculateAnnualProgress,
   calculateWeightedAverage,
+  formatGradeLabel,
   gradeForPercentage,
   type GradeBand,
 } from "@/lib/examination-policy";
@@ -553,6 +555,7 @@ export default async function StudentPortalPage({
     return {
       ...report,
       grade,
+      gradingBands: bands,
       progressComment: resolveExamReportRemark(null, grade),
       rows: report.rows.map((row) => {
         const percentage = Number(row.marks) / Number(row.maxMarks) * 100;
@@ -1216,7 +1219,7 @@ export default async function StudentPortalPage({
                                 <th scope="row">Overall performance</th>
                                 <td>{report.score.percentage.toFixed(2)}%</td>
                                 <th scope="row">Marks / grade</th>
-                                <td>{report.score.totalMarks.toFixed(2)} of {report.score.maxMarks.toFixed(2)} · Grade {report.grade?.grade ?? "—"}{report.grade?.description ? ` · ${report.grade.description}` : ""}</td>
+                                <td>{report.score.totalMarks.toFixed(2)} of {report.score.maxMarks.toFixed(2)} · Grade {report.grade ? formatGradeLabel(report.grade.grade) : "—"}</td>
                               </tr>
                             </tbody>
                           </table>
@@ -1232,16 +1235,17 @@ export default async function StudentPortalPage({
                                 <td className="font-medium">{row.subjectName} {row.subjectCode && <span className="text-xs text-slate-500">{row.subjectCode}</span>}</td>
                                 <td>{row.marks} / {row.maxMarks}</td>
                                 <td>{row.percentage.toFixed(2)}%</td>
-                                <td>{row.grade?.grade ?? "—"}{row.grade && <span className="ml-1 text-xs text-slate-500">{row.grade.description}</span>}</td>
+                                <td>{row.grade ? formatGradeLabel(row.grade.grade) : "—"}</td>
                                 <td>{row.teacherRemark || row.grade?.performanceRemark || "—"}</td>
                               </tr>
                             ))}</tbody>
                             <tfoot className="font-semibold">
-                              <tr><td>Overall</td><td>{report.score.totalMarks.toFixed(2)} / {report.score.maxMarks.toFixed(2)}</td><td>{report.score.percentage.toFixed(2)}%</td><td>{report.grade?.grade ?? "—"} {report.grade?.description}</td><td>{report.grade?.performanceRemark ?? ""}</td></tr>
+                              <tr><td>Overall</td><td>{report.score.totalMarks.toFixed(2)} / {report.score.maxMarks.toFixed(2)}</td><td>{report.score.percentage.toFixed(2)}%</td><td>{report.grade ? formatGradeLabel(report.grade.grade) : "—"}</td><td>{report.grade?.performanceRemark ?? ""}</td></tr>
                             </tfoot>
                           </table>
                           </div>
                         </section>
+                        <GradeScaleGuide bands={report.gradingBands} />
                         <section aria-label="Individual progress comment">
                           <table className="print-report-table w-full border-collapse text-left text-sm">
                             <tbody>

@@ -108,7 +108,13 @@ const classSubjectSchema = z.object({
   weeklyLessons: z.string().regex(/^\d{1,2}$/).transform(Number).pipe(
     z.number().int().min(0).max(50),
   ),
-});
+  doubleLessonsPerWeek: z.string().regex(/^\d{1,2}$/).transform(Number).pipe(
+    z.number().int().min(0).max(25),
+  ),
+}).refine(
+  (value) => value.doubleLessonsPerWeek * 2 <= value.weeklyLessons,
+  { path: ["doubleLessonsPerWeek"], message: "Double periods cannot exceed half the weekly lesson count." },
+);
 
 export type AcademicActionState = { error?: string; success?: boolean; message?: string; invoicesCreated?: number };
 
@@ -1054,9 +1060,10 @@ export async function assignSubjectToClass(
     subjectId: readFormValue(formData, "subjectId"),
     isCompulsory: readFormValue(formData, "isCompulsory"),
     weeklyLessons: readFormValue(formData, "weeklyLessons"),
+    doubleLessonsPerWeek: readFormValue(formData, "doubleLessonsPerWeek"),
   });
   if (!result.success) {
-    return { error: "Choose a class, subject, weekly lesson count, and whether it is compulsory." };
+    return { error: "Choose a class and subject, enter valid weekly and double-period counts, and select whether it is compulsory. Double periods cannot exceed half the weekly lesson count." };
   }
 
   const [[classLevel], [subject]] = await Promise.all([
@@ -1132,6 +1139,7 @@ export async function assignSubjectToClass(
           "subjectId",
           "isCompulsory",
           "weeklyLessons",
+          "doubleLessonsPerWeek",
         ]);
         return "updated";
       }
@@ -1146,6 +1154,7 @@ export async function assignSubjectToClass(
         "subjectId",
         "isCompulsory",
         "weeklyLessons",
+        "doubleLessonsPerWeek",
       ]);
       return "created";
     });

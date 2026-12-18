@@ -1,4 +1,5 @@
 import {
+  doTimeRangesOverlap,
   findTimetableConflict,
   type TimetableSlot,
 } from "./academic-policy";
@@ -9,6 +10,8 @@ export type TimetableLessonRequirement = {
   scheduledLessons: number;
   teacherIds: readonly number[];
   classRoomId?: number | null;
+  doubleLessonsPerWeek?: number;
+  scheduledDoubleLessons?: number;
 };
 
 export type TimetableOpenSlot = Pick<
@@ -19,6 +22,7 @@ export type TimetableOpenSlot = Pick<
 export type GeneratedTimetableEntry = Omit<TimetableSlot, "classSubjectId"> & {
   classSubjectId: number;
   openSlotId: number;
+  doubleGroupKey: string | null;
 };
 
 export type TimetableGenerationResult = {
@@ -29,7 +33,22 @@ export type TimetableGenerationResult = {
   nodesVisited: number;
 };
 
-type RequirementState = TimetableLessonRequirement & { remaining: number };
+type RequirementState = TimetableLessonRequirement & {
+  remainingSingles: number;
+  remainingDoubles: number;
+};
+
+type DoublePair = {
+  first: TimetableOpenSlot;
+  second: TimetableOpenSlot;
+};
+
+const MAX_DOUBLE_PERIOD_GAP_MINUTES = 10;
+
+function minutesSinceMidnight(time: string): number {
+  const [hours, minutes] = time.split(":").map(Number);
+  return hours * 60 + minutes;
+}
 
 function slotKey(slot: TimetableOpenSlot): string {
   return String(slot.id);
@@ -62,14 +81,33 @@ export function generateTimetable({
       !Number.isSafeInteger(requirement.weeklyLessons) ||
       requirement.weeklyLessons < 0 ||
       !Number.isSafeInteger(requirement.scheduledLessons) ||
-      requirement.scheduledLessons < 0
+      requirement.scheduledLessons < 0 ||
+      !Number.isSafeInteger(requirement.doubleLessonsPerWeek ?? 0) ||
+      (requirement.doubleLessonsPerWeek ?? 0) < 0 ||
+      !Number.isSafeInteger(requirement.scheduledDoubleLessons ?? 0) ||
+      (requirement.scheduledDoubleLessons ?? 0) < 0
     ) {
       throw new Error("Timetable lesson requirements must use non-negative whole numbers.");
     }
 
+    const doubleLessonsPerWeek = requirement.doubleLessonsPerWeek ?? 0;
+    const scheduledDoubleLessons = requirement.scheduledDoubleLessons ?? 0;
+    if (doubleLessonsPerWeek * 2 > requirement.weeklyLessons) {
+      throw new Error("Double periods cannot exceed half the weekly lesson count.");
+    }
+    if (scheduledDoubleLessons * 2 > requirement.scheduledLessons) {
+      throw new Error("Scheduled double periods cannot exceed the existing lesson count.");
+    }
+    const remaining = Math.max(0, requirement.weeklyLessons - requirement.scheduledLessons);
+    const remainingDoubles = Math.max(0, doubleLessonsPerWeek - scheduledDoubleLessons);
+    if (remainingDoubles * 2 > remaining) {
+      throw new Error("Existing lessons leave too few periods for the configured double periods.");
+    }
+
     return {
       ...requirement,
-      remaining: Math.max(0, requirement.weeklyLessons - requirement.scheduledLessons),
+      remainingSingles: remaining - remainingDoubles * 2,
+      remainingDoubles,
     };
   });
   const candidates = [...new Map(openSlots.map((slot) => [slotKey(slot), slot])).values()]
@@ -86,17 +124,25 @@ export function generateTimetable({
   const conflictsWithSchedule = (entry: TimetableSlot) =>
     findTimetableConflict(entry, [...existingSlots, ...entries]) !== null;
 
+  const entryFor = (
+    state: RequirementState,
+    slot: TimetableOpenSlot,
+    doubleGroupKey: string | null = null,
+  ): GeneratedTimetableEntry => ({
+    classSectionId,
+    classSubjectId: state.classSubjectId,
+    classRoomId: state.classRoomId ?? null,
+    teacherIds: state.teacherIds,
+    openSlotId: slot.id,
+    dayOfWeek: slot.dayOfWeek,
+    startsAt: slot.startsAt,
+    endsAt: slot.endsAt,
+    doubleGroupKey,
+  });
+
   const availableSlotsFor = (state: RequirementState) =>
     candidates
-      .filter((slot) => !conflictsWithSchedule({
-        classSectionId,
-        classSubjectId: state.classSubjectId,
-        classRoomId: state.classRoomId ?? null,
-        teacherIds: state.teacherIds,
-        dayOfWeek: slot.dayOfWeek,
-        startsAt: slot.startsAt,
-        endsAt: slot.endsAt,
-      }))
+      .filter((slot) => !conflictsWithSchedule(entryFor(state, slot)))
       .sort((first, second) => {
         const score = (slot: TimetableOpenSlot) => {
           const sameSubjectCount = [...existingSlots, ...entries].filter((entry) =>
@@ -115,8 +161,56 @@ export function generateTimetable({
           first.startsAt.localeCompare(second.startsAt);
       });
 
+  const availableDoublePairsFor = (state: RequirementState): DoublePair[] => {
+    const availableSlots = availableSlotsFor(state).sort((first, second) =>
+      first.dayOfWeek - second.dayOfWeek ||
+      first.startsAt.localeCompare(second.startsAt),
+    );
+    const pairs: DoublePair[] = [];
+    for (let firstIndex = 0; firstIndex < availableSlots.length; firstIndex += 1) {
+      const first = availableSlots[firstIndex];
+      for (let secondIndex = firstIndex + 1; secondIndex < availableSlots.length; secondIndex += 1) {
+        const second = availableSlots[secondIndex];
+        if (first.dayOfWeek !== second.dayOfWeek) {
+          if (second.dayOfWeek > first.dayOfWeek) break;
+          continue;
+        }
+
+        const gapMinutes = minutesSinceMidnight(second.startsAt) -
+          minutesSinceMidnight(first.endsAt);
+        if (gapMinutes > MAX_DOUBLE_PERIOD_GAP_MINUTES) break;
+        if (gapMinutes < 0) continue;
+
+        const activityInGap = gapMinutes > 0 && (
+          existingSlots.some((slot) =>
+            slot.classSectionId === classSectionId &&
+            slot.dayOfWeek === first.dayOfWeek &&
+            doTimeRangesOverlap(first.endsAt, second.startsAt, slot.startsAt, slot.endsAt),
+          ) ||
+          candidates.some((slot) =>
+            slot.id !== first.id &&
+            slot.id !== second.id &&
+            slot.dayOfWeek === first.dayOfWeek &&
+            doTimeRangesOverlap(first.endsAt, second.startsAt, slot.startsAt, slot.endsAt),
+          )
+        );
+        if (activityInGap) continue;
+
+        pairs.push({ first, second });
+      }
+    }
+
+    return pairs.sort((first, second) =>
+      first.first.dayOfWeek - second.first.dayOfWeek ||
+      first.first.startsAt.localeCompare(second.first.startsAt) ||
+      first.second.startsAt.localeCompare(second.second.startsAt),
+    );
+  };
+
   const search = (): boolean => {
-    if (states.every((state) => state.remaining === 0)) return true;
+    if (states.every((state) => state.remainingSingles === 0 && state.remainingDoubles === 0)) {
+      return true;
+    }
     if (nodesVisited >= maxSearchNodes) {
       searchLimitReached = true;
       return false;
@@ -125,47 +219,69 @@ export function generateTimetable({
 
     let selectedState: RequirementState | undefined;
     let selectedSlots: TimetableOpenSlot[] = [];
+    let selectedPairs: DoublePair[] = [];
+    let selectedOptionCount = Number.POSITIVE_INFINITY;
     for (const state of states) {
-      if (state.remaining === 0) continue;
-      const stateSlots = availableSlotsFor(state);
+      if (state.remainingSingles === 0 && state.remainingDoubles === 0) continue;
+      const statePairs = state.remainingDoubles > 0 ? availableDoublePairsFor(state) : [];
+      const stateSlots = state.remainingDoubles === 0 ? availableSlotsFor(state) : [];
+      const optionCount = state.remainingDoubles > 0 ? statePairs.length : stateSlots.length;
       if (
         selectedState === undefined ||
-        stateSlots.length < selectedSlots.length ||
-        (stateSlots.length === selectedSlots.length && state.remaining > selectedState.remaining) ||
+        optionCount < selectedOptionCount ||
         (
-          stateSlots.length === selectedSlots.length &&
-          state.remaining === selectedState.remaining &&
+          optionCount === selectedOptionCount &&
+          state.remainingDoubles * 2 + state.remainingSingles >
+            selectedState.remainingDoubles * 2 + selectedState.remainingSingles
+        ) ||
+        (
+          optionCount === selectedOptionCount &&
+          state.remainingDoubles * 2 + state.remainingSingles ===
+            selectedState.remainingDoubles * 2 + selectedState.remainingSingles &&
           state.classSubjectId < selectedState.classSubjectId
         )
       ) {
         selectedState = state;
+        selectedOptionCount = optionCount;
         selectedSlots = stateSlots;
+        selectedPairs = statePairs;
       }
-      if (selectedSlots.length === 0) break;
+      if (selectedOptionCount === 0) break;
     }
 
-    if (!selectedState || selectedSlots.length === 0) {
+    if (!selectedState || selectedOptionCount === 0) {
       if (entries.length > bestEntries.length) bestEntries = [...entries];
       return false;
     }
 
+    if (selectedState.remainingDoubles > 0) {
+      for (const pair of selectedPairs) {
+        const groupKey = `${selectedState.classSubjectId}:${pair.first.id}:${pair.second.id}`;
+        entries.push(
+          entryFor(selectedState, pair.first, groupKey),
+          entryFor(selectedState, pair.second, groupKey),
+        );
+        selectedState.remainingDoubles -= 1;
+        if (entries.length > bestEntries.length) bestEntries = [...entries];
+
+        if (search()) return true;
+
+        selectedState.remainingDoubles += 1;
+        entries.pop();
+        entries.pop();
+        if (searchLimitReached) return false;
+      }
+      return false;
+    }
+
     for (const slot of selectedSlots) {
-      entries.push({
-        classSectionId,
-        classSubjectId: selectedState.classSubjectId,
-        classRoomId: selectedState.classRoomId ?? null,
-        teacherIds: selectedState.teacherIds,
-        openSlotId: slot.id,
-        dayOfWeek: slot.dayOfWeek,
-        startsAt: slot.startsAt,
-        endsAt: slot.endsAt,
-      });
-      selectedState.remaining -= 1;
+      entries.push(entryFor(selectedState, slot));
+      selectedState.remainingSingles -= 1;
       if (entries.length > bestEntries.length) bestEntries = [...entries];
 
       if (search()) return true;
 
-      selectedState.remaining += 1;
+      selectedState.remainingSingles += 1;
       entries.pop();
       if (searchLimitReached) return false;
     }

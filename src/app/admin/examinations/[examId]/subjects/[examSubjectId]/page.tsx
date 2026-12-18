@@ -24,7 +24,7 @@ import {
   subjects,
 } from "@/db/schema";
 import { requireSchoolPermission } from "@/lib/access-control";
-import { canEnterExamMarks, canReviewExamSubject, canViewExamSubject, type GradeBand } from "@/lib/examination-policy";
+import { canEnterExamMarks, canReviewExamSubject, canViewExamSubject, formatGradeLabel, type GradeBand } from "@/lib/examination-policy";
 import { getExamSubjectMarkEntryScope } from "@/lib/exam-subject-teacher-scope";
 import { isSchoolAdministrator, isSystemSuperAdmin } from "@/lib/platform-admin-policy";
 import { resolveSubjectPerformanceRemark } from "@/lib/exam-report-remarks";
@@ -32,6 +32,7 @@ import { getExamTeacherSignatures } from "@/lib/exam-report-signatures";
 import { schoolLogoSource } from "@/lib/school-logo";
 import { PrintButton } from "@/components/print-button";
 import { ReportSignatureStrip } from "@/app/admin/examinations/signatures/report-signature-strip";
+import { GradeScaleGuide } from "@/app/admin/examinations/grade-scale-guide";
 import { ExamSectionPicker } from "../../../exam-section-picker";
 import { getExamWorkflowQueueRows } from "../../../exam-workflow-queue";
 import {
@@ -582,7 +583,7 @@ export default async function SubjectMarksPage({
                           ? "—"
                           : row.marks ?? "Missing"}
                       </td>
-                      <td className="p-3">{grade?.grade ?? "—"}</td>
+                      <td className="p-3">{grade ? formatGradeLabel(grade.grade) : "—"}</td>
                       <td className="p-3">{resolveSubjectPerformanceRemark(row.teacherRemark, grade) ?? "—"}</td>
                     </tr>;
                   })}</tbody>
@@ -593,6 +594,7 @@ export default async function SubjectMarksPage({
         })}
         {expectedRoster.length === 0 && <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">No eligible enrolled students were found for this class and subject.</p>}
       </section>
+      <GradeScaleGuide bands={gradeBands} />
 
       {specialStatusRows.length > 0 && (
         <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5">

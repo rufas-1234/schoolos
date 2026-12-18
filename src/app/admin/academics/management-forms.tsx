@@ -334,6 +334,9 @@ export function ClassRoutineBlockForm({
   const [sectionId, setSectionId] = useState(String(record?.classSectionId ?? defaultSectionId ?? ""));
   const [blockType, setBlockType] = useState(record?.blockType ?? "break");
   const [label, setLabel] = useState(record?.label ?? "Break");
+  const [mealPreset, setMealPreset] = useState("custom");
+  const [startsAt, setStartsAt] = useState(record?.startsAt ?? "");
+  const [endsAt, setEndsAt] = useState(record?.endsAt ?? "");
   const availableSections = sections.filter((section) => String(section.branchId) === branchId);
 
   return (
@@ -376,6 +379,7 @@ export function ClassRoutineBlockForm({
           onChange={(event) => {
             const nextType = event.target.value;
             setBlockType(nextType);
+            setMealPreset("custom");
             if (label === "Break" || label === "Free period") {
               setLabel(nextType === "break" ? "Break" : "Free period");
             }
@@ -386,6 +390,32 @@ export function ClassRoutineBlockForm({
           <option value="free_period">Free period</option>
         </select>
       </label>
+      {!record && blockType === "break" && (
+        <label className="block space-y-1.5 text-sm font-medium text-slate-700">
+          Meal break preset
+          <select
+            value={mealPreset}
+            onChange={(event) => {
+              const nextPreset = event.target.value;
+              setMealPreset(nextPreset);
+              if (nextPreset === "breakfast") {
+                setLabel("Breakfast break");
+                setStartsAt("10:20");
+                setEndsAt("10:50");
+              } else if (nextPreset === "lunch") {
+                setLabel("Lunch break");
+                setStartsAt("12:20");
+                setEndsAt("13:00");
+              }
+            }}
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none transition focus:border-violet-400 focus:bg-white"
+          >
+            <option value="custom">Custom break</option>
+            <option value="breakfast">Breakfast · 10:20–10:50</option>
+            <option value="lunch">Lunch · 12:20–13:00</option>
+          </select>
+        </label>
+      )}
       <label className="block space-y-1.5 text-sm font-medium text-slate-700">
         Label <RequiredMark />
         <input
@@ -393,7 +423,10 @@ export function ClassRoutineBlockForm({
           required
           maxLength={120}
           value={label}
-          onChange={(event) => setLabel(event.target.value)}
+          onChange={(event) => {
+            setLabel(event.target.value);
+            setMealPreset("custom");
+          }}
           placeholder={blockType === "break" ? "Morning break" : "Free period"}
           className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none transition focus:border-violet-400 focus:bg-white"
         />
@@ -415,12 +448,41 @@ export function ClassRoutineBlockForm({
           <option value="7">Sunday</option>
         </select>
       </label>
+      {!record && (
+        <label className="flex items-start gap-2 text-sm text-slate-700">
+          <input
+            type="checkbox"
+            name="repeatWeekdays"
+            value="true"
+            className="mt-0.5 size-4 rounded border-slate-300 text-violet-700 focus:ring-violet-500"
+          />
+          <span>Repeat Monday–Friday for this section</span>
+        </label>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Starts at" name="startsAt" type="time" defaultValue={record?.startsAt} />
-        <Field label="Ends at" name="endsAt" type="time" defaultValue={record?.endsAt} />
+        <Field
+          label="Starts at"
+          name="startsAt"
+          type="time"
+          defaultValue={startsAt}
+          onChange={(value) => {
+            setStartsAt(value);
+            setMealPreset("custom");
+          }}
+        />
+        <Field
+          label="Ends at"
+          name="endsAt"
+          type="time"
+          defaultValue={endsAt}
+          onChange={(value) => {
+            setEndsAt(value);
+            setMealPreset("custom");
+          }}
+        />
       </div>
       <p className="text-xs text-slate-500">
-        Breaks and free periods apply to this section and cannot overlap a lesson or another block.
+        Breakfast and lunch presets use suggested Koya times; adjust them to your school&apos;s schedule. Add each as a separate fixed block; they cannot overlap lessons or other blocks.
       </p>
     </ActionForm>
   );
@@ -634,7 +696,12 @@ export function TimetableGenerationForm({
                   key={`${entry.openSlotId}-${entry.classSubjectId}`}
                   className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2"
                 >
-                  <span className="font-medium text-slate-800">{entry.subjectName}</span>
+                  <span className="font-medium text-slate-800">
+                    {entry.subjectName}
+                    {entry.doubleGroupKey && (
+                      <span className="ml-2 text-xs font-semibold text-violet-700">Double period</span>
+                    )}
+                  </span>
                   <span className="text-slate-600">
                     {weekdays[entry.dayOfWeek - 1]} · {entry.startsAt}–{entry.endsAt}
                   </span>
@@ -722,6 +789,7 @@ export function ClassRoutineList({
     classSubjectId: number;
     classRoomId: number | null;
     generationBatchId: string | null;
+    doubleGroupId: string | null;
     createdAt: string;
     dayOfWeek: number;
     startsAt: string;
@@ -974,27 +1042,36 @@ export function ClassRoutineList({
                             {routine ? (
                               <div className="min-h-28 rounded-xl border border-violet-100 bg-violet-50/60 p-3">
                                 <p className="font-semibold text-violet-950">{routine.subjectName}</p>
+                                {routine.doubleGroupId && (
+                                  <p className="mt-1 text-xs font-semibold text-violet-700">Double period · paired</p>
+                                )}
                                 <p className="mt-1 text-xs text-slate-600">{routine.teacherName}</p>
                                 <p className="mt-1 text-xs text-slate-500">
                                   {routine.roomNumber ? `Room ${routine.roomNumber}` : "No room assigned"}
                                 </p>
-                                <div className="mt-3 flex items-center gap-2">
-                                  <AdminRecordDialog title={`Edit ${routine.subjectName} routine`}>
-                                    <ClassRoutineForm
-                                      branches={branches}
-                                      sections={sections}
-                                      assignments={assignments}
-                                      rooms={rooms}
-                                      record={routine}
-                                    />
-                                  </AdminRecordDialog>
-                                  {canDelete && (
+                                {routine.doubleGroupId ? (
+                                  <p className="mt-3 text-xs text-slate-500">
+                                    Undo its generated batch to change both periods together.
+                                  </p>
+                                ) : (
+                                  <div className="mt-3 flex items-center gap-2">
+                                    <AdminRecordDialog title={`Edit ${routine.subjectName} routine`}>
+                                      <ClassRoutineForm
+                                        branches={branches}
+                                        sections={sections}
+                                        assignments={assignments}
+                                        rooms={rooms}
+                                        record={routine}
+                                      />
+                                    </AdminRecordDialog>
+                                    {canDelete && (
                                     <form action={deleteClassRoutine}>
                                       <input type="hidden" name="publicId" value={routine.publicId} />
                                       <AdminDeleteButton label={`Delete ${routine.subjectName} routine`} />
                                     </form>
-                                  )}
-                                </div>
+                                    )}
+                                  </div>
+                                )}
                               </div>
                             ) : block ? (
                               <div className="min-h-28 rounded-xl border border-amber-200 bg-amber-50 p-3">

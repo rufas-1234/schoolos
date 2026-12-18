@@ -2261,7 +2261,10 @@ export default async function TeacherPortalPage({
 
             {activeSection === "timetable" && <section id="timetable" className="space-y-4">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                <SectionHeading title="My weekly timetable" description="Your subject-teaching periods and the schedules for classes you lead." />
+                <SectionHeading
+                  title="My weekly timetable"
+                  description="Your personal timetable updates from the published school schedule, including assigned lessons and section breaks. Print it any time."
+                />
                 {filteredTimetableEntries.length > 0 && <PrintButton targetId="teacher-timetable-print" label="Print timetable" pageOrientation="landscape" orientationSelector />}
               </div>
               <SectionFilter section="timetable" search={search} />

@@ -40,10 +40,12 @@ import {
   type FeeCurrencyBalance,
 } from "@/lib/fee-currency-balances";
 import { ReportSignatureStrip } from "@/app/admin/examinations/signatures/report-signature-strip";
+import { GradeScaleGuide } from "@/app/admin/examinations/grade-scale-guide";
 import {
   canViewExamSubject,
   calculateWeightedAverage,
   examAssessmentResultState,
+  formatGradeLabel,
   gradeForPercentage,
   hasCompleteExamResult,
   rankScores,
@@ -307,7 +309,7 @@ function ProgressCard({
                   <td>{assessment.code || "—"}</td>
                   <td>{scoreLabel}</td>
                   {!showPercentages && <td>{percentage === null ? "—" : `${percentage.toFixed(2)}%`}</td>}
-                  <td>{band?.grade ?? "—"}{band?.description ? <span className="academic-progress-grade-description">{band.description}</span> : null}</td>
+                  <td>{band ? formatGradeLabel(band.grade) : "—"}</td>
                 </tr>
               );
             })}</tbody>
@@ -315,19 +317,7 @@ function ProgressCard({
         </div>
       </section>
 
-      {bands.length > 0 && (
-        <section className="academic-progress-grade-guide academic-progress-grade-guide--compact">
-          <h3>Grade guide</h3>
-          <div>
-            {bands.map((band) => (
-              <article key={`${band.grade}-${band.minPercent}`}>
-                <strong>{band.grade}</strong>
-                <span>{band.minPercent}–{band.maxPercent}%</span>
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
+      <GradeScaleGuide bands={bands} />
       <section className="academic-progress-summary-grid exam-report-summary-grid">
         <table className="print-report-table w-full border-collapse text-left">
           <tbody>
@@ -336,12 +326,12 @@ function ProgressCard({
               <td>{row.overall ? `${row.overall.percentage.toFixed(1)}%` : "Incomplete"}</td>
               <th scope="row">Marks / grade</th>
               <td>{row.overall
-                ? `${row.overall.totalMarks.toFixed(1)} / ${row.overall.maxMarks.toFixed(1)} marks · Grade ${overallGrade?.grade ?? "—"}`
+                ? `${row.overall.totalMarks.toFixed(1)} / ${row.overall.maxMarks.toFixed(1)} marks · Grade ${overallGrade ? formatGradeLabel(overallGrade.grade) : "—"}`
                 : "Published marks are incomplete"}</td>
             </tr>
             <tr>
               <th scope="row">Performance remark</th>
-              <td colSpan={3}>{overallGrade?.description ?? "Review the subject results above for this examination."}</td>
+              <td colSpan={3}>{overallGrade?.performanceRemark ?? "Review the subject results above for this examination."}</td>
             </tr>
             {showFeeBalance && feeBalances.map(({ currency, balanceMinor }) => (
               <tr key={currency}>
@@ -1094,10 +1084,11 @@ export default async function ExaminationReportPage({
                         })}
                         <td>{row.overall?.totalMarks.toFixed(2)} / {row.overall?.maxMarks.toFixed(2)}</td>
                         <td>{row.overall?.percentage.toFixed(2)}%</td>
-                        <td>{row.grade?.grade ?? "—"} {row.grade?.description}</td>
+                        <td>{row.grade ? formatGradeLabel(row.grade.grade) : "—"}</td>
                       </tr>
                     ))}</tbody>
                   </table>
+                  <GradeScaleGuide bands={bands} />
                   <ReportSignatureStrip signatures={configuredSignatures} teacherSignatures={reportTeacherSignatures} />
                 </section>
               )}
@@ -1124,10 +1115,11 @@ export default async function ExaminationReportPage({
                           const marksLabel = state === "scored" && typeof mark === "number"
                             ? `${formatMarks(mark)} / ${item.maxMarks}`
                             : assessmentStatusLabel(activeResult.attendanceStatuses.get(item.id), state);
-                          return <tr key={item.id}><td>{item.name}</td><td>{item.code || "—"}</td><td>{marksLabel}</td><td>{percentage === null ? "—" : `${percentage.toFixed(2)}%`}</td><td>{band?.grade ?? "—"}</td><td>{resolveSubjectPerformanceRemark(teacherRemark, band) ?? "—"}</td></tr>;
+                          return <tr key={item.id}><td>{item.name}</td><td>{item.code || "—"}</td><td>{marksLabel}</td><td>{percentage === null ? "—" : `${percentage.toFixed(2)}%`}</td><td>{band ? formatGradeLabel(band.grade) : "—"}</td><td>{resolveSubjectPerformanceRemark(teacherRemark, band) ?? "—"}</td></tr>;
                         })}</tbody>
-                        <tfoot><tr><td>Overall</td><td>—</td><td>{activeResult.overall ? `${activeResult.overall.totalMarks.toFixed(2)} / ${activeResult.overall.maxMarks.toFixed(2)}` : "Incomplete"}</td><td>{activeResult.overall ? `${activeResult.overall.percentage.toFixed(2)}%` : "—"}</td><td>{activeResult.grade?.grade ?? "—"}</td><td>{activeResult.grade?.performanceRemark ?? ""}</td></tr></tfoot>
+                        <tfoot><tr><td>Overall</td><td>—</td><td>{activeResult.overall ? `${activeResult.overall.totalMarks.toFixed(2)} / ${activeResult.overall.maxMarks.toFixed(2)}` : "Incomplete"}</td><td>{activeResult.overall ? `${activeResult.overall.percentage.toFixed(2)}%` : "—"}</td><td>{activeResult.grade ? formatGradeLabel(activeResult.grade.grade) : "—"}</td><td>{activeResult.grade?.performanceRemark ?? ""}</td></tr></tfoot>
                       </table>
+                      <GradeScaleGuide bands={bands} />
                       <ReportSignatureStrip signatures={configuredSignatures} teacherSignatures={activeResult ? teacherSignaturesForStudent(resultRows.find((row) => row.enrollmentId === activeResult.enrollmentId)!) : reportTeacherSignatures} />
                     </>
                   ) : <p className="text-sm text-slate-600">Select a student to generate their marksheet.</p>}
@@ -1151,9 +1143,10 @@ export default async function ExaminationReportPage({
                           const marksLabel = state === "scored" && typeof mark === "number"
                             ? `${formatMarks(mark)} / ${selectedSubject.maxMarks}`
                             : assessmentStatusLabel(row.attendanceStatuses.get(selectedSubject.id), state);
-                          return <tr key={row.enrollmentId}><td>{row.rollNumber ?? "—"}</td><td>{row.name}</td><td>{row.sectionName}</td><td>{row.admissionNumber ?? "—"}</td><td>{marksLabel}</td><td>{percentage === null ? "—" : `${percentage.toFixed(2)}%`}</td><td>{band?.grade ?? "—"}</td></tr>;
+                          return <tr key={row.enrollmentId}><td>{row.rollNumber ?? "—"}</td><td>{row.name}</td><td>{row.sectionName}</td><td>{row.admissionNumber ?? "—"}</td><td>{marksLabel}</td><td>{percentage === null ? "—" : `${percentage.toFixed(2)}%`}</td><td>{band ? formatGradeLabel(band.grade) : "—"}</td></tr>;
                         })}</tbody>
                       </table>
+                      <GradeScaleGuide bands={bands} />
                       <ReportSignatureStrip signatures={configuredSignatures} teacherSignatures={reportTeacherSignatures.filter((signature) => signature.role === "Class teacher" || signature.teacherId === selectedSubject.teacherId)} />
                     </>
                   ) : <p className="text-sm text-slate-600">Select a subject to generate its marksheet.</p>}
@@ -1195,11 +1188,11 @@ export default async function ExaminationReportPage({
                             <p><b>Student</b><br />{row.name}</p>
                             <p><b>Admission no.</b><br />{row.admissionNumber ?? "—"}</p>
                             <p><b>Position</b><br />{examDetails.allowRanking ? `${ranking.get(row.enrollmentId) ?? "—"} of ${ranking.size}` : "Not ranked"}</p>
-                            <p><b>Overall</b><br />{row.overall ? `${row.overall.percentage.toFixed(2)}% · ${row.grade?.grade ?? "—"}` : "Incomplete"}</p>
+                            <p><b>Overall</b><br />{row.overall ? `${row.overall.percentage.toFixed(2)}% · ${row.grade ? formatGradeLabel(row.grade.grade) : "—"}` : "Incomplete"}</p>
                           </section>
                           <table className="print-report-table w-full border-collapse text-left text-sm">
                             <thead>
-                              <tr><th>Subject</th><th>Code</th><th>Marks / status</th><th>Score</th><th>Grade</th><th>Remark</th></tr>
+                              <tr><th>Subject</th><th>Code</th><th>Marks / status</th><th>Score</th><th>Grade</th></tr>
                             </thead>
                             <tbody>{assessments.filter((item) => row.assessmentStates.get(item.id) !== "not-applicable").map((item) => {
                               const mark = row.marks.get(item.id);
@@ -1217,21 +1210,20 @@ export default async function ExaminationReportPage({
                                   <td>{item.code ?? "—"}</td>
                                   <td>{marksLabel}</td>
                                   <td>{percentage === null ? "—" : `${percentage.toFixed(2)}%`}</td>
-                                  <td>{band?.grade ?? "—"}</td>
-                                  <td>{band?.description ?? "—"}</td>
+                                  <td>{band ? formatGradeLabel(band.grade) : "—"}</td>
                                 </tr>
                               );
                             })}</tbody>
                             <tfoot>
                               <tr>
-                                <td colSpan={2}>Overall</td>
+                                <td>Overall</td>
                                 <td>{row.overall ? `${row.overall.totalMarks.toFixed(2)} / ${row.overall.maxMarks.toFixed(2)}` : "Incomplete"}</td>
                                 <td>{row.overall ? `${row.overall.percentage.toFixed(2)}%` : "—"}</td>
-                                <td>{row.grade?.grade ?? "—"}</td>
-                                <td>{row.grade?.description ?? "—"}</td>
+                                <td>{row.grade ? formatGradeLabel(row.grade.grade) : "—"}</td>
                               </tr>
                             </tfoot>
                           </table>
+                          <GradeScaleGuide bands={bands} />
                           <ReportSignatureStrip
                             signatures={configuredSignatures}
                             teacherSignatures={teacherSignaturesForStudent(row)}
@@ -1259,7 +1251,7 @@ export default async function ExaminationReportPage({
                               ? formatMarks(mark)
                               : assessmentStatusLabel(row.attendanceStatuses.get(item.id), state);
                             return <td key={item.id}>{label}</td>;
-                          })}<td>{row.overall ? `${row.overall.totalMarks.toFixed(2)} / ${row.overall.maxMarks.toFixed(2)}` : "Incomplete"}</td><td>{row.overall ? `${row.overall.percentage.toFixed(2)}%` : "—"}</td><td>{row.grade?.grade ?? "—"}</td></tr>)}</tbody>
+                          })}<td>{row.overall ? `${row.overall.totalMarks.toFixed(2)} / ${row.overall.maxMarks.toFixed(2)}` : "Incomplete"}</td><td>{row.overall ? `${row.overall.percentage.toFixed(2)}%` : "—"}</td><td>{row.grade ? formatGradeLabel(row.grade.grade) : "—"}</td></tr>)}</tbody>
                         </table>
                       </div>
                       <div className="space-y-3 md:hidden print:hidden">
@@ -1299,7 +1291,7 @@ export default async function ExaminationReportPage({
                             <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-200 pt-3 text-xs">
                               <p><span className="block text-slate-500">Total</span><span className="font-semibold text-slate-900">{row.overall ? `${row.overall.totalMarks.toFixed(2)} / ${row.overall.maxMarks.toFixed(2)}` : "Incomplete"}</span></p>
                               <p><span className="block text-slate-500">Average</span><span className="font-semibold text-slate-900">{row.overall ? `${row.overall.percentage.toFixed(2)}%` : "—"}</span></p>
-                              <p><span className="block text-slate-500">Grade</span><span className="font-semibold text-slate-900">{row.grade?.grade ?? "—"}</span></p>
+                              <p><span className="block text-slate-500">Grade</span><span className="font-semibold text-slate-900">{row.grade ? formatGradeLabel(row.grade.grade) : "—"}</span></p>
                             </div>
                           </article>
                         ))}
@@ -1307,6 +1299,7 @@ export default async function ExaminationReportPage({
                           <p className="rounded-xl border border-dashed p-5 text-center text-sm text-slate-500">No students are available for this selection.</p>
                         )}
                       </div>
+                      <GradeScaleGuide bands={bands} />
                       <ReportSignatureStrip signatures={configuredSignatures} teacherSignatures={reportTeacherSignatures} />
                     </>
                   )}

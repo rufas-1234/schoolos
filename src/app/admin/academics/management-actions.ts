@@ -79,6 +79,7 @@ export type TimetablePreviewEntry = {
   dayOfWeek: number;
   startsAt: string;
   endsAt: string;
+  doubleGroupKey: string | null;
 };
 
 export type TimetableGenerationActionState = AcademicActionState & {
@@ -112,6 +113,40 @@ async function writeAudit(
     resourcePublicId,
     changedFields,
   });
+}
+
+function fallsInsideDoublePeriodGap(
+  candidate: Pick<TimetableSlot, "classSectionId" | "dayOfWeek" | "startsAt" | "endsAt">,
+  routines: readonly {
+    classSectionId: number;
+    dayOfWeek: number;
+    startsAt: string;
+    endsAt: string;
+    doubleGroupId: string | null;
+  }[],
+): boolean {
+  const grouped = new Map<string, typeof routines[number][]>();
+  for (const routine of routines) {
+    if (routine.doubleGroupId === null) continue;
+    const key = `${routine.classSectionId}:${routine.doubleGroupId}`;
+    grouped.set(key, [...(grouped.get(key) ?? []), routine]);
+  }
+
+  for (const pair of grouped.values()) {
+    if (pair.length !== 2 || pair.some((routine) => routine.classSectionId !== candidate.classSectionId)) {
+      continue;
+    }
+    const [first, second] = [...pair].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+    if (
+      first.dayOfWeek === candidate.dayOfWeek &&
+      second.dayOfWeek === candidate.dayOfWeek &&
+      candidate.startsAt >= first.endsAt &&
+      candidate.endsAt <= second.startsAt
+    ) {
+      return true;
+    }
+  }
+  return false;
 }
 
 export async function setAcademicYearStatus(
@@ -563,6 +598,7 @@ async function buildTimetablePreview(
       id: classSubjects.id,
       subjectName: subjects.name,
       weeklyLessons: classSubjects.weeklyLessons,
+      doubleLessonsPerWeek: classSubjects.doubleLessonsPerWeek,
       teacherId: classSubjects.teacherId,
     })
     .from(classSubjects)
@@ -591,6 +627,7 @@ async function buildTimetablePreview(
       dayOfWeek: classRoutines.dayOfWeek,
       startsAt: classRoutines.startsAt,
       endsAt: classRoutines.endsAt,
+      doubleGroupId: classRoutines.doubleGroupId,
       teacherId: classSubjects.teacherId,
     })
     .from(classRoutines)
@@ -670,22 +707,65 @@ async function buildTimetablePreview(
     ...fixedBlocks,
   ];
   const scheduledCounts = new Map<number, number>();
+  const scheduledDoubleGroupCounts = new Map<string, {
+    classSectionId: number;
+    classSubjectId: number;
+    count: number;
+  }>();
   for (const routine of routineRows) {
-    if (routine.classSectionId !== section.id) continue;
-    scheduledCounts.set(
-      routine.classSubjectId,
-      (scheduledCounts.get(routine.classSubjectId) ?? 0) + 1,
-    );
+    if (routine.classSectionId === section.id) {
+      scheduledCounts.set(
+        routine.classSubjectId,
+        (scheduledCounts.get(routine.classSubjectId) ?? 0) + 1,
+      );
+    }
+    if (routine.classSectionId === section.id && routine.doubleGroupId !== null) {
+      const key = `${routine.classSectionId}:${routine.doubleGroupId}`;
+      const group = scheduledDoubleGroupCounts.get(key) ?? {
+        classSectionId: routine.classSectionId,
+        classSubjectId: routine.classSubjectId,
+        count: 0,
+      };
+      group.count += 1;
+      scheduledDoubleGroupCounts.set(key, group);
+    }
+  }
+  const scheduledDoubleCounts = new Map<number, number>();
+  for (const group of scheduledDoubleGroupCounts.values()) {
+    if (group.count !== 2) {
+      return {
+        error: "An existing double period is incomplete. Undo its generated timetable batch before generating again.",
+      };
+    }
+    if (group.classSectionId === section.id) {
+      scheduledDoubleCounts.set(
+        group.classSubjectId,
+        (scheduledDoubleCounts.get(group.classSubjectId) ?? 0) + 1,
+      );
+    }
   }
   const requirements = configuredAssignments.map((assignment) => ({
     classSubjectId: assignment.id,
     weeklyLessons: assignment.weeklyLessons,
     scheduledLessons: scheduledCounts.get(assignment.id) ?? 0,
+    doubleLessonsPerWeek: assignment.doubleLessonsPerWeek,
+    scheduledDoubleLessons: scheduledDoubleCounts.get(assignment.id) ?? 0,
     teacherIds: [...new Set([
       ...(assignment.teacherId === null ? [] : [assignment.teacherId]),
       ...(teacherIdsBySectionSubject.get(`${section.id}:${assignment.id}`) ?? []),
     ])],
   }));
+  const invalidDoubleRequirement = requirements.find((requirement) =>
+    requirement.doubleLessonsPerWeek * 2 > requirement.weeklyLessons ||
+    Math.max(0, requirement.doubleLessonsPerWeek - requirement.scheduledDoubleLessons) * 2 >
+      Math.max(0, requirement.weeklyLessons - requirement.scheduledLessons),
+  );
+  if (invalidDoubleRequirement) {
+    const subjectName = subjectNames.get(invalidDoubleRequirement.classSubjectId) ?? "A subject";
+    return {
+      error: `${subjectName} has existing lessons that leave too few periods for its configured double periods. Adjust the weekly targets or existing timetable first.`,
+    };
+  }
   const result = generateTimetable({
     classSectionId: section.id,
     requirements,
@@ -720,6 +800,7 @@ function toTimetablePreview(
     dayOfWeek: entry.dayOfWeek,
     startsAt: entry.startsAt,
     endsAt: entry.endsAt,
+    doubleGroupKey: entry.doubleGroupKey,
   }));
   return {
     sectionId: build.sectionId,
@@ -813,8 +894,14 @@ export async function publishGeneratedTimetable(
         inArray(classRoutineBlocks.id, openSlotIds),
       ));
 
+    const doubleGroupIds = new Map<string, string>();
     for (const entry of build.result.entries) {
       const publicId = randomUUID();
+      let doubleGroupId: string | null = null;
+      if (entry.doubleGroupKey !== null) {
+        doubleGroupId = doubleGroupIds.get(entry.doubleGroupKey) ?? randomUUID();
+        doubleGroupIds.set(entry.doubleGroupKey, doubleGroupId);
+      }
       await tx.insert(classRoutines).values({
         publicId,
         schoolId: context.schoolId,
@@ -822,6 +909,7 @@ export async function publishGeneratedTimetable(
         classSubjectId: entry.classSubjectId,
         classRoomId: entry.classRoomId,
         generationBatchId: batchId,
+        doubleGroupId,
         sourceFreePeriodLabel: openSlotLabels.get(entry.openSlotId) ?? "Free period",
         dayOfWeek: entry.dayOfWeek,
         startsAt: entry.startsAt,
@@ -992,6 +1080,7 @@ export async function createClassRoutine(
               startsAt: classRoutines.startsAt,
               endsAt: classRoutines.endsAt,
               generationBatchId: classRoutines.generationBatchId,
+              doubleGroupId: classRoutines.doubleGroupId,
               sourceFreePeriodLabel: classRoutines.sourceFreePeriodLabel,
             })
             .from(classRoutines)
@@ -999,6 +1088,9 @@ export async function createClassRoutine(
             .for("update")
             .limit(1);
     if (recordId !== null && !existingRoutine) return "routine-not-found";
+    if (existingRoutine?.doubleGroupId !== null && existingRoutine?.doubleGroupId !== undefined) {
+      return "paired-routine-immutable";
+    }
 
     const [section] = await tx
       .select({
@@ -1063,7 +1155,9 @@ export async function createClassRoutine(
         classSectionId: classRoutines.classSectionId,
         classSubjectId: classRoutines.classSubjectId,
         classRoomId: classRoutines.classRoomId,
+        dayOfWeek: classRoutines.dayOfWeek,
         teacherId: classSubjects.teacherId,
+        doubleGroupId: classRoutines.doubleGroupId,
         startsAt: classRoutines.startsAt,
         endsAt: classRoutines.endsAt,
       })
@@ -1158,6 +1252,14 @@ export async function createClassRoutine(
       startsAt: result.data.startsAt,
       endsAt: result.data.endsAt,
     }, existingSlots);
+    if (fallsInsideDoublePeriodGap({
+      classSectionId: section.id,
+      dayOfWeek: result.data.dayOfWeek,
+      startsAt: result.data.startsAt,
+      endsAt: result.data.endsAt,
+    }, existingRoutines)) {
+      return "double-period-gap-conflict";
+    }
     if (conflict === "subject") return "subject-time-conflict";
     if (conflict === "section") return "section-time-conflict";
     if (conflict === "room") return "room-time-conflict";
@@ -1228,6 +1330,12 @@ export async function createClassRoutine(
 
   if (outcome === "school-not-found") return { error: "The school record could not be verified." };
   if (outcome === "routine-not-found") return { error: "Class routine was not found in this school." };
+  if (outcome === "paired-routine-immutable") {
+    return { error: "This lesson is part of a double period. Undo its generated batch to change both periods together." };
+  }
+  if (outcome === "double-period-gap-conflict") {
+    return { error: "That time would split a double period. Keep the two lesson slots together." };
+  }
   if (outcome === "section-not-found") return { error: "Choose a class section belonging to your school." };
   if (outcome === "year-archived") return { error: "Archived academic years cannot have new class routines." };
   if (outcome === "subject-not-found") return { error: "Choose a subject assignment belonging to your school." };
@@ -1249,6 +1357,7 @@ const classRoutineBlockSchema = z
     blockType: z.enum(["break", "free_period"]),
     label: z.string().trim().min(1).max(120),
     dayOfWeek: z.string().regex(/^[1-7]$/).transform(Number),
+    repeatWeekdays: z.union([z.literal(""), z.literal("true")]).transform((value) => value === "true"),
     startsAt: z.string(),
     endsAt: z.string(),
   })
@@ -1268,12 +1377,15 @@ export async function createClassRoutineBlock(
     blockType: readFormValue(formData, "blockType"),
     label: readFormValue(formData, "label"),
     dayOfWeek: readFormValue(formData, "dayOfWeek"),
+    repeatWeekdays: readFormValue(formData, "repeatWeekdays"),
     startsAt: readFormValue(formData, "startsAt"),
     endsAt: readFormValue(formData, "endsAt"),
   });
   if (!result.success) return { error: "Choose the class section and enter a valid block and time period." };
 
-  const publicId = randomUUID();
+  const daysOfWeek = recordId === null && result.data.repeatWeekdays
+    ? [1, 2, 3, 4, 5]
+    : [result.data.dayOfWeek];
   const outcome = await db.transaction(async (tx) => {
     const [school] = await tx
       .select({ id: schools.id })
@@ -1324,6 +1436,8 @@ export async function createClassRoutineBlock(
         classSectionId: classRoutines.classSectionId,
         classSubjectId: classRoutines.classSubjectId,
         classRoomId: classRoutines.classRoomId,
+        dayOfWeek: classRoutines.dayOfWeek,
+        doubleGroupId: classRoutines.doubleGroupId,
         startsAt: classRoutines.startsAt,
         endsAt: classRoutines.endsAt,
       })
@@ -1331,12 +1445,13 @@ export async function createClassRoutineBlock(
       .where(and(
         eq(classRoutines.schoolId, context.schoolId),
         eq(classRoutines.classSectionId, section.id),
-        eq(classRoutines.dayOfWeek, result.data.dayOfWeek),
+        inArray(classRoutines.dayOfWeek, daysOfWeek),
       ));
     const existingBlocks = await tx
       .select({
         id: classRoutineBlocks.id,
         classSectionId: classRoutineBlocks.classSectionId,
+        dayOfWeek: classRoutineBlocks.dayOfWeek,
         startsAt: classRoutineBlocks.startsAt,
         endsAt: classRoutineBlocks.endsAt,
       })
@@ -1344,36 +1459,47 @@ export async function createClassRoutineBlock(
       .where(and(
         eq(classRoutineBlocks.schoolId, context.schoolId),
         eq(classRoutineBlocks.classSectionId, section.id),
-        eq(classRoutineBlocks.dayOfWeek, result.data.dayOfWeek),
+        inArray(classRoutineBlocks.dayOfWeek, daysOfWeek),
       ));
-    const existingSlots: TimetableSlot[] = [
-      ...existingRoutines.map((routine) => ({
-        ...routine,
+    for (const dayOfWeek of daysOfWeek) {
+      const existingSlots: TimetableSlot[] = [
+        ...existingRoutines
+          .filter((routine) => routine.dayOfWeek === dayOfWeek)
+          .map((routine) => ({
+            ...routine,
+            teacherIds: [],
+          })),
+        ...existingBlocks
+          .filter((block) => block.dayOfWeek === dayOfWeek && block.id !== recordId)
+          .map((block) => ({
+            classSectionId: block.classSectionId,
+            classSubjectId: null,
+            classRoomId: null,
+            teacherIds: [],
+            dayOfWeek: block.dayOfWeek,
+            startsAt: block.startsAt,
+            endsAt: block.endsAt,
+          })),
+      ];
+      const conflict = findTimetableConflict({
+        classSectionId: section.id,
+        classSubjectId: null,
+        classRoomId: null,
         teacherIds: [],
-        dayOfWeek: result.data.dayOfWeek,
-      })),
-      ...existingBlocks
-        .filter((block) => block.id !== recordId)
-        .map((block) => ({
-          classSectionId: block.classSectionId,
-          classSubjectId: null,
-          classRoomId: null,
-          teacherIds: [],
-          dayOfWeek: result.data.dayOfWeek,
-          startsAt: block.startsAt,
-          endsAt: block.endsAt,
-        })),
-    ];
-    const conflict = findTimetableConflict({
-      classSectionId: section.id,
-      classSubjectId: null,
-      classRoomId: null,
-      teacherIds: [],
-      dayOfWeek: result.data.dayOfWeek,
-      startsAt: result.data.startsAt,
-      endsAt: result.data.endsAt,
-    }, existingSlots);
-    if (conflict) return "section-time-conflict";
+        dayOfWeek,
+        startsAt: result.data.startsAt,
+        endsAt: result.data.endsAt,
+      }, existingSlots);
+      if (fallsInsideDoublePeriodGap({
+        classSectionId: section.id,
+        dayOfWeek,
+        startsAt: result.data.startsAt,
+        endsAt: result.data.endsAt,
+      }, existingRoutines)) {
+        return "double-period-gap-conflict";
+      }
+      if (conflict) return "section-time-conflict";
+    }
 
     if (existingBlock) {
       await tx
@@ -1401,24 +1527,27 @@ export async function createClassRoutineBlock(
       return "updated";
     }
 
-    await tx.insert(classRoutineBlocks).values({
-      publicId,
+    const createdBlocks = daysOfWeek.map((dayOfWeek) => ({
+      publicId: randomUUID(),
       schoolId: context.schoolId,
       classSectionId: section.id,
       blockType: result.data.blockType,
       label: result.data.label,
-      dayOfWeek: result.data.dayOfWeek,
+      dayOfWeek,
       startsAt: result.data.startsAt,
       endsAt: result.data.endsAt,
-    });
-    await writeAudit(
-      tx,
-      context,
-      "academic.class_routine_block.created",
-      "class_routine_block",
-      publicId,
-      ["classSectionId", "blockType", "label", "dayOfWeek", "startsAt", "endsAt"],
-    );
+    }));
+    await tx.insert(classRoutineBlocks).values(createdBlocks);
+    for (const block of createdBlocks) {
+      await writeAudit(
+        tx,
+        context,
+        "academic.class_routine_block.created",
+        "class_routine_block",
+        block.publicId,
+        ["classSectionId", "blockType", "label", "dayOfWeek", "startsAt", "endsAt"],
+      );
+    }
     return "created";
   });
 
@@ -1426,6 +1555,9 @@ export async function createClassRoutineBlock(
   if (outcome === "block-not-found") return { error: "Timetable block was not found in this school." };
   if (outcome === "section-not-found") return { error: "Choose a class section belonging to your school." };
   if (outcome === "year-archived") return { error: "Archived academic years cannot have timetable blocks." };
+  if (outcome === "double-period-gap-conflict") {
+    return { error: "That time would split a double period. Keep the two lesson slots together." };
+  }
   if (outcome === "section-time-conflict") return { error: "That class section already has a lesson, break, or free period during this time." };
 
   revalidatePath("/admin/academics");
@@ -1488,6 +1620,7 @@ export async function deleteClassRoutine(formData: FormData): Promise<void> {
       .select({
         id: classRoutines.id,
         publicId: classRoutines.publicId,
+      doubleGroupId: classRoutines.doubleGroupId,
         classSectionId: classRoutines.classSectionId,
         dayOfWeek: classRoutines.dayOfWeek,
         startsAt: classRoutines.startsAt,
@@ -1505,6 +1638,9 @@ export async function deleteClassRoutine(formData: FormData): Promise<void> {
       .for("update")
       .limit(1);
     if (!routine) throw new Error("Class routine was not found in this school.");
+    if (routine.doubleGroupId !== null) {
+      throw new Error("This lesson is part of a double period. Undo its generated batch to remove both periods together.");
+    }
     await tx
       .delete(classRoutines)
       .where(and(eq(classRoutines.id, routine.id), eq(classRoutines.schoolId, context.schoolId)));

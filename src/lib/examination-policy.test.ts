@@ -15,6 +15,7 @@ import {
   completeSubmittedMarkIds,
   examMarkEntryInputPattern,
   examAssessmentResultState,
+  formatGradeLabel,
   hasCompleteExamResult,
   hasCompleteExamAttendance,
   gradeForPercentage,
@@ -214,6 +215,13 @@ describe("examination policy", () => {
     expect(gradeForPercentage(40, scale)?.grade).toBe("C");
     expect(gradeForPercentage(100, scale)?.grade).toBe("A");
     expect(gradeForPercentage(101, scale)).toBeNull();
+  });
+
+  it("uses abbreviated KJSEA grade labels while preserving custom grade labels", () => {
+    expect(formatGradeLabel("Exceeding Expectation 1")).toBe("EE1");
+    expect(formatGradeLabel("Meeting Expectations 1")).toBe("ME1");
+    expect(formatGradeLabel("BE 2 · Below Expectation 2")).toBe("BE2");
+    expect(formatGradeLabel("Outstanding")).toBe("Outstanding");
   });
 
   it("calculates weighted percentages and rejects invalid marks", () => {

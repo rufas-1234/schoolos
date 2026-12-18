@@ -31,6 +31,7 @@ import {
   calculateAnnualProgress,
   calculateWeightedAverage,
   examAssessmentResultState,
+  formatGradeLabel,
   gradeForPercentage,
   hasCompleteExamResult,
   type GradeBand,
@@ -38,6 +39,7 @@ import {
 import { getExamTeacherSignatures } from "@/lib/exam-report-signatures";
 import { schoolLogoSource } from "@/lib/school-logo";
 import { ReportSignatureStrip } from "@/app/admin/examinations/signatures/report-signature-strip";
+import { GradeScaleGuide } from "@/app/admin/examinations/grade-scale-guide";
 
 type Query = Record<string, string | string[] | undefined>;
 
@@ -82,6 +84,12 @@ type StudentProgress = {
 
 function percentageLabel(value: number | null): string {
   return value === null ? "—" : `${value.toFixed(1)}%`;
+}
+
+function gradeLabelForPercentage(value: number | null, bands: GradeBand[]): string {
+  if (value === null) return "—";
+  const grade = gradeForPercentage(value, bands);
+  return grade ? formatGradeLabel(grade.grade) : "—";
 }
 
 function markValueLabel(value: number): string {
@@ -295,6 +303,15 @@ function StudentProgressCard({
     .slice(0, 4);
   const examsWithResults = exams.filter((exam) => typeof student.examAverages.get(exam.key) === "number").length;
   const annualBands = exams.at(-1)?.gradingBands ?? [];
+  const annualScaleKey = JSON.stringify(annualBands);
+  const gradeGuides = [...new Map(exams
+    .filter((exam) => exam.gradingBands.length > 0)
+    .map((exam) => [JSON.stringify(exam.gradingBands), {
+      title: JSON.stringify(exam.gradingBands) === annualScaleKey
+        ? `Annual grade guide · ${exams.at(-1)?.label ?? exam.label}`
+        : `Grade guide · ${exam.label}`,
+      bands: exam.gradingBands,
+    }])).values()];
   const reportDate = new Date().toISOString().slice(0, 10);
   return (
     <article className={`academic-progress-card annual-progress-card a4-report-card${last ? " a4-report-card-last" : ""}`}>
@@ -330,7 +347,7 @@ function StudentProgressCard({
               <AnnualReportField
                 className="print:hidden"
                 label="Annual grade"
-                value={student.annualGrade ? `${student.annualGrade.grade} · ${student.annualGrade.description}` : "—"}
+                value={student.annualGrade ? formatGradeLabel(student.annualGrade.grade) : "—"}
               />
               <AnnualReportField className="print:hidden" label="Performance remark" value={student.annualGrade?.performanceRemark ?? "—"} />
             </tbody>
@@ -351,7 +368,7 @@ function StudentProgressCard({
                 </span>
                 <strong>{subject.annualPercentage.toFixed(0)}%</strong>
                 <span className="academic-progress-subject-grade">
-                  {gradeForPercentage(subject.annualPercentage, annualBands)?.grade ?? "—"}
+                  {gradeLabelForPercentage(subject.annualPercentage, annualBands)}
                 </span>
               </div>
             ))}
@@ -359,19 +376,6 @@ function StudentProgressCard({
           </div>
         </div>
       </section>
-      {annualBands.length > 0 && (
-        <section className="academic-progress-grade-guide academic-progress-grade-guide--compact print:hidden">
-          <h3>Annual grade guide · {exams.at(-1)?.label}</h3>
-          <div>
-            {annualBands.map((band) => (
-              <article key={`${band.grade}-${band.minPercent}`}>
-                <strong>{band.grade}</strong>
-                <span>{band.minPercent}–{band.maxPercent}%</span>
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
       <section className="academic-progress-assessment">
         <h3>Detailed annual assessment</h3>
         <div className="academic-progress-table-wrap">
@@ -409,9 +413,7 @@ function StudentProgressCard({
                   <td>
                     {percentageLabel(subject.annualPercentage)}
                     <span className="block text-xs">
-                      Grade {subject.annualPercentage === null
-                        ? "—"
-                        : gradeForPercentage(subject.annualPercentage, annualBands)?.grade ?? "—"}
+                      Grade {gradeLabelForPercentage(subject.annualPercentage, annualBands)}
                     </span>
                   </td>
                 </tr>
@@ -422,30 +424,33 @@ function StudentProgressCard({
                   <td key={exam.key}>
                     {percentageLabel(student.examAverages.get(exam.key) ?? null)}
                     <span className="block text-xs">
-                      Grade {typeof student.examAverages.get(exam.key) === "number"
-                        ? gradeForPercentage(student.examAverages.get(exam.key)!, exam.gradingBands)?.grade ?? "—"
-                        : "—"}
+                      Grade {gradeLabelForPercentage(student.examAverages.get(exam.key) ?? null, exam.gradingBands)}
                     </span>
                   </td>
                 ))}
                 <td>
                   {percentageLabel(student.annualAverage)}
-                  <span className="block text-xs">Grade {student.annualGrade?.grade ?? "—"}</span>
+                  <span className="block text-xs">Grade {student.annualGrade ? formatGradeLabel(student.annualGrade.grade) : "—"}</span>
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
       </section>
+      {gradeGuides.map((guide) => (
+        <GradeScaleGuide
+          key={guide.title}
+          bands={guide.bands}
+          title={guide.title}
+        />
+      ))}
       <section className="academic-progress-comments annual-progress-summaries print:hidden">
         {exams.map((exam) => (
           <article key={exam.key}>
             <h3>{exam.label}</h3>
-            <p>{percentageLabel(student.examAverages.get(exam.key) ?? null)} average · Grade {
-              typeof student.examAverages.get(exam.key) === "number"
-                ? gradeForPercentage(student.examAverages.get(exam.key)!, exam.gradingBands)?.grade ?? "—"
-                : "—"
-            }</p>
+            <p>{percentageLabel(student.examAverages.get(exam.key) ?? null)} average · Grade{" "}
+              {gradeLabelForPercentage(student.examAverages.get(exam.key) ?? null, exam.gradingBands)}
+            </p>
           </article>
         ))}
       </section>
@@ -457,7 +462,7 @@ function StudentProgressCard({
               <th scope="row">Annual average</th>
               <td>{percentageLabel(student.annualAverage)}</td>
               <th scope="row">Annual grade</th>
-              <td>{student.annualGrade?.grade ?? "—"} · {student.annualGrade?.description ?? "No grade"}</td>
+              <td>{student.annualGrade ? formatGradeLabel(student.annualGrade.grade) : "—"}</td>
             </tr>
             <tr>
               <th scope="row">Progress change</th>
