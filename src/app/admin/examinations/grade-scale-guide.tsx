@@ -1,12 +1,5 @@
 import { formatGradeLabel, type GradeBand } from "@/lib/examination-policy";
 
-function withoutTestBandWording(value: string) {
-  return value
-    .replace(/\btest band\b\s*(?:[-–—:]\s*)?/gi, "")
-    .replace(/\s{2,}/g, " ")
-    .trim();
-}
-
 export function GradeScaleGuide({
   bands,
   title = "Grade guide",
@@ -21,19 +14,17 @@ export function GradeScaleGuide({
       <h3>{title}</h3>
       <div>
         {bands.map((band) => {
-          const description = withoutTestBandWording(band.description);
-          const performanceRemark = withoutTestBandWording(band.performanceRemark);
+          const isTestBand = [band.grade, band.description, band.performanceRemark]
+            .some((value) => /\btest band\b/i.test(value));
 
           return (
-            <article key={`${band.grade}-${band.minPercent}`}>
+            <article key={`${band.grade}-${band.minPercent}`} className={isTestBand ? "print:hidden" : undefined}>
               <div className="academic-progress-grade-guide__heading">
-                <strong>{withoutTestBandWording(formatGradeLabel(band.grade))}</strong>
+                <strong>{formatGradeLabel(band.grade)}</strong>
                 <span>{band.minPercent}–{band.maxPercent}%</span>
               </div>
-              {description && <small>{description}</small>}
-              {performanceRemark && (
-                <small className="academic-progress-grade-guide__remark">{performanceRemark}</small>
-              )}
+              <small>{band.description}</small>
+              {band.performanceRemark && <small className="academic-progress-grade-guide__remark">{band.performanceRemark}</small>}
             </article>
           );
         })}
