@@ -1713,13 +1713,16 @@ h6 {
 }
 
 .academic-progress-grade-guide > div {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(6.4rem, 1fr));
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
   gap: 0.4rem;
 }
 
 .academic-progress-grade-guide article {
   display: grid;
+  flex: 1 0 0;
+  min-width: 8.5rem;
   grid-template-columns: auto 1fr;
   align-items: baseline;
   gap: 0.25rem 0.4rem;
@@ -3906,8 +3909,15 @@ h6 {
     }
 
     .exam-report-document .academic-progress-grade-guide > div {
-      grid-template-columns: repeat(auto-fit, minmax(20mm, 1fr)) !important;
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      overflow: visible !important;
       gap: 1mm !important;
+    }
+
+    .exam-report-document .academic-progress-grade-guide article {
+      flex: 1 1 0 !important;
+      min-width: 0 !important;
     }
 
     .exam-report-document .academic-progress-assessment th {
@@ -4450,7 +4460,14 @@ h6 {
   }
 
   body.print-exam-report[data-print-page-size="A4"][data-print-orientation="landscape"] .academic-progress-grade-guide > div {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow: visible !important;
+  }
+
+  body.print-exam-report[data-print-page-size="A4"][data-print-orientation="landscape"] .academic-progress-grade-guide article {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
   }
 
   body.print-exam-report[data-print-page-size="A4"][data-print-orientation="landscape"] .exam-report-summary-grid {
