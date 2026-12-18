@@ -1733,7 +1733,7 @@ h6 {
 
 .academic-progress-grade-guide__heading {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-start;
   align-items: baseline;
   gap: 0.35rem;
   white-space: nowrap;
