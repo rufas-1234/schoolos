@@ -938,7 +938,7 @@ export default async function ExaminationReportPage({
   const previousExams = previousExamRows.slice(0, 6);
 
   return (
-    <main className="exam-report-document mx-auto max-w-7xl space-y-6 p-6">
+    <main className="exam-report-document w-full max-w-none space-y-6 p-6">
       <header className="flex flex-wrap items-end justify-between gap-4 print:hidden">
         <div>
           <Link href="/admin/examinations" className="text-sm font-semibold text-violet-700">← Examinations</Link>
@@ -983,7 +983,7 @@ export default async function ExaminationReportPage({
         </section>
       ) : (
         <>
-          <SmartFilterForm method="get" className="grid max-w-6xl gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5 print:hidden">
+          <SmartFilterForm method="get" className="grid w-full gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5 print:hidden">
             {isBulkIndividualTabulation && <input type="hidden" name="bulk" value="individuals" />}
             <SearchableSelect label="Examination" name="examId" defaultValue={String(exam?.id ?? "")} required
               options={[{ value: "", label: "Select an exam" }, ...examOptions.map((option) => ({ value: String(option.id), label: `${option.name} · ${option.yearName}${option.status !== "published" ? ` · ${option.status}` : ""}` }))]}
