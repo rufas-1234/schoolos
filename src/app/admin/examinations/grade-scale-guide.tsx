@@ -7,7 +7,10 @@ export function GradeScaleGuide({
   bands: readonly GradeBand[];
   title?: string;
 }) {
-  const visibleBands = bands.filter((band) => !/^test band\b/i.test(band.description.trim()));
+  const visibleBands = bands.filter((band) =>
+    ![band.grade, band.description, band.performanceRemark]
+      .some((value) => /^test band\b/i.test(value.trim())),
+  );
 
   if (visibleBands.length === 0) return null;
 
