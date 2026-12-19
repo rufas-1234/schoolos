@@ -4844,25 +4844,6 @@ h6 {
     backdrop-filter: blur(24px) saturate(140%) !important;
   }
 
-  html.dark body .admin-mobile-bottom-navigation :is(a, button),
-  html.dark body .teacher-mobile-bottom-navigation :is(a, button) {
-    color: #a1a1aa !important;
-  }
-
-  html.dark body .admin-mobile-bottom-navigation :is(a[aria-current="page"], button[aria-expanded="true"]),
-  html.dark body .teacher-mobile-bottom-navigation :is(a[aria-current="page"], button[aria-expanded="true"]) {
-    background-color: rgb(255 255 255 / 12%) !important;
-    color: #fff !important;
-  }
-
-  @media (hover: hover) {
-    html.dark body .admin-mobile-bottom-navigation :is(a, button):hover,
-    html.dark body .teacher-mobile-bottom-navigation :is(a, button):hover {
-      background-color: rgb(255 255 255 / 8%) !important;
-      color: #fff !important;
-    }
-  }
-
   html.dark .admin-mobile-more-panel:not([data-print-document]):not([data-print-document] *) {
     border-color: #3c4043 !important;
     background-color: #292a2d !important;
@@ -5020,6 +5001,32 @@ h6 {
   html.dark [aria-current="page"]:not([data-print-document]):not([data-print-document] *) {
     background-color: #303134 !important;
     box-shadow: inset 2px 0 #8ab4f8;
+  }
+
+  html.dark body nav.admin-mobile-bottom-navigation:not([data-print-document]):not([data-print-document] *),
+  html.dark body nav.teacher-mobile-bottom-navigation:not([data-print-document]):not([data-print-document] *) {
+    border-color: rgb(255 255 255 / 15%) !important;
+  }
+
+  html.dark body nav.admin-mobile-bottom-navigation :is(a, button):not([data-print-document]):not([data-print-document] *),
+  html.dark body nav.teacher-mobile-bottom-navigation :is(a, button):not([data-print-document]):not([data-print-document] *) {
+    color: #a1a1aa !important;
+  }
+
+  html.dark body nav.admin-mobile-bottom-navigation :is(a[aria-current="page"], button[aria-expanded="true"]):not([data-print-document]):not([data-print-document] *),
+  html.dark body nav.teacher-mobile-bottom-navigation :is(a[aria-current="page"], button[aria-expanded="true"]):not([data-print-document]):not([data-print-document] *) {
+    background-color: rgb(255 255 255 / 12%) !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    color: #fff !important;
+  }
+
+  @media (hover: hover) {
+    html.dark body nav.admin-mobile-bottom-navigation :is(a, button):hover:not([data-print-document]):not([data-print-document] *),
+    html.dark body nav.teacher-mobile-bottom-navigation :is(a, button):hover:not([data-print-document]):not([data-print-document] *) {
+      background-color: rgb(255 255 255 / 8%) !important;
+      color: #fff !important;
+    }
   }
 
   html.dark .schoolos-brand-logo:not([data-print-document]):not([data-print-document] *) {
