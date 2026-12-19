@@ -1290,7 +1290,7 @@ export function AdminShell({
       </div>
       <nav aria-label="Mobile primary navigation" className={cn(
         "admin-mobile-bottom-navigation print:hidden fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-[35] flex items-stretch justify-around rounded-2xl border px-2 py-1.5 backdrop-blur-2xl transition-[left,right,width] duration-300 ease-out motion-reduce:transition-none lg:hidden",
-        mobileNavigationCollapsed ? "right-3 left-auto w-16" : "inset-x-3",
+        mobileNavigationCollapsed ? "left-3 right-auto w-16" : "inset-x-3",
       )}>
         {mobilePrimaryNavigation.map((item, index) => {
           if (mobileNavigationCollapsed && index > 0) return null;

@@ -670,7 +670,7 @@ export function PortalShell({
           aria-label="Teacher quick navigation"
           className={cn(
             "teacher-mobile-bottom-navigation print:hidden fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-[35] flex items-stretch justify-around rounded-2xl border border-slate-200 bg-white px-2 py-1.5 shadow-lg transition-[left,right,width] duration-300 ease-out motion-reduce:transition-none lg:hidden",
-            mobileNavigationCollapsed ? "right-3 left-auto w-16" : "inset-x-3",
+            mobileNavigationCollapsed ? "left-3 right-auto w-16" : "inset-x-3",
           )}
         >
           {mobileNavigation.map(({ href, label, icon }, index) => {
